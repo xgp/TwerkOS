@@ -7,8 +7,11 @@ const PW = 'correct horse battery staple';
 const ENVS = [
   { realm: 'env-a', host: 'env-a.localhost', clientId: 'client_01TWERK0SENVA0000000000AAA', appPort: 3000, harnessPort: 3002 },
   { realm: 'env-b', host: 'env-b.localhost', clientId: 'client_01TWERK0SENVB0000000000BBB', appPort: 3001, harnessPort: 3003 },
+  // plain-HTTP environment for Okta / Entra sign-in in a browser without the local CA (see NEEDS_OWNER.md)
+  { realm: 'env-c', host: 'env-c.localhost', clientId: 'client_01TWERK0SENVC0000000000CCC', appPort: 3004, harnessPort: 3005, http: true },
 ];
-const origin = (h) => `https://${h}:8443`;
+const HTTP_HOSTS = new Set(['env-c.localhost']);
+const origin = (h) => HTTP_HOSTS.has(h) ? `http://${h}:8090` : `https://${h}:8443`;
 const out = { password: PW, envs: {} };
 
 async function recreateRealm(realm, attrs = {}) {
@@ -38,7 +41,7 @@ for (const u of Object.values(corpUsers)) await createUser('corp', { ...u, passw
 
 for (const env of ENVS) {
   console.log(`environment ${env.realm}`);
-  const e = { realm: env.realm, host: env.host, origin: origin(env.host), clientId: env.clientId, issuer: `${origin(env.host)}/user_management/${env.clientId}` };
+  const e = { realm: env.realm, host: env.host, origin: origin(env.host), port: env.http ? 8090 : 8443, https: !env.http, clientId: env.clientId, issuer: `${origin(env.host)}/user_management/${env.clientId}` };
   out.envs[env.realm] = e;
   // env-a uses a 60-second access token (a WorkOS dashboard setting) so refresh behaviour can be observed in minutes
   await recreateRealm(env.realm, { frontendUrl: origin(env.host), 'workos.password_reset_url': `http://localhost:${env.appPort}/reset-password`,

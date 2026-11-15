@@ -29,15 +29,17 @@ case "$cmd" in
     nohup "$ROOT/apps/run-example-app.sh" env-a 3000 example-app > "$ROOT/local/logs/app-3000.log" 2>&1 &
     nohup "$ROOT/apps/run-example-app.sh" env-b 3001 local/example-app-b > "$ROOT/local/logs/app-3001.log" 2>&1 &
     nohup "$ROOT/apps/run-example-app.sh" env-a 3002 apps/switch-harness > "$ROOT/local/logs/app-3002.log" 2>&1 &
-    for p in 3000 3001 3002; do for i in $(seq 1 60); do curl -s -o /dev/null "http://localhost:$p/" && break; sleep 1; done; done
-    echo "apps up: http://localhost:3000 (env-a), http://localhost:3001 (env-b), http://localhost:3002 (switch harness, env-a)"
+    [ -d "$ROOT/local/example-app-c" ] || (rsync -a --exclude .next "$ROOT/example-app/" "$ROOT/local/example-app-c/")
+    nohup "$ROOT/apps/run-example-app.sh" env-c 3004 local/example-app-c > "$ROOT/local/logs/app-3004.log" 2>&1 &
+    for p in 3000 3001 3002 3004; do for i in $(seq 1 60); do curl -s -o /dev/null "http://localhost:$p/" && break; sleep 1; done; done
+    echo "apps up: http://localhost:3000 (env-a), http://localhost:3001 (env-b), http://localhost:3002 (switch harness, env-a), http://localhost:3004 (env-c, plain HTTP)"
     ;;
   stop-apps)
-    pkill -f "next dev -p 300[0-3]" || true; pkill -f "next-server" || true
+    pkill -f "next dev -p 300[0-5]" || true; pkill -f "next-server" || true
     ;;
   test)
     cd "$ROOT/conformance"
-    suites=${*:-"environments headless hosted providers"}
+    suites=${*:-"environments headless hosted providers enterprise-idps"}
     for s in $suites; do NODE_EXTRA_CA_CERTS="$ROOT/local/caddy-root.crt" TARGET=twerkos node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$ROOT/conformance/evidence/twerkos/$s.junit.xml" "tests/$s.test.mjs" || true; done
     node "$ROOT/conformance/report.mjs"
     ;;

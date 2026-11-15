@@ -169,3 +169,49 @@ Refresh tokens are 256-bit random values stored as SHA-256 hashes. To answer a r
 successor, a retired token's row keeps its successor's value until the grace period is observed to
 have lapsed or the session ends. All refreshes of one session are serialised with a row lock on the
 session (`SELECT … FOR UPDATE`), which is what makes concurrent refreshes converge.
+
+## D-18 Hosted journeys are driven in a throwaway Chrome profile through Playwright
+
+The owner's own Chrome cannot complete a flow through `https://env-*.localhost:8443`: the stack's
+local CA is not trusted there, the extension cannot act on the interstitial, and adding the CA to the
+system trust store is a security-settings change I will not make. Playwright launches the installed
+Google Chrome with a temporary profile and `ignoreHTTPSErrors` for the hosted suites. The cached
+Playwright Chromium on this machine was incomplete, and downloading a new one stalled.
+
+## D-19 Okta and Entra on SAML, through a plain-HTTP third environment
+
+Plan §8 left SAML versus OIDC open for Okta and Entra. SAML for both: no client secret has to pass
+through this session, and SP-initiated SAML POST needs no inbound reachability. To let the owner's
+own Chrome (which holds the IdP sessions) finish the sign-in without the local CA, a third
+environment `env-c` is served over plain HTTP on `env-c.localhost:8090` (`*.localhost` is a secure
+context in Chrome). The SDK supports this by configuration (`WORKOS_API_HTTPS=false`). Creating the
+Okta app was refused by the permission policy at its last step; `NEEDS_OWNER.md` has the values and
+`stack/setup/add-saml-idp.mjs` imports the result in one command.
+
+## D-20 TLS at Keycloak: 421 on cross-host connection reuse, so a proxy (or one certificate per host) is required
+
+Experiment `stack/scripts/xp04-tls-direct.sh`, output in `captures/xp04-tls-direct.txt`: a Keycloak
+node terminating TLS itself with one certificate for both hostnames answers normal per-host clients
+(SNI = Host) correctly, including the Node SDK's paths, but answers **421 Misdirected Request** when
+a request for `env-b` arrives on a TLS connection opened for `env-a`. Browsers reuse HTTP/2
+connections across hostnames that share an IP and certificate, and are expected to retry on 421,
+but that is not something to depend on. Stated requirement: terminate TLS in front of Keycloak, or
+give each environment its own certificate.
+
+## D-21 Organization roles come from Phase Two organization roles named `admin` and `member`
+
+keycloak-orgs 0.197 creates its built-in administrative roles per organization, not `admin`/`member`.
+Setup creates both roles in every organization and grants one per membership. A member with neither
+role is reported as `member`.
+
+## D-22 One-time-code expiry and reset-token expiry are tested by moving the stored expiry
+
+The negative cases "expired code" and "reset token after 15 minutes" set the stored `EXPIRES_AT` in
+the past with SQL rather than waiting. The code path under test is unchanged.
+
+## D-23 Next.js middleware traffic is observed at the TCP level
+
+Next runs `middleware.ts` in its edge sandbox, whose `fetch` bypasses a patched global `fetch`. The
+observation preload (`apps/outbound-log.cjs`) therefore also records every TCP connection the app
+process opens. Criterion 2's evidence lists those hosts: the environment host, and the npm registry
+(Next's own dev-server version check), never a WorkOS host.

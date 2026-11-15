@@ -14,8 +14,8 @@ const lines = [
   `NEXT_PUBLIC_WORKOS_REDIRECT_URI=http://localhost:${port}/callback`,
   `WORKOS_COOKIE_PASSWORD=${crypto.randomBytes(24).toString("hex")}`,
   `WORKOS_API_HOSTNAME=${e.host}`,
-  `WORKOS_API_PORT=8443`,
-  `WORKOS_API_HTTPS=true`,
+  `WORKOS_API_PORT=${e.port ?? 8443}`,
+  `WORKOS_API_HTTPS=${e.https === false ? "false" : "true"}`,
   `WORKOS_ISSUER=${e.issuer}`,
 ];
 require("fs").writeFileSync(process.argv[4] + "/.env.local", lines.join("\n") + "\n");

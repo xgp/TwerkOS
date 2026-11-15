@@ -55,6 +55,7 @@ services:
     depends_on: [keycloak]
     ports:
       - "8443:8443"
+      - "127.0.0.1:8090:8090"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddydata:/data

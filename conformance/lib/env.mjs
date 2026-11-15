@@ -30,7 +30,7 @@ export async function environment(name = 'env-a', { wire = new Wire(), apiKey } 
     return { target: 'emulator', name, clientId, apiKey: emu.apiKey, origin: emu.url, issuer: `${emu.url}/user_management/${clientId}`, workos, wire, fx: emulatorFixtures(workos, emu) };
   }
   const e = stack().envs[name];
-  const workos = new WorkOS({ apiKey: apiKey ?? e.apiKey, clientId: e.clientId, apiHostname: e.host, port: 8443, https: true, fetchFn: wire.fetchFn });
+  const workos = new WorkOS({ apiKey: apiKey ?? e.apiKey, clientId: e.clientId, apiHostname: e.host, port: e.port ?? 8443, https: e.https !== false, fetchFn: wire.fetchFn });
   const { twerkosFixtures } = await import('./fixtures-twerkos.mjs');
   return { target: 'twerkos', name, clientId: e.clientId, apiKey: e.apiKey, origin: e.origin, issuer: e.issuer, workos, wire, e, fx: twerkosFixtures(e) };
 }

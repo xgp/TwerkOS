@@ -120,3 +120,34 @@ test('N-E one environment\'s client ID on the other\'s hostname: authorize, JWKS
   assert.equal(viaPath.status, 404);
   save('N-E-cross-host', { jwks: jwks.status, discovery: disc.status, authorize: { status: auth.status, location: auth.headers.get('location'), error: auth.headers.get('x-workos-error') }, otherRealmByPath: viaPath.status });
 });
+
+test('env-c (plain HTTP, for Okta/Entra in the owner\'s browser): hosted sign-in works with issuer validation on', async () => {
+  const { ctx, record } = await context(browser);
+  const page = await ctx.newPage();
+  await page.goto('http://localhost:3004/login');
+  await keycloakPassword(page, 'solo@umbrella.test', PASSWORD);
+  await page.waitForURL('http://localhost:3004/**');
+  await page.goto('http://localhost:3004/account');
+  assert.ok((await page.content()).includes('solo@umbrella.test'));
+  save('env-c-hosted', { navigations: record.navigations });
+  await ctx.close();
+});
+
+test('R4 unsupported operations return a clear error through the SDK (no partial or silent behaviour)', async () => {
+  const wire = new Wire(); const a = await environment('env-a', { wire });
+  const calls = {
+    'directorySync.listDirectories': () => a.workos.directorySync.listDirectories(),
+    'userManagement.sendInvitation': () => a.workos.userManagement.sendInvitation({ email: 'x@example.test' }),
+    'userManagement.updateUser': () => a.workos.userManagement.updateUser({ userId: 'user_x', firstName: 'X' }),
+    'adminPortal.generateLink': () => a.workos.adminPortal.generateLink({ organization: 'org_x', intent: 'sso' }),
+    'organizations.createOrganization': () => a.workos.organizations.createOrganization({ name: 'X' }),
+  };
+  const out = {};
+  for (const [name, fn] of Object.entries(calls)) {
+    const e = await rejects(fn);
+    assert.equal(e.status, 501, name);
+    assert.equal(e.rawData?.code ?? e.code, 'unsupported_operation', name);
+    out[name] = { status: e.status, exception: e.constructor.name, message: e.message };
+  }
+  save('R4-unsupported', out);
+});
