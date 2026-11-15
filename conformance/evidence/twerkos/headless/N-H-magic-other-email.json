@@ -1,0 +1,66 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/magic_auth",
+      "body": {
+        "email": "h-mwi36fsn18@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "magic_auth",
+        "id": "magic_auth_01M7G2S05ZVKV2MRKA0MTBRRT6",
+        "user_id": "user_01M7G2S06221J4GF4CYQT2MPDD",
+        "email": "h-mwi36fsn18@example.test",
+        "expires_at": "2026-11-15T17:16:15.359Z",
+        "code": "<redacted:6>",
+        "created_at": "2026-11-15T17:06:15.359Z",
+        "updated_at": "2026-11-15T17:06:15.359Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/magic_auth",
+      "body": {
+        "email": "h-mwi36ftn1a@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "magic_auth",
+        "id": "magic_auth_01M7G2S066V3K0YAX51JP8S26D",
+        "user_id": "user_01M7G2S069GXW5GNQ851KH5DSZ",
+        "email": "h-mwi36ftn1a@example.test",
+        "expires_at": "2026-11-15T17:16:15.366Z",
+        "code": "<redacted:6>",
+        "created_at": "2026-11-15T17:06:15.366Z",
+        "updated_at": "2026-11-15T17:06:15.366Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "urn:workos:oauth:grant-type:magic-auth:code",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "code": "<redacted:6>",
+        "email": "h-mwi36ftn1a@example.test"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "code": "<redacted:21>",
+        "message": "Invalid one-time code for 'h-mwi36ftn1a@example.test'."
+      }
+    }
+  }
+]

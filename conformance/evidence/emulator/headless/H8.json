@@ -1,0 +1,333 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "http://localhost:61523/user_management/users",
+      "body": {
+        "email": "h-mwi37iapg@example.test",
+        "password": "<redacted:28>",
+        "email_verified": false
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "email": "h-mwi37iapg@example.test",
+        "name": null,
+        "first_name": null,
+        "last_name": null,
+        "email_verified": false,
+        "profile_picture_url": null,
+        "last_sign_in_at": null,
+        "external_id": null,
+        "metadata": {},
+        "locale": null,
+        "id": "user_01M7G2TGX1JCFV8W1EAQZ653DK",
+        "created_at": "2026-11-15T17:07:05.186Z",
+        "updated_at": "2026-11-15T17:07:05.186Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "http://localhost:61523/organizations",
+      "body": {
+        "name": "Org o-mwi37iarh",
+        "domain_data": []
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M7G2TGX3AKYMDXF9DZ332E7T",
+        "name": "Org o-mwi37iarh",
+        "allow_profiles_outside_organization": false,
+        "external_id": null,
+        "metadata": {},
+        "domains": [],
+        "created_at": "2026-11-15T17:07:05.187Z",
+        "updated_at": "2026-11-15T17:07:05.187Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "http://localhost:61523/user_management/organization_memberships",
+      "body": {
+        "organization_id": "org_01M7G2TGX3AKYMDXF9DZ332E7T",
+        "user_id": "user_01M7G2TGX1JCFV8W1EAQZ653DK",
+        "role_slug": "member"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization_membership",
+        "organization_id": "org_01M7G2TGX3AKYMDXF9DZ332E7T",
+        "user_id": "user_01M7G2TGX1JCFV8W1EAQZ653DK",
+        "role": {
+          "slug": "member"
+        },
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "status": "active",
+        "external_id": null,
+        "metadata": {},
+        "id": "om_01M7G2TGX6VPZX4GT8CDSKE3PN",
+        "created_at": "2026-11-15T17:07:05.187Z",
+        "updated_at": "2026-11-15T17:07:05.187Z",
+        "directory_managed": false,
+        "custom_attributes": {},
+        "user": {
+          "object": "user",
+          "email": "h-mwi37iapg@example.test",
+          "name": null,
+          "first_name": null,
+          "last_name": null,
+          "email_verified": false,
+          "profile_picture_url": null,
+          "last_sign_in_at": null,
+          "external_id": null,
+          "metadata": {},
+          "locale": null,
+          "id": "user_01M7G2TGX1JCFV8W1EAQZ653DK",
+          "created_at": "2026-11-15T17:07:05.186Z",
+          "updated_at": "2026-11-15T17:07:05.186Z"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "http://localhost:61523/user_management/magic_auth",
+      "body": {
+        "email": "h-mwi37iapg@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "magic_auth",
+        "user_id": "user_01M7G2TGX1JCFV8W1EAQZ653DK",
+        "email": "h-mwi37iapg@example.test",
+        "code": "<redacted:6>",
+        "expires_at": "2026-11-15T17:17:05.188Z",
+        "id": "magic_auth_01M7G2TGX8X01V01SYPE88VK2Y",
+        "created_at": "2026-11-15T17:07:05.188Z",
+        "updated_at": "2026-11-15T17:07:05.188Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "http://localhost:61523/user_management/authenticate",
+      "body": {
+        "grant_type": "urn:workos:oauth:grant-type:magic-auth:code",
+        "client_id": "client_01EMULATORENVA0000000000AA",
+        "client_secret": "<redacted:15>",
+        "code": "<redacted:6>",
+        "email": "h-mwi37iapg@example.test"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "email": "h-mwi37iapg@example.test",
+          "name": null,
+          "first_name": null,
+          "last_name": null,
+          "email_verified": true,
+          "profile_picture_url": null,
+          "last_sign_in_at": "2026-11-15T17:07:05.188Z",
+          "external_id": null,
+          "metadata": {},
+          "locale": null,
+          "id": "user_01M7G2TGX1JCFV8W1EAQZ653DK",
+          "created_at": "2026-11-15T17:07:05.186Z",
+          "updated_at": "2026-11-15T17:07:05.188Z"
+        },
+        "organization_id": "org_01M7G2TGX3AKYMDXF9DZ332E7T",
+        "access_token": {
+          "<jwt claims>": {
+            "sub": "user_01M7G2TGX1JCFV8W1EAQZ653DK",
+            "sid": "session_01M7G2TGXB7MFEATEYPPFA1E8N",
+            "jti": "01M7G2TGXDWMATWH8DGWA8F7T0",
+            "org_id": "org_01M7G2TGX3AKYMDXF9DZ332E7T",
+            "role": "member",
+            "roles": [
+              "member"
+            ],
+            "client_id": "client_01EMULATORENVA0000000000AA",
+            "auth_time": 1794762425,
+            "aud": "client_01EMULATORENVA0000000000AA",
+            "iss": "http://localhost:61523/user_management/client_01EMULATORENVA0000000000AA",
+            "iat": 1794762425,
+            "exp": 1794762725
+          }
+        },
+        "refresh_token": "<redacted:30>",
+        "authentication_method": "MagicAuth",
+        "sealed_session": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "http://localhost:61523/user_management/password_reset",
+      "body": {
+        "email": "h-mwi37iapg@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "password_reset",
+        "user_id": "user_01M7G2TGX1JCFV8W1EAQZ653DK",
+        "email": "h-mwi37iapg@example.test",
+        "password_reset_token": "<redacted:32>",
+        "password_reset_url": "http://localhost:61523/user_management/password_reset/confirm?token=5eee7db490b7909ca2b49bc5f578ffdb",
+        "expires_at": "2026-11-15T17:22:05.189Z",
+        "id": "password_reset_01M7G2TGXHQNFPWPND3K4KH8QS",
+        "created_at": "2026-11-15T17:07:05.189Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "http://localhost:61523/user_management/password_reset/confirm",
+      "body": {
+        "token": "<redacted:32>",
+        "new_password": "<redacted:29>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "email": "h-mwi37iapg@example.test",
+          "name": null,
+          "first_name": null,
+          "last_name": null,
+          "email_verified": true,
+          "profile_picture_url": null,
+          "last_sign_in_at": "2026-11-15T17:07:05.188Z",
+          "external_id": null,
+          "metadata": {},
+          "locale": null,
+          "id": "user_01M7G2TGX1JCFV8W1EAQZ653DK",
+          "created_at": "2026-11-15T17:07:05.186Z",
+          "updated_at": "2026-11-15T17:07:05.188Z"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "http://localhost:61523/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01EMULATORENVA0000000000AA",
+        "client_secret": "<redacted:15>",
+        "email": "h-mwi37iapg@example.test",
+        "password": "<redacted:28>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "message": "Invalid credentials for 'h-mwi37iapg@example.test'.",
+        "code": "<redacted:19>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "http://localhost:61523/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01EMULATORENVA0000000000AA",
+        "client_secret": "<redacted:15>",
+        "email": "h-mwi37iapg@example.test",
+        "password": "<redacted:29>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "email": "h-mwi37iapg@example.test",
+          "name": null,
+          "first_name": null,
+          "last_name": null,
+          "email_verified": true,
+          "profile_picture_url": null,
+          "last_sign_in_at": "2026-11-15T17:07:05.192Z",
+          "external_id": null,
+          "metadata": {},
+          "locale": null,
+          "id": "user_01M7G2TGX1JCFV8W1EAQZ653DK",
+          "created_at": "2026-11-15T17:07:05.186Z",
+          "updated_at": "2026-11-15T17:07:05.191Z"
+        },
+        "organization_id": "org_01M7G2TGX3AKYMDXF9DZ332E7T",
+        "access_token": {
+          "<jwt claims>": {
+            "sub": "user_01M7G2TGX1JCFV8W1EAQZ653DK",
+            "sid": "session_01M7G2TGXQM1R85WWWYGX04C26",
+            "jti": "01M7G2TGXS1BZWYY72YDHA9Y8X",
+            "org_id": "org_01M7G2TGX3AKYMDXF9DZ332E7T",
+            "role": "member",
+            "roles": [
+              "member"
+            ],
+            "client_id": "client_01EMULATORENVA0000000000AA",
+            "auth_time": 1794762425,
+            "aud": "client_01EMULATORENVA0000000000AA",
+            "iss": "http://localhost:61523/user_management/client_01EMULATORENVA0000000000AA",
+            "iat": 1794762425,
+            "exp": 1794762725
+          }
+        },
+        "refresh_token": "<redacted:30>",
+        "authentication_method": "Password",
+        "sealed_session": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "http://localhost:61523/user_management/authenticate",
+      "body": {
+        "grant_type": "refresh_token",
+        "client_id": "client_01EMULATORENVA0000000000AA",
+        "client_secret": "<redacted:15>",
+        "refresh_token": "<redacted:30>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "invalid_grant",
+        "error_description": "Invalid refresh token."
+      }
+    }
+  }
+]

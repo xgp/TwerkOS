@@ -1,0 +1,127 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "http://localhost:61523/user_management/users",
+      "body": {
+        "email": "h-mwi37i9q2@example.test",
+        "password": "<redacted:28>",
+        "email_verified": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "email": "h-mwi37i9q2@example.test",
+        "name": null,
+        "first_name": null,
+        "last_name": null,
+        "email_verified": true,
+        "profile_picture_url": null,
+        "last_sign_in_at": null,
+        "external_id": null,
+        "metadata": {},
+        "locale": null,
+        "id": "user_01M7G2TGT0D9VT5CJ982NTBKZH",
+        "created_at": "2026-11-15T17:07:05.152Z",
+        "updated_at": "2026-11-15T17:07:05.152Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "http://localhost:61523/organizations",
+      "body": {
+        "name": "Org o-mwi37i9t3",
+        "domain_data": []
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M7G2TGT2Q6P28RDZ59DCNDAW",
+        "name": "Org o-mwi37i9t3",
+        "allow_profiles_outside_organization": false,
+        "external_id": null,
+        "metadata": {},
+        "domains": [],
+        "created_at": "2026-11-15T17:07:05.153Z",
+        "updated_at": "2026-11-15T17:07:05.153Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "http://localhost:61523/user_management/organization_memberships",
+      "body": {
+        "organization_id": "org_01M7G2TGT2Q6P28RDZ59DCNDAW",
+        "user_id": "user_01M7G2TGT0D9VT5CJ982NTBKZH",
+        "role_slug": "member"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization_membership",
+        "organization_id": "org_01M7G2TGT2Q6P28RDZ59DCNDAW",
+        "user_id": "user_01M7G2TGT0D9VT5CJ982NTBKZH",
+        "role": {
+          "slug": "member"
+        },
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "status": "active",
+        "external_id": null,
+        "metadata": {},
+        "id": "om_01M7G2TGT5ME5YNECE6W0PYDTY",
+        "created_at": "2026-11-15T17:07:05.154Z",
+        "updated_at": "2026-11-15T17:07:05.154Z",
+        "directory_managed": false,
+        "custom_attributes": {},
+        "user": {
+          "object": "user",
+          "email": "h-mwi37i9q2@example.test",
+          "name": null,
+          "first_name": null,
+          "last_name": null,
+          "email_verified": true,
+          "profile_picture_url": null,
+          "last_sign_in_at": null,
+          "external_id": null,
+          "metadata": {},
+          "locale": null,
+          "id": "user_01M7G2TGT0D9VT5CJ982NTBKZH",
+          "created_at": "2026-11-15T17:07:05.152Z",
+          "updated_at": "2026-11-15T17:07:05.152Z"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "http://localhost:61523/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01EMULATORENVA0000000000AA",
+        "client_secret": "<redacted:15>",
+        "email": "h-mwi37i9q2@example.test",
+        "password": "<redacted:18>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "message": "Invalid credentials for 'h-mwi37i9q2@example.test'.",
+        "code": "<redacted:19>"
+      }
+    }
+  }
+]

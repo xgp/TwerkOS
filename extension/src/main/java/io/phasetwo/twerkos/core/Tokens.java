@@ -41,10 +41,16 @@ public final class Tokens {
     claims.with("client_id", clientId).with("aud", clientId)
         .with("auth_time", c.authTime())
         .with("iat", iat)
-        .with("exp", iat + ACCESS_TOKEN_SECONDS);
+        .with("exp", iat + lifetimeSeconds());
     KeyWrapper key = ctx.session.keys().getActiveKey(ctx.realm, KeyUse.SIG, Algorithm.RS256);
     SignatureProvider sp = ctx.session.getProvider(SignatureProvider.class, Algorithm.RS256);
     return new JWSBuilder().type("JWT").kid(key.getKid()).jsonContent(claims).sign(sp.signer(key));
+  }
+
+  /** The environment's access-token duration (WorkOS dashboard setting); default 300 s. */
+  public long lifetimeSeconds() {
+    String v = ctx.realm.getAttribute("workos.access_token_seconds");
+    return v == null ? ACCESS_TOKEN_SECONDS : Long.parseLong(v);
   }
 
   /** RS256 signing keys of this realm that can still verify tokens (active and passive). */

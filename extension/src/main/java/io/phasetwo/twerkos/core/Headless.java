@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 import org.keycloak.common.ClientConnection;
 import org.keycloak.models.UserCredentialModel;
 import org.keycloak.models.UserModel;
+import org.keycloak.models.credential.PasswordCredentialModel;
 import org.keycloak.services.managers.BruteForceProtector;
 
 /**
@@ -65,10 +66,10 @@ public final class Headless {
     if (bfOn && (bf.isTemporarilyDisabled(ctx.session, ctx.realm, user) || bf.isPermanentlyLockedOut(ctx.session, ctx.realm, user))) throw invalid;
     boolean ok = user.credentialManager().isValid(UserCredentialModel.password(password));
     if (!ok) {
-      if (bfOn) bf.failedLogin(ctx.realm, user, c.connection(), ctx.session.getContext().getUri(), Set.of());
+      if (bfOn) bf.failedLogin(ctx.realm, user, c.connection(), ctx.session.getContext().getUri(), Set.of(PasswordCredentialModel.TYPE));
       throw invalid;
     }
-    if (bfOn) bf.successfulLogin(ctx.realm, user, c.connection(), ctx.session.getContext().getUri(), Set.of());
+    if (bfOn) bf.successfulLogin(ctx.realm, user, c.connection(), ctx.session.getContext().getUri(), Set.of(PasswordCredentialModel.TYPE));
     requireNoSso(user, email);
     return continueSignIn(c, user, "Password", ctx.now() / 1000);
   }

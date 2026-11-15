@@ -1,0 +1,103 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/magic_auth",
+      "body": {
+        "email": "h-mwi36fa0r@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "magic_auth",
+        "id": "magic_auth_01M7G2RZG5SYZAJZZDK3XBDGFE",
+        "user_id": "user_01M7G2RZG86RKQGZVNNCXYDJDZ",
+        "email": "h-mwi36fa0r@example.test",
+        "expires_at": "2026-11-15T17:16:14.661Z",
+        "code": "<redacted:6>",
+        "created_at": "2026-11-15T17:06:14.661Z",
+        "updated_at": "2026-11-15T17:06:14.661Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "urn:workos:oauth:grant-type:magic-auth:code",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "code": "<redacted:6>",
+        "email": "h-mwi36fa0r@example.test"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M7G2RZG86RKQGZVNNCXYDJDZ",
+          "email": "h-mwi36fa0r@example.test",
+          "email_verified": true,
+          "name": null,
+          "first_name": null,
+          "last_name": null,
+          "profile_picture_url": null,
+          "last_sign_in_at": "2026-11-15T17:06:14.670Z",
+          "locale": null,
+          "external_id": null,
+          "metadata": {},
+          "created_at": "2026-11-15T17:06:14.618Z",
+          "updated_at": "2026-11-15T17:06:14.618Z"
+        },
+        "organization_id": "org_01M7G2RZGEGWRE4PSGV7ZDFYJR",
+        "access_token": {
+          "<jwt claims>": {
+            "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+            "sub": "user_01M7G2RZG86RKQGZVNNCXYDJDZ",
+            "sid": "session_01M7G2RZGESDE0V2HAVEP5QBNE",
+            "jti": "01M7G2RZGF1PAE1B9YG85EHCYG",
+            "org_id": "org_01M7G2RZGEGWRE4PSGV7ZDFYJR",
+            "role": "member",
+            "roles": [
+              "member"
+            ],
+            "permissions": [
+              "organization:read",
+              "members:read"
+            ],
+            "client_id": "client_01TWERK0SENVA0000000000AAA",
+            "aud": "client_01TWERK0SENVA0000000000AAA",
+            "auth_time": 1794762374,
+            "iat": 1794762374,
+            "exp": 1794762674
+          }
+        },
+        "refresh_token": "<redacted:43>",
+        "authentication_method": "MagicAuth"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "urn:workos:oauth:grant-type:magic-auth:code",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "code": "<redacted:6>",
+        "email": "h-mwi36fa0r@example.test"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "code": "<redacted:29>",
+        "message": "One-time code for 'h-mwi36fa0r@example.test' has already been used."
+      }
+    }
+  }
+]

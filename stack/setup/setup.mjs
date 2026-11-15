@@ -40,14 +40,16 @@ for (const env of ENVS) {
   console.log(`environment ${env.realm}`);
   const e = { realm: env.realm, host: env.host, origin: origin(env.host), clientId: env.clientId, issuer: `${origin(env.host)}/user_management/${env.clientId}` };
   out.envs[env.realm] = e;
-  await recreateRealm(env.realm, { frontendUrl: origin(env.host), 'workos.password_reset_url': `http://localhost:${env.appPort}/reset-password` });
+  // env-a uses a 60-second access token (a WorkOS dashboard setting) so refresh behaviour can be observed in minutes
+  await recreateRealm(env.realm, { frontendUrl: origin(env.host), 'workos.password_reset_url': `http://localhost:${env.appPort}/reset-password`,
+    ...(env.realm === 'env-a' ? { 'workos.access_token_seconds': '60' } : {}) });
   const W = `/realms/${env.realm}/workos/admin`;
   await kc('PUT', `${W}/environment`, { hostname: env.host, origin: origin(env.host) });
   await kc('POST', `${W}/applications`, {
     client_id: env.clientId, name: `Example app (${env.realm})`,
-    redirect_uris: [`http://localhost:${env.appPort}/callback`, `http://localhost:${env.harnessPort}/callback`],
+    redirect_uris: [`http://localhost:${env.appPort}/callback`, `http://localhost:${env.harnessPort}/callback`, `http://localhost:3999/callback`],
     logout_redirect_uris: [`http://localhost:${env.appPort}/`, `http://localhost:${env.harnessPort}/`],
-    initiate_login_uri: `http://localhost:${env.appPort}/login`,
+    initiate_login_uri: `http://localhost:${env.harnessPort}/login`,
   });
   e.apiKey = (await kc('POST', `${W}/api_keys`, { name: 'default' })).value;
 
@@ -151,7 +153,7 @@ for (const env of ENVS) {
     if (x.level === 0 && (x.providerId === 'ext-auth-home-idp-discovery' || x.providerId === 'auth-password-form')) {
       await kc('PUT', `${F}/${formsAlias}/executions`, { ...x, requirement: 'REQUIRED' });
       if (x.providerId === 'ext-auth-home-idp-discovery')
-        await kc('POST', `/admin/realms/${env.realm}/authentication/executions/${x.id}/config`, { alias: `${env.realm}-home-idp`, config: { forwardToLinkedIdp: 'true', bypassLoginPage: 'true', userAttribute: 'email', forwardUnlinkedUsers: 'true' } });
+        await kc('POST', `/admin/realms/${env.realm}/authentication/executions/${x.id}/config`, { alias: `${env.realm}-home-idp`, config: { forwardToLinkedIdp: 'false', bypassLoginPage: 'true', userAttribute: 'email', forwardUnlinkedUsers: 'true' } });
     }
   }
   await kc('PUT', `/admin/realms/${env.realm}`, { browserFlow: 'workos browser' });

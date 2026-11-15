@@ -129,7 +129,7 @@ public class WorkOSRoot {
       requireHost();
       Sessions sessions = new Sessions(ctx);
       WosSessionEntity s = sessions.find(sessionId);
-      if (s == null) return Response.ok().build();
+      if (s == null) return Response.ok("", MediaType.TEXT_PLAIN_TYPE).build();
       ClientModel client = new Clients(ctx).find(s.getClientId());
       sessions.revoke(s);
       if (returnTo != null) {
@@ -203,7 +203,7 @@ public class WorkOSRoot {
       WosSessionEntity s = sessions.find(id);
       if (s == null) throw WorkOSException.notFound("Session", id);
       sessions.revoke(s);
-      return Response.ok().build();
+      return Json.obj();
     });
   }
 
@@ -434,7 +434,7 @@ public class WorkOSRoot {
 
   @DELETE @Path("auth/factors/{id}")
   public Response deleteFactor(@PathParam("id") String id) {
-    return api(200, () -> { Factors f = new Factors(ctx); f.delete(f.find(id)); return Response.ok().build(); });
+    return api(200, () -> { Factors f = new Factors(ctx); f.delete(f.find(id)); return Json.obj(); });
   }
 
   @POST @Path("auth/factors/{id}/challenge") @Consumes(MediaType.WILDCARD)

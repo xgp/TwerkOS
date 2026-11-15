@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# One entry point for the proof of concept.
+#   bin/poc up        build the extension, start Postgres/Keycloak/Caddy/Mailpit, wait until ready
+#   bin/poc setup     (re)create environments env-a, env-b and the corp IdP realm; writes local/stack.json
+#   bin/poc apps      start example app (env-a :3000, env-b :3001) and switch harness (env-a :3002) in the background
+#   bin/poc test [suite...]   run acceptance suites against this stack (default: all)
+#   bin/poc emulator [suite...]   run the target-agnostic suites against @workos/emulate
+#   bin/poc down      stop apps and the stack (keeps volumes)
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+cmd=${1:-help}; shift || true
+case "$cmd" in
+  up)
+    (cd "$ROOT/extension" && mvn -q package -DskipTests)
+    [ -f "$ROOT/stack/keycloak-orgs-0.197.jar" ] || (mvn -q dependency:get -Dartifact=io.phasetwo.keycloak:keycloak-orgs:0.197 -Dtransitive=false && cp ~/.m2/repository/io/phasetwo/keycloak/keycloak-orgs/0.197/keycloak-orgs-0.197.jar "$ROOT/stack/")
+    (cd "$ROOT/stack" && docker compose up -d --build && docker compose restart keycloak >/dev/null && ./wait-healthy.sh)
+    mkdir -p "$ROOT/local" && docker cp twerkos-caddy-1:/data/caddy/pki/authorities/local/root.crt "$ROOT/local/caddy-root.crt"
+    ;;
+  setup)
+    node "$ROOT/stack/setup/setup.mjs"
+    ;;
+  apps)
+    [ -d "$ROOT/example-app/node_modules" ] || "$ROOT/apps/fetch-example-app.sh"
+    [ -d "$ROOT/apps/switch-harness/node_modules" ] || (cd "$ROOT/apps/switch-harness" && npm install --silent)
+    "$0" stop-apps || true
+    mkdir -p "$ROOT/local/logs" "$ROOT/local/outbound"; rm -f "$ROOT"/local/outbound/*.jsonl
+    # env-b gets its own copy of the example app so the two .env.local files do not collide
+    [ -d "$ROOT/local/example-app-b" ] || (rsync -a --exclude .next "$ROOT/example-app/" "$ROOT/local/example-app-b/")
+    nohup "$ROOT/apps/run-example-app.sh" env-a 3000 example-app > "$ROOT/local/logs/app-3000.log" 2>&1 &
+    nohup "$ROOT/apps/run-example-app.sh" env-b 3001 local/example-app-b > "$ROOT/local/logs/app-3001.log" 2>&1 &
+    nohup "$ROOT/apps/run-example-app.sh" env-a 3002 apps/switch-harness > "$ROOT/local/logs/app-3002.log" 2>&1 &
+    for p in 3000 3001 3002; do for i in $(seq 1 60); do curl -s -o /dev/null "http://localhost:$p/" && break; sleep 1; done; done
+    echo "apps up: http://localhost:3000 (env-a), http://localhost:3001 (env-b), http://localhost:3002 (switch harness, env-a)"
+    ;;
+  stop-apps)
+    pkill -f "next dev -p 300[0-3]" || true; pkill -f "next-server" || true
+    ;;
+  test)
+    cd "$ROOT/conformance"
+    suites=${*:-"environments headless hosted providers"}
+    for s in $suites; do NODE_EXTRA_CA_CERTS="$ROOT/local/caddy-root.crt" TARGET=twerkos node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$ROOT/conformance/evidence/twerkos/$s.junit.xml" "tests/$s.test.mjs" || true; done
+    node "$ROOT/conformance/report.mjs"
+    ;;
+  emulator)
+    cd "$ROOT/conformance"
+    suites=${*:-"headless"}
+    for s in $suites; do TARGET=emulator node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$ROOT/conformance/evidence/emulator/$s.junit.xml" "tests/$s.test.mjs" || true; done
+    node "$ROOT/conformance/report.mjs"
+    ;;
+  down)
+    "$0" stop-apps || true
+    (cd "$ROOT/stack" && docker compose down)
+    ;;
+  *) sed -n 2,9p "$0" ;;
+esac

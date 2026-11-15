@@ -1,0 +1,171 @@
+# Decisions
+
+Choices made where the plan was open or turned out wrong. Newest last. Each has the reason and,
+where relevant, the evidence.
+
+## D-01 Ground truth: public captures only; authenticated captures wait on the owner
+
+Creating an API key in the owner's WorkOS dashboard was refused by this session's permission
+policy, and the development environment has no `localhost` redirect URI registered, so neither the
+headless nor the hosted path could be run against real WorkOS. What could be captured without a key
+is in `captures/workos-real/` (discovery document, JWKS, unknown-client 404s, OAuth error bodies on
+`/user_management/authenticate`, redirect-URI and client-ID checks, logout with an unknown session).
+Everything else is built to the WorkOS emulator's documented production behaviour
+(`@workos/emulate` 0.20.0, `docs/behavior.md`, `docs/tokens.md`) and the SDK source, and the
+acceptance runs compare against the emulator. Asking the owner for a key is in `NEEDS_OWNER.md`.
+Where a criterion depends on behaviour only the real service can confirm, the evidence says so.
+
+## D-02 Real captures confirmed these expectations
+
+- Discovery is exactly five fields and `issuer` is `{origin}/user_management/{client_id}` (matches the emulator).
+- Dead refresh token and bad code are **400** `{"error":"invalid_grant","error_description":…}`.
+- Any grant other than code/refresh without a valid secret is **400** `invalid_client` / "Invalid client secret.", checked before the grant type.
+- Unknown client on JWKS or discovery: **404** `{"message":"Application not found: '<id>'.","code":"entity_not_found","entity_id":"<id>"}`.
+- Management call without a key: **401** `{"message":"Unauthorized"}`.
+- Unregistered `redirect_uri` or unknown client on authorize never redirects to the supplied URI.
+- Logout with an unknown `session_id` answers 200 with an empty body.
+
+All of these are implemented as observed.
+
+## D-03 Environments are realms bound to a hostname by a realm attribute
+
+`workos.hostname` on the realm names its environment host; `frontendUrl` pins Keycloak's own URLs
+to the same origin. The filter maps root paths on that host to `/realms/{realm}/workos/...`.
+
+## D-04 The request filter cannot touch the database; host bindings are cached off the event loop
+
+Checkpoint 1 finding. The `@PreMatching` filter runs on the Vert.x event loop, where no
+`KeycloakSession` exists (`KeycloakSessionUtil.getKeycloakSession()` is null) and blocking calls are
+not allowed. The first version looked realms up per request and never rewrote anything. The filter
+now reads an immutable host→realm map that is rebuilt at startup, every 15 s, and whenever the
+extension's admin API changes a binding. With that, root paths reach the realm resource with the
+normal realm and session context, and the request body is untouched. The reverse-proxy fallback was
+not needed.
+
+## D-05 The realm resource re-checks the host
+
+Because `/realms/{realm}/workos/...` is also reachable directly, every WorkOS endpoint (not the
+operator admin API) answers 404 unless the request host is the realm's bound host. This is what
+makes "one environment's client ID on the other's hostname" a not-found rather than a success.
+
+## D-06 TLS ends at a Caddy proxy in front of Keycloak
+
+Keycloak runs HTTP behind Caddy (`tls internal`) with `--proxy-headers=xforwarded`. This is the
+plan's recommendation (§5.2) and it keeps Keycloak's misdirected-request filter inactive. Node
+trusts Caddy's local root through `NODE_EXTRA_CA_CERTS`, which is configuration, not an SDK change.
+Hostnames are `env-a.localhost`, `env-b.localhost` (environments), `idp.localhost` (stand-in
+corporate IdP realm) and `kc.localhost` (admin); `*.localhost` resolves to loopback in Node and
+Chrome without editing `/etc/hosts`.
+
+## D-07 Base image: Keycloak 26.8.2 plus the Phase Two 26.8.2 provider set, keycloak-orgs replaced by 0.197
+
+`quay.io/phasetwo/phasetwo-keycloak:26.8.2` bundles keycloak-orgs 0.196 and is pre-augmented, so
+removing a JAR from it breaks startup. The image is built from stock `quay.io/keycloak/keycloak:26.8.2`
+with the Phase Two providers copied in and keycloak-orgs 0.197 from Maven Central. Native Keycloak
+organizations are disabled (`--features-disabled=organization`), as the plan says.
+
+## D-08 Headless grants are implemented directly against Keycloak's models, not by driving a flow
+
+The plan proposed installing `native-apps` and driving its JSON authenticators from a backend
+caller. I did not, for these reasons:
+
+- WorkOS lets the caller pick the method on each call and reports each missing step as an error with
+  a pending token valid for one grant only. A Keycloak flow decides the step order itself; mapping
+  one onto the other means driving the flow to the step the caller happens to be answering and
+  rejecting the rest. That translation is the largest risk the plan names (§8) and buys nothing the
+  credential APIs do not give directly.
+- Every step the PoC needs has a direct Keycloak API: password validation through the credential
+  manager, brute-force protection through `BruteForceProtector`, TOTP through Keycloak OTP
+  credentials and the realm OTP policy, email state on the user model.
+- Magic Auth issuance, enrolment, reset and sign-up were never flow steps anyway (plan §5.6).
+
+What is kept from the plan: the state machine lives in this repository (`core/Headless.java`), the
+pending token is valid only for the grant of the step that issued it, organization selection happens
+after authentication and before tokens are minted, and Keycloak's brute-force protection applies.
+`native-apps` JARs are not installed. Cost: a headless sign-in does not run Keycloak's authentication
+flow, so flow-level customisations (for example a terms-acceptance required action) do not apply to
+headless sign-in. Listed as a stated limit.
+
+## D-09 Hosted bridge: in-process redemption of Keycloak's code
+
+The WorkOS application is itself a Keycloak client (`clientId` = WorkOS client ID, attribute
+`workos.application=true`). Its Keycloak redirect URI is only the bridge callback
+`/realms/{realm}/workos/callback`; the application's own redirect URIs, logout URIs and sign-in
+endpoint are client attributes, matched exactly. The bridge sends the browser to Keycloak's
+authorization endpoint with its own PKCE pair and the stored request ID as `state`, then redeems
+Keycloak's code in-process with `OAuth2CodeParser.parseCode` (internal API), checks the client and
+the PKCE challenge, and takes the user and Keycloak user session from it. That user session ID is
+stored on the compatible session so sign-out and revocation can end it.
+
+## D-10 Example app: upstream pins authkit-nextjs 2.12.0; only the dependency pins are changed
+
+`workos/next-authkit-example` at `fe32ebf` (latest `main`, 10 Sep 2026) depends on authkit-nextjs
+`^2.12.0` and node 7.x. The decided scope is authkit-nextjs 4.6.3 with node 12.3.0, so the only
+change is `package.json`/lockfile pins (`apps/example-app-sdk-pins.patch`). No application source
+changes. The app is recreated by `apps/fetch-example-app.sh` and is not committed here.
+
+The example app has no organization-switch UI, so J3 (switch) is driven from a separate harness app
+built on the same unchanged SDK packages (see `apps/switch-harness/`). Criterion 1 is judged on the
+example app only.
+
+## D-11 Organization rule for hosted sign-in with several memberships: a picker
+
+After Keycloak authentication the bridge resolves the organization: through an enterprise
+connection, the connection's organization; else the `organization_id` from the authorize request if
+the user is a member; else one membership selects itself, none leaves the session without an
+organization, several show an organization picker served by the bridge (CSRF-protected form). This
+mirrors AuthKit's hosted organization selection.
+
+## D-12 Switch into an SSO-only organization: `authkit_redirect_url` restarts sign-in in the app
+
+With node 12 the only error field authkit-nextjs 4.6.3 acts on during `switchToOrganization` is
+`rawData.authkit_redirect_url` (it redirects the browser there). A bare authorize URL cannot be
+used: the app's callback requires the state and PKCE cookie that only the app creates. So the refused
+refresh (no rotation) returns `403 {"error":"sso_required", "connection_ids", "authkit_redirect_url"}`
+where the URL is a one-time intent on the environment host. Following it sets a short-lived
+`workos_org_intent` cookie and redirects to the application's registered sign-in endpoint
+(`initiate_login_uri`, WorkOS's "sign-in endpoint"; the example app's `/login`). The app starts its
+own authorize request; the bridge sees the intent and routes to the organization's IdP. Requires the
+app to have a sign-in endpoint, which WorkOS also asks applications to register.
+
+## D-13 SSO policy for password and Magic Auth sign-in
+
+`sso_required` (403, OAuth-shaped, with `connection_ids`) when an organization that requires SSO
+(`workos.require_sso=true` on the Phase Two organization, plus a linked enterprise IdP) covers the
+user by verified email domain, or is the user's only organization. A user with several
+organizations signs in and is refused only on selecting the SSO-only one. Status 403 is an
+assumption (WorkOS does not document it); the SDK classifies by body, not status.
+
+## D-14 Just-in-time membership on enterprise sign-in only for verified domains
+
+A first sign-in through an organization's connection creates the membership (role `member`) only if
+the email's domain is a verified domain of that organization. Otherwise the sign-in ends with
+`error=access_denied&error_description=profile_not_allowed_outside_organization` at the app and no
+code is issued (WorkOS's `allow_profiles_outside_organization=false` default). Account linking for
+an existing email follows Keycloak's first-broker-login flow, which requires confirming the
+existing account (re-authentication or email) and never links silently.
+
+## D-15 Roles, permissions and IDs
+
+- Roles: Phase Two organization roles named `admin` and `member`; `admin` wins if held, otherwise
+  `member`. `roles` is the one-element list.
+- Permissions: static table in `Directory.DEFAULT_PERMISSIONS`, overridable per environment with
+  realm attribute `workos.permissions.<role>` (CSV). The migrator's `workos.permissions` on roles is
+  informational there, so it is not read.
+- IDs: `prefix_` + ULID (26 Crockford base32). Users and organizations carry `workos.id`
+  (migrator convention); memberships carry `workos.org_membership_id`; connections are keyed by IdP
+  alias in `WOS_ID_MAP`. Neither SDK parses ID formats; they are opaque strings to both.
+
+## D-16 Access token claims
+
+`iss`, `sub`, `sid`, `jti`, `org_id`, `role`, `roles`, `permissions` (with an organization),
+`client_id`, `aud` (= client ID), `auth_time`, `iat`, `exp` (300 s). Signed RS256 with the realm's
+active key; JWKS at `/sso/jwks/{client_id}` lists the realm's active and passive RS256 keys. The
+`client_id`/`aud` pair follows the emulator; nothing in either SDK reads them.
+
+## D-17 Refresh token storage
+
+Refresh tokens are 256-bit random values stored as SHA-256 hashes. To answer a replay with the same
+successor, a retired token's row keeps its successor's value until the grace period is observed to
+have lapsed or the session ends. All refreshes of one session are serialised with a row lock on the
+session (`SELECT … FOR UPDATE`), which is what makes concurrent refreshes converge.

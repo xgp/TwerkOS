@@ -1,0 +1,234 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/magic_auth",
+      "body": {
+        "email": "h-mwi35qxuh@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "magic_auth",
+        "id": "magic_auth_01M7G2R0PJF3J0BVXT6TX70ZBE",
+        "user_id": "user_01M7G2R0PN9D21PVY0P2GA57KV",
+        "email": "h-mwi35qxuh@example.test",
+        "expires_at": "2026-11-15T17:15:43.122Z",
+        "code": "<redacted:6>",
+        "created_at": "2026-11-15T17:05:43.122Z",
+        "updated_at": "2026-11-15T17:05:43.122Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "urn:workos:oauth:grant-type:magic-auth:code",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "code": "<redacted:6>",
+        "email": "h-mwi35qxuh@example.test"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M7G2R0PN9D21PVY0P2GA57KV",
+          "email": "h-mwi35qxuh@example.test",
+          "email_verified": true,
+          "name": null,
+          "first_name": null,
+          "last_name": null,
+          "profile_picture_url": null,
+          "last_sign_in_at": "2026-11-15T17:05:43.132Z",
+          "locale": null,
+          "external_id": null,
+          "metadata": {},
+          "created_at": "2026-11-15T17:05:43.076Z",
+          "updated_at": "2026-11-15T17:05:43.076Z"
+        },
+        "organization_id": "org_01M7G2R0PXEMASQR6S3KR0MMMW",
+        "access_token": {
+          "<jwt claims>": {
+            "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+            "sub": "user_01M7G2R0PN9D21PVY0P2GA57KV",
+            "sid": "session_01M7G2R0PW700SCDXXGV9ZYARZ",
+            "jti": "01M7G2R0PX4GH8X7NSQZ2RGTWQ",
+            "org_id": "org_01M7G2R0PXEMASQR6S3KR0MMMW",
+            "role": "member",
+            "roles": [
+              "member"
+            ],
+            "permissions": [
+              "organization:read",
+              "members:read"
+            ],
+            "client_id": "client_01TWERK0SENVA0000000000AAA",
+            "aud": "client_01TWERK0SENVA0000000000AAA",
+            "auth_time": 1794762343,
+            "iat": 1794762343,
+            "exp": 1794762643
+          }
+        },
+        "refresh_token": "<redacted:43>",
+        "authentication_method": "MagicAuth"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/password_reset",
+      "body": {
+        "email": "h-mwi35qxuh@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "password_reset",
+        "id": "password_reset_01M7G2R0Q495A5AF3SGWM453C3",
+        "user_id": "user_01M7G2R0PN9D21PVY0P2GA57KV",
+        "email": "h-mwi35qxuh@example.test",
+        "expires_at": "2026-11-15T17:20:43.140Z",
+        "created_at": "2026-11-15T17:05:43.140Z",
+        "password_reset_token": "<redacted:43>",
+        "password_reset_url": "http://localhost:3000/reset-password?token=z4PCSh7b7QRyO-fr_IWiB-KD4StPh-UR2ZRSYpEevSQ"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/password_reset/confirm",
+      "body": {
+        "token": "<redacted:43>",
+        "new_password": "<redacted:29>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M7G2R0PN9D21PVY0P2GA57KV",
+          "email": "h-mwi35qxuh@example.test",
+          "email_verified": true,
+          "name": null,
+          "first_name": null,
+          "last_name": null,
+          "profile_picture_url": null,
+          "last_sign_in_at": "2026-11-15T17:05:43.132Z",
+          "locale": null,
+          "external_id": null,
+          "metadata": {},
+          "created_at": "2026-11-15T17:05:43.076Z",
+          "updated_at": "2026-11-15T17:05:43.168086009Z"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "email": "h-mwi35qxuh@example.test",
+        "password": "<redacted:28>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "code": "<redacted:19>",
+        "message": "Invalid credentials for 'h-mwi35qxuh@example.test'."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "email": "h-mwi35qxuh@example.test",
+        "password": "<redacted:29>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M7G2R0PN9D21PVY0P2GA57KV",
+          "email": "h-mwi35qxuh@example.test",
+          "email_verified": true,
+          "name": null,
+          "first_name": null,
+          "last_name": null,
+          "profile_picture_url": null,
+          "last_sign_in_at": "2026-11-15T17:05:43.205Z",
+          "locale": null,
+          "external_id": null,
+          "metadata": {},
+          "created_at": "2026-11-15T17:05:43.076Z",
+          "updated_at": "2026-11-15T17:05:43.168086009Z"
+        },
+        "organization_id": "org_01M7G2R0PXEMASQR6S3KR0MMMW",
+        "access_token": {
+          "<jwt claims>": {
+            "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+            "sub": "user_01M7G2R0PN9D21PVY0P2GA57KV",
+            "sid": "session_01M7G2R0S5FAM58Q8VGP6NEDM9",
+            "jti": "01M7G2R0SCFTC3ZXD52YM2WZ5C",
+            "org_id": "org_01M7G2R0PXEMASQR6S3KR0MMMW",
+            "role": "member",
+            "roles": [
+              "member"
+            ],
+            "permissions": [
+              "organization:read",
+              "members:read"
+            ],
+            "client_id": "client_01TWERK0SENVA0000000000AAA",
+            "aud": "client_01TWERK0SENVA0000000000AAA",
+            "auth_time": 1794762343,
+            "iat": 1794762343,
+            "exp": 1794762643
+          }
+        },
+        "refresh_token": "<redacted:43>",
+        "authentication_method": "Password"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "refresh_token",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "refresh_token": "<redacted:43>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "invalid_grant",
+        "error_description": "Session has already ended."
+      }
+    }
+  }
+]

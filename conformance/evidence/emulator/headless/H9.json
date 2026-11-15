@@ -1,0 +1,138 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "http://localhost:61523/user_management/users",
+      "body": {
+        "email": "created-mwi37iaxi@example.test",
+        "password": "<redacted:28>",
+        "email_verified": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "email": "created-mwi37iaxi@example.test",
+        "name": null,
+        "first_name": null,
+        "last_name": null,
+        "email_verified": true,
+        "profile_picture_url": null,
+        "last_sign_in_at": null,
+        "external_id": null,
+        "metadata": {},
+        "locale": null,
+        "id": "user_01M7G2TGXXPAYDXCVY5RX3ZKZZ",
+        "created_at": "2026-11-15T17:07:05.194Z",
+        "updated_at": "2026-11-15T17:07:05.194Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "http://localhost:61523/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01EMULATORENVA0000000000AA",
+        "client_secret": "<redacted:15>",
+        "email": "created-mwi37iaxi@example.test",
+        "password": "<redacted:28>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "email": "created-mwi37iaxi@example.test",
+          "name": null,
+          "first_name": null,
+          "last_name": null,
+          "email_verified": true,
+          "profile_picture_url": null,
+          "last_sign_in_at": "2026-11-15T17:07:05.194Z",
+          "external_id": null,
+          "metadata": {},
+          "locale": null,
+          "id": "user_01M7G2TGXXPAYDXCVY5RX3ZKZZ",
+          "created_at": "2026-11-15T17:07:05.194Z",
+          "updated_at": "2026-11-15T17:07:05.194Z"
+        },
+        "organization_id": null,
+        "access_token": {
+          "<jwt claims>": {
+            "sub": "user_01M7G2TGXXPAYDXCVY5RX3ZKZZ",
+            "sid": "session_01M7G2TGXZX23Y0J9F1NZDXHHS",
+            "jti": "01M7G2TGY1WRWQ2QRFP0MEBZTR",
+            "client_id": "client_01EMULATORENVA0000000000AA",
+            "auth_time": 1794762425,
+            "aud": "client_01EMULATORENVA0000000000AA",
+            "iss": "http://localhost:61523/user_management/client_01EMULATORENVA0000000000AA",
+            "iat": 1794762425,
+            "exp": 1794762725
+          }
+        },
+        "refresh_token": "<redacted:30>",
+        "authentication_method": "Password",
+        "sealed_session": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "http://localhost:61523/user_management/users",
+      "body": {
+        "email": "weak-mwi37iazj@example.test",
+        "password": "<redacted:5>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "message": "Password does not meet strength requirements.",
+        "code": "<redacted:23>",
+        "errors": [
+          {
+            "code": "<redacted:18>",
+            "message": "The provided password does not meet the minimum length requirements. Please try a password with 10 or more characters.",
+            "minimum_length": 10
+          },
+          {
+            "code": "<redacted:17>",
+            "message": "The provided password is not strong enough. Single words are easy to guess.",
+            "warning": "Single words are easy to guess.",
+            "suggestions": [
+              "Add more words that are less common."
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "http://localhost:61523/user_management/users",
+      "body": {
+        "email": "created-mwi37iaxi@example.test",
+        "password": "<redacted:28>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "message": "Could not create user.",
+        "code": "<redacted:19>",
+        "errors": [
+          {
+            "code": "<redacted:19>",
+            "message": "This email is not available."
+          }
+        ]
+      }
+    }
+  }
+]
