@@ -40,12 +40,14 @@ case "$cmd" in
   test)
     cd "$ROOT/conformance"
     suites=${*:-"environments headless hosted providers enterprise-idps"}
+    mkdir -p "$ROOT/conformance/evidence/twerkos"
     for s in $suites; do NODE_EXTRA_CA_CERTS="$ROOT/local/caddy-root.crt" TARGET=twerkos node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$ROOT/conformance/evidence/twerkos/$s.junit.xml" "tests/$s.test.mjs" || true; done
     node "$ROOT/conformance/report.mjs"
     ;;
   emulator)
     cd "$ROOT/conformance"
     suites=${*:-"headless"}
+    mkdir -p "$ROOT/conformance/evidence/emulator"
     for s in $suites; do TARGET=emulator node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$ROOT/conformance/evidence/emulator/$s.junit.xml" "tests/$s.test.mjs" || true; done
     node "$ROOT/conformance/report.mjs"
     ;;

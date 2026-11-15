@@ -1,8 +1,15 @@
 # Acceptance results
 
-Generated 2026-11-15T17:30:43.273Z by `conformance/report.mjs` from the JUnit output of the last run.
+Generated 2026-11-15T17:48:34.463Z by `conformance/report.mjs` from the JUnit output of the last run.
 
-This stack: 8 passed, 0 failed, 0 skipped.
+This stack: 54 passed, 0 failed, 2 skipped.
+
+## enterprise-idps
+
+| Check | This stack | WorkOS emulator 0.20.0 |
+|---|---|---|
+| P1 P3 (Okta) connection_id sends the browser to Okta; first sign-in creates a verified member, method SSO | skipped: Okta connection not configured yet (NEEDS_OWNER.md) | not run |
+| P1 P3 (Microsoft Entra ID) connection_id sends the browser to Microsoft Entra ID; first sign-in creates a verified member, method SSO | skipped: Microsoft Entra ID connection not configured yet (NEEDS_OWNER.md) | not run |
 
 ## environments
 
@@ -16,3 +23,64 @@ This stack: 8 passed, 0 failed, 0 skipped.
 | N-E one environment's client ID on the other's hostname: authorize, JWKS and discovery are not found | passed | not run |
 | env-c (plain HTTP, for Okta/Entra in the owner's browser): hosted sign-in works with issuer validation on | passed | not run |
 | R4 unsupported operations return a clear error through the SDK (no partial or silent behaviour) | passed | not run |
+
+## headless
+
+| Check | This stack | WorkOS emulator 0.20.0 |
+|---|---|---|
+| H1 password sign-in: one org, verified, no MFA; session refreshes, switches and signs out like a hosted one | passed | FAILED: The expression evaluated to a falsy value:&#10;&#10;  assert.ok(Array.isArray(claims.permissions)) |
+| H2 wrong password: invalid_credentials in the code/message shape, no tokens | passed | passed |
+| H3 unverified email: email_verification_required, emailed code completes the sign-in, method Password | passed | passed |
+| H4 TOTP: mfa_challenge lists the factor; challenge + authenticateWithTotp completes | passed | FAILED: Expected values to be strictly equal:&#10;&#10;false !== true |
+| H5 enrolment: factor listed and challenged only after its enrolment challenge is verified | passed | FAILED: Expected values to be strictly equal:&#10;&#10;false !== true |
+| H6 several memberships: organization_selection_required, selection scopes the session with that role | passed | passed |
+| H7 Magic Auth: existing user signs in; unknown email creates an unverified user; a second code retires the first | passed | passed |
+| H8 password reset: new password works, old fails, every session ends, email verified | passed | passed |
+| H9 createUser: can sign in; weak password -> password_strength_error with errors; duplicate refused | passed | passed |
+| H10 SSO-required organization: password sign-in returns sso_required with connection IDs, no tokens | passed | skipped: needs an SSO-required organization with a connection, which the emulator only takes from a seed file |
+| H11 pending token works only on its own grant; misuse leaves it usable | passed | FAILED: Expected values to be strictly equal:&#10;+ actual - expected&#10;&#10;+ 'organization_selection_required'&#10;- 'mfa_challenge' |
+| N-H pending token with another client ID or another environment's API key is refused and not advanced | passed | skipped: needs two environments |
+| N-H one-time code reused after success: one_time_code_previously_used | passed | passed |
+| N-H three wrong codes then the right one: too_many_attempts until a new code; expired code: one_time_code_expired | passed | passed |
+| N-H TOTP with a challenge of another user: user_mismatch, no session | passed | FAILED: expected the call to fail |
+| N-H password, Magic Auth and TOTP grants without the API key are refused | passed | FAILED: password&#10;+ actual - expected&#10;&#10;+ undefined&#10;- 'invalid_client' |
+| N-H repeated wrong passwords: Keycloak brute-force lock applies even to the right password | passed | skipped: Keycloak behaviour |
+| N-H organization-selection naming a non-member organization: organization_membership_not_found, no session | passed | passed |
+| N-H disabled user: no tokens and the same answer for right and wrong passwords | passed | skipped: disabling a user is not in the WorkOS API |
+| N-H Magic Auth code for one email used with another: refused | passed | passed |
+| N-H password reset token reused, or used after 15 minutes: refused | passed | passed |
+| N-H a member removed from the session's organization: naming it fails, otherwise the organization is dropped | passed | FAILED: Expected values to be strictly equal:&#10;+ actual - expected&#10;&#10;+ 'org_01M7G56FWTY0A6154JMWDRRT0F'&#10;- undefined |
+
+## hosted
+
+| Check | This stack | WorkOS emulator 0.20.0 |
+|---|---|---|
+| C1 example app source differs from upstream only in configuration (SDK pins and .env.local) | passed | not run |
+| C2 C3 C4 J1: sign-in on the hosted page; cookie set; protected page shows the email; token verifies with issuer; no WorkOS host contacted | passed | not run |
+| C5 two simultaneous refreshes of one refresh token both succeed with the same new refresh token | passed | not run |
+| C6 replay 5 s after rotation returns the same successor; 40 s after the successor was used it is invalid_grant and the app signs the user out | passed | not run |
+| C7 J3 switch: token org and role follow the target; a second browser in the other organization keeps its own after refresh | passed | not run |
+| C8 after sign-out, visiting sign-in prompts for credentials again | passed | not run |
+| C9 after revocation the next refresh fails terminally and the app shows the user signed out within one access-token lifetime | passed | not run |
+| NC1 NC2 wrong code_verifier is invalid_grant and leaves the code unspent; a replayed code is rejected | passed | not run |
+| NC3 unregistered redirect_uri is rejected before any redirect | passed | not run |
+| NC4 state altered in transit: the SDK rejects the callback and no session is created | passed | not run |
+| NC6 switch to an organization the user is not a member of: organization_membership_not_found; refresh token not rotated | passed | not run |
+| NC7 token signed by a different key, or with a different issuer: the app treats the session as invalid | passed | not run |
+| NC8 switch into an SSO-only organization from a password session: browser goes to sign in; no token for that organization first | passed | not run |
+| NC9 return_to pointing at an unregistered host is rejected | passed | not run |
+
+## providers
+
+| Check | This stack | WorkOS emulator 0.20.0 |
+|---|---|---|
+| P1 connection_id sends the browser to that IdP; organization_id of an organization with a connection sends it to its IdP | passed | not run |
+| P2 provider=GoogleOAuth sends the browser to Google; the hosted page offers Google | passed | not run |
+| P3 (OIDC) first enterprise sign-in creates a verified user and a membership; session scoped to the organization, method SSO | passed | not run |
+| P3 (SAML) first enterprise sign-in creates a verified user and a membership; session scoped to the organization, method SSO | passed | not run |
+| P4 an email in the verified domain of an SSO-required organization is routed to its IdP from the hosted page | passed | not run |
+| P5 listConnections shows each enterprise connection with its organization, type and state; Google is not listed | passed | not run |
+| N-P enterprise sign-in with an email outside the organization's verified domains is not joined to it | passed | not run |
+| N-P enterprise sign-in matching an existing account whose email is unverified does not link without verification | passed | not run |
+| N-P connection_id from another environment is refused before any redirect | passed | not run |
+| N-P tampered OIDC state or SAML response: sign-in fails at Keycloak and no code is issued | passed | not run |

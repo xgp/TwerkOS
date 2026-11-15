@@ -1,0 +1,31 @@
+package io.phasetwo.twerkos.util;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
+
+class IdsTest {
+  @Test
+  void idsAreWorkOSShaped() {
+    String id = Ids.id("user");
+    assertTrue(id.matches("user_[0-9A-HJKMNP-TV-Z]{26}"), id);
+    assertNotEquals(Ids.id("user"), Ids.id("user"));
+  }
+
+  @Test
+  void ulidsSortByTime() throws Exception {
+    String a = Ids.ulid();
+    Thread.sleep(2);
+    assertTrue(a.substring(0, 10).compareTo(Ids.ulid().substring(0, 10)) < 0);
+  }
+
+  @Test
+  void s256MatchesRfc7636Example() {
+    assertEquals("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", Ids.s256("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"));
+  }
+
+  @Test
+  void codesAreSixDigits() {
+    for (int i = 0; i < 100; i++) assertTrue(Ids.digits6().matches("\\d{6}"));
+  }
+}

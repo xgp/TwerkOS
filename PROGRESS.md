@@ -1,0 +1,96 @@
+# Progress
+
+**Milestone: checkpoints 1–4 attempted and recorded.** Open items are only those in
+`NEEDS_OWNER.md` (Okta, Entra, real Google sign-in, authenticated WorkOS captures).
+
+"Met" means a recorded run against the unchanged SDK packages (`@workos-inc/authkit-nextjs`
+4.6.3, `@workos-inc/node` 12.3.0) with issuer validation on. Evidence paths are under
+`conformance/evidence/twerkos/`; the last run's table is `conformance/evidence/RESULTS.md`.
+
+| Checkpoint | State |
+|---|---|
+| Step 0 ground truth | Partial: public WorkOS responses captured (`captures/workos-real/`); authenticated captures need an API key (NEEDS_OWNER 4). Emulator used as the repeatable reference |
+| 1 Routing | Done. Pre-matching filter works once it stops touching the database (D-04); reverse-proxy fallback not needed |
+| 2 Hosted spine | Done |
+| 3 Headless core | Done |
+| 4 Providers and remaining headless | Done for generic SAML, generic OIDC, Google routing; Okta, Entra and a real Google sign-in wait on the owner |
+
+## Criteria
+
+### Option 1 (hosted) — `hosted/`
+
+| # | Criterion | Status | Evidence |
+|---|---|---|---|
+| 1 | Example app differs from upstream only in environment values | **Met, with one caveat**: upstream pins authkit-nextjs 2.12.0, so the SDK pins were also changed (D-10). No source changes | `hosted/C1.json` |
+| 2 | No request to a WorkOS host during J1–J5 | Met (browser requests and every TCP connection of the app server) | `hosted/C2-C3-C4-J1.json` |
+| 3 | Cookie set, protected page shows email | Met | same |
+| 4 | Token verifies; `iss` = `WORKOS_ISSUER`; `sid`, `auth_time`, `org_id`, `role`, `permissions` | Met | same |
+| 5 | Two simultaneous refreshes return the same new token | Met | `hosted/C5.json` |
+| 6 | Replay at 5 s → same successor; at 40 s after successor use → 400 `invalid_grant`; app signs out | Met | `hosted/C6.json` |
+| 7 | Switch: `org_id`/`role` follow target; other browser keeps its own after refresh | Met (switch harness, D-10) | `hosted/C7-J3.json` |
+| 8 | After sign-out, sign-in prompts for credentials | Met | `hosted/C8.json` |
+| 9 | After revocation, signed out within one access-token lifetime | Met (60 s token in env-a) | `hosted/C9.json` |
+
+| Negative case | Status | Evidence |
+|---|---|---|
+| Wrong `code_verifier` | Met: `invalid_grant`; contract: the code stays unspent | `hosted/NC1-NC2.json` |
+| Code replayed | Met | same |
+| Unregistered `redirect_uri` | Met: 400, no redirect | `hosted/NC3.json` |
+| `state` altered | Met: SDK rejects, no session | `hosted/NC4.json` |
+| Key of one environment with client of another | Met | `environments/N-E-cross-key.json` |
+| Switch to non-member org | Met: `organization_membership_not_found`, not rotated | `hosted/NC6.json` |
+| Token with another key or issuer | Met: app discards the session | `hosted/NC7.json` |
+| Switch into SSO-only org from password session | Met: browser sent to the IdP, no token for that org first (D-12) | `hosted/NC8.json` |
+| `return_to` unregistered | Met: 400, no redirect | `hosted/NC9.json` |
+
+### Headless (H) — `headless/`
+
+| # | Status | Notes |
+|---|---|---|
+| H1 password, one org; refresh, switch, sign-out | Met | |
+| H2 wrong password | Met | |
+| H3 email verification | Met (code also read from Mailpit) | |
+| H4 TOTP sign-in | Met | |
+| H5 enrolment (`multiFactorAuth.createUserAuthFactor` in node 12.3.0; `enrollAuthFactor` does not exist there) | Met | criterion wording corrected |
+| H6 organization selection | Met | |
+| H7 Magic Auth, sign-up, latest code only | Met | |
+| H8 password reset ends sessions, verifies email | Met | |
+| H9 createUser, strength error shape, duplicate | Met | strength rules are Keycloak's |
+| H10 `sso_required` | Met | status 403 is an assumption (D-13) |
+| H11 pending token per step | Met | |
+
+All 11 headless negative cases: met (`headless/N-H-*.json`), plus one added regression case for a
+member removed from the session's organization.
+
+### Providers (P) — `providers/`
+
+| # | Status | Notes |
+|---|---|---|
+| P1 `connection_id` / `organization_id` routing | Met for generic OIDC and SAML; Okta/Entra **not attempted** (NEEDS_OWNER 1–2) | `providers/P1.json` |
+| P2 Google | **Partly met**: authorize reaches `accounts.google.com`, hosted page offers Google; a real Google sign-in needs credentials (NEEDS_OWNER 3) | `providers/P2.json` |
+| P3 first enterprise sign-in → verified member, method SSO | Met for OIDC and SAML; Okta/Entra waiting | `providers/P3-*.json` |
+| P4 domain routing from the hosted page | Met | `providers/P4.json` |
+| P5 `listConnections` | Met | `providers/P5.json` |
+| Negatives: outside domain, existing unverified account, cross-env connection, tampered SAML/OIDC | Met | `providers/N-P-*.json` |
+
+### Environments (E) — `environments/`
+
+| # | Status |
+|---|---|
+| E1 own host, key, client, signing key, issuer | Met |
+| E2 same email = two users; lists never cross | Met |
+| E3 app rejects the other environment's token | Met |
+| Negatives: cross key/client, cross tokens/codes/pending, cross-host client → not found | Met |
+| TLS at Keycloak with per-environment hosts | **Stated requirement**: 421 on cross-host connection reuse; TLS must end at a proxy or use one certificate per host (D-20, `captures/xp04-tls-direct.txt`) |
+
+### Rule 4 (unsupported operations)
+
+Met: unsupported operations answer 501 `unsupported_operation` through the SDK (`environments/R4-unsupported.json`).
+
+## Emulator comparison
+
+The target-agnostic headless suite also runs against `@workos/emulate` 0.20.0 (`bin/poc emulator`).
+Differences, all on the emulator's side by its own documentation or by the real captures:
+- it does not verify TOTP codes against the secret (enrolment and TOTP checks fail there);
+- it accepts the password grant without a client secret, where real WorkOS answers 400 `invalid_client` (captured);
+- it omits `permissions` when a role has none.

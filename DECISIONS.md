@@ -215,3 +215,12 @@ Next runs `middleware.ts` in its edge sandbox, whose `fetch` bypasses a patched 
 observation preload (`apps/outbound-log.cjs`) therefore also records every TCP connection the app
 process opens. Criterion 2's evidence lists those hosts: the environment host, and the npm registry
 (Next's own dev-server version check), never a WorkOS host.
+
+## D-24 A session never keeps an organization the user has left
+
+Found in review. Before the fix, a refresh after the user's membership was removed kept `org_id`
+and minted role `member`. Now: a refresh naming that organization (authkit-nextjs always names the
+current one) answers `organization_membership_not_found` without rotating, as the emulator documents
+for production; authkit-nextjs then ends the session. A refresh naming no organization continues
+without it. The emulator 0.20.0 instead keeps the old `org_id` in that second case; I did not copy
+that, since it would authorize a former member. Regression test: `N-H a member removed …`.

@@ -371,3 +371,20 @@ test('N-H password reset token reused, or used after 15 minutes: refused', async
   }
   save();
 });
+
+test('N-H a member removed from the session\'s organization: naming it fails, otherwise the organization is dropped', async () => {
+  const { env, um, w, save } = await setup('N-H-removed-member');
+  const { user, orgs } = await orgUser(env, { role: 'admin' });
+  const r = await um.authenticateWithPassword({ clientId: env.clientId, email: user.email, password: PASSWORD });
+  const orgId = r.organizationId;
+  await env.fx.removeMember(orgs[0], user);
+  // authkit-nextjs names the current org_id on every refresh: refused, token not rotated
+  const e = await rejects(() => um.authenticateWithRefreshToken({ clientId: env.clientId, refreshToken: r.refreshToken, organizationId: orgId }));
+  assertOauthError(e, 'organization_membership_not_found', 400);
+  // a refresh naming no organization continues without the stale one
+  const r2 = await um.authenticateWithRefreshToken({ clientId: env.clientId, refreshToken: r.refreshToken });
+  const c = await verifyAccessToken(env, r2.accessToken);
+  assert.equal(c.org_id, undefined);
+  assert.equal(c.role, undefined);
+  save();
+});

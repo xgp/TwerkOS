@@ -130,7 +130,7 @@ test('C7 J3 switch: token org and role follow the target; a second browser in th
   const a0 = await harnessState(a.page), b0 = { ...(await harnessState(b.page)), iat: await b.page.textContent('#iat') };
   assert.equal(a0.role, 'admin');
   await a.page.click('button[data-org-name="Umbrella"]');
-  await a.page.waitForLoadState('networkidle');
+  await a.page.waitForFunction((before) => document.querySelector('#org')?.textContent !== before, a0.org, { timeout: 15_000 });
   await a.page.goto(`${HARNESS}/`);
   const a1 = await harnessState(a.page);
   assert.notEqual(a1.org, a0.org);

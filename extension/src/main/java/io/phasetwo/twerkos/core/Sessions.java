@@ -116,6 +116,14 @@ public final class Sessions {
     UserModel user = ctx.session.users().getUserById(ctx.realm, s.getUserId());
     if (user == null || !user.isEnabled()) throw invalidGrant("Invalid refresh token.");
 
+    // A session never keeps an organization the user has left. A refresh that names it (authkit-nextjs
+    // sends the current org_id every time) fails below with organization_membership_not_found, as the
+    // emulator documents for production; one that names no organization continues without it.
+    if (s.getOrganizationId() != null && (requestedOrgPublicId == null || requestedOrgPublicId.isBlank())) {
+      OrganizationModel current = dir.orgs().getOrganizationById(ctx.realm, s.getOrganizationId());
+      if (current == null || !dir.isActiveMember(current, user)) s.setOrganizationId(null);
+    }
+
     // Organization switch (checked before anything rotates).
     if (requestedOrgPublicId != null && !requestedOrgPublicId.isBlank()) {
       OrganizationModel target = dir.orgByPublicId(requestedOrgPublicId);
