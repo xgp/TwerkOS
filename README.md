@@ -9,6 +9,7 @@ the operations in [SUPPORTED_OPERATIONS.md](SUPPORTED_OPERATIONS.md).
 |---|---|
 | [USER_GUIDE.md](USER_GUIDE.md) | URLs, accounts and walkthroughs for trying it locally |
 | [PROGRESS.md](PROGRESS.md) | Status and the criterion-by-criterion results |
+| [DATA_MODEL.md](DATA_MODEL.md) | What the extension stores, why each table exists, and what stays in Keycloak |
 | [DECISIONS.md](DECISIONS.md) | Where the plan was open or wrong, and what was done instead |
 | [NEEDS_OWNER.md](NEEDS_OWNER.md) | What only the owner can do |
 | [conformance/evidence/RESULTS.md](conformance/evidence/RESULTS.md) | The last recorded run, this stack next to the WorkOS emulator |

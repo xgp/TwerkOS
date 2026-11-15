@@ -221,7 +221,7 @@ Open https://kc.localhost:8443/admin and log in as `admin` / `admin`. Pick realm
 
 The extension stores its own data in tables prefixed `WOS_`: sessions, refresh tokens, auth
 codes, pending auths, one-time codes, password resets, factors, challenges, API keys and the ID
-map.
+map. [DATA_MODEL.md](DATA_MODEL.md) explains each table.
 
 ```
 docker exec -it twerkos-postgres-1 psql -U keycloak keycloak -c '\dt wos_*'
