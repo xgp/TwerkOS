@@ -3,71 +3,69 @@
 Only things this session could not do itself. Each item says what is needed and what it unblocks.
 Everything else is built and recorded in `PROGRESS.md`.
 
-## 1. Okta SAML app (unblocks P1/P3 for Okta)
+## 1–2. Okta and Microsoft Entra ID: done (2026-11-15)
 
-Creating the app in your Okta org was refused by this session's permission policy at the final
-"Finish" step, so nothing was saved there. In **<okta-org>** (the `+devokta` org; I did not
-touch the other orgs signed in to that browser):
+With the owner's go-ahead, both apps were set up through the owner's Chrome, and P1/P3 are recorded
+for each (`conformance/evidence/twerkos/providers/P1-P3-Okta.json`, `P1-P3-Entra.json`).
 
-1. Applications → Create App Integration → SAML 2.0. Name: `TwerkOS PoC env-c`.
-2. Single sign-on URL: `http://env-c.localhost:8090/realms/env-c/broker/okta-saml/endpoint`
-   (tick "Use this for Recipient URL and Destination URL").
-3. Audience URI (SP Entity ID): `http://env-c.localhost:8090/realms/env-c`
-4. Name ID format: `EmailAddress`. Application username: `Email`.
-5. Attribute statement: `email` → `user.email`.
-6. Finish; assign yourself (or a test user) to the app.
-7. Copy the **Metadata URL** from the Sign On tab and run:
-   ```
-   node stack/setup/add-saml-idp.mjs env-c okta-saml '<metadata URL>' Okta <your email domain> OktaSAML
-   ```
-   `<your email domain>` is the domain of the account you will sign in with (the connection's
-   organization only accepts verified domains, by design: DECISIONS.md D-14).
-8. Run `bin/poc test enterprise-idps`. A Chrome window opens; sign in at Okta there.
+| | Okta | Entra |
+|---|---|---|
+| Where | org <okta-org> | tenant <tenant-id> |
+| App | "TwerkOS PoC env-c". The app left by the first, refused attempt was fixed in place | "TwerkOS PoC env-c", non-gallery |
+| SSO / reply URL | `http://localhost:8090/realms/env-c/broker/okta-saml/endpoint` | `http://localhost:8090/realms/env-c/broker/entra-saml/endpoint` |
+| Entity ID / audience | `http://localhost:8090/realms/env-c` | same |
+| Claims | NameID email; `email`, `firstName`, `lastName` (`user.profile.*`) | NameID `user.mail`; `email` = `user.mail` |
+| Assigned | the owner's Okta test user | the owner's guest account |
+| Local org / domain | Okta / `phasetwo.io` | Entra / `entra-users.example` |
 
-## 2. Microsoft Entra ID enterprise app (unblocks P1/P3 for Entra)
+`bin/poc setup` re-adds both connections from the untracked `local/vendor-idps.sh`.
 
-Not attempted after the Okta refusal, for the same reason. In your Entra tenant:
+To record a run again, sign-in is in your own Chrome:
 
-1. Enterprise applications → New application → Create your own → "Integrate any other application (non-gallery)". Name `TwerkOS PoC env-c`.
-2. Single sign-on → SAML. Identifier (Entity ID): `http://env-c.localhost:8090/realms/env-c`.
-   Reply URL (ACS): `http://env-c.localhost:8090/realms/env-c/broker/entra-saml/endpoint`.
-3. Attributes & Claims: Unique User Identifier = `user.mail`, format Email address; add claim `email` = `user.mail`.
-4. Assign a user. Copy **App Federation Metadata Url** and run:
-   ```
-   node stack/setup/add-saml-idp.mjs env-c entra-saml '<metadata URL>' Entra <user's email domain> AzureSAML
-   ```
-5. `bin/poc test enterprise-idps` and sign in at Microsoft in the window that opens.
+```
+cd conformance
+NODE_EXTRA_CA_CERTS=../local/caddy-root.crt node enterprise-owner-browser.mjs start Okta
+# open the printed URL in Chrome and sign in
+NODE_EXTRA_CA_CERTS=../local/caddy-root.crt node enterprise-owner-browser.mjs finish Okta
+```
 
-Why `env-c` is plain HTTP: your own Chrome holds the Okta/Entra sessions but does not trust the
-stack's local TLS CA, and I did not add that CA to your system trust store (a security-settings
-change). `*.localhost` is a secure context in Chrome, so cookies and the SAML POST work over HTTP.
+Or run `OWNER_SIGNIN=1 bin/poc test enterprise-idps` and sign in in the fresh Chrome window that
+opens.
 
-## 3. Google OAuth client (unblocks full P2)
+## 3. Google OAuth client: done (2026-11-15)
 
-P2's routing is met (authorize with `provider=GoogleOAuth` reaches `accounts.google.com`; the hosted
-page offers Google) against a placeholder client. A real Google sign-in needs:
+Set up with the owner's go-ahead:
+- A dedicated project, `twerkos-poc`, in the phasetwo.io Google Cloud organization.
+- Google Auth Platform: app "TwerkOS PoC", audience **Internal** (phasetwo.io accounts only, no
+  verification needed). Agreeing to Google's API Services User Data Policy is part of that setup.
+- Web client "TwerkOS PoC env-c", redirect URI
+  `http://localhost:8090/realms/env-c/broker/google/endpoint`. Google takes `http://` only on
+  `localhost`, so the real client is on env-c. env-a keeps its placeholder for the P2 routing check.
 
-| Item | Value |
-|---|---|
-| Type | OAuth 2.0 Client ID, Web application |
-| Authorized redirect URI | `https://env-a.localhost:8443/realms/env-a/broker/google/endpoint` |
-| Scopes | `openid`, `email`, `profile` |
-| Consent screen | Testing, with your test Google accounts added as test users |
+The client ID and secret are in the untracked `local/google-client.env`. `local/vendor-idps.sh`
+adds the client to env-c after every `bin/poc setup`, using `stack/setup/add-google-idp.mjs`.
 
-Then: `GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… bin/poc setup` (kept out of the repository; it only
-goes into Keycloak), restart apps with `bin/poc apps`, and sign in with Google from
-`http://localhost:3000/login` in a browser that trusts or bypasses the local CA (`HEADED=1` runs of
-the suite use a throwaway Chrome profile).
+The owner's Google sign-in is recorded in `providers/P2-Google-signin.json`.
 
-## 4. A WorkOS API key and a localhost redirect URI (unblocks real ground truth)
+## 4. Real WorkOS captures: partly done; two dashboard settings needed
 
-Creating an API key in your WorkOS dashboard was refused by this session's permission policy, so the
-step-0 captures are the unauthenticated ones in `captures/workos-real/`. Everything else is built to
-the emulator's documented production behaviour. To capture the rest:
+The owner created an API key: `sk_test_`, in the "Demo" environment
+`environment_01XXXXXXXXXXXXXXXXXXXXXXXX`, client `project_01XXXXXXXXXXXXXXXXXXXXXXXX`. It is in
+the untracked `.env` and `local/workos-real.env`.
 
-1. In the WorkOS dashboard (environment `environment_01XXXXXXXXXXXXXXXXXXXXXXXX`): create an API key,
-   add redirect URI `http://localhost:3999/callback`, enable email + password in AuthKit.
-2. Put `WORKOS_API_KEY=…` in `local/workos-real.env` (untracked).
-3. Run `TARGET=real` capture: `node conformance/capture-real.mjs` (records the step-up statuses and
-   bodies, a decoded access token and refresh replay behaviour, with secrets stripped, into
-   `captures/workos-real/authenticated/`). Any difference from this implementation is a finding to fix.
+`node conformance/capture-real.mjs` now captures into `captures/workos-real/authenticated/`:
+- It uses a random password per run.
+- It deletes every user and organization it creates.
+
+What has been captured so far:
+- user creation and its errors (two fixes followed, D-26);
+- organizations and memberships;
+- TOTP enrolment and challenge.
+
+Still needed. The Demo environment has these turned off, and the capture records
+`email_password_auth_disabled` and `Magic Auth is disabled`:
+1. AuthKit → Authentication → enable **Email + Password**.
+2. Enable **Magic Auth**.
+
+After that, rerun `node conformance/capture-real.mjs`. It covers password sign-in, refresh and replay
+timing, organization selection, the TOTP step-up, and Magic Auth.

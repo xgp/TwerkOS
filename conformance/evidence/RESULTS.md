@@ -1,15 +1,15 @@
 # Acceptance results
 
-Generated 2026-11-15T17:54:22.776Z by `conformance/report.mjs` from the JUnit output of the last run.
+Generated 2026-11-15T21:53:50.345Z by `conformance/report.mjs` from the JUnit output of the last run.
 
-This stack: 54 passed, 0 failed, 2 skipped.
+This stack: 55 passed, 0 failed, 2 skipped.
 
 ## enterprise-idps
 
 | Check | This stack | WorkOS emulator 0.20.0 |
 |---|---|---|
-| P1 P3 (Okta) connection_id sends the browser to Okta; first sign-in creates a verified member, method SSO | skipped: Okta connection not configured yet (NEEDS_OWNER.md) | not run |
-| P1 P3 (Microsoft Entra ID) connection_id sends the browser to Microsoft Entra ID; first sign-in creates a verified member, method SSO | skipped: Microsoft Entra ID connection not configured yet (NEEDS_OWNER.md) | not run |
+| P1 P3 (Okta) connection_id sends the browser to Okta; first sign-in creates a verified member, method SSO | skipped: needs the owner to sign in at Okta: OWNER_SIGNIN=1, or conformance/enterprise-owner-browser.mjs (recorded: providers/P1-P3-*.json) | not run |
+| P1 P3 (Microsoft Entra ID) connection_id sends the browser to Microsoft Entra ID; first sign-in creates a verified member, method SSO | skipped: needs the owner to sign in at Microsoft Entra ID: OWNER_SIGNIN=1, or conformance/enterprise-owner-browser.mjs (recorded: providers/P1-P3-*.json) | not run |
 
 ## environments
 
@@ -49,7 +49,7 @@ This stack: 54 passed, 0 failed, 2 skipped.
 | N-H disabled user: no tokens and the same answer for right and wrong passwords | passed | skipped: disabling a user is not in the WorkOS API |
 | N-H Magic Auth code for one email used with another: refused | passed | passed |
 | N-H password reset token reused, or used after 15 minutes: refused | passed | passed |
-| N-H a member removed from the session's organization: naming it fails, otherwise the organization is dropped | passed | FAILED: Expected values to be strictly equal:&#10;+ actual - expected&#10;&#10;+ 'org_01M7G5H41NEFHWMSJ6ESEKJCF4'&#10;- undefined |
+| N-H a member removed from the session's organization: naming it fails, otherwise the organization is dropped | passed | FAILED: Expected values to be strictly equal:&#10;+ actual - expected&#10;&#10;+ 'org_01M7GK7JVWKW9VDDRBD1D1KQV9'&#10;- undefined |
 
 ## hosted
 
@@ -84,3 +84,4 @@ This stack: 54 passed, 0 failed, 2 skipped.
 | N-P enterprise sign-in matching an existing account whose email is unverified does not link without verification | passed | not run |
 | N-P connection_id from another environment is refused before any redirect | passed | not run |
 | N-P tampered OIDC state or SAML response: sign-in fails at Keycloak and no code is issued | passed | not run |
+| P6 a second sign-in through a connection, as a different user, in a browser that is still signed in replaces the first (found with Okta after Entra) | passed | not run |

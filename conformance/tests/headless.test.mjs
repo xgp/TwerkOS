@@ -193,8 +193,14 @@ test('H9 createUser: can sign in; weak password -> password_strength_error with 
   assertCoded(weak, 'password_strength_error', 400);
   assert.equal(weak.name, 'BadRequestException');
   assert.ok(Array.isArray(errorsOf(weak)) && errorsOf(weak).length > 0);
+  // shapes as captured from real WorkOS (captures/workos-real/authenticated/create-user-errors.json)
+  const short = errorsOf(weak).find((e) => e.code === 'password_too_short');
+  assert.ok(short, 'password_too_short reported');
+  assert.equal(typeof short.minimum_length, 'number');
+  assert.match(short.message, /^The provided password does not meet the minimum length requirements/);
   const dup = await rejects(() => um.createUser({ email, password: PASSWORD }));
-  assert.ok([400, 409, 422].includes(dup.status), `duplicate refused (status ${dup.status})`);
+  assertCoded(dup, 'user_creation_error', 400);
+  assert.equal(errorsOf(dup)?.[0]?.code, 'email_not_available');
   save();
 });
 

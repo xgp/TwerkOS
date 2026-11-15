@@ -1,7 +1,8 @@
 # Progress
 
 **Milestone: checkpoints 1–4 attempted and recorded.** Open items are only those in
-`NEEDS_OWNER.md` (Okta, Entra, real Google sign-in, authenticated WorkOS captures).
+`NEEDS_OWNER.md` (two settings in the WorkOS Demo environment, for the remaining real captures).
+Okta, Entra and Google were set up with the owner on 2026-11-15 and are recorded.
 
 "Met" means a recorded run against the unchanged SDK packages (`@workos-inc/authkit-nextjs`
 4.6.3, `@workos-inc/node` 12.3.0) with issuer validation on. Evidence paths are under
@@ -9,11 +10,11 @@
 
 | Checkpoint | State |
 |---|---|
-| Step 0 ground truth | Partial: public WorkOS responses captured (`captures/workos-real/`); authenticated captures need an API key (NEEDS_OWNER 4). Emulator used as the repeatable reference |
+| Step 0 ground truth | Partial, improving. Public responses captured, and now authenticated ones with the owner's test key (`captures/workos-real/authenticated/`): user creation and its errors, memberships, TOTP enrolment. They found two `createUser` differences, both fixed (D-26). Password and Magic Auth sign-in captures wait on two Demo-environment settings (NEEDS_OWNER 4) |
 | 1 Routing | Done. Pre-matching filter works once it stops touching the database (D-04); reverse-proxy fallback not needed |
 | 2 Hosted spine | Done |
 | 3 Headless core | Done |
-| 4 Providers and remaining headless | Done for generic SAML, generic OIDC, Google routing; Okta, Entra and a real Google sign-in wait on the owner |
+| 4 Providers and remaining headless | Done for generic SAML, generic OIDC, Okta, Entra and Google |
 
 ## Criteria
 
@@ -55,7 +56,7 @@
 | H6 organization selection | Met | |
 | H7 Magic Auth, sign-up, latest code only | Met | |
 | H8 password reset ends sessions, verifies email | Met | |
-| H9 createUser, strength error shape, duplicate | Met | strength rules are Keycloak's |
+| H9 createUser, strength error shape, duplicate | Met, against the real WorkOS shapes (D-26) | strength rules are Keycloak's |
 | H10 `sso_required` | Met | status 403 is an assumption (D-13) |
 | H11 pending token per step | Met | |
 
@@ -66,9 +67,10 @@ a member removed from the session's organization loses it (D-24).
 
 | # | Status | Notes |
 |---|---|---|
-| P1 `connection_id` / `organization_id` routing | Met for generic OIDC and SAML; Okta/Entra **not attempted** (NEEDS_OWNER 1–2) | `providers/P1.json` |
-| P2 Google | **Partly met**: authorize reaches `accounts.google.com`, hosted page offers Google; a real Google sign-in needs credentials (NEEDS_OWNER 3) | `providers/P2.json` |
-| P3 first enterprise sign-in → verified member, method SSO | Met for OIDC and SAML; Okta/Entra waiting | `providers/P3-*.json` |
+| P1 `connection_id` / `organization_id` routing | Met for generic OIDC, generic SAML, Okta and Entra. The Okta and Entra runs were signed in by the owner in their own Chrome (`enterprise-owner-browser.mjs`) | `providers/P1.json`, `providers/P1-P3-Okta.json`, `providers/P1-P3-Entra.json` |
+| P2 Google | Met. Routing (env-a placeholder), plus a real Google sign-in by the owner on env-c: method `GoogleOAuth`, verified email, valid token | `providers/P2.json`, `providers/P2-Google-signin.json` |
+| P3 first enterprise sign-in → verified member, method SSO | Met for OIDC, SAML, Okta and Entra | `providers/P3-*.json`, `providers/P1-P3-*.json` |
+| P6 (added) a second user signing in through a connection in a still-signed-in browser replaces the first | Met. Found during the Okta run; fixed (D-25) | `providers/P6-second-user-same-browser.json` |
 | P4 domain routing from the hosted page | Met | `providers/P4.json` |
 | P5 `listConnections` | Met | `providers/P5.json` |
 | Negatives: outside domain, existing unverified account, cross-env connection, tampered SAML/OIDC | Met | `providers/N-P-*.json` |

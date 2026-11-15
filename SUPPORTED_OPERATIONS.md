@@ -18,7 +18,7 @@ Auth column: **key** = environment API key as `Authorization: Bearer`; **public*
 
 | Operation (SDK method) | HTTP | Auth | Notes |
 |---|---|---|---|
-| `getAuthorizationUrl` / AuthKit sign-in | `GET /user_management/authorize` | public | `provider=authkit`, `provider=GoogleOAuth` (also Microsoft/GitHub/Apple if configured), `connection_id`, `organization_id`; `login_hint`, `screen_hint=sign-up`, `prompt`, `max_age`, `state`, S256 PKCE. `invitation_token` refused. Unknown client or unregistered `redirect_uri`: 400 page, no redirect |
+| `getAuthorizationUrl` / AuthKit sign-in | `GET /user_management/authorize` | public | `provider=authkit`, `provider=GoogleOAuth` (also Microsoft/GitHub/Apple if configured), `connection_id`, `organization_id`; `login_hint`, `screen_hint=sign-up`, `prompt`, `max_age`, `state`, S256 PKCE. `invitation_token` refused. Unknown client or unregistered `redirect_uri`: 400 page, no redirect. A connection or SSO-organization selector (or `prompt=login`) ends the browser's Keycloak session before the IdP sign-in (D-25) |
 | `authenticateWithCode` | `POST /user_management/authenticate` `authorization_code` | key or public | PKCE-bound codes need the verifier; codes without PKCE need the key. 5-minute, single-use |
 | `authenticateWithRefreshToken` (incl. `switchToOrganization`) | `… refresh_token` | key or public | Rotation, 30 s replay grace, `organization_id` switch; `sso_required` with `authkit_redirect_url` for SSO-only organizations |
 | `authenticateWithPassword` | `… password` | key | Keycloak brute-force protection applies |
@@ -40,7 +40,7 @@ Grants refused with `invalid_request` ("not supported by this server"): device c
 |---|---|---|
 | `getUser` | `GET /user_management/users/{id}` | |
 | `listUsers` | `GET /user_management/users` | `email`, `organization_id`, cursors |
-| `createUser` | `POST /user_management/users` | Password checked by Keycloak's policy; 400 `password_strength_error` with `errors`; duplicate 409 |
+| `createUser` | `POST /user_management/users` | Password checked by Keycloak's policy; 400 `password_strength_error` with `errors` (`password_too_short` with `minimum_length`, …); duplicate 400 `user_creation_error` with `errors[0].code` `email_not_available`, as captured from real WorkOS |
 | `createMagicAuth`, `getMagicAuth` | `POST /user_management/magic_auth`, `GET …/{id}` | Creates an unverified user for an unknown email |
 | `getEmailVerification` | `GET /user_management/email_verification/{id}` | |
 | `sendVerificationEmail`, `verifyEmail` | `POST /user_management/users/{id}/email_verification/send`, `…/confirm` | |
@@ -61,7 +61,7 @@ Organizations, memberships, roles and connections are configured in Keycloak / P
 
 ## Stated limits
 
-- Password policy is Keycloak's (here: length 10–72, not the email or username). The error shape is WorkOS's; WorkOS's zxcvbn strength rules are not reproduced.
+- Password policy is Keycloak's (here: length 10–72, not the email or username). The error shape is WorkOS's. Real WorkOS also rejects breached passwords (`password_pwned`, with `occurrences`) and weak ones by zxcvbn (`password_too_weak`, with `warning` and `suggestions`); neither check is reproduced.
 - One-time codes: latest code only, three misses lock, 10-minute lifetime (Magic Auth and email verification), single use. TOTP follows the realm OTP policy (SHA-1, 6 digits, 30 s).
 - WorkOS's per-email rate limit on authenticate is not reproduced; Keycloak brute-force protection applies per user. The caller's `ip_address` is used for accounting only on API-key calls.
 - Headless sign-in does not run the Keycloak authentication flow (DECISIONS.md D-08), so flow-level customisations apply to hosted sign-in only.

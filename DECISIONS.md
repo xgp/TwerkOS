@@ -178,15 +178,36 @@ system trust store is a security-settings change I will not make. Playwright lau
 Google Chrome with a temporary profile and `ignoreHTTPSErrors` for the hosted suites. The cached
 Playwright Chromium on this machine was incomplete, and downloading a new one stalled.
 
-## D-19 Okta and Entra on SAML, through a plain-HTTP third environment
+## D-19 Okta and Entra on SAML, through a plain-HTTP third environment on `localhost`
 
 Plan §8 left SAML versus OIDC open for Okta and Entra. SAML for both: no client secret has to pass
 through this session, and SP-initiated SAML POST needs no inbound reachability. To let the owner's
 own Chrome (which holds the IdP sessions) finish the sign-in without the local CA, a third
-environment `env-c` is served over plain HTTP on `env-c.localhost:8090` (`*.localhost` is a secure
-context in Chrome). The SDK supports this by configuration (`WORKOS_API_HTTPS=false`). Creating the
-Okta app was refused by the permission policy at its last step; `NEEDS_OWNER.md` has the values and
-`stack/setup/add-saml-idp.mjs` imports the result in one command.
+environment `env-c` is served over plain HTTP. The SDK supports this by configuration
+(`WORKOS_API_HTTPS=false`).
+
+env-c was first bound to `env-c.localhost:8090`. Entra rejects `http://` reply URLs except on
+`localhost` itself, so env-c is now bound to the hostname `localhost` (`http://localhost:8090`).
+Only env-c moved; env-a and env-b keep their own hostnames.
+
+The apps were then created with the owner's go-ahead (2026-11-15):
+- Okta: org <okta-org>. The app left by the first, refused attempt was fixed in place:
+  its URLs were wrong, it was renamed "TwerkOS PoC env-c", attribute statements were added, and
+  the owner's Okta test user was assigned.
+- Entra: tenant <tenant-id>. A new non-gallery app was created, and the
+  owner's guest account was assigned.
+
+`stack/setup/add-saml-idp.mjs` imports each one. It maps email, first name and last name from both
+plain attribute names (Okta) and Entra's claim URIs.
+
+The recorded runs use `conformance/enterprise-owner-browser.mjs`:
+1. It prints the authorize URL.
+2. The sign-in happens in the owner's Chrome.
+3. A one-shot listener on `localhost:3999` captures the callback.
+4. The script redeems the code through the unchanged SDK, makes the same assertions as
+   `tests/enterprise-idps.test.mjs`, and writes the same evidence.
+
+The headed-Playwright test is kept for runs where the owner signs in in a fresh profile.
 
 ## D-20 TLS at Keycloak: 421 on cross-host connection reuse, so a proxy (or one certificate per host) is required
 
@@ -224,3 +245,58 @@ current one) answers `organization_membership_not_found` without rotating, as th
 for production; authkit-nextjs then ends the session. A refresh naming no organization continues
 without it. The emulator 0.20.0 instead keeps the old `org_id` in that second case; I did not copy
 that, since it would authorize a former member. Regression test: `N-H a member removed …`.
+
+## D-25 A forced fresh sign-in ends the browser's Keycloak session first
+
+**Found** while recording Okta right after Entra in the same Chrome. The Okta sign-in succeeded,
+then Keycloak's broker refused it: "already authenticated as different user". The browser still
+held the Keycloak session from the Entra sign-in.
+
+**Expected behaviour.** WorkOS treats a new sign-in through a connection as replacing the browser's
+earlier one.
+
+**Fix.** When authorize forces a fresh login (a connection or SSO organization selector, or
+`prompt=login`), the bridge now:
+1. sends the browser through `/realms/{realm}/workos/fresh`;
+2. ends the Keycloak browser session there;
+3. continues to Keycloak.
+
+**Why a hop.** Keycloak's session cookies are scoped to `/realms/{realm}/`, so
+`/user_management/authorize` never receives them; a first attempt to end the session there had no
+effect.
+
+**Safeguards on the hop.**
+- It accepts only a pending authorization request of this environment.
+- Its `next` must be this realm's authorization endpoint, carrying that request as its `state`.
+
+So it is neither an open redirect nor a link that signs a browser out on its own.
+
+**Effect on existing sessions.** WorkOS sessions already issued are not affected, because refresh
+does not depend on the Keycloak browser session.
+
+**Test.** Regression test P6. It fails without the fix, at the same Keycloak error, and passes with
+it.
+
+## D-26 Real WorkOS captures replace the emulator as the reference where they exist
+
+The owner supplied a test API key (2026-11-15). The authenticated captures in
+`captures/workos-real/authenticated/` found two differences in `createUser`, both fixed:
+
+- **Duplicate email.** Real WorkOS returns **400** `user_creation_error` with
+  `errors[0].code = email_not_available`. This stack returned 409 with the code at the top level.
+- **Password-strength detail messages.** These were Keycloak message keys, such as
+  `invalidPasswordMinLengthMessage`. They now use WorkOS's wording, and `minimum_length` is a number.
+
+H9 was loosened enough to accept any of 400, 409 or 422 for a duplicate; it now asserts the captured
+shape. It fails on the old build and passes on the new one.
+
+The captures also show checks real WorkOS makes that are not reproduced, listed as stated limits:
+- breached-password rejection (`password_pwned`);
+- zxcvbn strength rejection (`password_too_weak`).
+
+Capture tooling changes:
+- The capture redactor no longer hides error codes. It had treated every `code` field as a secret;
+  snake_case identifiers are now kept.
+- The capture uses a random password, because the local fixtures' password is breached.
+- The capture cleans up after itself.
+

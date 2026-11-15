@@ -19,5 +19,10 @@ await kc('POST', `/admin/realms/${realm}/identity-provider/instances`, {
   config: { ...imported, entityId: `${env.origin}/realms/${realm}`, nameIDPolicyFormat: 'urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress',
     principalType: 'SUBJECT', syncMode: 'IMPORT', postBindingResponse: 'true', postBindingAuthnRequest: 'true', validateSignature: 'true',
     'home.idp.discovery.org': orgId, 'home.idp.discovery.domains': domain, 'workos.connection_type': type } });
-await kc('POST', `/admin/realms/${realm}/identity-provider/instances/${alias}/mappers`, { name: 'email', identityProviderAlias: alias, identityProviderMapper: 'saml-user-attribute-idp-mapper', config: { syncMode: 'INHERIT', 'attribute.name': 'email', 'user.attribute': 'email' } });
+// email, first and last name; both the plain names (Okta attribute statements) and the claim URIs Entra sends by default.
+// A mapper whose attribute is absent from the assertion is skipped, so listing both forms is harmless.
+const CLAIMS = 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/';
+for (const [name, attr, userAttr] of [['email', 'email', 'email'], ['firstName', 'firstName', 'firstName'], ['lastName', 'lastName', 'lastName'],
+  ['entra-givenname', `${CLAIMS}givenname`, 'firstName'], ['entra-surname', `${CLAIMS}surname`, 'lastName']])
+  await kc('POST', `/admin/realms/${realm}/identity-provider/instances/${alias}/mappers`, { name, identityProviderAlias: alias, identityProviderMapper: 'saml-user-attribute-idp-mapper', config: { syncMode: 'INHERIT', 'attribute.name': attr, 'user.attribute': userAttr } });
 console.log(`connection ${alias} -> organization ${orgName} (${orgId}); ACS ${env.origin}/realms/${realm}/broker/${alias}/endpoint`);

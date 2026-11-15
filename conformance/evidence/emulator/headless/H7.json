@@ -2,9 +2,9 @@
   {
     "request": {
       "method": "POST",
-      "url": "http://localhost:63762/user_management/users",
+      "url": "http://localhost:50713/user_management/users",
       "body": {
-        "email": "h-mwi4wbpld@example.test",
+        "email": "h-mwidg9sgd@example.test",
         "password": "<redacted:28>",
         "email_verified": true
       }
@@ -13,7 +13,7 @@
       "status": 201,
       "body": {
         "object": "user",
-        "email": "h-mwi4wbpld@example.test",
+        "email": "h-mwidg9sgd@example.test",
         "name": null,
         "first_name": null,
         "last_name": null,
@@ -23,18 +23,18 @@
         "external_id": null,
         "metadata": {},
         "locale": null,
-        "id": "user_01M7G5H3VK5E8ZY8M104N2SAZ8",
-        "created_at": "2026-11-15T17:54:22.665Z",
-        "updated_at": "2026-11-15T17:54:22.665Z"
+        "id": "user_01M7GK7JNT913VHWK5HWV15ETW",
+        "created_at": "2026-11-15T21:53:50.224Z",
+        "updated_at": "2026-11-15T21:53:50.224Z"
       }
     }
   },
   {
     "request": {
       "method": "POST",
-      "url": "http://localhost:63762/organizations",
+      "url": "http://localhost:50713/organizations",
       "body": {
-        "name": "Org o-mwi4wbpme",
+        "name": "Org o-mwidg9she",
         "domain_data": []
       }
     },
@@ -42,24 +42,24 @@
       "status": 201,
       "body": {
         "object": "organization",
-        "id": "org_01M7G5H3VN6J7P6VMR6Y3W4Z72",
-        "name": "Org o-mwi4wbpme",
+        "id": "org_01M7GK7JNWXDV3RV3N11S4C206",
+        "name": "Org o-mwidg9she",
         "allow_profiles_outside_organization": false,
         "external_id": null,
         "metadata": {},
         "domains": [],
-        "created_at": "2026-11-15T17:54:22.666Z",
-        "updated_at": "2026-11-15T17:54:22.666Z"
+        "created_at": "2026-11-15T21:53:50.225Z",
+        "updated_at": "2026-11-15T21:53:50.225Z"
       }
     }
   },
   {
     "request": {
       "method": "POST",
-      "url": "http://localhost:63762/user_management/organization_memberships",
+      "url": "http://localhost:50713/user_management/organization_memberships",
       "body": {
-        "organization_id": "org_01M7G5H3VN6J7P6VMR6Y3W4Z72",
-        "user_id": "user_01M7G5H3VK5E8ZY8M104N2SAZ8",
+        "organization_id": "org_01M7GK7JNWXDV3RV3N11S4C206",
+        "user_id": "user_01M7GK7JNT913VHWK5HWV15ETW",
         "role_slug": "member"
       }
     },
@@ -67,8 +67,8 @@
       "status": 201,
       "body": {
         "object": "organization_membership",
-        "organization_id": "org_01M7G5H3VN6J7P6VMR6Y3W4Z72",
-        "user_id": "user_01M7G5H3VK5E8ZY8M104N2SAZ8",
+        "organization_id": "org_01M7GK7JNWXDV3RV3N11S4C206",
+        "user_id": "user_01M7GK7JNT913VHWK5HWV15ETW",
         "role": {
           "slug": "member"
         },
@@ -80,14 +80,14 @@
         "status": "active",
         "external_id": null,
         "metadata": {},
-        "id": "om_01M7G5H3VRJ0HYEAZFGG37VNE1",
-        "created_at": "2026-11-15T17:54:22.666Z",
-        "updated_at": "2026-11-15T17:54:22.666Z",
+        "id": "om_01M7GK7JNZSXW8FKHJT1D6CM8N",
+        "created_at": "2026-11-15T21:53:50.225Z",
+        "updated_at": "2026-11-15T21:53:50.225Z",
         "directory_managed": false,
         "custom_attributes": {},
         "user": {
           "object": "user",
-          "email": "h-mwi4wbpld@example.test",
+          "email": "h-mwidg9sgd@example.test",
           "name": null,
           "first_name": null,
           "last_name": null,
@@ -97,9 +97,9 @@
           "external_id": null,
           "metadata": {},
           "locale": null,
-          "id": "user_01M7G5H3VK5E8ZY8M104N2SAZ8",
-          "created_at": "2026-11-15T17:54:22.665Z",
-          "updated_at": "2026-11-15T17:54:22.665Z"
+          "id": "user_01M7GK7JNT913VHWK5HWV15ETW",
+          "created_at": "2026-11-15T21:53:50.224Z",
+          "updated_at": "2026-11-15T21:53:50.224Z"
         }
       }
     }
@@ -107,35 +107,35 @@
   {
     "request": {
       "method": "POST",
-      "url": "http://localhost:63762/user_management/magic_auth",
+      "url": "http://localhost:50713/user_management/magic_auth",
       "body": {
-        "email": "h-mwi4wbpld@example.test"
+        "email": "h-mwidg9sgd@example.test"
       }
     },
     "response": {
       "status": 201,
       "body": {
         "object": "magic_auth",
-        "user_id": "user_01M7G5H3VK5E8ZY8M104N2SAZ8",
-        "email": "h-mwi4wbpld@example.test",
+        "user_id": "user_01M7GK7JNT913VHWK5HWV15ETW",
+        "email": "h-mwidg9sgd@example.test",
         "code": "<redacted:6>",
-        "expires_at": "2026-11-15T18:04:22.667Z",
-        "id": "magic_auth_01M7G5H3VTS2KAZ8AKYMKGEYFX",
-        "created_at": "2026-11-15T17:54:22.667Z",
-        "updated_at": "2026-11-15T17:54:22.667Z"
+        "expires_at": "2026-11-15T22:03:50.226Z",
+        "id": "magic_auth_01M7GK7JP1HSTW361T6KWA2RC3",
+        "created_at": "2026-11-15T21:53:50.226Z",
+        "updated_at": "2026-11-15T21:53:50.226Z"
       }
     }
   },
   {
     "request": {
       "method": "POST",
-      "url": "http://localhost:63762/user_management/authenticate",
+      "url": "http://localhost:50713/user_management/authenticate",
       "body": {
         "grant_type": "urn:workos:oauth:grant-type:magic-auth:code",
         "client_id": "client_01EMULATORENVA0000000000AA",
         "client_secret": "<redacted:15>",
         "code": "<redacted:6>",
-        "email": "h-mwi4wbpld@example.test"
+        "email": "h-mwidg9sgd@example.test"
       }
     },
     "response": {
@@ -143,37 +143,37 @@
       "body": {
         "user": {
           "object": "user",
-          "email": "h-mwi4wbpld@example.test",
+          "email": "h-mwidg9sgd@example.test",
           "name": null,
           "first_name": null,
           "last_name": null,
           "email_verified": true,
           "profile_picture_url": null,
-          "last_sign_in_at": "2026-11-15T17:54:22.667Z",
+          "last_sign_in_at": "2026-11-15T21:53:50.226Z",
           "external_id": null,
           "metadata": {},
           "locale": null,
-          "id": "user_01M7G5H3VK5E8ZY8M104N2SAZ8",
-          "created_at": "2026-11-15T17:54:22.665Z",
-          "updated_at": "2026-11-15T17:54:22.665Z"
+          "id": "user_01M7GK7JNT913VHWK5HWV15ETW",
+          "created_at": "2026-11-15T21:53:50.224Z",
+          "updated_at": "2026-11-15T21:53:50.224Z"
         },
-        "organization_id": "org_01M7G5H3VN6J7P6VMR6Y3W4Z72",
+        "organization_id": "org_01M7GK7JNWXDV3RV3N11S4C206",
         "access_token": {
           "<jwt claims>": {
-            "sub": "user_01M7G5H3VK5E8ZY8M104N2SAZ8",
-            "sid": "session_01M7G5H3VW9PGDSZ49Z280J67N",
-            "jti": "01M7G5H3VYDS21C3CBAFM38CYK",
-            "org_id": "org_01M7G5H3VN6J7P6VMR6Y3W4Z72",
+            "sub": "user_01M7GK7JNT913VHWK5HWV15ETW",
+            "sid": "session_01M7GK7JP31C6VQKBY5S4BRPQS",
+            "jti": "01M7GK7JP5DSC9Z95R4TGR1BBV",
+            "org_id": "org_01M7GK7JNWXDV3RV3N11S4C206",
             "role": "member",
             "roles": [
               "member"
             ],
             "client_id": "client_01EMULATORENVA0000000000AA",
-            "auth_time": 1794765262,
+            "auth_time": 1794779630,
             "aud": "client_01EMULATORENVA0000000000AA",
-            "iss": "http://localhost:63762/user_management/client_01EMULATORENVA0000000000AA",
-            "iat": 1794765262,
-            "exp": 1794765562
+            "iss": "http://localhost:50713/user_management/client_01EMULATORENVA0000000000AA",
+            "iat": 1794779630,
+            "exp": 1794779930
           }
         },
         "refresh_token": "<redacted:30>",
@@ -185,36 +185,36 @@
   {
     "request": {
       "method": "POST",
-      "url": "http://localhost:63762/user_management/magic_auth",
+      "url": "http://localhost:50713/user_management/magic_auth",
       "body": {
-        "email": "magic-mwi4wbpof@example.test"
+        "email": "magic-mwidg9sjf@example.test"
       }
     },
     "response": {
       "status": 201,
       "body": {
         "object": "magic_auth",
-        "user_id": "user_01M7G5H3W2WYETNKEW8K46ZG0F",
-        "email": "magic-mwi4wbpof@example.test",
+        "user_id": "user_01M7GK7JP9YSMBX3389Y00TY6W",
+        "email": "magic-mwidg9sjf@example.test",
         "code": "<redacted:6>",
-        "expires_at": "2026-11-15T18:04:22.668Z",
-        "id": "magic_auth_01M7G5H3W49JTN4H73EF3WTKCN",
-        "created_at": "2026-11-15T17:54:22.668Z",
-        "updated_at": "2026-11-15T17:54:22.668Z"
+        "expires_at": "2026-11-15T22:03:50.227Z",
+        "id": "magic_auth_01M7GK7JPBHDS95KJ2HT80Z8SW",
+        "created_at": "2026-11-15T21:53:50.227Z",
+        "updated_at": "2026-11-15T21:53:50.227Z"
       }
     }
   },
   {
     "request": {
       "method": "GET",
-      "url": "http://localhost:63762/user_management/users/user_01M7G5H3W2WYETNKEW8K46ZG0F",
+      "url": "http://localhost:50713/user_management/users/user_01M7GK7JP9YSMBX3389Y00TY6W",
       "body": null
     },
     "response": {
       "status": 200,
       "body": {
         "object": "user",
-        "email": "magic-mwi4wbpof@example.test",
+        "email": "magic-mwidg9sjf@example.test",
         "name": null,
         "first_name": null,
         "last_name": null,
@@ -224,64 +224,64 @@
         "external_id": null,
         "metadata": {},
         "locale": null,
-        "id": "user_01M7G5H3W2WYETNKEW8K46ZG0F",
-        "created_at": "2026-11-15T17:54:22.668Z",
-        "updated_at": "2026-11-15T17:54:22.668Z"
+        "id": "user_01M7GK7JP9YSMBX3389Y00TY6W",
+        "created_at": "2026-11-15T21:53:50.227Z",
+        "updated_at": "2026-11-15T21:53:50.227Z"
       }
     }
   },
   {
     "request": {
       "method": "POST",
-      "url": "http://localhost:63762/user_management/magic_auth",
+      "url": "http://localhost:50713/user_management/magic_auth",
       "body": {
-        "email": "magic-mwi4wbpof@example.test"
+        "email": "magic-mwidg9sjf@example.test"
       }
     },
     "response": {
       "status": 201,
       "body": {
         "object": "magic_auth",
-        "user_id": "user_01M7G5H3W2WYETNKEW8K46ZG0F",
-        "email": "magic-mwi4wbpof@example.test",
+        "user_id": "user_01M7GK7JP9YSMBX3389Y00TY6W",
+        "email": "magic-mwidg9sjf@example.test",
         "code": "<redacted:6>",
-        "expires_at": "2026-11-15T18:04:22.669Z",
-        "id": "magic_auth_01M7G5H3W66Y1BN0SVDVBCPTYP",
-        "created_at": "2026-11-15T17:54:22.669Z",
-        "updated_at": "2026-11-15T17:54:22.669Z"
+        "expires_at": "2026-11-15T22:03:50.228Z",
+        "id": "magic_auth_01M7GK7JPD00X65QTCZ0ZCZAC7",
+        "created_at": "2026-11-15T21:53:50.228Z",
+        "updated_at": "2026-11-15T21:53:50.228Z"
       }
     }
   },
   {
     "request": {
       "method": "POST",
-      "url": "http://localhost:63762/user_management/authenticate",
+      "url": "http://localhost:50713/user_management/authenticate",
       "body": {
         "grant_type": "urn:workos:oauth:grant-type:magic-auth:code",
         "client_id": "client_01EMULATORENVA0000000000AA",
         "client_secret": "<redacted:15>",
         "code": "<redacted:6>",
-        "email": "magic-mwi4wbpof@example.test"
+        "email": "magic-mwidg9sjf@example.test"
       }
     },
     "response": {
       "status": 400,
       "body": {
         "message": "Invalid one-time code",
-        "code": "<redacted:21>"
+        "code": "invalid_one_time_code"
       }
     }
   },
   {
     "request": {
       "method": "POST",
-      "url": "http://localhost:63762/user_management/authenticate",
+      "url": "http://localhost:50713/user_management/authenticate",
       "body": {
         "grant_type": "urn:workos:oauth:grant-type:magic-auth:code",
         "client_id": "client_01EMULATORENVA0000000000AA",
         "client_secret": "<redacted:15>",
         "code": "<redacted:6>",
-        "email": "magic-mwi4wbpof@example.test"
+        "email": "magic-mwidg9sjf@example.test"
       }
     },
     "response": {
@@ -289,32 +289,32 @@
       "body": {
         "user": {
           "object": "user",
-          "email": "magic-mwi4wbpof@example.test",
+          "email": "magic-mwidg9sjf@example.test",
           "name": null,
           "first_name": null,
           "last_name": null,
           "email_verified": true,
           "profile_picture_url": null,
-          "last_sign_in_at": "2026-11-15T17:54:22.670Z",
+          "last_sign_in_at": "2026-11-15T21:53:50.228Z",
           "external_id": null,
           "metadata": {},
           "locale": null,
-          "id": "user_01M7G5H3W2WYETNKEW8K46ZG0F",
-          "created_at": "2026-11-15T17:54:22.668Z",
-          "updated_at": "2026-11-15T17:54:22.670Z"
+          "id": "user_01M7GK7JP9YSMBX3389Y00TY6W",
+          "created_at": "2026-11-15T21:53:50.227Z",
+          "updated_at": "2026-11-15T21:53:50.228Z"
         },
         "organization_id": null,
         "access_token": {
           "<jwt claims>": {
-            "sub": "user_01M7G5H3W2WYETNKEW8K46ZG0F",
-            "sid": "session_01M7G5H3WAPA9W8VDGG5F0W6YQ",
-            "jti": "01M7G5H3WCXJPDRS00F0GZR603",
+            "sub": "user_01M7GK7JP9YSMBX3389Y00TY6W",
+            "sid": "session_01M7GK7JPHWRY6XNHB2ZZVFZ42",
+            "jti": "01M7GK7JPKG5FDRZB45SZVVRK2",
             "client_id": "client_01EMULATORENVA0000000000AA",
-            "auth_time": 1794765262,
+            "auth_time": 1794779630,
             "aud": "client_01EMULATORENVA0000000000AA",
-            "iss": "http://localhost:63762/user_management/client_01EMULATORENVA0000000000AA",
-            "iat": 1794765262,
-            "exp": 1794765562
+            "iss": "http://localhost:50713/user_management/client_01EMULATORENVA0000000000AA",
+            "iat": 1794779630,
+            "exp": 1794779930
           }
         },
         "refresh_token": "<redacted:30>",

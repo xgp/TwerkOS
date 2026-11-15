@@ -222,3 +222,34 @@ test('N-P tampered OIDC state or SAML response: sign-in fails at Keycloak and no
   assert.equal(saml.landed, undefined, 'no code after a tampered SAML assertion');
   save('N-P-tampered', { oidc: { altered: oidc.altered, page: oidc.text }, saml: { altered: saml.altered, page: saml.text } });
 });
+
+test('P6 a second sign-in through a connection, as a different user, in a browser that is still signed in replaces the first (found with Okta after Entra)', async () => {
+  const wire = new Wire(); const env = await environment('env-a', { wire });
+  const c = await connections(env);
+  const { ctx, record } = await context(browser);
+  const page = await ctx.newPage();
+  const landed = [];
+  ctx.on('request', (r) => { if (r.url().startsWith(CB)) landed.push(new URL(r.url())); });
+  const signIn = async (conn, email) => {
+    const { url, codeVerifier } = await env.workos.userManagement.getAuthorizationUrlWithPKCE({ connectionId: conn.id, redirectUri: CB, clientId: env.clientId });
+    const n = landed.length;
+    await page.goto(url);
+    await corpLogin(email)(page);
+    for (let i = 0; i < 100 && landed.length === n; i++) await sleep(100);
+    const got = landed[n];
+    assert.ok(got?.searchParams.get('code'), `code issued for ${email}; page: ${got ? '' : (await page.innerText('body').catch(() => '')).slice(0, 300)}`);
+    return exchange(env, wire, got, codeVerifier);
+  };
+  const first = await signIn(c.globex, 'sam@globex.test');
+  assert.equal(first.user.email, 'sam@globex.test');
+  // a different person at the IdP; this browser's env-a Keycloak session (sam) is still alive
+  await ctx.clearCookies({ domain: 'idp.localhost' });
+  const second = await signIn(c.initech, 'ian@initech.test');
+  assert.equal(second.user.email, 'ian@initech.test');
+  assert.equal(second.organizationId, c.initech.organizationId);
+  // the first sign-in's WorkOS session is unaffected: its refresh token still works
+  const refreshed = await env.workos.userManagement.authenticateWithRefreshToken({ clientId: env.clientId, refreshToken: first.refreshToken });
+  assert.equal(decodeJwt(refreshed.accessToken).sid, decodeJwt(first.accessToken).sid);
+  await ctx.close();
+  save('P6-second-user-same-browser', { navigations: record.navigations, wire: wire.entries });
+});

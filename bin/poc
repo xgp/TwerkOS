@@ -18,6 +18,8 @@ case "$cmd" in
     ;;
   setup)
     node "$ROOT/stack/setup/setup.mjs"
+    # owner's vendor IdPs (Okta, Entra), kept in an untracked file: see USER_GUIDE.md §8
+    if [ -x "$ROOT/local/vendor-idps.sh" ]; then "$ROOT/local/vendor-idps.sh"; fi
     ;;
   apps)
     [ -d "$ROOT/example-app/node_modules" ] || "$ROOT/apps/fetch-example-app.sh"

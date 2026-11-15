@@ -1,6 +1,8 @@
 // P1 and P3 for the vendor connections (Okta, Microsoft Entra ID) on env-c.
-// Runs when the connections exist (stack/setup/add-saml-idp.mjs, NEEDS_OWNER.md). The owner signs
-// in at the IdP in the headed browser that opens; nothing here types IdP credentials.
+// Runs when the connections exist (stack/setup/add-saml-idp.mjs) and OWNER_SIGNIN=1: the owner signs
+// in at the IdP in the fresh headed browser that opens; nothing here types IdP credentials. Without
+// OWNER_SIGNIN the tests skip, so an unattended run does not wait on a sign-in. The recorded runs used
+// conformance/enterprise-owner-browser.mjs (same checks, sign-in in the owner's own browser).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -17,7 +19,8 @@ const conns = (await env.workos.sso.listConnections({ limit: 100 })).data;
 for (const [vendor, typeRe] of VENDORS) {
   const conn = conns.find((c) => typeRe.test(c.type));
   test(`P1 P3 (${vendor}) connection_id sends the browser to ${vendor}; first sign-in creates a verified member, method SSO`,
-    { skip: !conn && `${vendor} connection not configured yet (NEEDS_OWNER.md)`, timeout: 300_000 }, async () => {
+    { skip: !conn ? `${vendor} connection not configured (stack/setup/add-saml-idp.mjs)`
+      : !process.env.OWNER_SIGNIN && `needs the owner to sign in at ${vendor}: OWNER_SIGNIN=1, or conformance/enterprise-owner-browser.mjs (recorded: providers/P1-P3-*.json)`, timeout: 300_000 }, async () => {
       const wire = new Wire(); const e = await environment('env-c', { wire });
       const { url, codeVerifier } = await e.workos.userManagement.getAuthorizationUrlWithPKCE({ connectionId: conn.id, redirectUri: CB, clientId: e.clientId });
       const browser = await chromium.launch({ channel: 'chrome', headless: false });

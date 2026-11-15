@@ -14,9 +14,9 @@ https://env-a.localhost:8443, https://env-b.localhost:8443, https://kc.localhost
 	}
 }
 
-# env-c: plain HTTP, so a browser without Caddy's local CA (the owner's own Chrome, which holds the
+# env-c: plain HTTP on plain localhost (Entra allows http reply URLs only for localhost), so a browser without Caddy's local CA (the owner's own Chrome, which holds the
 # Okta and Entra sessions) can complete an enterprise sign-in. *.localhost is a secure context in Chrome.
-http://env-c.localhost:8090 {
+http://localhost:8090 {
 	reverse_proxy keycloak:8080 {
 		header_up X-Forwarded-Port 8090
 	}

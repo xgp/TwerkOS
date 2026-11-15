@@ -141,7 +141,11 @@ public final class Hosted {
     else if (idpHint != null && prompt == null) prompt = "login"; // an SSO selector must reach the IdP even over an existing session
     if (prompt != null) kc.queryParam("prompt", prompt);
     if (q.getFirst("max_age") != null) kc.queryParam("max_age", q.getFirst("max_age"));
-    Response.ResponseBuilder rb = Response.status(302).location(kc.build());
+    URI next = kc.build();
+    // A forced fresh sign-in first ends the browser's Keycloak session, through a hop under the realm path:
+    // Keycloak's session cookies are scoped to /realms/{realm}/ and are not sent to /user_management/authorize.
+    if ("login".equals(prompt)) next = UriBuilder.fromUri(ctx.realmUrl() + "/workos/fresh").queryParam("r", r.getId()).queryParam("next", next.toString()).build();
+    Response.ResponseBuilder rb = Response.status(302).location(next);
     if (intent != null) rb.header("Set-Cookie", INTENT_COOKIE + "=; Path=/user_management; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
     return rb.build();
   }
@@ -155,6 +159,39 @@ public final class Hosted {
         .flatMap(dir::enterpriseConnections)
         .map(IdentityProviderModel::getAlias)
         .findFirst().orElse(null);
+  }
+
+  /**
+   * Ends the browser's current Keycloak session in this environment before a forced fresh sign-in.
+   * Without this, signing in through a connection as a different user than the one already signed in
+   * at Keycloak fails at the broker ("already authenticated as different user"). WorkOS treats a new
+   * sign-in as replacing the browser's previous one. WorkOS sessions already issued stay valid: refresh
+   * does not depend on the Keycloak browser session.
+   */
+  /**
+   * The hop that ends the browser's Keycloak session before a forced fresh sign-in, then continues to
+   * Keycloak. Bound to a pending authorization request of this environment, and {@code next} must be this
+   * realm's authorization endpoint carrying that request as its state, so it is neither an open redirect
+   * nor a link that signs a browser out on its own.
+   */
+  public Response fresh(String requestId, String next) {
+    WosAuthRequestEntity r = requestId == null ? null : ctx.em.find(WosAuthRequestEntity.class, requestId);
+    if (r == null || !r.getRealmId().equals(ctx.realm.getId()) || !"pending".equals(r.getStatus()) || r.getExpiresAt() < ctx.now())
+      return Pages.error(400, "authorization_request_invalid", "This sign-in attempt has expired or was already used. Start again from the application.");
+    URI u = next == null ? null : URI.create(next);
+    String prefix = ctx.realmUrl() + "/protocol/openid-connect/auth";
+    if (u == null || !(u.getScheme() + "://" + u.getRawAuthority() + u.getRawPath()).equals(prefix)
+        || !List.of(u.getRawQuery().split("&")).contains("state=" + r.getId()))
+      return Pages.error(400, "authorization_request_invalid", "This sign-in link is not valid. Start again from the application.");
+    endBrowserSession();
+    return Response.status(302).location(u).build();
+  }
+
+  private void endBrowserSession() {
+    var auth = org.keycloak.services.managers.AuthenticationManager.authenticateIdentityCookie(ctx.session, ctx.realm, true);
+    if (auth == null || auth.session() == null) return;
+    var c = ctx.session.getContext();
+    org.keycloak.services.managers.AuthenticationManager.backchannelLogout(ctx.session, ctx.realm, auth.session(), c.getUri(), c.getConnection(), c.getRequestHeaders(), true);
   }
 
   private WosAuthRequestEntity consumeIntent(String cookie, String clientId) {

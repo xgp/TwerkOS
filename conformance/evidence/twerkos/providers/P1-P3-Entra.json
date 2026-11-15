@@ -1,0 +1,264 @@
+{
+  "vendor": "Entra",
+  "connection": {
+    "id": "conn_01M7GH4SK1ZRMCKY6BEG681W75",
+    "type": "AzureSAML",
+    "organizationId": "org_01M7GH4B4BH9D4RW1RCMYCRF7Q"
+  },
+  "authorizeUrl": "http://localhost:8090/user_management/authorize?client_id=client_01TWERK0SENVC0000000000CCC&code_challenge=o_WFfvLt2g2wDtwdRDlfs_zXfi2OF65asjycewUntME&code_challenge_method=S256&connection_id=conn_01M7GH4SK1ZRMCKY6BEG681W75&redirect_uri=http%3A%2F%2Flocalhost%3A3999%2Fcallback&response_type=code&state=QIcvJQE6GkF8wkoAy7FQBLqro-2--MEYbowt34DjG7c",
+  "browser": "owner's Chrome (existing IdP session)",
+  "callback": "http://localhost:3999/callback?code=<redacted>&state=QIcvJQE6GkF8wkoAy7FQBLqro-2--MEYbowt34DjG7c",
+  "result": {
+    "user": "<redacted>@entra-users.example",
+    "emailVerified": true,
+    "organizationId": "org_01M7GH4B4BH9D4RW1RCMYCRF7Q",
+    "authenticationMethod": "SSO",
+    "memberships": 1
+  },
+  "wire": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8090/connections?limit=100&order=desc",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "object": "list",
+          "data": [
+            {
+              "object": "connection",
+              "id": "conn_01M7GH4SK4FSS1W5EQB72JDKK3",
+              "organization_id": "org_01M7GH4SK5BS1KQPDZA3H2ZN0H",
+              "connection_type": "GenericSAML",
+              "name": "Initech SSO",
+              "state": "active",
+              "status": "linked",
+              "domains": [
+                {
+                  "object": "connection_domain",
+                  "id": "conn_domain_1EAE4B9E71BC202B19370E2D72",
+                  "domain": "initech.test"
+                }
+              ],
+              "created_at": "2026-11-15T21:17:21.893793470Z",
+              "updated_at": "2026-11-15T21:17:21.893793470Z"
+            },
+            {
+              "object": "connection",
+              "id": "conn_01M7GH4SK3K05DY29775F2BBGS",
+              "organization_id": "org_01M7GH4SK3534V5N8YCW1MGGX4",
+              "connection_type": "GenericOIDC",
+              "name": "Globex SSO",
+              "state": "active",
+              "status": "linked",
+              "domains": [
+                {
+                  "object": "connection_domain",
+                  "id": "conn_domain_67DDD36237B649C29EFCEBD37F",
+                  "domain": "globex.test"
+                }
+              ],
+              "created_at": "2026-11-15T21:17:21.891888762Z",
+              "updated_at": "2026-11-15T21:17:21.891888762Z"
+            },
+            {
+              "object": "connection",
+              "id": "conn_01M7GH4SK1ZRMCKY6BEG681W75",
+              "organization_id": "org_01M7GH4B4BH9D4RW1RCMYCRF7Q",
+              "connection_type": "AzureSAML",
+              "name": "Entra SSO",
+              "state": "active",
+              "status": "linked",
+              "domains": [
+                {
+                  "object": "connection_domain",
+                  "id": "conn_domain_6815980218C850CD88352B8A65",
+                  "domain": "entra-users.example"
+                }
+              ],
+              "created_at": "2026-11-15T21:17:07.083465796Z",
+              "updated_at": "2026-11-15T21:17:07.083465796Z"
+            }
+          ],
+          "list_metadata": {
+            "before": null,
+            "after": null
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8090/connections?limit=100&order=desc",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "object": "list",
+          "data": [
+            {
+              "object": "connection",
+              "id": "conn_01M7GH4SK4FSS1W5EQB72JDKK3",
+              "organization_id": "org_01M7GH4SK5BS1KQPDZA3H2ZN0H",
+              "connection_type": "GenericSAML",
+              "name": "Initech SSO",
+              "state": "active",
+              "status": "linked",
+              "domains": [
+                {
+                  "object": "connection_domain",
+                  "id": "conn_domain_1EAE4B9E71BC202B19370E2D72",
+                  "domain": "initech.test"
+                }
+              ],
+              "created_at": "2026-11-15T21:17:21.893793470Z",
+              "updated_at": "2026-11-15T21:17:21.893793470Z"
+            },
+            {
+              "object": "connection",
+              "id": "conn_01M7GH4SK3K05DY29775F2BBGS",
+              "organization_id": "org_01M7GH4SK3534V5N8YCW1MGGX4",
+              "connection_type": "GenericOIDC",
+              "name": "Globex SSO",
+              "state": "active",
+              "status": "linked",
+              "domains": [
+                {
+                  "object": "connection_domain",
+                  "id": "conn_domain_67DDD36237B649C29EFCEBD37F",
+                  "domain": "globex.test"
+                }
+              ],
+              "created_at": "2026-11-15T21:17:21.891888762Z",
+              "updated_at": "2026-11-15T21:17:21.891888762Z"
+            },
+            {
+              "object": "connection",
+              "id": "conn_01M7GH4SK1ZRMCKY6BEG681W75",
+              "organization_id": "org_01M7GH4B4BH9D4RW1RCMYCRF7Q",
+              "connection_type": "AzureSAML",
+              "name": "Entra SSO",
+              "state": "active",
+              "status": "linked",
+              "domains": [
+                {
+                  "object": "connection_domain",
+                  "id": "conn_domain_6815980218C850CD88352B8A65",
+                  "domain": "entra-users.example"
+                }
+              ],
+              "created_at": "2026-11-15T21:17:07.083465796Z",
+              "updated_at": "2026-11-15T21:17:07.083465796Z"
+            }
+          ],
+          "list_metadata": {
+            "before": null,
+            "after": null
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8090/user_management/authenticate",
+        "body": {
+          "grant_type": "authorization_code",
+          "client_id": "client_01TWERK0SENVC0000000000CCC",
+          "client_secret": "<redacted:56>",
+          "code": "<redacted:43>",
+          "code_verifier": "<redacted:43>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "user": {
+            "object": "user",
+            "id": "user_01M7GHR6DS6XA1GMF8ANN7Z4Q8",
+            "email": "<redacted>@entra-users.example",
+            "email_verified": true,
+            "name": "<redacted>",
+            "first_name": "<redacted>",
+            "last_name": "<redacted>",
+            "profile_picture_url": null,
+            "last_sign_in_at": "2026-11-15T21:27:57.621Z",
+            "locale": null,
+            "external_id": null,
+            "metadata": {},
+            "created_at": "2026-11-15T21:26:52.715Z",
+            "updated_at": "2026-11-15T21:26:52.715Z"
+          },
+          "organization_id": "org_01M7GH4B4BH9D4RW1RCMYCRF7Q",
+          "access_token": {
+            "<jwt claims>": {
+              "iss": "http://localhost:8090/user_management/client_01TWERK0SENVC0000000000CCC",
+              "sub": "user_01M7GHR6DS6XA1GMF8ANN7Z4Q8",
+              "sid": "session_01M7GHR6DN7CWD34BJHP265W3M",
+              "jti": "01M7GHR6DSW92TZV33P80PS3FK",
+              "org_id": "org_01M7GH4B4BH9D4RW1RCMYCRF7Q",
+              "role": "member",
+              "roles": [
+                "member"
+              ],
+              "permissions": [
+                "organization:read",
+                "members:read"
+              ],
+              "client_id": "client_01TWERK0SENVC0000000000CCC",
+              "aud": "client_01TWERK0SENVC0000000000CCC",
+              "auth_time": 1794778012,
+              "iat": 1794778077,
+              "exp": 1794778377
+            }
+          },
+          "refresh_token": "<redacted:43>",
+          "authentication_method": "SSO"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8090/user_management/organization_memberships?user_id=user_01M7GHR6DS6XA1GMF8ANN7Z4Q8&order=desc",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "object": "list",
+          "data": [
+            {
+              "object": "organization_membership",
+              "id": "om_01M7GHR6EDJ9ZCJ4TRKQ1V2FFR",
+              "user_id": "user_01M7GHR6DS6XA1GMF8ANN7Z4Q8",
+              "organization_id": "org_01M7GH4B4BH9D4RW1RCMYCRF7Q",
+              "organization_name": "Entra",
+              "status": "active",
+              "role": {
+                "slug": "member"
+              },
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "directory_managed": false,
+              "custom_attributes": {},
+              "created_at": "2026-11-15T21:17:07.083465796Z",
+              "updated_at": "2026-11-15T21:17:07.083465796Z"
+            }
+          ],
+          "list_metadata": {
+            "before": null,
+            "after": null
+          }
+        }
+      }
+    }
+  ]
+}

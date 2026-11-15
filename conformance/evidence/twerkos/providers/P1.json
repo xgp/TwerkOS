@@ -1,12 +1,14 @@
 {
   "connection_id (OIDC)": [
     "GET https://env-a.localhost:8443/user_management/authorize",
+    "GET https://env-a.localhost:8443/realms/env-a/workos/fresh",
     "GET https://env-a.localhost:8443/realms/env-a/protocol/openid-connect/auth",
     "GET https://env-a.localhost:8443/realms/env-a/broker/globex-oidc/login",
     "GET https://idp.localhost:8443/realms/corp/protocol/openid-connect/auth"
   ],
   "connection_id (SAML)": [
     "GET https://env-a.localhost:8443/user_management/authorize",
+    "GET https://env-a.localhost:8443/realms/env-a/workos/fresh",
     "GET https://env-a.localhost:8443/realms/env-a/protocol/openid-connect/auth",
     "GET https://env-a.localhost:8443/realms/env-a/broker/initech-saml/login",
     "POST https://idp.localhost:8443/realms/corp/protocol/saml",
@@ -14,6 +16,7 @@
   ],
   "organization_id": [
     "GET https://env-a.localhost:8443/user_management/authorize",
+    "GET https://env-a.localhost:8443/realms/env-a/workos/fresh",
     "GET https://env-a.localhost:8443/realms/env-a/protocol/openid-connect/auth",
     "GET https://env-a.localhost:8443/realms/env-a/broker/globex-oidc/login",
     "GET https://idp.localhost:8443/realms/corp/protocol/openid-connect/auth"

@@ -31,7 +31,7 @@ the operations in [SUPPORTED_OPERATIONS.md](SUPPORTED_OPERATIONS.md).
 Prerequisites: Docker, Java 21+, Maven, Node 22+, Google Chrome.
 
 ```
-bin/poc up          # build the extension, start the stack (https://env-a.localhost:8443, https://env-b.localhost:8443, http://env-c.localhost:8090)
+bin/poc up          # build the extension, start the stack (https://env-a.localhost:8443, https://env-b.localhost:8443, http://localhost:8090)
 bin/poc setup       # create environments env-a, env-b, env-c and the stand-in corporate IdP; writes local/stack.json (untracked: API keys)
 bin/poc apps        # example app :3000 (env-a), :3001 (env-b), :3004 (env-c); switch harness :3002
 bin/poc test        # all suites against this stack; writes conformance/evidence/

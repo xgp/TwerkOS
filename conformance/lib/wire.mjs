@@ -12,7 +12,8 @@ export function redact(v, path = '') {
     for (const [k, x] of Object.entries(v)) {
       if (k === 'access_token' && typeof x === 'string' && x.split('.').length === 3) {
         try { o[k] = { '<jwt claims>': decodeJwt(x) }; } catch { o[k] = '<redacted>'; }
-      } else if (SECRET_KEYS.includes(k) && typeof x === 'string') o[k] = `<redacted:${x.length}>`;
+      } else if (SECRET_KEYS.includes(k) && typeof x === 'string' && !(k === 'code' && /^[a-z][a-z0-9_]*$/.test(x))) o[k] = `<redacted:${x.length}>`;
+      // (a `code` that is a snake_case identifier is an error code, not a secret, and is kept)
       else o[k] = redact(x, `${path}.${k}`);
     }
     return o;

@@ -1,0 +1,300 @@
+{
+  "vendor": "Okta",
+  "connection": {
+    "id": "conn_01M7GHX32B7SK7WXQKADC0N0CS",
+    "type": "OktaSAML",
+    "organizationId": "org_01M7GHX32BNK5B1MWFK5X9033R"
+  },
+  "authorizeUrl": "http://localhost:8090/user_management/authorize?client_id=client_01TWERK0SENVC0000000000CCC&code_challenge=WdObYyWSw2rspOUPK1WID9HtsofcQVexyh-85CqqM48&code_challenge_method=S256&connection_id=conn_01M7GHX32B7SK7WXQKADC0N0CS&redirect_uri=http%3A%2F%2Flocalhost%3A3999%2Fcallback&response_type=code&state=QecZcbUHtZQ7zSEG48l8RZJq2KDTOfui8pElualG0Oi",
+  "browser": "owner's Chrome (existing IdP session)",
+  "callback": "http://localhost:3999/callback?code=<redacted>&state=QecZcbUHtZQ7zSEG48l8RZJq2KDTOfui8pElualG0Oi",
+  "result": {
+    "user": "<redacted>@phasetwo.io",
+    "emailVerified": true,
+    "organizationId": "org_01M7GHX32BNK5B1MWFK5X9033R",
+    "authenticationMethod": "SSO",
+    "memberships": 1
+  },
+  "wire": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8090/connections?limit=100&order=desc",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "object": "list",
+          "data": [
+            {
+              "object": "connection",
+              "id": "conn_01M7GHX32B7SK7WXQKADC0N0CS",
+              "organization_id": "org_01M7GHX32BNK5B1MWFK5X9033R",
+              "connection_type": "OktaSAML",
+              "name": "Okta SSO",
+              "state": "active",
+              "status": "linked",
+              "domains": [
+                {
+                  "object": "connection_domain",
+                  "id": "conn_domain_AEB9C5CC47B345227AF953CB5E",
+                  "domain": "phasetwo.io"
+                }
+              ],
+              "created_at": "2026-11-15T21:30:38.027977838Z",
+              "updated_at": "2026-11-15T21:30:38.027977838Z"
+            },
+            {
+              "object": "connection",
+              "id": "conn_01M7GH4SK4FSS1W5EQB72JDKK3",
+              "organization_id": "org_01M7GH4SK5BS1KQPDZA3H2ZN0H",
+              "connection_type": "GenericSAML",
+              "name": "Initech SSO",
+              "state": "active",
+              "status": "linked",
+              "domains": [
+                {
+                  "object": "connection_domain",
+                  "id": "conn_domain_1EAE4B9E71BC202B19370E2D72",
+                  "domain": "initech.test"
+                }
+              ],
+              "created_at": "2026-11-15T21:17:21.893793470Z",
+              "updated_at": "2026-11-15T21:17:21.893793470Z"
+            },
+            {
+              "object": "connection",
+              "id": "conn_01M7GH4SK3K05DY29775F2BBGS",
+              "organization_id": "org_01M7GH4SK3534V5N8YCW1MGGX4",
+              "connection_type": "GenericOIDC",
+              "name": "Globex SSO",
+              "state": "active",
+              "status": "linked",
+              "domains": [
+                {
+                  "object": "connection_domain",
+                  "id": "conn_domain_67DDD36237B649C29EFCEBD37F",
+                  "domain": "globex.test"
+                }
+              ],
+              "created_at": "2026-11-15T21:17:21.891888762Z",
+              "updated_at": "2026-11-15T21:17:21.891888762Z"
+            },
+            {
+              "object": "connection",
+              "id": "conn_01M7GH4SK1ZRMCKY6BEG681W75",
+              "organization_id": "org_01M7GH4B4BH9D4RW1RCMYCRF7Q",
+              "connection_type": "AzureSAML",
+              "name": "Entra SSO",
+              "state": "active",
+              "status": "linked",
+              "domains": [
+                {
+                  "object": "connection_domain",
+                  "id": "conn_domain_6815980218C850CD88352B8A65",
+                  "domain": "entra-users.example"
+                }
+              ],
+              "created_at": "2026-11-15T21:17:07.083465796Z",
+              "updated_at": "2026-11-15T21:17:07.083465796Z"
+            }
+          ],
+          "list_metadata": {
+            "before": null,
+            "after": null
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8090/connections?limit=100&order=desc",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "object": "list",
+          "data": [
+            {
+              "object": "connection",
+              "id": "conn_01M7GHX32B7SK7WXQKADC0N0CS",
+              "organization_id": "org_01M7GHX32BNK5B1MWFK5X9033R",
+              "connection_type": "OktaSAML",
+              "name": "Okta SSO",
+              "state": "active",
+              "status": "linked",
+              "domains": [
+                {
+                  "object": "connection_domain",
+                  "id": "conn_domain_AEB9C5CC47B345227AF953CB5E",
+                  "domain": "phasetwo.io"
+                }
+              ],
+              "created_at": "2026-11-15T21:30:38.027977838Z",
+              "updated_at": "2026-11-15T21:30:38.027977838Z"
+            },
+            {
+              "object": "connection",
+              "id": "conn_01M7GH4SK4FSS1W5EQB72JDKK3",
+              "organization_id": "org_01M7GH4SK5BS1KQPDZA3H2ZN0H",
+              "connection_type": "GenericSAML",
+              "name": "Initech SSO",
+              "state": "active",
+              "status": "linked",
+              "domains": [
+                {
+                  "object": "connection_domain",
+                  "id": "conn_domain_1EAE4B9E71BC202B19370E2D72",
+                  "domain": "initech.test"
+                }
+              ],
+              "created_at": "2026-11-15T21:17:21.893793470Z",
+              "updated_at": "2026-11-15T21:17:21.893793470Z"
+            },
+            {
+              "object": "connection",
+              "id": "conn_01M7GH4SK3K05DY29775F2BBGS",
+              "organization_id": "org_01M7GH4SK3534V5N8YCW1MGGX4",
+              "connection_type": "GenericOIDC",
+              "name": "Globex SSO",
+              "state": "active",
+              "status": "linked",
+              "domains": [
+                {
+                  "object": "connection_domain",
+                  "id": "conn_domain_67DDD36237B649C29EFCEBD37F",
+                  "domain": "globex.test"
+                }
+              ],
+              "created_at": "2026-11-15T21:17:21.891888762Z",
+              "updated_at": "2026-11-15T21:17:21.891888762Z"
+            },
+            {
+              "object": "connection",
+              "id": "conn_01M7GH4SK1ZRMCKY6BEG681W75",
+              "organization_id": "org_01M7GH4B4BH9D4RW1RCMYCRF7Q",
+              "connection_type": "AzureSAML",
+              "name": "Entra SSO",
+              "state": "active",
+              "status": "linked",
+              "domains": [
+                {
+                  "object": "connection_domain",
+                  "id": "conn_domain_6815980218C850CD88352B8A65",
+                  "domain": "entra-users.example"
+                }
+              ],
+              "created_at": "2026-11-15T21:17:07.083465796Z",
+              "updated_at": "2026-11-15T21:17:07.083465796Z"
+            }
+          ],
+          "list_metadata": {
+            "before": null,
+            "after": null
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8090/user_management/authenticate",
+        "body": {
+          "grant_type": "authorization_code",
+          "client_id": "client_01TWERK0SENVC0000000000CCC",
+          "client_secret": "<redacted:56>",
+          "code": "<redacted:43>",
+          "code_verifier": "<redacted:43>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "user": {
+            "object": "user",
+            "id": "user_01M7GJ8ZK7RG94B7YKEVZHV60S",
+            "email": "<redacted>@phasetwo.io",
+            "email_verified": true,
+            "name": "<redacted>",
+            "first_name": "<redacted>",
+            "last_name": "<redacted>",
+            "profile_picture_url": null,
+            "last_sign_in_at": "2026-11-15T21:37:07.682Z",
+            "locale": null,
+            "external_id": null,
+            "metadata": {},
+            "created_at": "2026-11-15T21:37:01.257Z",
+            "updated_at": "2026-11-15T21:37:01.257Z"
+          },
+          "organization_id": "org_01M7GHX32BNK5B1MWFK5X9033R",
+          "access_token": {
+            "<jwt claims>": {
+              "iss": "http://localhost:8090/user_management/client_01TWERK0SENVC0000000000CCC",
+              "sub": "user_01M7GJ8ZK7RG94B7YKEVZHV60S",
+              "sid": "session_01M7GJ8ZK28QRECB7RXVMNCYZK",
+              "jti": "01M7GJ8ZK8WVE259XDG63NVRZM",
+              "org_id": "org_01M7GHX32BNK5B1MWFK5X9033R",
+              "role": "member",
+              "roles": [
+                "member"
+              ],
+              "permissions": [
+                "organization:read",
+                "members:read"
+              ],
+              "client_id": "client_01TWERK0SENVC0000000000CCC",
+              "aud": "client_01TWERK0SENVC0000000000CCC",
+              "auth_time": 1794778621,
+              "iat": 1794778627,
+              "exp": 1794778927
+            }
+          },
+          "refresh_token": "<redacted:43>",
+          "authentication_method": "SSO"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8090/user_management/organization_memberships?user_id=user_01M7GJ8ZK7RG94B7YKEVZHV60S&order=desc",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "object": "list",
+          "data": [
+            {
+              "object": "organization_membership",
+              "id": "om_01M7GJ8ZM8EYZTA4K6S97YR17W",
+              "user_id": "user_01M7GJ8ZK7RG94B7YKEVZHV60S",
+              "organization_id": "org_01M7GHX32BNK5B1MWFK5X9033R",
+              "organization_name": "Okta",
+              "status": "active",
+              "role": {
+                "slug": "member"
+              },
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "directory_managed": false,
+              "custom_attributes": {},
+              "created_at": "2026-11-15T21:30:38.027977838Z",
+              "updated_at": "2026-11-15T21:30:38.027977838Z"
+            }
+          ],
+          "list_metadata": {
+            "before": null,
+            "after": null
+          }
+        }
+      }
+    }
+  ]
+}

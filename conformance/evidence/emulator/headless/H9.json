@@ -2,9 +2,9 @@
   {
     "request": {
       "method": "POST",
-      "url": "http://localhost:63762/user_management/users",
+      "url": "http://localhost:50713/user_management/users",
       "body": {
-        "email": "created-mwi4wbpyi@example.test",
+        "email": "created-mwidg9sti@example.test",
         "password": "<redacted:28>",
         "email_verified": true
       }
@@ -13,7 +13,7 @@
       "status": 201,
       "body": {
         "object": "user",
-        "email": "created-mwi4wbpyi@example.test",
+        "email": "created-mwidg9sti@example.test",
         "name": null,
         "first_name": null,
         "last_name": null,
@@ -23,21 +23,21 @@
         "external_id": null,
         "metadata": {},
         "locale": null,
-        "id": "user_01M7G5H3XC2G7SBEMDYDF1ESCT",
-        "created_at": "2026-11-15T17:54:22.679Z",
-        "updated_at": "2026-11-15T17:54:22.679Z"
+        "id": "user_01M7GK7JQKHJNKNK79FW9ENDWC",
+        "created_at": "2026-11-15T21:53:50.239Z",
+        "updated_at": "2026-11-15T21:53:50.239Z"
       }
     }
   },
   {
     "request": {
       "method": "POST",
-      "url": "http://localhost:63762/user_management/authenticate",
+      "url": "http://localhost:50713/user_management/authenticate",
       "body": {
         "grant_type": "password",
         "client_id": "client_01EMULATORENVA0000000000AA",
         "client_secret": "<redacted:15>",
-        "email": "created-mwi4wbpyi@example.test",
+        "email": "created-mwidg9sti@example.test",
         "password": "<redacted:28>"
       }
     },
@@ -46,32 +46,32 @@
       "body": {
         "user": {
           "object": "user",
-          "email": "created-mwi4wbpyi@example.test",
+          "email": "created-mwidg9sti@example.test",
           "name": null,
           "first_name": null,
           "last_name": null,
           "email_verified": true,
           "profile_picture_url": null,
-          "last_sign_in_at": "2026-11-15T17:54:22.680Z",
+          "last_sign_in_at": "2026-11-15T21:53:50.239Z",
           "external_id": null,
           "metadata": {},
           "locale": null,
-          "id": "user_01M7G5H3XC2G7SBEMDYDF1ESCT",
-          "created_at": "2026-11-15T17:54:22.679Z",
-          "updated_at": "2026-11-15T17:54:22.679Z"
+          "id": "user_01M7GK7JQKHJNKNK79FW9ENDWC",
+          "created_at": "2026-11-15T21:53:50.239Z",
+          "updated_at": "2026-11-15T21:53:50.239Z"
         },
         "organization_id": null,
         "access_token": {
           "<jwt claims>": {
-            "sub": "user_01M7G5H3XC2G7SBEMDYDF1ESCT",
-            "sid": "session_01M7G5H3XEXHDJD7R3VEKPBY89",
-            "jti": "01M7G5H3XG98Y5SJ82C2KZ0A6W",
+            "sub": "user_01M7GK7JQKHJNKNK79FW9ENDWC",
+            "sid": "session_01M7GK7JQN8AZ595Y0EWW4MA6Q",
+            "jti": "01M7GK7JQQF63GTAAJD5N5KRW2",
             "client_id": "client_01EMULATORENVA0000000000AA",
-            "auth_time": 1794765262,
+            "auth_time": 1794779630,
             "aud": "client_01EMULATORENVA0000000000AA",
-            "iss": "http://localhost:63762/user_management/client_01EMULATORENVA0000000000AA",
-            "iat": 1794765262,
-            "exp": 1794765562
+            "iss": "http://localhost:50713/user_management/client_01EMULATORENVA0000000000AA",
+            "iat": 1794779630,
+            "exp": 1794779930
           }
         },
         "refresh_token": "<redacted:30>",
@@ -83,9 +83,9 @@
   {
     "request": {
       "method": "POST",
-      "url": "http://localhost:63762/user_management/users",
+      "url": "http://localhost:50713/user_management/users",
       "body": {
-        "email": "weak-mwi4wbq0j@example.test",
+        "email": "weak-mwidg9swj@example.test",
         "password": "<redacted:5>"
       }
     },
@@ -93,15 +93,15 @@
       "status": 400,
       "body": {
         "message": "Password does not meet strength requirements.",
-        "code": "<redacted:23>",
+        "code": "password_strength_error",
         "errors": [
           {
-            "code": "<redacted:18>",
+            "code": "password_too_short",
             "message": "The provided password does not meet the minimum length requirements. Please try a password with 10 or more characters.",
             "minimum_length": 10
           },
           {
-            "code": "<redacted:17>",
+            "code": "password_too_weak",
             "message": "The provided password is not strong enough. Single words are easy to guess.",
             "warning": "Single words are easy to guess.",
             "suggestions": [
@@ -115,9 +115,9 @@
   {
     "request": {
       "method": "POST",
-      "url": "http://localhost:63762/user_management/users",
+      "url": "http://localhost:50713/user_management/users",
       "body": {
-        "email": "created-mwi4wbpyi@example.test",
+        "email": "created-mwidg9sti@example.test",
         "password": "<redacted:28>"
       }
     },
@@ -125,10 +125,10 @@
       "status": 400,
       "body": {
         "message": "Could not create user.",
-        "code": "<redacted:19>",
+        "code": "user_creation_error",
         "errors": [
           {
-            "code": "<redacted:19>",
+            "code": "email_not_available",
             "message": "This email is not available."
           }
         ]

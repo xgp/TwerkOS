@@ -39,7 +39,7 @@ bin/poc apps     # start the four Next.js apps in the background
 |---|---|
 | https://env-a.localhost:8443 | env-a's "WorkOS API host". Each environment has its own hostname |
 | https://env-b.localhost:8443 | env-b |
-| http://env-c.localhost:8090 | env-c, plain HTTP |
+| http://localhost:8090 | env-c, plain HTTP |
 | https://kc.localhost:8443/admin | Keycloak admin console. Log in as `admin` / `admin` (local only) |
 | https://idp.localhost:8443/realms/corp/account | Stand-in corporate IdP (realm `corp`). It plays Globex (OIDC) and Initech (SAML) |
 | http://127.0.0.1:28080 | Keycloak directly, without Caddy. Use this for admin scripts. WorkOS paths do not resolve here, because there is no environment hostname |
@@ -88,7 +88,9 @@ env-b and env-c, with different IDs.
 | `nobody@example.test` | env realms | None |
 | `sam@globex.test`, `gina@globex.test` | corp IdP | They become Globex members on their first SSO sign-in |
 | `ian@initech.test` | corp IdP (SAML) | Becomes an Initech member on first sign-in |
-| `olly@outside.test` | corp IdP | Outside any verified domain, so he gets no membership |
+| `olly@outside.test` | corp IdP | Outside any verified domain, so they get no membership |
+| Your Okta test user (`@phasetwo.io`) | Okta (env-c) | Becomes an Okta member on first sign-in |
+| Your Entra guest user (`@entra-users.example`) | Entra (env-c) | Becomes an Entra member on first sign-in |
 
 Organizations in each environment:
 
@@ -117,7 +119,7 @@ own browser session.
 2. **Organization picker.** Do the same as `dana@acme.test`. She has several memberships, so a
    picker appears after the password.
    - Choosing Acme or Umbrella finishes sign-in.
-   - Choosing Globex sends her to the Globex IdP, because Globex is SSO-only.
+   - Choosing Globex sends dana to the Globex IdP, because Globex is SSO-only.
 3. **Switching organizations and refresh.**
    - Sign in at http://localhost:3002 as dana and pick Acme. The page shows `org`, `role=admin`,
      `sid` and `iat`.
@@ -257,7 +259,7 @@ bin/poc emulator                  # the target-agnostic suite against @workos/em
 
 - Results go to `conformance/evidence/RESULTS.md`. Per-check JSON evidence goes under
   `conformance/evidence/twerkos/`.
-- The last run: 54 passed, 0 failed, and 2 skipped (Okta and Entra, waiting on NEEDS_OWNER.md).
+- `enterprise-idps` skips Okta and Entra unless `OWNER_SIGNIN=1`, because they need you to sign in. Their recorded runs are in `providers/P1-P3-*.json`.
 - The hosted tests drive your installed Chrome through Playwright, using a throwaway profile.
   They do not touch your own Chrome profile.
 - Tests change state: they create sign-ins, factors, JIT memberships, and extra "Org o-…"
@@ -265,24 +267,39 @@ bin/poc emulator                  # the target-agnostic suite against @workos/em
   to return to a clean baseline.
 - Unit tests: `cd extension && mvn test`.
 
-## 8. Adding Okta or Entra
+## 8. Okta and Entra (env-c)
 
-Once the IdP app exists (see NEEDS_OWNER.md §1–2), run:
+Both are set up and connected to env-c: see NEEDS_OWNER.md §1–2 for the app settings.
 
+**Signing in.**
+1. Open http://localhost:3004 in your own Chrome, where your Okta or Microsoft session lives.
+2. Click **Sign in**.
+3. Enter an email in the connection's domain:
+   - `…@phasetwo.io` goes to Okta, as your Okta test user;
+   - `…@entra-users.example` goes to Entra.
+4. Home-IdP discovery sends you to the IdP. You return as a member of the local "Okta" or "Entra"
+   organization.
+
+**Other setup details.**
+- `bin/poc setup` re-adds both connections from the untracked `local/vendor-idps.sh`.
+- env-c runs on plain `localhost:8090`, because Entra accepts `http://` reply URLs only for
+  `localhost` (D-19).
+
+**Recording a run again.** `node conformance/enterprise-owner-browser.mjs start|finish Okta|Entra`.
+See NEEDS_OWNER.md for the exact commands.
+
+**Adding another SAML IdP.**
 ```
-node stack/setup/add-saml-idp.mjs env-c okta-saml '<metadata URL>' Okta <email domain> OktaSAML
-bin/poc test enterprise-idps
+node stack/setup/add-saml-idp.mjs env-c <alias> '<metadata URL>' <OrgName> <email domain> <ConnectionType>
 ```
-
-Then sign in at http://localhost:3004 with a user in that domain. Rerunning `bin/poc setup`
-removes the IdP, so repeat this step after any setup.
+Then add the same line to `local/vendor-idps.sh` so it survives setup.
 
 ## 9. Troubleshooting
 
 | Symptom | Fix |
 |---|---|
 | App shows an auth error or `invalid_client` after a setup | Run `bin/poc apps`. The apps hold the old API keys |
-| `*.localhost` doesn't resolve | Chrome and curl resolve it to 127.0.0.1 themselves. Other tools may need `/etc/hosts` entries for env-a, env-b, env-c, kc and idp `.localhost` |
+| `*.localhost` doesn't resolve | Chrome and curl resolve it to 127.0.0.1 themselves. Other tools may need `/etc/hosts` entries for env-a, env-b, kc and idp `.localhost` (env-c is plain `localhost`) |
 | Port in use on start | The stack uses 8443, 8090, 28080 and 18025, and the apps use 3000–3004. Free them, or edit `stack/docker-compose.yml` |
 | Signed in as the wrong user, or straight through without a prompt | Keycloak's browser session is still alive. Sign out in the app, or use a new incognito window |
 | Redirected to the IdP when you expected the password page | The email's domain belongs to an SSO-only organization (Globex). This is intended |

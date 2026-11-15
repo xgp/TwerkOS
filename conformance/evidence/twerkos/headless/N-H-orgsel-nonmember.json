@@ -7,30 +7,30 @@
         "grant_type": "password",
         "client_id": "client_01TWERK0SENVA0000000000AAA",
         "client_secret": "<redacted:56>",
-        "email": "h-mwi4qnfy11@example.test",
+        "email": "h-mwidg92i11@example.test",
         "password": "<redacted:28>"
       }
     },
     "response": {
       "status": 403,
       "body": {
-        "code": "<redacted:31>",
+        "code": "organization_selection_required",
         "message": "The user must choose an organization to finish their authentication.",
         "pending_authentication_token": "<redacted:43>",
         "organizations": [
           {
-            "id": "org_01M7G591CZDJ8F01EDA736YEV3",
-            "name": "Org o-mwi4qngh12"
+            "id": "org_01M7GK7HTVKYQZBK4PAHBWMPH5",
+            "name": "Org o-mwidg93012"
           },
           {
-            "id": "org_01M7G591D09GC167JHB0RZCDKS",
-            "name": "Org o-mwi4qnh113"
+            "id": "org_01M7GK7HTVW9VHQHVD9PV6RSMH",
+            "name": "Org o-mwidg93m13"
           }
         ],
         "user": {
           "object": "user",
-          "id": "user_01M7G591D0Y3XH4D2PHNS1KEMG",
-          "email": "h-mwi4qnfy11@example.test",
+          "id": "user_01M7GK7HTVFHZS0WQ5E9MZY24M",
+          "email": "h-mwidg92i11@example.test",
           "email_verified": true,
           "name": null,
           "first_name": null,
@@ -40,8 +40,8 @@
           "locale": null,
           "external_id": null,
           "metadata": {},
-          "created_at": "2026-11-15T17:49:57.937Z",
-          "updated_at": "2026-11-15T17:49:57.937Z"
+          "created_at": "2026-11-15T21:53:49.290Z",
+          "updated_at": "2026-11-15T21:53:49.290Z"
         }
       }
     }
@@ -49,7 +49,7 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/user_management/users?email=h-mwi4qnhm14%40example.test&order=desc",
+      "url": "https://env-a.localhost:8443/user_management/users?email=h-mwidg94714%40example.test&order=desc",
       "body": null
     },
     "response": {
@@ -59,8 +59,8 @@
         "data": [
           {
             "object": "user",
-            "id": "user_01M7G591D6S73SH0619CJHR7ND",
-            "email": "h-mwi4qnhm14@example.test",
+            "id": "user_01M7GK7HV4KNVCHVHZMB11CZ9P",
+            "email": "h-mwidg94714@example.test",
             "email_verified": true,
             "name": null,
             "first_name": null,
@@ -70,8 +70,8 @@
             "locale": null,
             "external_id": null,
             "metadata": {},
-            "created_at": "2026-11-15T17:49:57.996Z",
-            "updated_at": "2026-11-15T17:49:57.996Z"
+            "created_at": "2026-11-15T21:53:49.350Z",
+            "updated_at": "2026-11-15T21:53:49.350Z"
           }
         ],
         "list_metadata": {
@@ -84,7 +84,7 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/user_management/organization_memberships?user_id=user_01M7G591D6S73SH0619CJHR7ND&order=desc",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships?user_id=user_01M7GK7HV4KNVCHVHZMB11CZ9P&order=desc",
       "body": null
     },
     "response": {
@@ -94,10 +94,10 @@
         "data": [
           {
             "object": "organization_membership",
-            "id": "om_01M7G591DBWW249WQ05JNYYPZZ",
-            "user_id": "user_01M7G591D6S73SH0619CJHR7ND",
-            "organization_id": "org_01M7G591DC3MHA6WDRG4BN9YZ0",
-            "organization_name": "Org o-mwi4qni515",
+            "id": "om_01M7GK7HV9EZA9BG8224MA0A08",
+            "user_id": "user_01M7GK7HV4KNVCHVHZMB11CZ9P",
+            "organization_id": "org_01M7GK7HVAYRYEBJTA33ZSZ8ZC",
+            "organization_name": "Org o-mwidg94o15",
             "status": "active",
             "role": {
               "slug": "member"
@@ -129,7 +129,7 @@
         "client_id": "client_01TWERK0SENVA0000000000AAA",
         "client_secret": "<redacted:56>",
         "pending_authentication_token": "<redacted:43>",
-        "organization_id": "org_01M7G591DC3MHA6WDRG4BN9YZ0"
+        "organization_id": "org_01M7GK7HVAYRYEBJTA33ZSZ8ZC"
       }
     },
     "response": {

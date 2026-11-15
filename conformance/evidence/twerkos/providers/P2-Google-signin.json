@@ -1,0 +1,86 @@
+{
+  "vendor": "Google",
+  "connection": {
+    "provider": "GoogleOAuth"
+  },
+  "authorizeUrl": "http://localhost:8090/user_management/authorize?client_id=client_01TWERK0SENVC0000000000CCC&code_challenge=fUNGxwXnWZzvaGVhxGxtEBormfL66NNzO_fK4CwC16A&code_challenge_method=S256&provider=GoogleOAuth&redirect_uri=http%3A%2F%2Flocalhost%3A3999%2Fcallback&response_type=code&state=zTaj-18nfDRc1UO7RPMcy6AmJgxslrH9uz5ijeEPdkQ",
+  "browser": "owner's Chrome (existing IdP session)",
+  "callback": "http://localhost:3999/callback?code=<redacted>&state=zTaj-18nfDRc1UO7RPMcy6AmJgxslrH9uz5ijeEPdkQ",
+  "result": {
+    "user": "<redacted>@phasetwo.io",
+    "emailVerified": true,
+    "organizationId": null,
+    "authenticationMethod": "GoogleOAuth",
+    "memberships": 0
+  },
+  "wire": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8090/user_management/authenticate",
+        "body": {
+          "grant_type": "authorization_code",
+          "client_id": "client_01TWERK0SENVC0000000000CCC",
+          "client_secret": "<redacted:56>",
+          "code": "<redacted:43>",
+          "code_verifier": "<redacted:43>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "user": {
+            "object": "user",
+            "id": "user_01M7GJZJ92WYRQ8CXH70JERC74",
+            "email": "<redacted>@phasetwo.io",
+            "email_verified": true,
+            "name": "<redacted>",
+            "first_name": "<redacted>",
+            "last_name": "<redacted>",
+            "profile_picture_url": null,
+            "last_sign_in_at": "2026-11-15T21:49:27.712Z",
+            "locale": null,
+            "external_id": null,
+            "metadata": {},
+            "created_at": "2026-11-15T21:49:18.142Z",
+            "updated_at": "2026-11-15T21:49:18.142Z"
+          },
+          "organization_id": null,
+          "access_token": {
+            "<jwt claims>": {
+              "iss": "http://localhost:8090/user_management/client_01TWERK0SENVC0000000000CCC",
+              "sub": "user_01M7GJZJ92WYRQ8CXH70JERC74",
+              "sid": "session_01M7GJZJ90PNHNR86ZJJPFEVFQ",
+              "jti": "01M7GJZJ92851WGRKFPVVCRF9S",
+              "client_id": "client_01TWERK0SENVC0000000000CCC",
+              "aud": "client_01TWERK0SENVC0000000000CCC",
+              "auth_time": 1794779358,
+              "iat": 1794779367,
+              "exp": 1794779667
+            }
+          },
+          "refresh_token": "<redacted:43>",
+          "authentication_method": "GoogleOAuth"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8090/user_management/organization_memberships?user_id=user_01M7GJZJ92WYRQ8CXH70JERC74&order=desc",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "object": "list",
+          "data": [],
+          "list_metadata": {
+            "before": null,
+            "after": null
+          }
+        }
+      }
+    }
+  ]
+}

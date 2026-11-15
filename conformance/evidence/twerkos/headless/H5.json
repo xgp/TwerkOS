@@ -2,7 +2,7 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/user_management/users?email=h-mwi4pyf59%40example.test&order=desc",
+      "url": "https://env-a.localhost:8443/user_management/users?email=h-mwidfjvw9%40example.test&order=desc",
       "body": null
     },
     "response": {
@@ -12,8 +12,8 @@
         "data": [
           {
             "object": "user",
-            "id": "user_01M7G581PJ9VRJW8JTTZD432HZ",
-            "email": "h-mwi4pyf59@example.test",
+            "id": "user_01M7GK6HYF2RYX68MZQR60AX6N",
+            "email": "h-mwidfjvw9@example.test",
             "email_verified": true,
             "name": null,
             "first_name": null,
@@ -23,8 +23,8 @@
             "locale": null,
             "external_id": null,
             "metadata": {},
-            "created_at": "2026-11-15T17:49:25.539Z",
-            "updated_at": "2026-11-15T17:49:25.539Z"
+            "created_at": "2026-11-15T21:53:16.692Z",
+            "updated_at": "2026-11-15T21:53:16.692Z"
           }
         ],
         "list_metadata": {
@@ -37,11 +37,11 @@
   {
     "request": {
       "method": "POST",
-      "url": "https://env-a.localhost:8443/user_management/users/user_01M7G581PJ9VRJW8JTTZD432HZ/auth_factors",
+      "url": "https://env-a.localhost:8443/user_management/users/user_01M7GK6HYF2RYX68MZQR60AX6N/auth_factors",
       "body": {
         "type": "totp",
         "totp_issuer": "TwerkOS",
-        "totp_user": "h-mwi4pyf59@example.test"
+        "totp_user": "h-mwidfjvw9@example.test"
       }
     },
     "response": {
@@ -49,26 +49,26 @@
       "body": {
         "authentication_factor": {
           "object": "authentication_factor",
-          "id": "auth_factor_01M7G581PPH4RR1YV28A4NS5K7",
+          "id": "auth_factor_01M7GK6HYNC8GC9PAS9F7T7CQ4",
           "type": "totp",
-          "user_id": "user_01M7G581PJ9VRJW8JTTZD432HZ",
+          "user_id": "user_01M7GK6HYF2RYX68MZQR60AX6N",
           "totp": {
             "issuer": "TwerkOS",
-            "user": "h-mwi4pyf59@example.test",
+            "user": "h-mwidfjvw9@example.test",
             "secret": "<redacted:32>",
             "uri": "<redacted:138>",
             "qr_code": null
           },
-          "created_at": "2026-11-15T17:49:25.590Z",
-          "updated_at": "2026-11-15T17:49:25.590Z"
+          "created_at": "2026-11-15T21:53:16.757Z",
+          "updated_at": "2026-11-15T21:53:16.757Z"
         },
         "authentication_challenge": {
           "object": "authentication_challenge",
-          "id": "auth_challenge_01M7G581PP7EHR6KR3GR0Z62J5",
-          "authentication_factor_id": "auth_factor_01M7G581PPH4RR1YV28A4NS5K7",
-          "expires_at": "2026-11-15T17:59:25.590Z",
-          "created_at": "2026-11-15T17:49:25.590Z",
-          "updated_at": "2026-11-15T17:49:25.590Z"
+          "id": "auth_challenge_01M7GK6HYPG7KS4HB5S9ND16XY",
+          "authentication_factor_id": "auth_factor_01M7GK6HYNC8GC9PAS9F7T7CQ4",
+          "expires_at": "2026-11-15T22:03:16.758Z",
+          "created_at": "2026-11-15T21:53:16.758Z",
+          "updated_at": "2026-11-15T21:53:16.758Z"
         }
       }
     }
@@ -76,7 +76,7 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/user_management/users/user_01M7G581PJ9VRJW8JTTZD432HZ/auth_factors?order=desc",
+      "url": "https://env-a.localhost:8443/user_management/users/user_01M7GK6HYF2RYX68MZQR60AX6N/auth_factors?order=desc",
       "body": null
     },
     "response": {
@@ -99,7 +99,7 @@
         "grant_type": "password",
         "client_id": "client_01TWERK0SENVA0000000000AAA",
         "client_secret": "<redacted:56>",
-        "email": "h-mwi4pyf59@example.test",
+        "email": "h-mwidfjvw9@example.test",
         "password": "<redacted:28>"
       }
     },
@@ -108,28 +108,28 @@
       "body": {
         "user": {
           "object": "user",
-          "id": "user_01M7G581PJ9VRJW8JTTZD432HZ",
-          "email": "h-mwi4pyf59@example.test",
+          "id": "user_01M7GK6HYF2RYX68MZQR60AX6N",
+          "email": "h-mwidfjvw9@example.test",
           "email_verified": true,
           "name": null,
           "first_name": null,
           "last_name": null,
           "profile_picture_url": null,
-          "last_sign_in_at": "2026-11-15T17:49:25.612Z",
+          "last_sign_in_at": "2026-11-15T21:53:16.782Z",
           "locale": null,
           "external_id": null,
           "metadata": {},
-          "created_at": "2026-11-15T17:49:25.539Z",
-          "updated_at": "2026-11-15T17:49:25.539Z"
+          "created_at": "2026-11-15T21:53:16.692Z",
+          "updated_at": "2026-11-15T21:53:16.692Z"
         },
-        "organization_id": "org_01M7G581QC3X5EV68YFJ1YK7G7",
+        "organization_id": "org_01M7GK6HZFMRJ8SRSSPAPTAZ84",
         "access_token": {
           "<jwt claims>": {
             "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
-            "sub": "user_01M7G581PJ9VRJW8JTTZD432HZ",
-            "sid": "session_01M7G581QCMCB743CHEHA7E1AH",
-            "jti": "01M7G581QDEQKVX3XFC7SWGYYC",
-            "org_id": "org_01M7G581QC3X5EV68YFJ1YK7G7",
+            "sub": "user_01M7GK6HYF2RYX68MZQR60AX6N",
+            "sid": "session_01M7GK6HZEE2H975F3BGN3X0KP",
+            "jti": "01M7GK6HZFTRCRBKSR8A0PFY1K",
+            "org_id": "org_01M7GK6HZFMRJ8SRSSPAPTAZ84",
             "role": "member",
             "roles": [
               "member"
@@ -140,9 +140,9 @@
             ],
             "client_id": "client_01TWERK0SENVA0000000000AAA",
             "aud": "client_01TWERK0SENVA0000000000AAA",
-            "auth_time": 1794764965,
-            "iat": 1794764965,
-            "exp": 1794765025
+            "auth_time": 1794779596,
+            "iat": 1794779596,
+            "exp": 1794779656
           }
         },
         "refresh_token": "<redacted:43>",
@@ -153,7 +153,7 @@
   {
     "request": {
       "method": "POST",
-      "url": "https://env-a.localhost:8443/auth/challenges/auth_challenge_01M7G581PP7EHR6KR3GR0Z62J5/verify",
+      "url": "https://env-a.localhost:8443/auth/challenges/auth_challenge_01M7GK6HYPG7KS4HB5S9ND16XY/verify",
       "body": {
         "code": "<redacted:6>"
       }
@@ -163,11 +163,11 @@
       "body": {
         "challenge": {
           "object": "authentication_challenge",
-          "id": "auth_challenge_01M7G581PP7EHR6KR3GR0Z62J5",
-          "authentication_factor_id": "auth_factor_01M7G581PPH4RR1YV28A4NS5K7",
-          "expires_at": "2026-11-15T17:59:25.590Z",
-          "created_at": "2026-11-15T17:49:25.590Z",
-          "updated_at": "2026-11-15T17:49:25.590Z"
+          "id": "auth_challenge_01M7GK6HYPG7KS4HB5S9ND16XY",
+          "authentication_factor_id": "auth_factor_01M7GK6HYNC8GC9PAS9F7T7CQ4",
+          "expires_at": "2026-11-15T22:03:16.758Z",
+          "created_at": "2026-11-15T21:53:16.758Z",
+          "updated_at": "2026-11-15T21:53:16.758Z"
         },
         "valid": false
       }
@@ -176,7 +176,7 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/user_management/users/user_01M7G581PJ9VRJW8JTTZD432HZ/auth_factors?order=desc",
+      "url": "https://env-a.localhost:8443/user_management/users/user_01M7GK6HYF2RYX68MZQR60AX6N/auth_factors?order=desc",
       "body": null
     },
     "response": {
@@ -194,7 +194,7 @@
   {
     "request": {
       "method": "POST",
-      "url": "https://env-a.localhost:8443/auth/challenges/auth_challenge_01M7G581PP7EHR6KR3GR0Z62J5/verify",
+      "url": "https://env-a.localhost:8443/auth/challenges/auth_challenge_01M7GK6HYPG7KS4HB5S9ND16XY/verify",
       "body": {
         "code": "<redacted:6>"
       }
@@ -204,11 +204,11 @@
       "body": {
         "challenge": {
           "object": "authentication_challenge",
-          "id": "auth_challenge_01M7G581PP7EHR6KR3GR0Z62J5",
-          "authentication_factor_id": "auth_factor_01M7G581PPH4RR1YV28A4NS5K7",
-          "expires_at": "2026-11-15T17:59:25.590Z",
-          "created_at": "2026-11-15T17:49:25.590Z",
-          "updated_at": "2026-11-15T17:49:25.624Z"
+          "id": "auth_challenge_01M7GK6HYPG7KS4HB5S9ND16XY",
+          "authentication_factor_id": "auth_factor_01M7GK6HYNC8GC9PAS9F7T7CQ4",
+          "expires_at": "2026-11-15T22:03:16.758Z",
+          "created_at": "2026-11-15T21:53:16.758Z",
+          "updated_at": "2026-11-15T21:53:16.802Z"
         },
         "valid": true
       }
@@ -217,7 +217,7 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/user_management/users/user_01M7G581PJ9VRJW8JTTZD432HZ/auth_factors?order=desc",
+      "url": "https://env-a.localhost:8443/user_management/users/user_01M7GK6HYF2RYX68MZQR60AX6N/auth_factors?order=desc",
       "body": null
     },
     "response": {
@@ -227,15 +227,15 @@
         "data": [
           {
             "object": "authentication_factor",
-            "id": "auth_factor_01M7G581PPH4RR1YV28A4NS5K7",
+            "id": "auth_factor_01M7GK6HYNC8GC9PAS9F7T7CQ4",
             "type": "totp",
-            "user_id": "user_01M7G581PJ9VRJW8JTTZD432HZ",
+            "user_id": "user_01M7GK6HYF2RYX68MZQR60AX6N",
             "totp": {
               "issuer": "TwerkOS",
-              "user": "h-mwi4pyf59@example.test"
+              "user": "h-mwidfjvw9@example.test"
             },
-            "created_at": "2026-11-15T17:49:25.590Z",
-            "updated_at": "2026-11-15T17:49:25.624Z"
+            "created_at": "2026-11-15T21:53:16.757Z",
+            "updated_at": "2026-11-15T21:53:16.802Z"
           }
         ],
         "list_metadata": {
@@ -253,45 +253,45 @@
         "grant_type": "password",
         "client_id": "client_01TWERK0SENVA0000000000AAA",
         "client_secret": "<redacted:56>",
-        "email": "h-mwi4pyf59@example.test",
+        "email": "h-mwidfjvw9@example.test",
         "password": "<redacted:28>"
       }
     },
     "response": {
       "status": 403,
       "body": {
-        "code": "<redacted:13>",
+        "code": "mfa_challenge",
         "message": "The user must complete an MFA challenge to finish authenticating.",
         "pending_authentication_token": "<redacted:43>",
         "authentication_factors": [
           {
             "object": "authentication_factor",
-            "id": "auth_factor_01M7G581PPH4RR1YV28A4NS5K7",
+            "id": "auth_factor_01M7GK6HYNC8GC9PAS9F7T7CQ4",
             "type": "totp",
-            "user_id": "user_01M7G581PJ9VRJW8JTTZD432HZ",
+            "user_id": "user_01M7GK6HYF2RYX68MZQR60AX6N",
             "totp": {
               "issuer": "TwerkOS",
-              "user": "h-mwi4pyf59@example.test"
+              "user": "h-mwidfjvw9@example.test"
             },
-            "created_at": "2026-11-15T17:49:25.590Z",
-            "updated_at": "2026-11-15T17:49:25.624Z"
+            "created_at": "2026-11-15T21:53:16.757Z",
+            "updated_at": "2026-11-15T21:53:16.802Z"
           }
         ],
         "user": {
           "object": "user",
-          "id": "user_01M7G581PJ9VRJW8JTTZD432HZ",
-          "email": "h-mwi4pyf59@example.test",
+          "id": "user_01M7GK6HYF2RYX68MZQR60AX6N",
+          "email": "h-mwidfjvw9@example.test",
           "email_verified": true,
           "name": null,
           "first_name": null,
           "last_name": null,
           "profile_picture_url": null,
-          "last_sign_in_at": "2026-11-15T17:49:25.612Z",
+          "last_sign_in_at": "2026-11-15T21:53:16.782Z",
           "locale": null,
           "external_id": null,
           "metadata": {},
-          "created_at": "2026-11-15T17:49:25.539Z",
-          "updated_at": "2026-11-15T17:49:25.539Z"
+          "created_at": "2026-11-15T21:53:16.692Z",
+          "updated_at": "2026-11-15T21:53:16.692Z"
         }
       }
     }

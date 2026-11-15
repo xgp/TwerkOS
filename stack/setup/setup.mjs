@@ -7,10 +7,11 @@ const PW = 'correct horse battery staple';
 const ENVS = [
   { realm: 'env-a', host: 'env-a.localhost', clientId: 'client_01TWERK0SENVA0000000000AAA', appPort: 3000, harnessPort: 3002 },
   { realm: 'env-b', host: 'env-b.localhost', clientId: 'client_01TWERK0SENVB0000000000BBB', appPort: 3001, harnessPort: 3003 },
-  // plain-HTTP environment for Okta / Entra sign-in in a browser without the local CA (see NEEDS_OWNER.md)
-  { realm: 'env-c', host: 'env-c.localhost', clientId: 'client_01TWERK0SENVC0000000000CCC', appPort: 3004, harnessPort: 3005, http: true },
+  // plain-HTTP environment for Okta / Entra sign-in in a browser without the local CA. Bound to plain
+  // `localhost` because Entra accepts http reply URLs only for localhost (DECISIONS.md D-19)
+  { realm: 'env-c', host: 'localhost', clientId: 'client_01TWERK0SENVC0000000000CCC', appPort: 3004, harnessPort: 3005, http: true },
 ];
-const HTTP_HOSTS = new Set(['env-c.localhost']);
+const HTTP_HOSTS = new Set(['localhost']);
 const origin = (h) => HTTP_HOSTS.has(h) ? `http://${h}:8090` : `https://${h}:8443`;
 const out = { password: PW, envs: {} };
 

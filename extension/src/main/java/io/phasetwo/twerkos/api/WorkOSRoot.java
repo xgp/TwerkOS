@@ -93,6 +93,11 @@ public class WorkOSRoot {
     return Respond.ok(() -> { requireHost(); return new Hosted(ctx).organizationIntent(id); });
   }
 
+  @GET @Path("fresh")
+  public Response fresh(@QueryParam("r") String r, @QueryParam("next") String next) {
+    return Respond.ok(() -> { requireHost(); return new Hosted(ctx).fresh(r, next); });
+  }
+
   @GET @Path("callback")
   public Response callback() {
     return Respond.ok(() -> { requireHost(); return new Hosted(ctx).callback(uriInfo.getQueryParameters()); });
@@ -247,7 +252,9 @@ public class WorkOSRoot {
       email = email.trim().toLowerCase();
       Directory d = new Directory(ctx);
       if (d.userByEmail(email) != null || session.users().getUserByUsername(ctx.realm, email) != null)
-        throw new WorkOSException(409, Json.obj().with("message", "This email is not available.").with("code", "email_not_available"));
+        // as real WorkOS (captures/workos-real/authenticated/create-user-errors.json): 400, nested email_not_available
+        throw new WorkOSException(400, Json.obj().with("message", "Could not create user.").with("code", "user_creation_error")
+            .with("errors", List.of(Json.obj().with("code", "email_not_available").with("message", "This email is not available."))));
       String password = str(b, "password");
       if (password != null) {
         PolicyError pe = session.getProvider(PasswordPolicyManagerProvider.class).validate(email, password);
@@ -281,8 +288,16 @@ public class WorkOSRoot {
       case "invalidPasswordNotEmailMessage", "invalidPasswordNotUsernameMessage" -> "password_contains_email";
       default -> "password_too_weak";
     };
-    Json.Obj err = Json.obj().with("code", detail).with("message", pe.getMessage());
-    if ("password_too_short".equals(detail) && pe.getParameters() != null && pe.getParameters().length > 0) err.with("minimum_length", pe.getParameters()[0]);
+    Object param = pe.getParameters() != null && pe.getParameters().length > 0 ? pe.getParameters()[0] : null;
+    // messages as real WorkOS words them where captured (password_too_short); readable text otherwise
+    String text = switch (detail) {
+      case "password_too_short" -> "The provided password does not meet the minimum length requirements. Please try a password with " + param + " or more characters.";
+      case "password_too_long" -> "The provided password exceeds the maximum length of " + param + " characters.";
+      case "password_contains_email" -> "The provided password must not contain the email address.";
+      default -> "The provided password is not strong enough.";
+    };
+    Json.Obj err = Json.obj().with("code", detail).with("message", text);
+    if ("password_too_short".equals(detail) && param != null) err.with("minimum_length", param instanceof Number n ? n : Integer.valueOf(String.valueOf(param)));
     return new WorkOSException(400, Json.obj().with("code", code).with("message", message).with("errors", List.of(err)));
   }
 

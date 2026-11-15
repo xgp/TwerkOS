@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <testsuites>
-	<testcase name="H1 password sign-in: one org, verified, no MFA; session refreshes, switches and signs out like a hosted one" time="0.137526" classname="test" file="conformance/tests/headless.test.mjs" failure="The expression evaluated to a falsy value:&#10;&#10;  assert.ok(Array.isArray(claims.permissions))&#10;">
+	<testcase name="H1 password sign-in: one org, verified, no MFA; session refreshes, switches and signs out like a hosted one" time="0.150065" classname="test" file="conformance/tests/headless.test.mjs" failure="The expression evaluated to a falsy value:&#10;&#10;  assert.ok(Array.isArray(claims.permissions))&#10;">
 		<failure type="testCodeFailure" message="The expression evaluated to a falsy value:&#10;&#10;  assert.ok(Array.isArray(claims.permissions))">
 [Error [ERR_TEST_FAILURE]: The expression evaluated to a falsy value:
 
@@ -25,9 +25,9 @@
 }
 		</failure>
 	</testcase>
-	<testcase name="H2 wrong password: invalid_credentials in the code/message shape, no tokens" time="0.005741" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="H3 unverified email: email_verification_required, emailed code completes the sign-in, method Password" time="0.005721" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="H4 TOTP: mfa_challenge lists the factor; challenge + authenticateWithTotp completes" time="0.004053" classname="test" file="conformance/tests/headless.test.mjs" failure="Expected values to be strictly equal:&#10;&#10;false !== true&#10;">
+	<testcase name="H2 wrong password: invalid_credentials in the code/message shape, no tokens" time="0.005676" classname="test" file="conformance/tests/headless.test.mjs"/>
+	<testcase name="H3 unverified email: email_verification_required, emailed code completes the sign-in, method Password" time="0.005501" classname="test" file="conformance/tests/headless.test.mjs"/>
+	<testcase name="H4 TOTP: mfa_challenge lists the factor; challenge + authenticateWithTotp completes" time="0.004398" classname="test" file="conformance/tests/headless.test.mjs" failure="Expected values to be strictly equal:&#10;&#10;false !== true&#10;">
 		<failure type="testCodeFailure" message="Expected values to be strictly equal:&#10;&#10;false !== true">
 [Error [ERR_TEST_FAILURE]: Expected values to be strictly equal:
 
@@ -53,7 +53,7 @@ false !== true
 }
 		</failure>
 	</testcase>
-	<testcase name="H5 enrolment: factor listed and challenged only after its enrolment challenge is verified" time="0.008123" classname="test" file="conformance/tests/headless.test.mjs" failure="Expected values to be strictly equal:&#10;&#10;false !== true&#10;">
+	<testcase name="H5 enrolment: factor listed and challenged only after its enrolment challenge is verified" time="0.007858" classname="test" file="conformance/tests/headless.test.mjs" failure="Expected values to be strictly equal:&#10;&#10;false !== true&#10;">
 		<failure type="testCodeFailure" message="Expected values to be strictly equal:&#10;&#10;false !== true">
 [Error [ERR_TEST_FAILURE]: Expected values to be strictly equal:
 
@@ -79,14 +79,14 @@ false !== true
 }
 		</failure>
 	</testcase>
-	<testcase name="H6 several memberships: organization_selection_required, selection scopes the session with that role" time="0.004406" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="H7 Magic Auth: existing user signs in; unknown email creates an unverified user; a second code retires the first" time="0.005659" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="H8 password reset: new password works, old fails, every session ends, email verified" time="0.007480" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="H9 createUser: can sign in; weak password -> password_strength_error with errors; duplicate refused" time="0.003698" classname="test" file="conformance/tests/headless.test.mjs"/>
+	<testcase name="H6 several memberships: organization_selection_required, selection scopes the session with that role" time="0.004232" classname="test" file="conformance/tests/headless.test.mjs"/>
+	<testcase name="H7 Magic Auth: existing user signs in; unknown email creates an unverified user; a second code retires the first" time="0.005786" classname="test" file="conformance/tests/headless.test.mjs"/>
+	<testcase name="H8 password reset: new password works, old fails, every session ends, email verified" time="0.008115" classname="test" file="conformance/tests/headless.test.mjs"/>
+	<testcase name="H9 createUser: can sign in; weak password -> password_strength_error with errors; duplicate refused" time="0.003560" classname="test" file="conformance/tests/headless.test.mjs"/>
 	<testcase name="H10 SSO-required organization: password sign-in returns sso_required with connection IDs, no tokens" time="0.000067" classname="test" file="conformance/tests/headless.test.mjs">
 		<skipped type="skipped" message="needs an SSO-required organization with a connection, which the emulator only takes from a seed file"/>
 	</testcase>
-	<testcase name="H11 pending token works only on its own grant; misuse leaves it usable" time="0.004146" classname="test" file="conformance/tests/headless.test.mjs" failure="Expected values to be strictly equal:&#10;+ actual - expected&#10;&#10;+ 'organization_selection_required'&#10;- 'mfa_challenge'&#10;">
+	<testcase name="H11 pending token works only on its own grant; misuse leaves it usable" time="0.004496" classname="test" file="conformance/tests/headless.test.mjs" failure="Expected values to be strictly equal:&#10;+ actual - expected&#10;&#10;+ 'organization_selection_required'&#10;- 'mfa_challenge'&#10;">
 		<failure type="testCodeFailure" message="Expected values to be strictly equal:&#10;+ actual - expected&#10;&#10;+ 'organization_selection_required'&#10;- 'mfa_challenge'">
 [Error [ERR_TEST_FAILURE]: Expected values to be strictly equal:
 + actual - expected
@@ -103,7 +103,7 @@ false !== true
   - 'mfa_challenge'
   
       at assertCoded (conformance/lib/checks.mjs:24:10)
-      at TestContext.&lt;anonymous> (conformance/tests/headless.test.mjs:220:3)
+      at TestContext.&lt;anonymous> (conformance/tests/headless.test.mjs:226:3)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
@@ -117,12 +117,12 @@ false !== true
 }
 		</failure>
 	</testcase>
-	<testcase name="N-H pending token with another client ID or another environment's API key is refused and not advanced" time="0.000084" classname="test" file="conformance/tests/headless.test.mjs">
+	<testcase name="N-H pending token with another client ID or another environment's API key is refused and not advanced" time="0.000106" classname="test" file="conformance/tests/headless.test.mjs">
 		<skipped type="skipped" message="needs two environments"/>
 	</testcase>
-	<testcase name="N-H one-time code reused after success: one_time_code_previously_used" time="0.003801" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="N-H three wrong codes then the right one: too_many_attempts until a new code; expired code: one_time_code_expired" time="0.004952" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="N-H TOTP with a challenge of another user: user_mismatch, no session" time="0.008299" classname="test" file="conformance/tests/headless.test.mjs" failure="expected the call to fail">
+	<testcase name="N-H one-time code reused after success: one_time_code_previously_used" time="0.003950" classname="test" file="conformance/tests/headless.test.mjs"/>
+	<testcase name="N-H three wrong codes then the right one: too_many_attempts until a new code; expired code: one_time_code_expired" time="0.004892" classname="test" file="conformance/tests/headless.test.mjs"/>
+	<testcase name="N-H TOTP with a challenge of another user: user_mismatch, no session" time="0.008177" classname="test" file="conformance/tests/headless.test.mjs" failure="expected the call to fail">
 		<failure type="testCodeFailure" message="expected the call to fail">
 [Error [ERR_TEST_FAILURE]: expected the call to fail] {
   code: 'ERR_TEST_FAILURE',
@@ -130,13 +130,13 @@ false !== true
   cause: Error: expected the call to fail
       at rejects (conformance/lib/env.mjs:45:9)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async TestContext.&lt;anonymous> (conformance/tests/headless.test.mjs:293:15)
+      at async TestContext.&lt;anonymous> (conformance/tests/headless.test.mjs:299:15)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
 }
 		</failure>
 	</testcase>
-	<testcase name="N-H password, Magic Auth and TOTP grants without the API key are refused" time="0.000850" classname="test" file="conformance/tests/headless.test.mjs" failure="password&#10;+ actual - expected&#10;&#10;+ undefined&#10;- 'invalid_client'&#10;">
+	<testcase name="N-H password, Magic Auth and TOTP grants without the API key are refused" time="0.001724" classname="test" file="conformance/tests/headless.test.mjs" failure="password&#10;+ actual - expected&#10;&#10;+ undefined&#10;- 'invalid_client'&#10;">
 		<failure type="testCodeFailure" message="password&#10;+ actual - expected&#10;&#10;+ undefined&#10;- 'invalid_client'">
 [Error [ERR_TEST_FAILURE]: password
 + actual - expected
@@ -152,7 +152,7 @@ false !== true
   + undefined
   - 'invalid_client'
   
-      at TestContext.&lt;anonymous> (conformance/tests/headless.test.mjs:310:12)
+      at TestContext.&lt;anonymous> (conformance/tests/headless.test.mjs:316:12)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
@@ -166,21 +166,21 @@ false !== true
 }
 		</failure>
 	</testcase>
-	<testcase name="N-H repeated wrong passwords: Keycloak brute-force lock applies even to the right password" time="0.000056" classname="test" file="conformance/tests/headless.test.mjs">
+	<testcase name="N-H repeated wrong passwords: Keycloak brute-force lock applies even to the right password" time="0.000069" classname="test" file="conformance/tests/headless.test.mjs">
 		<skipped type="skipped" message="Keycloak behaviour"/>
 	</testcase>
-	<testcase name="N-H organization-selection naming a non-member organization: organization_membership_not_found, no session" time="0.005231" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="N-H disabled user: no tokens and the same answer for right and wrong passwords" time="0.000027" classname="test" file="conformance/tests/headless.test.mjs">
+	<testcase name="N-H organization-selection naming a non-member organization: organization_membership_not_found, no session" time="0.006315" classname="test" file="conformance/tests/headless.test.mjs"/>
+	<testcase name="N-H disabled user: no tokens and the same answer for right and wrong passwords" time="0.000036" classname="test" file="conformance/tests/headless.test.mjs">
 		<skipped type="skipped" message="disabling a user is not in the WorkOS API"/>
 	</testcase>
-	<testcase name="N-H Magic Auth code for one email used with another: refused" time="0.004076" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="N-H password reset token reused, or used after 15 minutes: refused" time="0.003824" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="N-H a member removed from the session's organization: naming it fails, otherwise the organization is dropped" time="0.004781" classname="test" file="conformance/tests/headless.test.mjs" failure="Expected values to be strictly equal:&#10;+ actual - expected&#10;&#10;+ 'org_01M7G5H41NEFHWMSJ6ESEKJCF4'&#10;- undefined&#10;">
-		<failure type="testCodeFailure" message="Expected values to be strictly equal:&#10;+ actual - expected&#10;&#10;+ 'org_01M7G5H41NEFHWMSJ6ESEKJCF4'&#10;- undefined">
+	<testcase name="N-H Magic Auth code for one email used with another: refused" time="0.004935" classname="test" file="conformance/tests/headless.test.mjs"/>
+	<testcase name="N-H password reset token reused, or used after 15 minutes: refused" time="0.004304" classname="test" file="conformance/tests/headless.test.mjs"/>
+	<testcase name="N-H a member removed from the session's organization: naming it fails, otherwise the organization is dropped" time="0.004884" classname="test" file="conformance/tests/headless.test.mjs" failure="Expected values to be strictly equal:&#10;+ actual - expected&#10;&#10;+ 'org_01M7GK7JVWKW9VDDRBD1D1KQV9'&#10;- undefined&#10;">
+		<failure type="testCodeFailure" message="Expected values to be strictly equal:&#10;+ actual - expected&#10;&#10;+ 'org_01M7GK7JVWKW9VDDRBD1D1KQV9'&#10;- undefined">
 [Error [ERR_TEST_FAILURE]: Expected values to be strictly equal:
 + actual - expected
 
-+ 'org_01M7G5H41NEFHWMSJ6ESEKJCF4'
++ 'org_01M7GK7JVWKW9VDDRBD1D1KQV9'
 - undefined
 ] {
   code: 'ERR_TEST_FAILURE',
@@ -188,15 +188,15 @@ false !== true
   cause: AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
   
-  + 'org_01M7G5H41NEFHWMSJ6ESEKJCF4'
+  + 'org_01M7GK7JVWKW9VDDRBD1D1KQV9'
   - undefined
   
-      at TestContext.&lt;anonymous> (conformance/tests/headless.test.mjs:387:10)
+      at TestContext.&lt;anonymous> (conformance/tests/headless.test.mjs:393:10)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
     generatedMessage: true,
     code: 'ERR_ASSERTION',
-    actual: 'org_01M7G5H41NEFHWMSJ6ESEKJCF4',
+    actual: 'org_01M7GK7JVWKW9VDDRBD1D1KQV9',
     expected: undefined,
     operator: 'strictEqual',
     diff: 'simple'
@@ -211,5 +211,5 @@ false !== true
 	<!-- cancelled 0 -->
 	<!-- skipped 4 -->
 	<!-- todo 0 -->
-	<!-- duration_ms 293.935542 -->
+	<!-- duration_ms 328.573834 -->
 </testsuites>

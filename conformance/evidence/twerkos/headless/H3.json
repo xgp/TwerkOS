@@ -7,22 +7,22 @@
         "grant_type": "password",
         "client_id": "client_01TWERK0SENVA0000000000AAA",
         "client_secret": "<redacted:56>",
-        "email": "h-mwi4paco5@example.test",
+        "email": "h-mwidevqb5@example.test",
         "password": "<redacted:28>"
       }
     },
     "response": {
       "status": 403,
       "body": {
-        "code": "<redacted:27>",
+        "code": "email_verification_required",
         "message": "Email ownership must be verified before authentication.",
         "pending_authentication_token": "<redacted:43>",
-        "email_verification_id": "email_verification_01M7G57372KFCXD8ZT94KW84A9",
-        "email": "h-mwi4paco5@example.test",
+        "email_verification_id": "email_verification_01M7GK5KBGMA4ENB6MY7QW3G75",
+        "email": "h-mwidevqb5@example.test",
         "user": {
           "object": "user",
-          "id": "user_01M7G5737570YGBP083HF9HMT4",
-          "email": "h-mwi4paco5@example.test",
+          "id": "user_01M7GK5KCE39AGGEKJ47GQ11RW",
+          "email": "h-mwidevqb5@example.test",
           "email_verified": false,
           "name": null,
           "first_name": null,
@@ -32,8 +32,8 @@
           "locale": null,
           "external_id": null,
           "metadata": {},
-          "created_at": "2026-11-15T17:48:54.315Z",
-          "updated_at": "2026-11-15T17:48:54.315Z"
+          "created_at": "2026-11-15T21:52:45.351Z",
+          "updated_at": "2026-11-15T21:52:45.351Z"
         }
       }
     }
@@ -41,20 +41,20 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/user_management/email_verification/email_verification_01M7G57372KFCXD8ZT94KW84A9",
+      "url": "https://env-a.localhost:8443/user_management/email_verification/email_verification_01M7GK5KBGMA4ENB6MY7QW3G75",
       "body": null
     },
     "response": {
       "status": 200,
       "body": {
         "object": "email_verification",
-        "id": "email_verification_01M7G57372KFCXD8ZT94KW84A9",
-        "user_id": "user_01M7G5737570YGBP083HF9HMT4",
-        "email": "h-mwi4paco5@example.test",
-        "expires_at": "2026-11-15T17:58:54.370Z",
+        "id": "email_verification_01M7GK5KBGMA4ENB6MY7QW3G75",
+        "user_id": "user_01M7GK5KCE39AGGEKJ47GQ11RW",
+        "email": "h-mwidevqb5@example.test",
+        "expires_at": "2026-11-15T22:02:45.424Z",
         "code": "<redacted:6>",
-        "created_at": "2026-11-15T17:48:54.370Z",
-        "updated_at": "2026-11-15T17:48:54.370Z"
+        "created_at": "2026-11-15T21:52:45.424Z",
+        "updated_at": "2026-11-15T21:52:45.424Z"
       }
     }
   },
@@ -75,28 +75,28 @@
       "body": {
         "user": {
           "object": "user",
-          "id": "user_01M7G5737570YGBP083HF9HMT4",
-          "email": "h-mwi4paco5@example.test",
+          "id": "user_01M7GK5KCE39AGGEKJ47GQ11RW",
+          "email": "h-mwidevqb5@example.test",
           "email_verified": true,
           "name": null,
           "first_name": null,
           "last_name": null,
           "profile_picture_url": null,
-          "last_sign_in_at": "2026-11-15T17:48:54.388Z",
+          "last_sign_in_at": "2026-11-15T21:52:45.480Z",
           "locale": null,
           "external_id": null,
           "metadata": {},
-          "created_at": "2026-11-15T17:48:54.315Z",
-          "updated_at": "2026-11-15T17:48:54.315Z"
+          "created_at": "2026-11-15T21:52:45.351Z",
+          "updated_at": "2026-11-15T21:52:45.351Z"
         },
-        "organization_id": "org_01M7G5737N1XFKFCHYK6J2WS6S",
+        "organization_id": "org_01M7GK5KD8VWD8QZTZ797PN488",
         "access_token": {
           "<jwt claims>": {
             "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
-            "sub": "user_01M7G5737570YGBP083HF9HMT4",
-            "sid": "session_01M7G5737MH85XZ0SVX07D135Y",
-            "jti": "01M7G5737NX84GHSND921TTFX9",
-            "org_id": "org_01M7G5737N1XFKFCHYK6J2WS6S",
+            "sub": "user_01M7GK5KCE39AGGEKJ47GQ11RW",
+            "sid": "session_01M7GK5KD8W0KPW86E2878Y2HY",
+            "jti": "01M7GK5KD9557J9WAV57H6XYDT",
+            "org_id": "org_01M7GK5KD8VWD8QZTZ797PN488",
             "role": "member",
             "roles": [
               "member"
@@ -107,9 +107,9 @@
             ],
             "client_id": "client_01TWERK0SENVA0000000000AAA",
             "aud": "client_01TWERK0SENVA0000000000AAA",
-            "auth_time": 1794764934,
-            "iat": 1794764934,
-            "exp": 1794764994
+            "auth_time": 1794779565,
+            "iat": 1794779565,
+            "exp": 1794779625
           }
         },
         "refresh_token": "<redacted:43>",
