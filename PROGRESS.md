@@ -59,8 +59,8 @@
 | H10 `sso_required` | Met | status 403 is an assumption (D-13) |
 | H11 pending token per step | Met | |
 
-All 11 headless negative cases: met (`headless/N-H-*.json`), plus one added regression case for a
-member removed from the session's organization.
+All 11 headless negative cases: met (`headless/N-H-*.json`), plus one added case found in review:
+a member removed from the session's organization loses it (D-24).
 
 ### Providers (P) — `providers/`
 
@@ -93,4 +93,10 @@ The target-agnostic headless suite also runs against `@workos/emulate` 0.20.0 (`
 Differences, all on the emulator's side by its own documentation or by the real captures:
 - it does not verify TOTP codes against the secret (enrolment and TOTP checks fail there);
 - it accepts the password grant without a client secret, where real WorkOS answers 400 `invalid_client` (captured);
-- it omits `permissions` when a role has none.
+- it omits `permissions` when a role has none;
+- after a user leaves the session's organization, a refresh naming no organization still returns the old `org_id` there; this stack drops it (D-24).
+
+## Other checks
+
+- Unit tests for the pure helpers (`mvn test` in `extension/`): 6 passed.
+- XP-04 routing experiment: `stack/scripts/xp04-routing.sh`; TLS-at-Keycloak experiment: `stack/scripts/xp04-tls-direct.sh` → `captures/xp04-tls-direct.txt`.

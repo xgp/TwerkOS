@@ -1,6 +1,6 @@
 # Acceptance results
 
-Generated 2026-11-15T17:48:34.463Z by `conformance/report.mjs` from the JUnit output of the last run.
+Generated 2026-11-15T17:54:22.776Z by `conformance/report.mjs` from the JUnit output of the last run.
 
 This stack: 54 passed, 0 failed, 2 skipped.
 
@@ -49,7 +49,7 @@ This stack: 54 passed, 0 failed, 2 skipped.
 | N-H disabled user: no tokens and the same answer for right and wrong passwords | passed | skipped: disabling a user is not in the WorkOS API |
 | N-H Magic Auth code for one email used with another: refused | passed | passed |
 | N-H password reset token reused, or used after 15 minutes: refused | passed | passed |
-| N-H a member removed from the session's organization: naming it fails, otherwise the organization is dropped | passed | FAILED: Expected values to be strictly equal:&#10;+ actual - expected&#10;&#10;+ 'org_01M7G56FWTY0A6154JMWDRRT0F'&#10;- undefined |
+| N-H a member removed from the session's organization: naming it fails, otherwise the organization is dropped | passed | FAILED: Expected values to be strictly equal:&#10;+ actual - expected&#10;&#10;+ 'org_01M7G5H41NEFHWMSJ6ESEKJCF4'&#10;- undefined |
 
 ## hosted
 
