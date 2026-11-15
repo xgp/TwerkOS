@@ -24,5 +24,6 @@ cd "$ROOT/$DIR"
 export NODE_EXTRA_CA_CERTS="$ROOT/local/caddy-root.crt"
 mkdir -p "$ROOT/local/outbound"
 export OUTBOUND_LOG="$ROOT/local/outbound/$PORT.jsonl" TOKENS_LOG="$ROOT/local/outbound/$PORT-tokens.jsonl"
+export NEXT_TELEMETRY_DISABLED=1
 export NODE_OPTIONS="--require $ROOT/apps/outbound-log.cjs"
 exec npx next dev -p "$PORT"

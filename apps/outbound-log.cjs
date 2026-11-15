@@ -3,6 +3,7 @@
 // for a WorkOS host. It also copies the raw tokens of /user_management/authenticate responses to a
 // local, untracked file so the acceptance suite can replay refresh tokens. It changes no request.
 const fs = require('node:fs');
+const net = require('node:net');
 const http = require('node:http');
 const https = require('node:https');
 const LOG = process.env.OUTBOUND_LOG;
@@ -30,3 +31,16 @@ for (const [mod, scheme] of [[http, 'http'], [https, 'https']]) {
     return orig.apply(this, args);
   };
 }
+
+// Every TCP connection the process opens, including those from Next's edge sandbox (middleware),
+// whose fetch does not go through the patched global above.
+const origConnect = net.Socket.prototype.connect;
+net.Socket.prototype.connect = function (...args) {
+  try {
+    const o = Array.isArray(args[0]) ? args[0][0] : args[0];
+    const host = typeof o === 'object' ? (o.host ?? o.path ?? 'localhost') : (typeof args[1] === 'string' ? args[1] : 'localhost');
+    const port = typeof o === 'object' ? o.port : o;
+    record({ via: 'tcp', host: `${host}${port ? ':' + port : ''}` });
+  } catch {}
+  return origConnect.apply(this, args);
+};

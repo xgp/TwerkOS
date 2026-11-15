@@ -1,8 +1,9 @@
 import { withAuth, getWorkOS } from '@workos-inc/authkit-nextjs';
+import { decodeJwt } from 'jose';
 import { switchOrg, doSignOut } from './actions';
 
 export default async function Home() {
-  const { user, organizationId, role, permissions, sessionId } = await withAuth();
+  const { user, organizationId, role, permissions, sessionId, accessToken } = await withAuth();
   if (!user) return (<main><h1 id="state">signed-out</h1><a id="login" href="/login">Sign in</a></main>);
   const memberships = await getWorkOS().userManagement.listOrganizationMemberships({ userId: user.id });
   return (
@@ -13,6 +14,7 @@ export default async function Home() {
         <dt>sid</dt><dd id="sid">{sessionId}</dd>
         <dt>org</dt><dd id="org">{organizationId ?? ''}</dd>
         <dt>role</dt><dd id="role">{role ?? ''}</dd>
+        <dt>token iat</dt><dd id="iat">{accessToken ? String(decodeJwt(accessToken).iat) : ''}</dd>
         <dt>permissions</dt><dd id="permissions">{(permissions ?? []).join(',')}</dd>
       </dl>
       {memberships.data.map((m) => (

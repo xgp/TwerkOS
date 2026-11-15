@@ -1,0 +1,57 @@
+{
+  "before": {
+    "state": "signed-in",
+    "org": "org_01M7G356CPF8TZS98GF8F0PS5Z",
+    "role": "admin",
+    "sid": "session_01M7G3C9K1K1TX2PKDMT7GZ67J"
+  },
+  "navigations": [
+    "GET http://localhost:3002/login",
+    "GET https://env-a.localhost:8443/user_management/authorize",
+    "GET https://env-a.localhost:8443/realms/env-a/protocol/openid-connect/auth",
+    "POST https://env-a.localhost:8443/realms/env-a/login-actions/authenticate",
+    "POST https://env-a.localhost:8443/realms/env-a/login-actions/authenticate",
+    "GET https://env-a.localhost:8443/realms/env-a/workos/callback",
+    "POST https://env-a.localhost:8443/realms/env-a/workos/callback/organization",
+    "GET http://localhost:3002/callback",
+    "GET http://localhost:3002/",
+    "GET https://env-a.localhost:8443/user_management/organization_intent/A-rozskxw4MagvVQnl7WfNF0BZ1RkQ3Z",
+    "GET http://localhost:3002/login",
+    "GET https://env-a.localhost:8443/user_management/authorize",
+    "GET https://env-a.localhost:8443/realms/env-a/protocol/openid-connect/auth",
+    "GET https://env-a.localhost:8443/realms/env-a/broker/globex-oidc/login",
+    "GET https://idp.localhost:8443/realms/corp/protocol/openid-connect/auth",
+    "POST https://idp.localhost:8443/realms/corp/login-actions/authenticate",
+    "GET https://env-a.localhost:8443/realms/env-a/broker/globex-oidc/endpoint",
+    "GET https://env-a.localhost:8443/realms/env-a/workos/callback",
+    "GET http://localhost:3002/callback",
+    "GET http://localhost:3002/",
+    "GET http://localhost:3002/"
+  ],
+  "after": {
+    "state": "signed-in",
+    "org": "org_01M7G356CPHFRM6SY495TW4VTN",
+    "role": "member",
+    "sid": "session_01M7G3CA1ZTP97HEGTMBTD9XFD"
+  },
+  "method": {
+    "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+    "sub": "user_01M7G356HGHWXZWXSAWRW3BFWM",
+    "sid": "session_01M7G3CA1ZTP97HEGTMBTD9XFD",
+    "jti": "01M7G3CA21NYEWFDZZ3BMC73KZ",
+    "org_id": "org_01M7G356CPHFRM6SY495TW4VTN",
+    "role": "member",
+    "roles": [
+      "member"
+    ],
+    "permissions": [
+      "organization:read",
+      "members:read"
+    ],
+    "client_id": "client_01TWERK0SENVA0000000000AAA",
+    "aud": "client_01TWERK0SENVA0000000000AAA",
+    "auth_time": 1794763007,
+    "iat": 1794763008,
+    "exp": 1794763068
+  }
+}
