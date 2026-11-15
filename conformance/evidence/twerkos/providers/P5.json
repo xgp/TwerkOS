@@ -1,0 +1,85 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/connections?limit=100&order=desc",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "connection",
+            "id": "conn_01M7G3TA4M9DK6AM4E3AGQTDWW",
+            "organization_id": "org_01M7G3N8752NDZZ5VDD866BPN2",
+            "connection_type": "GenericSAML",
+            "name": "Initech SSO",
+            "state": "active",
+            "status": "linked",
+            "domains": [
+              {
+                "object": "connection_domain",
+                "id": "conn_domain_1EAE4B9E71BC202B19370E2D72",
+                "domain": "initech.test"
+              }
+            ],
+            "created_at": "2026-11-15T17:21:41.094017675Z",
+            "updated_at": "2026-11-15T17:21:41.094017675Z"
+          },
+          {
+            "object": "connection",
+            "id": "conn_01M7G3C9SJX9MWBJZPTMHN5MMN",
+            "organization_id": "org_01M7G356CPHFRM6SY495TW4VTN",
+            "connection_type": "GenericOIDC",
+            "name": "Globex SSO",
+            "state": "active",
+            "status": "linked",
+            "domains": [
+              {
+                "object": "connection_domain",
+                "id": "conn_domain_67DDD36237B649C29EFCEBD37F",
+                "domain": "globex.test"
+              }
+            ],
+            "created_at": "2026-11-15T17:12:54.934323792Z",
+            "updated_at": "2026-11-15T17:12:54.934323792Z"
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/connections/conn_01M7G3TA4M9DK6AM4E3AGQTDWW",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "connection",
+        "id": "conn_01M7G3TA4M9DK6AM4E3AGQTDWW",
+        "organization_id": "org_01M7G3N8752NDZZ5VDD866BPN2",
+        "connection_type": "GenericSAML",
+        "name": "Initech SSO",
+        "state": "active",
+        "status": "linked",
+        "domains": [
+          {
+            "object": "connection_domain",
+            "id": "conn_domain_1EAE4B9E71BC202B19370E2D72",
+            "domain": "initech.test"
+          }
+        ],
+        "created_at": "2026-11-15T17:21:41.094017675Z",
+        "updated_at": "2026-11-15T17:21:41.094017675Z"
+      }
+    }
+  }
+]
