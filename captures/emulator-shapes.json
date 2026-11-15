@@ -1,0 +1,312 @@
+{
+ "out": {
+  "orgSel": {
+   "name": "AuthenticationException",
+   "status": 403,
+   "raw": {
+    "code": "organization_selection_required",
+    "message": "The user must choose an organization to finish their authentication.",
+    "pending_authentication_token": "pending_01M7G0XWFXJ44CJ7BG2XHXGMKK",
+    "organizations": [
+     {
+      "id": "org_01M7G0XWFKZPREXGG113HBC2V4",
+      "name": "Acme"
+     },
+     {
+      "id": "org_01M7G0XWFRK9XPWNQGBM99B5VF",
+      "name": "Globex"
+     }
+    ],
+    "user": {
+     "object": "user",
+     "id": "user_01M7G0XWFF8JMYJFADVC9X33M0",
+     "email": "dana@example.com",
+     "name": null,
+     "first_name": null,
+     "last_name": null,
+     "email_verified": true,
+     "profile_picture_url": null,
+     "last_sign_in_at": null,
+     "external_id": null,
+     "metadata": {},
+     "locale": null,
+     "created_at": "2026-11-15T16:33:58.255Z",
+     "updated_at": "2026-11-15T16:33:58.255Z"
+    }
+   }
+  },
+  "authResp": {
+   "user": {
+    "object": "user",
+    "id": "user_01M7G0XWFF8JMYJFADVC9X33M0",
+    "email": "dana@example.com",
+    "emailVerified": true,
+    "name": null,
+    "firstName": null,
+    "profilePictureUrl": null,
+    "lastName": null,
+    "lastSignInAt": "2026-11-15T16:33:58.273Z",
+    "locale": null,
+    "createdAt": "2026-11-15T16:33:58.255Z",
+    "updatedAt": "2026-11-15T16:33:58.255Z",
+    "externalId": null,
+    "metadata": {}
+   },
+   "organizationId": "org_01M7G0XWFKZPREXGG113HBC2V4",
+   "accessToken": {
+    "sub": "user_01M7G0XWFF8JMYJFADVC9X33M0",
+    "sid": "session_01M7G0XWG16VZS59WY5MH6VKME",
+    "jti": "01M7G0XWG3CK8EZK9XSS4EARFD",
+    "org_id": "org_01M7G0XWFKZPREXGG113HBC2V4",
+    "role": "admin",
+    "roles": [
+     "admin"
+    ],
+    "client_id": "client_123",
+    "auth_time": 1794760438,
+    "aud": "client_123",
+    "iss": "http://localhost:61135/user_management/client_123",
+    "iat": 1794760438,
+    "exp": 1794760738
+   },
+   "refreshToken": "ref_01M7G0XWG44VW5MMD2AFPRQAXB",
+   "authenticationMethod": "Password",
+   "sealed_session": null,
+   "header": {
+    "alg": "RS256",
+    "typ": "JWT",
+    "kid": "workos_emulate_ooEPWq6ZD2liS9Gw"
+   }
+  },
+  "unverified": {
+   "name": "AuthenticationException",
+   "status": 403,
+   "raw": {
+    "code": "email_verification_required",
+    "message": "Email ownership must be verified before authentication.",
+    "pending_authentication_token": "pending_01M7G0XWG72QSQVA2F1AST3KXX",
+    "email_verification_id": "email_verification_01M7G0XWG8G7YVTWBS31XFFKK9",
+    "email": "unv@example.com"
+   }
+  },
+  "wrongpw": {
+   "name": "GenericServerException",
+   "status": 400,
+   "raw": {
+    "message": "Invalid credentials for 'dana@example.com'.",
+    "code": "invalid_credentials"
+   },
+   "msg": "Invalid credentials for 'dana@example.com'."
+  },
+  "refresh": {
+   "user": {
+    "object": "user",
+    "id": "user_01M7G0XWFF8JMYJFADVC9X33M0",
+    "email": "dana@example.com",
+    "emailVerified": true,
+    "name": null,
+    "firstName": null,
+    "profilePictureUrl": null,
+    "lastName": null,
+    "lastSignInAt": "2026-11-15T16:33:58.273Z",
+    "locale": null,
+    "createdAt": "2026-11-15T16:33:58.255Z",
+    "updatedAt": "2026-11-15T16:33:58.255Z",
+    "externalId": null,
+    "metadata": {}
+   },
+   "organizationId": "org_01M7G0XWFKZPREXGG113HBC2V4",
+   "accessToken": {
+    "sub": "user_01M7G0XWFF8JMYJFADVC9X33M0",
+    "sid": "session_01M7G0XWG16VZS59WY5MH6VKME",
+    "jti": "01M7G0XWGBCG6G9QHM1BCEFY25",
+    "org_id": "org_01M7G0XWFKZPREXGG113HBC2V4",
+    "role": "admin",
+    "roles": [
+     "admin"
+    ],
+    "client_id": "client_123",
+    "auth_time": 1794760438,
+    "aud": "client_123",
+    "iss": "http://localhost:61135/user_management/client_123",
+    "iat": 1794760438,
+    "exp": 1794760738
+   },
+   "refreshToken": "ref_01M7G0XWGCBCRE7NHQ8D1J3T3E",
+   "authenticationMethod": "Password",
+   "sealed_session": null
+  },
+  "switchBad": {
+   "name": "OauthException",
+   "status": 400,
+   "raw": {
+    "error": "organization_not_found",
+    "error_description": "Organization not found."
+   }
+  },
+  "memberships": {
+   "list": {
+    "object": "list",
+    "data": [
+     {
+      "object": "organization_membership",
+      "id": "om_01M7G0XWFV4GDK3R9FPDPN38G5",
+      "userId": "user_01M7G0XWFF8JMYJFADVC9X33M0",
+      "organizationId": "org_01M7G0XWFRK9XPWNQGBM99B5VF",
+      "status": "active",
+      "directoryManaged": false,
+      "createdAt": "2026-11-15T16:33:58.256Z",
+      "updatedAt": "2026-11-15T16:33:58.256Z",
+      "role": {
+       "slug": "member"
+      },
+      "roles": [
+       {
+        "slug": "member"
+       }
+      ],
+      "customAttributes": {},
+      "user": {
+       "object": "user",
+       "id": "user_01M7G0XWFF8JMYJFADVC9X33M0",
+       "email": "dana@example.com",
+       "emailVerified": true,
+       "name": null,
+       "firstName": null,
+       "profilePictureUrl": null,
+       "lastName": null,
+       "lastSignInAt": "2026-11-15T16:33:58.273Z",
+       "locale": null,
+       "createdAt": "2026-11-15T16:33:58.255Z",
+       "updatedAt": "2026-11-15T16:33:58.255Z",
+       "externalId": null,
+       "metadata": {}
+      }
+     },
+     {
+      "object": "organization_membership",
+      "id": "om_01M7G0XWFPGEVPMGTYBHBSRAE3",
+      "userId": "user_01M7G0XWFF8JMYJFADVC9X33M0",
+      "organizationId": "org_01M7G0XWFKZPREXGG113HBC2V4",
+      "status": "active",
+      "directoryManaged": false,
+      "createdAt": "2026-11-15T16:33:58.256Z",
+      "updatedAt": "2026-11-15T16:33:58.256Z",
+      "role": {
+       "slug": "admin"
+      },
+      "roles": [
+       {
+        "slug": "admin"
+       }
+      ],
+      "customAttributes": {},
+      "user": {
+       "object": "user",
+       "id": "user_01M7G0XWFF8JMYJFADVC9X33M0",
+       "email": "dana@example.com",
+       "emailVerified": true,
+       "name": null,
+       "firstName": null,
+       "profilePictureUrl": null,
+       "lastName": null,
+       "lastSignInAt": "2026-11-15T16:33:58.273Z",
+       "locale": null,
+       "createdAt": "2026-11-15T16:33:58.255Z",
+       "updatedAt": "2026-11-15T16:33:58.255Z",
+       "externalId": null,
+       "metadata": {}
+      }
+     }
+    ],
+    "listMetadata": {
+     "before": null,
+     "after": null
+    }
+   },
+   "object": "list",
+   "options": {
+    "user_id": "user_01M7G0XWFF8JMYJFADVC9X33M0"
+   }
+  },
+  "org": {
+   "object": "organization",
+   "id": "org_01M7G0XWFKZPREXGG113HBC2V4",
+   "name": "Acme",
+   "allowProfilesOutsideOrganization": false,
+   "domains": [],
+   "createdAt": "2026-11-15T16:33:58.255Z",
+   "updatedAt": "2026-11-15T16:33:58.255Z",
+   "externalId": null,
+   "metadata": {}
+  },
+  "jwks": {
+   "keys": [
+    {
+     "kty": "RSA",
+     "n": "uaz1KLyiLswTbYlCsA3BHYRoQYbaE9D4UYANlcM3N2Nid0D4OxhiQkBz-7GELdI1OLZvAXaofRVpDRyy-FEbuTePEUSXewduqj3b8pa8RjbXI9YVfA_JwmCBFgO4-EJSKKkm0TESJVhQ9UQKJeCkwd0XQY8xq5Hu5HemtEaqwyZuxqNTAW4OhNClmiT53TvgHjU-jRDPsdQ5bJo-5bVg1h7StGnM_L2syVvZTKCFEZPxiQOskqDIsW2HIwzEkwQPz1fqVQYcPYZL3T7VaYWDfIPzVMqqvjrYUenIj4QdE2ObHNmnNbGaXfZrt4AFwdH7rDAesdBZYWGZwFw07g4gDw",
+     "e": "AQAB",
+     "kid": "workos_emulate_ooEPWq6ZD2liS9Gw",
+     "alg": "RS256",
+     "use": "sig"
+    }
+   ]
+  }
+ },
+ "log": [
+  {
+   "url": "http://localhost:61135/user_management/authenticate",
+   "method": "POST",
+   "req": "{\"grant_type\":\"password\",\"client_id\":\"client_123\",\"client_secret\":\"sk_test_default\",\"email\":\"dana@example.com\",\"password\":\"correct horse battery staple\"}",
+   "status": 403,
+   "body": "{\"code\":\"organization_selection_required\",\"message\":\"The user must choose an organization to finish their authentication.\",\"pending_authentication_token\":\"pending_01M7G0XWFXJ44CJ7BG2XHXGMKK\",\"organizations\":[{\"id\":\"org_01M7G0XWFKZPREXGG113HBC2V4\",\"name\":\"Acme\"},{\"id\":\"org_01M7G0XWFRK9XPWNQGBM99B5VF\",\"name\":\"Globex\"}],\"user\":{\"object\":\"user\",\"id\":\"user_01M7G0XWFF8JMYJFADVC9X33M0\",\"email\":\"dana@example.com\",\"name\":null,\"first_name\":null,\"last_name\":null,\"email_verified\":true,\"profile_picture_url\":null,\"last_sign_in_at\":null,\"external_id\":null,\"metadata\":{},\"locale\":null,\"created_at\":\"2026-11-15T16:33:58.255Z\",\"updated_at\":\"2026-11-15T16:33:58.255Z\"}}"
+  },
+  {
+   "url": "http://localhost:61135/user_management/authenticate",
+   "method": "POST",
+   "req": "{\"grant_type\":\"urn:workos:oauth:grant-type:organization-selection\",\"client_id\":\"client_123\",\"client_secret\":\"sk_test_default\",\"pending_authentication_token\":\"pending_01M7G0XWFXJ44CJ7BG2XHXGMKK\",\"organization_id\":\"org_01M7G0XWFKZPREXGG113HBC2V4\"}",
+   "status": 200,
+   "body": "{\"user\":{\"object\":\"user\",\"id\":\"user_01M7G0XWFF8JMYJFADVC9X33M0\",\"email\":\"dana@example.com\",\"name\":null,\"first_name\":null,\"last_name\":null,\"email_verified\":true,\"profile_picture_url\":null,\"last_sign_in_at\":\"2026-11-15T16:33:58.273Z\",\"external_id\":null,\"metadata\":{},\"locale\":null,\"created_at\":\"2026-11-15T16:33:58.255Z\",\"updated_at\":\"2026-11-15T16:33:58.255Z\"},\"organization_id\":\"org_01M7G0XWFKZPREXGG113HBC2V4\",\"access_token\":\"eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6Indvcmtvc19lbXVsYXRlX29vRVBXcTZaRDJsaVM5R3cifQ.eyJzdWIiOiJ1c2VyXzAxTTdHMFhXRkY4Sk1ZSkZBRFZDOVgzM00wIiwic2lkIjoic2Vzc2lvbl8wMU03RzBYV0cxNlZaUzU5V1k1TUg2VktNRSIsImp0aSI6IjAxTTdHMFhXRzNDSzhFWks5WFNTNEVBUkZEIiwib3JnX2lkIjoib3JnXzAxTTdHMFhXRktaUFJFWEdHMTEzSEJDMlY0Iiwicm9sZSI6ImFkbWluIiwicm9sZXMiOlsiYWRtaW4iXSwiY2xpZW50X2lkIjoiY2xpZW50XzEyMyIsImF1dGhfdGltZSI6MTc5NDc2MDQzOCwiYXVkIjoiY2xpZW50XzEyMyIsImlzcyI6Imh0dHA6Ly9sb2NhbGhvc3Q6NjExMzUvdXNlcl9tYW5hZ2VtZW50L2NsaWVudF8xMjMiLCJpYXQiOjE3OTQ3NjA0MzgsImV4cCI6MTc5NDc2MDczOH0.FR-bSrgS0vSAZTdMYKu5mbpkoEc8IoLbcuzm2WYfrhbuYjPMs694U2SGkCo9JrW5tH-SCyL-_kqbW6qrLISQa9P8ozyV7wIeRpVlP_otwOjVgRBuDSdNdl2CBA3TF45NW9ZjIB_0BSAuJ1_hmnTKsorYpqwrzGfloPqJXb8t_IKCtiHVUOudI-FxRpFoC7po3JJ3SVjslvx9ndmPQPM0kvxp4ZpEmYnhve5s010H4hMQbrsjFi6sTaOd2rr0jhx2kmFKuiVoippyvgPSw07MPZ06DlSXW2xX6msnLpmUCwMtwB-UrdVkJSQMsgK0e89jDwKZwlBaR3pb4eM7btyFaA\",\"refresh_token\":\"ref_01M7G0XWG44VW5MMD2AFPRQAXB\",\"authentication_method\":\"Password\",\"sealed_session\":null}"
+  },
+  {
+   "url": "http://localhost:61135/user_management/authenticate",
+   "method": "POST",
+   "req": "{\"grant_type\":\"password\",\"client_id\":\"client_123\",\"client_secret\":\"sk_test_default\",\"email\":\"unv@example.com\",\"password\":\"correct horse battery staple\"}",
+   "status": 403,
+   "body": "{\"code\":\"email_verification_required\",\"message\":\"Email ownership must be verified before authentication.\",\"pending_authentication_token\":\"pending_01M7G0XWG72QSQVA2F1AST3KXX\",\"email_verification_id\":\"email_verification_01M7G0XWG8G7YVTWBS31XFFKK9\",\"email\":\"unv@example.com\"}"
+  },
+  {
+   "url": "http://localhost:61135/user_management/authenticate",
+   "method": "POST",
+   "req": "{\"grant_type\":\"password\",\"client_id\":\"client_123\",\"client_secret\":\"sk_test_default\",\"email\":\"dana@example.com\",\"password\":\"wrong\"}",
+   "status": 400,
+   "body": "{\"message\":\"Invalid credentials for 'dana@example.com'.\",\"code\":\"invalid_credentials\"}"
+  },
+  {
+   "url": "http://localhost:61135/user_management/authenticate",
+   "method": "POST",
+   "req": "{\"grant_type\":\"refresh_token\",\"client_id\":\"client_123\",\"client_secret\":\"sk_test_default\",\"refresh_token\":\"ref_01M7G0XWG44VW5MMD2AFPRQAXB\"}",
+   "status": 200,
+   "body": "{\"user\":{\"object\":\"user\",\"id\":\"user_01M7G0XWFF8JMYJFADVC9X33M0\",\"email\":\"dana@example.com\",\"name\":null,\"first_name\":null,\"last_name\":null,\"email_verified\":true,\"profile_picture_url\":null,\"last_sign_in_at\":\"2026-11-15T16:33:58.273Z\",\"external_id\":null,\"metadata\":{},\"locale\":null,\"created_at\":\"2026-11-15T16:33:58.255Z\",\"updated_at\":\"2026-11-15T16:33:58.255Z\"},\"organization_id\":\"org_01M7G0XWFKZPREXGG113HBC2V4\",\"access_token\":\"eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6Indvcmtvc19lbXVsYXRlX29vRVBXcTZaRDJsaVM5R3cifQ.eyJzdWIiOiJ1c2VyXzAxTTdHMFhXRkY4Sk1ZSkZBRFZDOVgzM00wIiwic2lkIjoic2Vzc2lvbl8wMU03RzBYV0cxNlZaUzU5V1k1TUg2VktNRSIsImp0aSI6IjAxTTdHMFhXR0JDRzZHOVFITTFCQ0VGWTI1Iiwib3JnX2lkIjoib3JnXzAxTTdHMFhXRktaUFJFWEdHMTEzSEJDMlY0Iiwicm9sZSI6ImFkbWluIiwicm9sZXMiOlsiYWRtaW4iXSwiY2xpZW50X2lkIjoiY2xpZW50XzEyMyIsImF1dGhfdGltZSI6MTc5NDc2MDQzOCwiYXVkIjoiY2xpZW50XzEyMyIsImlzcyI6Imh0dHA6Ly9sb2NhbGhvc3Q6NjExMzUvdXNlcl9tYW5hZ2VtZW50L2NsaWVudF8xMjMiLCJpYXQiOjE3OTQ3NjA0MzgsImV4cCI6MTc5NDc2MDczOH0.Mogs017qdX5ywnSOeAAe9hd_fxqVjlHYDIHZi8_I29ZNK_wHXBZidipWAWJUnLyt8kXebyNL0mXMstnbC1qtaPUo5E706Qn_8U5_0kREpQ51zqJBoIoSoVptgFAiJMK_4ixiFf2H9jS54g3hbYlZZf8Xg_FGhGwD18sWcyZah8mP7De4y7gVgVb8qCG5k2dC8tr6uLAjYbSE2msfXW4RkVitD_PC_v_rj8ViuXGNof6Jp3yTwLdoZop7aiyuga5NupdTtXJXi_b37hpLof7Q8KRo3SekR9OityCSbNMGq9W2Te6K6ayPF0yYUgeZ-nSPToWq5MwEfe3lwiBRkNbEXQ\",\"refresh_token\":\"ref_01M7G0XWGCBCRE7NHQ8D1J3T3E\",\"authentication_method\":\"Password\",\"sealed_session\":null}"
+  },
+  {
+   "url": "http://localhost:61135/user_management/authenticate",
+   "method": "POST",
+   "req": "{\"grant_type\":\"refresh_token\",\"client_id\":\"client_123\",\"client_secret\":\"sk_test_default\",\"refresh_token\":\"ref_01M7G0XWGCBCRE7NHQ8D1J3T3E\",\"organization_id\":\"org_01XXXXXXXXXXXXXXXXXXXXXXXX\"}",
+   "status": 400,
+   "body": "{\"error\":\"organization_not_found\",\"error_description\":\"Organization not found.\"}"
+  },
+  {
+   "url": "http://localhost:61135/user_management/organization_memberships?user_id=user_01M7G0XWFF8JMYJFADVC9X33M0&order=desc",
+   "method": "GET",
+   "status": 200,
+   "body": "{\"object\":\"list\",\"data\":[{\"object\":\"organization_membership\",\"id\":\"om_01M7G0XWFV4GDK3R9FPDPN38G5\",\"organization_id\":\"org_01M7G0XWFRK9XPWNQGBM99B5VF\",\"user_id\":\"user_01M7G0XWFF8JMYJFADVC9X33M0\",\"role\":{\"slug\":\"member\"},\"roles\":[{\"slug\":\"member\"}],\"status\":\"active\",\"external_id\":null,\"metadata\":{},\"created_at\":\"2026-11-15T16:33:58.256Z\",\"updated_at\":\"2026-11-15T16:33:58.256Z\",\"directory_managed\":false,\"custom_attributes\":{},\"user\":{\"object\":\"user\",\"id\":\"user_01M7G0XWFF8JMYJFADVC9X33M0\",\"email\":\"dana@example.com\",\"name\":null,\"first_name\":null,\"last_name\":null,\"email_verified\":true,\"profile_picture_url\":null,\"last_sign_in_at\":\"2026-11-15T16:33:58.273Z\",\"external_id\":null,\"metadata\":{},\"locale\":null,\"created_at\":\"2026-11-15T16:33:58.255Z\",\"updated_at\":\"2026-11-15T16:33:58.255Z\"}},{\"object\":\"organization_membership\",\"id\":\"om_01M7G0XWFPGEVPMGTYBHBSRAE3\",\"organization_id\":\"org_01M7G0XWFKZPREXGG113HBC2V4\",\"user_id\":\"user_01M7G0XWFF8JMYJFADVC9X33M0\",\"role\":{\"slug\":\"admin\"},\"roles\":[{\"slug\":\"admin\"}],\"status\":\"active\",\"external_id\":null,\"metadata\":{},\"created_at\":\"2026-11-15T16:33:58.256Z\",\"updated_at\":\"2026-11-15T16:33:58.256Z\",\"directory_managed\":false,\"custom_attributes\":{},\"user\":{\"object\":\"user\",\"id\":\"user_01M7G0XWFF8JMYJFADVC9X33M0\",\"email\":\"dana@example.com\",\"name\":null,\"first_name\":null,\"last_name\":null,\"email_verified\":true,\"profile_picture_url\":null,\"last_sign_in_at\":\"2026-11-15T16:33:58.273Z\",\"external_id\":null,\"metadata\":{},\"locale\":null,\"created_at\":\"2026-11-15T16:33:58.255Z\",\"updated_at\":\"2026-11-15T16:33:58.255Z\"}}],\"list_metadata\":{\"before\":null,\"after\":null}}"
+  },
+  {
+   "url": "http://localhost:61135/organizations/org_01M7G0XWFKZPREXGG113HBC2V4",
+   "method": "GET",
+   "status": 200,
+   "body": "{\"object\":\"organization\",\"id\":\"org_01M7G0XWFKZPREXGG113HBC2V4\",\"name\":\"Acme\",\"allow_profiles_outside_organization\":false,\"external_id\":null,\"metadata\":{},\"domains\":[],\"created_at\":\"2026-11-15T16:33:58.255Z\",\"updated_at\":\"2026-11-15T16:33:58.255Z\"}"
+  }
+ ]
+}

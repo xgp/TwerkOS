@@ -1,0 +1,329 @@
+package io.phasetwo.twerkos.core;
+
+import io.phasetwo.service.model.OrganizationModel;
+import io.phasetwo.twerkos.store.WosAuthCodeEntity;
+import io.phasetwo.twerkos.store.WosAuthRequestEntity;
+import io.phasetwo.twerkos.util.Ids;
+import io.phasetwo.twerkos.util.WorkOSException;
+import jakarta.ws.rs.core.MultivaluedMap;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.UriBuilder;
+import java.net.URI;
+import java.util.List;
+import java.util.Map;
+import org.jboss.logging.Logger;
+import org.keycloak.events.Details;
+import org.keycloak.events.EventBuilder;
+import org.keycloak.models.AuthenticatedClientSessionModel;
+import org.keycloak.models.ClientModel;
+import org.keycloak.models.IdentityProviderModel;
+import org.keycloak.models.UserModel;
+import org.keycloak.models.UserSessionModel;
+import org.keycloak.protocol.oidc.utils.OAuth2CodeParser;
+
+/**
+ * Hosted sign-in bridge (plan §5.3).
+ *
+ * <pre>
+ * app ──GET /user_management/authorize──▶ validate client, redirect_uri, PKCE, selectors; store request
+ *     ◀─302 Keycloak /protocol/openid-connect/auth (client = the WorkOS client, redirect = bridge callback,
+ *            state = request id, own PKCE, kc_idp_hint for connection/organization/provider)
+ * Keycloak login (password, OTP, brokered SAML/OIDC/Google, Phase Two home-IdP discovery)
+ *     ──302 /realms/{realm}/workos/callback?code&state──▶ redeem Keycloak's code in-process,
+ *            resolve organization (picker if several), issue a one-time WorkOS code
+ *     ◀─302 {redirect_uri}?code=…&state=<original state>
+ * </pre>
+ */
+public final class Hosted {
+  private static final Logger log = Logger.getLogger(Hosted.class);
+  public static final long REQUEST_LIFETIME_MS = 15 * 60_000;
+  public static final long CODE_LIFETIME_MS = 5 * 60_000;
+  public static final String INTENT_COOKIE = "workos_org_intent";
+
+  private final Ctx ctx;
+  private final Directory dir;
+  private final Clients clients;
+
+  public Hosted(Ctx ctx) {
+    this.ctx = ctx;
+    this.dir = new Directory(ctx);
+    this.clients = new Clients(ctx);
+  }
+
+  // ------------------------------------------------------------------ authorize
+
+  public Response authorize(MultivaluedMap<String, String> q, String intentCookie) {
+    String clientId = q.getFirst("client_id");
+    ClientModel client = clients.find(clientId);
+    if (client == null) return Pages.error(400, "client_id_invalid", "The client_id is not a registered application in this environment.");
+    String redirectUri = q.getFirst("redirect_uri");
+    if (!clients.redirectAllowed(client, redirectUri))
+      return Pages.error(400, "redirect_uri_invalid", "The redirect_uri is not registered for this application.");
+    String state = q.getFirst("state");
+
+    if (!"code".equals(q.getFirst("response_type"))) return back(redirectUri, state, "unsupported_response_type", "response_type must be 'code'.");
+    String challenge = q.getFirst("code_challenge");
+    String method = q.getFirst("code_challenge_method");
+    if (method != null && !"S256".equals(method)) return back(redirectUri, state, "invalid_request", "code_challenge_method must be S256.");
+    if (challenge != null && method == null) return back(redirectUri, state, "invalid_request", "code_challenge_method is required with code_challenge.");
+    if ("S256".equals(method) && (challenge == null || challenge.isBlank())) return back(redirectUri, state, "invalid_request", "code_challenge is required.");
+    if (q.getFirst("invitation_token") != null) return back(redirectUri, state, "invalid_request", "invitation_token is not supported by this server.");
+
+    String provider = q.getFirst("provider");
+    String connectionId = q.getFirst("connection_id");
+    String organizationId = q.getFirst("organization_id");
+
+    // An organization intent left by a refused switch into an SSO-only organization (see Sessions).
+    WosAuthRequestEntity intent = consumeIntent(intentCookie, clientId);
+    if (intent != null && organizationId == null && connectionId == null) organizationId = intent.getOrganizationId();
+
+    if (provider == null && connectionId == null && organizationId == null) return back(redirectUri, state, "invalid_request", "One of provider, connection_id or organization_id is required.");
+
+    String idpHint = null;
+    OrganizationModel org = null;
+    if (connectionId != null) {
+      IdentityProviderModel idp = dir.idpByConnectionId(connectionId);
+      if (idp == null || !idp.isEnabled() || !Directory.isEnterprise(idp))
+        return Pages.error(400, "connection_invalid", "The connection '" + connectionId + "' does not exist in this environment.");
+      idpHint = idp.getAlias();
+    }
+    if (organizationId != null) {
+      org = dir.orgByPublicId(organizationId);
+      if (org == null) return Pages.error(400, "organization_invalid", "The organization '" + organizationId + "' does not exist in this environment.");
+      if (idpHint == null && (provider == null || !"authkit".equals(provider) || dir.requiresSso(org))) {
+        idpHint = dir.enterpriseConnections(org).map(IdentityProviderModel::getAlias).findFirst().orElse(null);
+      }
+    }
+    if (provider != null && idpHint == null && !"authkit".equals(provider)) {
+      String alias = switch (provider) {
+        case "GoogleOAuth" -> "google";
+        case "MicrosoftOAuth" -> "microsoft";
+        case "GitHubOAuth" -> "github";
+        case "AppleOAuth" -> "apple";
+        default -> null;
+      };
+      IdentityProviderModel idp = alias == null ? null : ctx.session.identityProviders().getByAlias(alias);
+      if (idp == null || !idp.isEnabled()) return back(redirectUri, state, "invalid_request", "provider '" + provider + "' is not configured for this environment.");
+      idpHint = alias;
+    }
+    String loginHint = q.getFirst("login_hint");
+    if (idpHint == null && loginHint != null) idpHint = ssoHintForEmail(loginHint);
+
+    WosAuthRequestEntity r = new WosAuthRequestEntity();
+    r.setId(Ids.secret(24));
+    r.setRealmId(ctx.realm.getId());
+    r.setClientId(clientId);
+    r.setRedirectUri(redirectUri);
+    r.setState(state);
+    r.setCodeChallenge(challenge);
+    r.setOrganizationId(org != null ? org.getId() : null);
+    r.setConnectionAlias(idpHint);
+    r.setProvider(provider);
+    r.setKcVerifier(Ids.secret(48));
+    r.setCreatedAt(ctx.now());
+    r.setExpiresAt(ctx.now() + REQUEST_LIFETIME_MS);
+    r.setStatus("pending");
+    r.setCsrf(Ids.secret(24));
+    ctx.em.persist(r);
+
+    UriBuilder kc = UriBuilder.fromUri(ctx.realmUrl() + "/protocol/openid-connect/auth")
+        .queryParam("client_id", clientId)
+        .queryParam("redirect_uri", ctx.bridgeCallback())
+        .queryParam("response_type", "code")
+        .queryParam("scope", "openid")
+        .queryParam("state", r.getId())
+        .queryParam("code_challenge", Ids.s256(r.getKcVerifier()))
+        .queryParam("code_challenge_method", "S256");
+    if (idpHint != null) kc.queryParam("kc_idp_hint", idpHint);
+    if (loginHint != null) kc.queryParam("login_hint", loginHint);
+    String prompt = q.getFirst("prompt");
+    if ("sign-up".equals(q.getFirst("screen_hint"))) prompt = "create";
+    else if (idpHint != null && prompt == null) prompt = "login"; // an SSO selector must reach the IdP even over an existing session
+    if (prompt != null) kc.queryParam("prompt", prompt);
+    if (q.getFirst("max_age") != null) kc.queryParam("max_age", q.getFirst("max_age"));
+    Response.ResponseBuilder rb = Response.status(302).location(kc.build());
+    if (intent != null) rb.header("Set-Cookie", INTENT_COOKIE + "=; Path=/user_management; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
+    return rb.build();
+  }
+
+  /** The alias of the IdP of an organization whose verified domain matches the email and that requires SSO. */
+  private String ssoHintForEmail(String email) {
+    if (!email.contains("@")) return null;
+    String domain = email.substring(email.indexOf('@') + 1).toLowerCase();
+    return dir.orgs().getOrganizationsStreamForDomain(ctx.realm, domain, true)
+        .filter(dir::requiresSso)
+        .flatMap(dir::enterpriseConnections)
+        .map(IdentityProviderModel::getAlias)
+        .findFirst().orElse(null);
+  }
+
+  private WosAuthRequestEntity consumeIntent(String cookie, String clientId) {
+    if (cookie == null || cookie.isBlank()) return null;
+    WosAuthRequestEntity i = ctx.em.find(WosAuthRequestEntity.class, cookie);
+    if (i == null || !"intent".equals(i.getStatus()) || !i.getRealmId().equals(ctx.realm.getId()) || !clientId.equals(i.getClientId()) || i.getExpiresAt() < ctx.now())
+      return null;
+    i.setStatus("used");
+    return i;
+  }
+
+  /** Landing point of authkit_redirect_url: remember the organization, then restart sign-in in the app. */
+  public Response organizationIntent(String id) {
+    WosAuthRequestEntity i = id == null ? null : ctx.em.find(WosAuthRequestEntity.class, id);
+    if (i == null || !"intent".equals(i.getStatus()) || !i.getRealmId().equals(ctx.realm.getId()) || i.getExpiresAt() < ctx.now())
+      return Pages.error(400, "intent_invalid", "This sign-in link has expired. Sign in again from the application.");
+    ClientModel client = clients.find(i.getClientId());
+    String start = client == null ? null : clients.initiateLoginUri(client);
+    if (start == null) return Pages.error(400, "initiate_login_uri_missing", "The application has no sign-in endpoint registered; sign in again from the application.");
+    return Response.status(302).location(URI.create(start))
+        .header("Set-Cookie", INTENT_COOKIE + "=" + i.getId() + "; Path=/user_management; Max-Age=300; HttpOnly; Secure; SameSite=Lax")
+        .build();
+  }
+
+  // ------------------------------------------------------------------ callback
+
+  public Response callback(MultivaluedMap<String, String> q) {
+    WosAuthRequestEntity r = request(q.getFirst("state"));
+    if (r == null) return Pages.error(400, "authorization_request_invalid", "This sign-in attempt has expired or was already used. Start again from the application.");
+    String error = q.getFirst("error");
+    if (error != null) {
+      r.setStatus("used");
+      return back(r.getRedirectUri(), r.getState(), error, q.getFirst("error_description"));
+    }
+    OAuth2CodeParser.ParseResult parsed = OAuth2CodeParser.parseCode(ctx.session, q.getFirst("code"), ctx.realm, new EventBuilder(ctx.realm, ctx.session, ctx.session.getContext().getConnection()));
+    if (parsed.isIllegalCode() || parsed.isExpiredCode() || parsed.getClientSession() == null)
+      return Pages.error(400, "authorization_failed", "Sign-in could not be completed. Start again from the application.");
+    AuthenticatedClientSessionModel cs = parsed.getClientSession();
+    if (!cs.getClient().getClientId().equals(r.getClientId())
+        || parsed.getCodeData().getCodeChallenge() == null
+        || !parsed.getCodeData().getCodeChallenge().equals(Ids.s256(r.getKcVerifier())))
+      return Pages.error(400, "authorization_failed", "Sign-in could not be completed. Start again from the application.");
+    UserSessionModel us = cs.getUserSession();
+    UserModel user = us.getUser();
+    String idpAlias = us.getNote(Details.IDENTITY_PROVIDER);
+    IdentityProviderModel idp = idpAlias == null ? null : ctx.session.identityProviders().getByAlias(idpAlias);
+    r.setUserId(user.getId());
+    r.setKcUserSessionId(us.getId());
+    r.setIdpAlias(idpAlias);
+    r.setAuthMethod(dir.authMethodFor(idp));
+    r.setAuthTime((long) us.getStarted());
+
+    OrganizationModel org;
+    if (idp != null && Directory.isEnterprise(idp) && dir.ownerOrg(idp) != null) {
+      org = dir.ownerOrg(idp);
+      if (!dir.isActiveMember(org, user)) {
+        // Just-in-time membership for the connection's organization, only for its verified domains.
+        String email = user.getEmail();
+        String domain = email != null && email.contains("@") ? email.substring(email.indexOf('@') + 1).toLowerCase() : null;
+        boolean domainOk = domain != null && org.getDomain(domain) != null && org.getDomain(domain).isVerified();
+        if (!domainOk) {
+          r.setStatus("used");
+          return back(r.getRedirectUri(), r.getState(), "access_denied", "profile_not_allowed_outside_organization");
+        }
+        org.grantMembership(user);
+        if (org.getRoleByName("member") != null) org.getRoleByName("member").grantRole(user);
+      }
+    } else {
+      OrganizationModel requested = r.getOrganizationId() == null ? null : dir.orgs().getOrganizationById(ctx.realm, r.getOrganizationId());
+      if (requested != null && dir.isActiveMember(requested, user)) {
+        org = requested;
+      } else {
+        List<OrganizationModel> orgs = dir.activeOrgs(user);
+        if (orgs.size() > 1) {
+          r.setStatus("choose");
+          return Pages.organizationPicker(ctx, r, orgs, dir);
+        }
+        org = orgs.isEmpty() ? null : orgs.get(0);
+      }
+    }
+    return complete(r, org);
+  }
+
+  /** The organization picker's form post. */
+  public Response chooseOrganization(MultivaluedMap<String, String> form) {
+    WosAuthRequestEntity r = request(form.getFirst("request"));
+    if (r == null || !"choose".equals(r.getStatus()) || !Ids.safeEquals(form.getFirst("csrf"), r.getCsrf()))
+      return Pages.error(400, "authorization_request_invalid", "This sign-in attempt has expired or was already used. Start again from the application.");
+    UserModel user = ctx.session.users().getUserById(ctx.realm, r.getUserId());
+    OrganizationModel org = dir.orgByPublicId(form.getFirst("organization_id"));
+    if (user == null || org == null || !dir.isActiveMember(org, user))
+      return Pages.error(400, "organization_membership_not_found", "You are not a member of that organization.");
+    return complete(r, org);
+  }
+
+  private Response complete(WosAuthRequestEntity r, OrganizationModel org) {
+    // An organization that requires SSO is entered only through its own connection.
+    if (org != null && dir.requiresSso(org)) {
+      boolean viaOwnConnection = r.getIdpAlias() != null && dir.enterpriseConnections(org).anyMatch(i -> i.getAlias().equals(r.getIdpAlias()));
+      if (!viaOwnConnection) {
+        String alias = dir.enterpriseConnections(org).map(IdentityProviderModel::getAlias).findFirst().orElseThrow();
+        r.setStatus("pending");
+        r.setOrganizationId(org.getId());
+        r.setConnectionAlias(alias);
+        r.setKcVerifier(Ids.secret(48));
+        URI kc = UriBuilder.fromUri(ctx.realmUrl() + "/protocol/openid-connect/auth")
+            .queryParam("client_id", r.getClientId()).queryParam("redirect_uri", ctx.bridgeCallback())
+            .queryParam("response_type", "code").queryParam("scope", "openid").queryParam("state", r.getId())
+            .queryParam("code_challenge", Ids.s256(r.getKcVerifier())).queryParam("code_challenge_method", "S256")
+            .queryParam("kc_idp_hint", alias).queryParam("prompt", "login").build();
+        return Response.status(302).location(kc).build();
+      }
+    }
+    String code = Ids.secret(32);
+    WosAuthCodeEntity c = new WosAuthCodeEntity();
+    c.setCodeHash(Ids.sha256(code));
+    c.setRealmId(ctx.realm.getId());
+    c.setClientId(r.getClientId());
+    c.setRedirectUri(r.getRedirectUri());
+    c.setCodeChallenge(r.getCodeChallenge());
+    c.setUserId(r.getUserId());
+    c.setOrganizationId(org != null ? org.getId() : null);
+    c.setAuthMethod(r.getAuthMethod());
+    c.setIdpAlias(r.getIdpAlias());
+    c.setAuthTime(r.getAuthTime());
+    c.setKcUserSessionId(r.getKcUserSessionId());
+    c.setExpiresAt(ctx.now() + CODE_LIFETIME_MS);
+    ctx.em.persist(c);
+    r.setStatus("used");
+    UriBuilder b = UriBuilder.fromUri(r.getRedirectUri()).queryParam("code", code);
+    if (r.getState() != null) b.queryParam("state", r.getState());
+    return Response.status(302).location(b.build()).build();
+  }
+
+  private WosAuthRequestEntity request(String id) {
+    WosAuthRequestEntity r = id == null ? null : ctx.em.find(WosAuthRequestEntity.class, id);
+    if (r == null || !r.getRealmId().equals(ctx.realm.getId()) || r.getExpiresAt() < ctx.now()) return null;
+    if (!"pending".equals(r.getStatus()) && !"choose".equals(r.getStatus())) return null;
+    return r;
+  }
+
+  private static Response back(String redirectUri, String state, String error, String description) {
+    UriBuilder b = UriBuilder.fromUri(redirectUri).queryParam("error", error);
+    if (description != null) b.queryParam("error_description", description);
+    if (state != null) b.queryParam("state", state);
+    return Response.status(302).location(b.build()).build();
+  }
+
+  // ------------------------------------------------------------------ code exchange
+
+  /** The authorization_code grant. {@code confidential} is true when a valid API key was presented. */
+  public Map<String, Object> exchange(String clientId, boolean confidential, String code, String verifier, String ip, String ua) {
+    if (code == null || code.isBlank()) throw WorkOSException.invalidRequest("Missing code.");
+    WosAuthCodeEntity c = ctx.em.find(WosAuthCodeEntity.class, Ids.sha256(code), jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+    if (c == null || !c.getRealmId().equals(ctx.realm.getId()) || !c.getClientId().equals(clientId))
+      throw WorkOSException.oauth(400, "invalid_grant", "Invalid authorization code.");
+    if (c.getUsedAt() != null) throw WorkOSException.oauth(400, "invalid_grant", "The authorization code has already been used.");
+    if (c.getExpiresAt() < ctx.now()) throw WorkOSException.oauth(400, "invalid_grant", "The authorization code has expired.");
+    if (c.getCodeChallenge() != null) {
+      if (verifier == null || verifier.isBlank()) throw WorkOSException.oauth(400, "invalid_grant", "Invalid code verifier.");
+      if (!Ids.safeEquals(Ids.s256(verifier), c.getCodeChallenge())) throw WorkOSException.oauth(400, "invalid_grant", "Invalid code verifier.");
+    } else if (!confidential) {
+      // A code issued without PKCE can only be redeemed by a confidential caller.
+      throw WorkOSException.oauth(400, "invalid_client", "Invalid client secret.");
+    }
+    UserModel user = ctx.session.users().getUserById(ctx.realm, c.getUserId());
+    if (user == null || !user.isEnabled()) throw WorkOSException.oauth(400, "invalid_grant", "Invalid authorization code.");
+    c.setUsedAt(ctx.now());
+    OrganizationModel org = c.getOrganizationId() == null ? null : dir.orgs().getOrganizationById(ctx.realm, c.getOrganizationId());
+    return new Sessions(ctx).start(clientId, new Sessions.Principal(user, org, c.getAuthMethod(), c.getAuthTime() == null ? ctx.now() / 1000 : c.getAuthTime(), c.getKcUserSessionId(), c.getIdpAlias()), ip, ua);
+  }
+}

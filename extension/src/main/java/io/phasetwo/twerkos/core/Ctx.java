@@ -1,0 +1,42 @@
+package io.phasetwo.twerkos.core;
+
+import jakarta.persistence.EntityManager;
+import java.net.URI;
+import org.keycloak.connections.jpa.JpaConnectionProvider;
+import org.keycloak.models.KeycloakSession;
+import org.keycloak.models.RealmModel;
+
+/** Per-request context: the Keycloak session, the environment's realm and its public origin. */
+public final class Ctx {
+  public final KeycloakSession session;
+  public final RealmModel realm;
+  public final EntityManager em;
+
+  public Ctx(KeycloakSession session) {
+    this.session = session;
+    this.realm = session.getContext().getRealm();
+    this.em = session.getProvider(JpaConnectionProvider.class).getEntityManager();
+  }
+
+  /** The environment's public origin, e.g. https://env-a.localhost:8443 (from the realm Frontend URL). */
+  public String origin() {
+    String fe = realm.getAttribute("frontendUrl");
+    if (fe != null && !fe.isBlank()) {
+      URI u = URI.create(fe);
+      return u.getScheme() + "://" + u.getAuthority();
+    }
+    URI base = session.getContext().getUri().getBaseUri();
+    return base.getScheme() + "://" + base.getAuthority();
+  }
+
+  /** Issuer of session access tokens: {origin}/user_management/{client_id}. */
+  public String issuer(String clientId) { return origin() + "/user_management/" + clientId; }
+
+  /** Base URL of this realm's Keycloak endpoints on the environment host. */
+  public String realmUrl() { return origin() + "/realms/" + realm.getName(); }
+
+  /** Where the hosted bridge receives Keycloak's authorization response. */
+  public String bridgeCallback() { return realmUrl() + "/workos/callback"; }
+
+  public long now() { return System.currentTimeMillis(); }
+}

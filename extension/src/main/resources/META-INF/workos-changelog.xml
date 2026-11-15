@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.6.xsd">
+  <changeSet author="twerkos" id="twerkos-1-WOS_SESSION">
+    <createTable tableName="WOS_SESSION">
+      <column name="ID" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="USER_ID" type="VARCHAR(36)"></column>
+      <column name="CLIENT_ID" type="VARCHAR(64)"></column>
+      <column name="KC_USER_SESSION_ID" type="VARCHAR(64)"></column>
+      <column name="ORGANIZATION_ID" type="VARCHAR(36)"></column>
+      <column name="AUTH_METHOD" type="VARCHAR(32)"></column>
+      <column name="IDP_ALIAS" type="VARCHAR(255)"></column>
+      <column name="AUTH_TIME" type="BIGINT"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+      <column name="UPDATED_AT" type="BIGINT"></column>
+      <column name="EXPIRES_AT" type="BIGINT"></column>
+      <column name="STATUS" type="VARCHAR(16)"></column>
+      <column name="IP_ADDRESS" type="VARCHAR(64)"></column>
+      <column name="USER_AGENT" type="VARCHAR(512)"></column>
+    </createTable>
+    <createIndex tableName="WOS_SESSION" indexName="IDX_WOS_SESSION_0">
+      <column name="USER_ID"/>
+    </createIndex>
+    <createIndex tableName="WOS_SESSION" indexName="IDX_WOS_SESSION_1">
+      <column name="KC_USER_SESSION_ID"/>
+    </createIndex>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-1-WOS_REFRESH_TOKEN">
+    <createTable tableName="WOS_REFRESH_TOKEN">
+      <column name="TOKEN_HASH" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="SESSION_ID" type="VARCHAR(64)"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+      <column name="USED_AT" type="BIGINT"></column>
+      <column name="SUCCESSOR_HASH" type="VARCHAR(64)"></column>
+      <column name="SUCCESSOR_VALUE" type="VARCHAR(128)"></column>
+      <column name="REVOKED" type="BOOLEAN"></column>
+    </createTable>
+    <createIndex tableName="WOS_REFRESH_TOKEN" indexName="IDX_WOS_REFRESH_TOKEN_0">
+      <column name="SESSION_ID"/>
+    </createIndex>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-1-WOS_AUTH_CODE">
+    <createTable tableName="WOS_AUTH_CODE">
+      <column name="CODE_HASH" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="CLIENT_ID" type="VARCHAR(64)"></column>
+      <column name="REDIRECT_URI" type="VARCHAR(2048)"></column>
+      <column name="CODE_CHALLENGE" type="VARCHAR(128)"></column>
+      <column name="USER_ID" type="VARCHAR(36)"></column>
+      <column name="ORGANIZATION_ID" type="VARCHAR(36)"></column>
+      <column name="AUTH_METHOD" type="VARCHAR(32)"></column>
+      <column name="IDP_ALIAS" type="VARCHAR(255)"></column>
+      <column name="AUTH_TIME" type="BIGINT"></column>
+      <column name="KC_USER_SESSION_ID" type="VARCHAR(64)"></column>
+      <column name="EXPIRES_AT" type="BIGINT"></column>
+      <column name="USED_AT" type="BIGINT"></column>
+    </createTable>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-1-WOS_AUTH_REQUEST">
+    <createTable tableName="WOS_AUTH_REQUEST">
+      <column name="ID" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="CLIENT_ID" type="VARCHAR(64)"></column>
+      <column name="REDIRECT_URI" type="VARCHAR(2048)"></column>
+      <column name="STATE" type="VARCHAR(4000)"></column>
+      <column name="CODE_CHALLENGE" type="VARCHAR(128)"></column>
+      <column name="ORGANIZATION_ID" type="VARCHAR(36)"></column>
+      <column name="CONNECTION_ALIAS" type="VARCHAR(255)"></column>
+      <column name="PROVIDER" type="VARCHAR(64)"></column>
+      <column name="KC_VERIFIER" type="VARCHAR(128)"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+      <column name="EXPIRES_AT" type="BIGINT"></column>
+      <column name="STATUS" type="VARCHAR(16)"></column>
+      <column name="USER_ID" type="VARCHAR(36)"></column>
+      <column name="KC_USER_SESSION_ID" type="VARCHAR(64)"></column>
+      <column name="AUTH_METHOD" type="VARCHAR(32)"></column>
+      <column name="IDP_ALIAS" type="VARCHAR(255)"></column>
+      <column name="AUTH_TIME" type="BIGINT"></column>
+      <column name="CSRF" type="VARCHAR(64)"></column>
+    </createTable>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-1-WOS_PENDING_AUTH">
+    <createTable tableName="WOS_PENDING_AUTH">
+      <column name="TOKEN_HASH" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="CLIENT_ID" type="VARCHAR(64)"></column>
+      <column name="USER_ID" type="VARCHAR(36)"></column>
+      <column name="STEP" type="VARCHAR(32)"></column>
+      <column name="AUTH_METHOD" type="VARCHAR(32)"></column>
+      <column name="AUTH_TIME" type="BIGINT"></column>
+      <column name="DATA" type="VARCHAR(2048)"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+      <column name="EXPIRES_AT" type="BIGINT"></column>
+      <column name="USED_AT" type="BIGINT"></column>
+    </createTable>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-1-WOS_ONE_TIME_CODE">
+    <createTable tableName="WOS_ONE_TIME_CODE">
+      <column name="ID" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="USER_ID" type="VARCHAR(36)"></column>
+      <column name="EMAIL" type="VARCHAR(255)"></column>
+      <column name="KIND" type="VARCHAR(32)"></column>
+      <column name="CODE" type="VARCHAR(16)"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+      <column name="EXPIRES_AT" type="BIGINT"></column>
+      <column name="ATTEMPTS" type="INT"></column>
+      <column name="USED_AT" type="BIGINT"></column>
+      <column name="SUPERSEDED" type="BOOLEAN"></column>
+    </createTable>
+    <createIndex tableName="WOS_ONE_TIME_CODE" indexName="IDX_WOS_ONE_TIME_CODE_0">
+      <column name="REALM_ID"/>
+      <column name="USER_ID"/>
+      <column name="KIND"/>
+    </createIndex>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-1-WOS_PASSWORD_RESET">
+    <createTable tableName="WOS_PASSWORD_RESET">
+      <column name="ID" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="USER_ID" type="VARCHAR(36)"></column>
+      <column name="EMAIL" type="VARCHAR(255)"></column>
+      <column name="TOKEN_HASH" type="VARCHAR(64)"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+      <column name="EXPIRES_AT" type="BIGINT"></column>
+      <column name="USED_AT" type="BIGINT"></column>
+    </createTable>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-1-WOS_AUTH_FACTOR">
+    <createTable tableName="WOS_AUTH_FACTOR">
+      <column name="ID" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="USER_ID" type="VARCHAR(36)"></column>
+      <column name="TYPE" type="VARCHAR(16)"></column>
+      <column name="SECRET" type="VARCHAR(128)"></column>
+      <column name="CREDENTIAL_ID" type="VARCHAR(36)"></column>
+      <column name="ISSUER" type="VARCHAR(255)"></column>
+      <column name="USER_LABEL" type="VARCHAR(255)"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+      <column name="UPDATED_AT" type="BIGINT"></column>
+      <column name="VERIFIED" type="BOOLEAN"></column>
+    </createTable>
+    <createIndex tableName="WOS_AUTH_FACTOR" indexName="IDX_WOS_AUTH_FACTOR_0">
+      <column name="USER_ID"/>
+    </createIndex>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-1-WOS_CHALLENGE">
+    <createTable tableName="WOS_CHALLENGE">
+      <column name="ID" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="FACTOR_ID" type="VARCHAR(64)"></column>
+      <column name="USER_ID" type="VARCHAR(36)"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+      <column name="EXPIRES_AT" type="BIGINT"></column>
+      <column name="ATTEMPTS" type="INT"></column>
+      <column name="VERIFIED_AT" type="BIGINT"></column>
+    </createTable>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-1-WOS_API_KEY">
+    <createTable tableName="WOS_API_KEY">
+      <column name="ID" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="NAME" type="VARCHAR(255)"></column>
+      <column name="KEY_HASH" type="VARCHAR(64)"></column>
+      <column name="PREFIX" type="VARCHAR(32)"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+    </createTable>
+    <createIndex tableName="WOS_API_KEY" indexName="IDX_WOS_API_KEY_0">
+      <column name="KEY_HASH"/>
+    </createIndex>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-1-WOS_ID_MAP">
+    <createTable tableName="WOS_ID_MAP">
+      <column name="PUBLIC_ID" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="KIND" type="VARCHAR(32)"></column>
+      <column name="INTERNAL_ID" type="VARCHAR(255)"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+    </createTable>
+    <createIndex tableName="WOS_ID_MAP" indexName="IDX_WOS_ID_MAP_0">
+      <column name="REALM_ID"/>
+      <column name="KIND"/>
+      <column name="INTERNAL_ID"/>
+    </createIndex>
+  </changeSet>
+</databaseChangeLog>
