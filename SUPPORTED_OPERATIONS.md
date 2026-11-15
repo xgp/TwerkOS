@@ -54,7 +54,9 @@ Grants refused with `invalid_request` ("not supported by this server"): device c
 |---|---|
 | `organizations.getOrganization`, `listOrganizations` | `GET /organizations/{id}`, `GET /organizations` |
 | `getOrganizationMembership`, `listOrganizationMemberships` | `GET /user_management/organization_memberships/{id}`, `GET /user_management/organization_memberships` |
-| `sso.getConnection`, `sso.listConnections` | `GET /connections/{id}`, `GET /connections` (enterprise connections only, as WorkOS) |
+| `sso.getConnection`, `sso.listConnections` | `GET /connections/{id}`, `GET /connections` (enterprise connections only, as WorkOS; filters `organization_id`, `connection_type`, `domain`) |
+
+Sealed sessions (`loadSealedSession`, `authenticate`, `refresh`, `getLogoutUrl`, and `session: { sealSession }` on every grant) need no extra endpoint: they combine the grants above with JWKS. They are exercised by the custom-UI example (D-28).
 
 Organizations, memberships, roles and connections are configured in Keycloak / Phase Two by hand
 (PD-08); write operations on them are not supported.

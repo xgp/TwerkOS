@@ -10,9 +10,13 @@ const ENVS = [
   // plain-HTTP environment for Okta / Entra sign-in in a browser without the local CA. Bound to plain
   // `localhost` because Entra accepts http reply URLs only for localhost (DECISIONS.md D-19)
   { realm: 'env-c', host: 'localhost', clientId: 'client_01TWERK0SENVC0000000000CCC', appPort: 3004, harnessPort: 3005, http: true },
+  // env-d answers as api.workos.com itself, for an unchanged app that cannot be told another API host (the
+  // custom-UI example: @workos-inc/node reads no host from the environment). Its traffic reaches the stack
+  // through stack/workos-proxy.mjs (DECISIONS.md D-28).
+  { realm: 'env-d', host: 'api.workos.com', clientId: 'client_01TWERK0SENVD0000000000DDD', appPort: 5176, customUi: true },
 ];
 const HTTP_HOSTS = new Set(['localhost']);
-const origin = (h) => HTTP_HOSTS.has(h) ? `http://${h}:8090` : `https://${h}:8443`;
+const origin = (h) => h === 'api.workos.com' ? 'https://api.workos.com' : HTTP_HOSTS.has(h) ? `http://${h}:8090` : `https://${h}:8443`;
 const out = { password: PW, envs: {} };
 
 async function recreateRealm(realm, attrs = {}) {
@@ -42,14 +46,19 @@ for (const u of Object.values(corpUsers)) await createUser('corp', { ...u, passw
 
 for (const env of ENVS) {
   console.log(`environment ${env.realm}`);
-  const e = { realm: env.realm, host: env.host, origin: origin(env.host), port: env.http ? 8090 : 8443, https: !env.http, clientId: env.clientId, issuer: `${origin(env.host)}/user_management/${env.clientId}` };
+  const e = { realm: env.realm, host: env.host, origin: origin(env.host), port: env.http ? 8090 : env.customUi ? 443 : 8443, https: !env.http, clientId: env.clientId, issuer: `${origin(env.host)}/user_management/${env.clientId}` };
   out.envs[env.realm] = e;
   // env-a uses a 60-second access token (a WorkOS dashboard setting) so refresh behaviour can be observed in minutes
   await recreateRealm(env.realm, { frontendUrl: origin(env.host), 'workos.password_reset_url': `http://localhost:${env.appPort}/reset-password`,
-    ...(env.realm === 'env-a' ? { 'workos.access_token_seconds': '60' } : {}) });
+    ...(env.realm === 'env-a' || env.customUi ? { 'workos.access_token_seconds': '60' } : {}) });
   const W = `/realms/${env.realm}/workos/admin`;
   await kc('PUT', `${W}/environment`, { hostname: env.host, origin: origin(env.host) });
-  await kc('POST', `${W}/applications`, {
+  await kc('POST', `${W}/applications`, env.customUi ? {
+    client_id: env.clientId, name: `Custom UI example (${env.realm})`,
+    redirect_uris: [`http://localhost:${env.appPort}/api/auth/callback`, `http://localhost:3999/callback`],
+    logout_redirect_uris: [`http://localhost:${env.appPort}/`],
+    initiate_login_uri: `http://localhost:${env.appPort}/api/auth/initiate`,
+  } : {
     client_id: env.clientId, name: `Example app (${env.realm})`,
     redirect_uris: [`http://localhost:${env.appPort}/callback`, `http://localhost:${env.harnessPort}/callback`, `http://localhost:3999/callback`],
     logout_redirect_uris: [`http://localhost:${env.appPort}/`, `http://localhost:${env.harnessPort}/`],
@@ -165,7 +174,8 @@ for (const env of ENVS) {
 
 // Google social provider placeholder in env-a (credentials come from the owner; see NEEDS_OWNER.md)
 const google = process.env.GOOGLE_CLIENT_ID ? { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET } : { clientId: 'PLACEHOLDER-google-client-id', clientSecret: 'PLACEHOLDER' };
-await kc('POST', '/admin/realms/env-a/identity-provider/instances', { alias: 'google', providerId: 'google', enabled: true, trustEmail: true, firstBrokerLoginFlowAlias: 'first broker login', config: { ...google, defaultScope: 'openid email profile', syncMode: 'IMPORT' } });
+for (const realm of ['env-a', 'env-d'])
+  await kc('POST', `/admin/realms/${realm}/identity-provider/instances`, { alias: 'google', providerId: 'google', enabled: true, trustEmail: true, firstBrokerLoginFlowAlias: 'first broker login', config: { ...google, defaultScope: 'openid email profile', syncMode: 'IMPORT' } });
 out.googleConfigured = !!process.env.GOOGLE_CLIENT_ID;
 
 mkdirSync(new URL('../../local/', import.meta.url), { recursive: true });

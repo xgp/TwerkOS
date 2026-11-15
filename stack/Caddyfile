@@ -21,3 +21,13 @@ http://localhost:8090 {
 		header_up X-Forwarded-Port 8090
 	}
 }
+
+# env-d: answers as api.workos.com for an app that cannot be pointed at another host. Reached only
+# through stack/workos-proxy.mjs, which sends CONNECT api.workos.com:443 here; Caddy's local CA signs it.
+https://api.workos.com:8443 {
+	tls internal
+	reverse_proxy keycloak:8080 {
+		header_up X-Forwarded-Port 443
+	}
+}
+

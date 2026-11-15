@@ -32,6 +32,7 @@ bin/poc apps     # start the four Next.js apps in the background
 | http://localhost:3001 | The same app, as a separate copy | env-b |
 | http://localhost:3002 | Switch harness: shows org, role, sid, token `iat` and permissions; has a "Switch to …" button per membership, plus Sign out | env-a |
 | http://localhost:3004 | The example app over plain HTTP. This is the environment set up for Okta and Entra | env-c |
+| http://localhost:5176 | WorkOS's custom-UI example (React + Hono), source unchanged; see §8a | env-d (answers as `api.workos.com`) |
 
 ### Keycloak, through Caddy (the WorkOS API side)
 
@@ -293,6 +294,38 @@ See NEEDS_OWNER.md for the exact commands.
 node stack/setup/add-saml-idp.mjs env-c <alias> '<metadata URL>' <OrgName> <email domain> <ConnectionType>
 ```
 Then add the same line to `local/vendor-idps.sh` so it survives setup.
+
+## 8a. Custom UI example (env-d)
+
+`bin/poc apps` also starts WorkOS's custom-UI example: frontend http://localhost:5176, API server
+:3007. Its source is unchanged.
+- The example can't be pointed at another API host, so env-d answers as `api.workos.com` (D-28).
+- The example's server reaches it through the strict proxy `stack/workos-proxy.mjs` on :3128.
+
+**In any browser:** email-first sign-in with a password or a magic code works. Only the example's
+server talks to the API. For example:
+- `solo@umbrella.test` signs in with a password;
+- `dana@acme.test` shows the organization picker;
+- the magic code arrives in Mailpit.
+
+**SSO, Google, sign-out and the sign-in endpoint** send the browser to `api.workos.com`. Use a
+throwaway Chrome profile through the pass-through proxy:
+
+```
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --user-data-dir="$(mktemp -d)" \
+  --proxy-server=http://127.0.0.1:3129 --ignore-certificate-errors http://localhost:5176
+```
+
+`--ignore-certificate-errors` is needed because Caddy's local CA signs `api.workos.com`. Keep it to
+the throwaway profile.
+
+Try `sam@globex.test` (OIDC) or `ian@initech.test` (SAML) at the corporate IdP.
+
+**Logs:**
+- the server's proxy connections: `local/logs/workos-proxy-3128.jsonl`;
+- the server's own log: `local/logs/custom-ui-server.log`.
+
+**Suite:** `bin/poc test custom-ui`.
 
 ## 9. Troubleshooting
 

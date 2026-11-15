@@ -21,7 +21,7 @@ the operations in [SUPPORTED_OPERATIONS.md](SUPPORTED_OPERATIONS.md).
 |---|---|
 | `extension/` | The Keycloak provider JAR (Java 21, Keycloak 26.8.2, keycloak-orgs 0.197). Routing filter, `workos` realm resource, JPA store, token issuer, hosted bridge, headless grants |
 | `stack/` | Docker Compose: Postgres, Keycloak (+ Phase Two providers), Caddy (TLS), Mailpit. `setup/` builds the environments |
-| `apps/` | Script to fetch the upstream example app with only its SDK pins changed; the org-switch harness app; the outbound-request observer |
+| `apps/` | Scripts to fetch the upstream example app and WorkOS's custom-UI example, each with only its SDK pins changed; the org-switch harness app; the outbound-request observer |
 | `conformance/` | Acceptance suites through the unchanged SDKs (`node:test`, Playwright driving Google Chrome), evidence, report |
 | `captures/` | Ground truth: real WorkOS public responses, emulator shapes, the TLS experiment |
 | `bin/poc` | One entry point |
@@ -33,7 +33,7 @@ Prerequisites: Docker, Java 21+, Maven, Node 22+, Google Chrome.
 ```
 bin/poc up          # build the extension, start the stack (https://env-a.localhost:8443, https://env-b.localhost:8443, http://localhost:8090)
 bin/poc setup       # create environments env-a, env-b, env-c and the stand-in corporate IdP; writes local/stack.json (untracked: API keys)
-bin/poc apps        # example app :3000 (env-a), :3001 (env-b), :3004 (env-c); switch harness :3002
+bin/poc apps        # example app :3000 (env-a), :3001 (env-b), :3004 (env-c); switch harness :3002; custom UI :5176 (env-d)
 bin/poc test        # all suites against this stack; writes conformance/evidence/
 bin/poc emulator    # the target-agnostic suites against @workos/emulate, for comparison
 bin/poc down

@@ -1,8 +1,8 @@
 # Progress
 
 **Milestone: checkpoints 1–4 attempted and recorded.** Open items are only those in
-`NEEDS_OWNER.md`: one decision, the refresh replay window (D-27). Okta, Entra, Google and real
-WorkOS captures were completed with the owner on 2026-11-15.
+`NEEDS_OWNER.md`: nothing open. Okta, Entra, Google and real WorkOS captures were completed with the
+owner on 2026-11-15, and the owner kept the 30 s refresh replay window (D-27).
 
 "Met" means a recorded run against the unchanged SDK packages (`@workos-inc/authkit-nextjs`
 4.6.3, `@workos-inc/node` 12.3.0) with issuer validation on. Evidence paths are under
@@ -10,7 +10,7 @@ WorkOS captures were completed with the owner on 2026-11-15.
 
 | Checkpoint | State |
 |---|---|
-| Step 0 ground truth | Done with the owner's test key. Authenticated captures cover sign-in, step-ups, refresh and the replay window, Magic Auth, TOTP and `sso_required` (`captures/workos-real/authenticated/`). Six differences were fixed (D-26, D-27). Four are kept as stated limits, among them the shorter refresh replay window, which awaits the owner's decision |
+| Step 0 ground truth | Done with the owner's test key. Authenticated captures cover sign-in, step-ups, refresh and the replay window, Magic Auth, TOTP and `sso_required` (`captures/workos-real/authenticated/`). Six differences were fixed (D-26, D-27). Four are kept as stated limits, among them the shorter refresh replay window, which the owner kept |
 | 1 Routing | Done. Pre-matching filter works once it stops touching the database (D-04); reverse-proxy fallback not needed |
 | 2 Hosted spine | Done |
 | 3 Headless core | Done |
@@ -27,7 +27,7 @@ WorkOS captures were completed with the owner on 2026-11-15.
 | 3 | Cookie set, protected page shows email | Met | same |
 | 4 | Token verifies; `iss` = `WORKOS_ISSUER`; `sid`, `auth_time`, `org_id`, `role`, `permissions` | Met | same |
 | 5 | Two simultaneous refreshes return the same new token | Met | `hosted/C5.json` |
-| 6 | Replay at 5 s → same successor; at 40 s after successor use → 400 `invalid_grant`; app signs out | Met as written. Real WorkOS was observed to be more lenient: same successor still at 300 s (D-27, owner decision) | `hosted/C6.json` |
+| 6 | Replay at 5 s → same successor; at 40 s after successor use → 400 `invalid_grant`; app signs out | Met as written. Real WorkOS was observed to be more lenient: same successor still at 300 s. The owner kept 30 s (D-27) | `hosted/C6.json` |
 | 7 | Switch: `org_id`/`role` follow target; other browser keeps its own after refresh | Met (switch harness, D-10) | `hosted/C7-J3.json` |
 | 8 | After sign-out, sign-in prompts for credentials | Met | `hosted/C8.json` |
 | 9 | After revocation, signed out within one access-token lifetime | Met (60 s token in env-a) | `hosted/C9.json` |
@@ -84,6 +84,27 @@ a member removed from the session's organization loses it (D-24).
 | E3 app rejects the other environment's token | Met |
 | Negatives: cross key/client, cross tokens/codes/pending, cross-host client → not found | Met |
 | TLS at Keycloak with per-environment hosts | **Stated requirement**: 421 on cross-host connection reuse; TLS must end at a proxy or use one certificate per host (D-20, `captures/xp04-tls-direct.txt`) |
+
+### Custom UI (CU): `custom-ui/`
+
+The WorkOS custom-UI example (`workos/workos-custom-ui-authkit-example`), with source unchanged and
+only its SDK pin moved to 12.3.0, against env-d (D-28).
+
+| # | Status |
+|---|---|
+| CU1 email-first SSO detection (`listConnections({ domain })`) | Met, after a fix: the `domain` filter was missing |
+| CU2 password, one organization; session role and permissions | Met |
+| CU3 organization picker; SSO-only organization refused | Met |
+| CU4 Magic Auth | Met |
+| CU5 enterprise SSO from email detection, OIDC and SAML | Met |
+| CU6 Google route | Met (reaches accounts.google.com) |
+| CU7 organization switch through the sealed session | Met |
+| CU8 transparent refresh of an expired token | Met |
+| CU9 sign-out through the logout URL | Met |
+| CU10 sign-in endpoint (`provider=authkit`) | Met |
+| CU11 no request to WorkOS | Met |
+
+Not covered: dashboard-initiated impersonation (needs the WorkOS dashboard).
 
 ### Rule 4 (unsupported operations)
 

@@ -333,7 +333,7 @@ Captured from the owner's Demo environment once Email + Password and Magic Auth 
      the owner deciding.
    - Effect: an app that replays a stale refresh token more than 30 s after its successor was used
      is signed out here and stays signed in with WorkOS.
-   - Owner decision: keep 30 s, or make the window configurable and lengthen it.
+   - Owner decision (2026-11-15): keep 30 s.
 2. **MFA.**
    - WorkOS (this environment): a user with a verified TOTP factor signs in with a password
      **without** an `mfa_challenge`. MFA enforcement is an environment setting there.
@@ -351,4 +351,53 @@ Captured from the owner's Demo environment once Email + Password and Magic Auth 
 - Capture users use `@example.net`, because the Demo environment has an SSO connection claiming
   `example.com`. That collision is how the `sso_required` shape was captured.
 - Every run deletes what it created.
+
+## D-28 The WorkOS custom-UI example, unchanged, through an api.workos.com proxy
+
+**Goal.** The owner asked for a check that a fully custom sign-in UI works: the endpoints behind a
+custom UI, not hosted AuthKit, implemented correctly and completely. The example is
+`workos/workos-custom-ui-authkit-example` at `d1bc7eb` (`apps/fetch-custom-ui.sh`): a React UI plus a
+Hono API on `@workos-inc/node`.
+
+**Changes to the example.** Its only change is the SDK pin, 8.11.0 → 12.3.0, the version in scope
+(same rule as D-10). Its source is unchanged.
+
+**Why a proxy.** The example builds `new WorkOS(apiKey, { clientId })`, and node SDK 12.3.0 reads no
+API host from the environment. So without editing code, the example can only talk to
+`api.workos.com`. Rather than edit it, the stack answers as `api.workos.com`:
+- **env-d** is a fourth environment, bound to the hostname `api.workos.com`, with its own realm,
+  client, key, organizations and IdPs.
+- **Caddy** serves `api.workos.com` from its local CA.
+- **`stack/workos-proxy.mjs`** is a CONNECT proxy that maps `api.workos.com:443` to Caddy. TLS is not
+  intercepted.
+  - **Strict mode** (`:3128`) is for the example's API server, which uses it through Node's built-in
+    proxy support (`NODE_USE_ENV_PROXY=1`, `HTTPS_PROXY`). Any other host is refused, so nothing can
+    reach WorkOS.
+  - **Pass-through mode** (`:3129`) is for a browser (`--proxy-server`). Other hosts, such as Google,
+    pass through.
+
+The app's configuration is environment variables only, as with the hosted example.
+
+**Suite.** `tests/custom-ui.test.mjs`, CU1–CU11, drives the example's own UI and API routes in Chrome.
+
+| Example flow | SDK calls → endpoints exercised | Check |
+|---|---|---|
+| Email-first SSO detection | `sso.listConnections({ domain })` → `GET /connections?domain=` | CU1 |
+| Password | `authenticateWithPassword` with `session: { sealSession }` | CU2 |
+| Several organizations | `organization_selection_required` → `authenticateWithOrganizationSelection`; SSO-only organization refused with `sso_required` | CU3 |
+| Magic Auth | `createMagicAuth` → `authenticateWithMagicAuth` (code from Mailpit) | CU4 |
+| Enterprise SSO (OIDC, SAML) | `getAuthorizationUrl({ connectionId })` → `/user_management/authorize` → IdP → `authenticateWithCode` | CU5 |
+| Google | `getAuthorizationUrl({ provider: 'GoogleOAuth' })` → accounts.google.com | CU6 |
+| Switch organization | `loadSealedSession().refresh({ organizationId })` | CU7 |
+| Expired token | `loadSealedSession().authenticate()` (JWKS) → `refresh()`, re-sealed cookie | CU8 |
+| Sign out | `getLogoutUrl()` → browser to `/user_management/sessions/logout` → registered return | CU9 |
+| Sign-in endpoint | `getAuthorizationUrl({ provider: 'authkit' })` → hosted page → callback | CU10 |
+| No WorkOS traffic | Strict-proxy log and the server's socket log | CU11 |
+
+**Gap found and fixed.** `GET /connections` ignored `domain`. The example's email-first detection
+would have sent every address to the first connection. The `domain` filter is now supported, and CU1
+covers it.
+
+**Not covered.** Dashboard-initiated impersonation needs the WorkOS dashboard; `impersonator` is never
+returned (a stated limit).
 

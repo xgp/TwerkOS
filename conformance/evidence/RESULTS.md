@@ -1,8 +1,25 @@
 # Acceptance results
 
-Generated 2026-11-15T22:11:12.109Z by `conformance/report.mjs` from the JUnit output of the last run.
+Generated 2026-11-15T22:49:48.078Z by `conformance/report.mjs` from the JUnit output of the last run.
 
-This stack: 55 passed, 0 failed, 2 skipped.
+This stack: 67 passed, 0 failed, 2 skipped.
+
+## custom-ui
+
+| Check | This stack | WorkOS emulator 0.20.0 |
+|---|---|---|
+| CU1 email-first: an address in a connection's domain is sent to SSO, any other to credentials (listConnections domain filter) | passed | not run |
+| CU2 password, one organization: dashboard, session with organization, role and permissions | passed | not run |
+| CU3 several organizations: the picker lists them; choosing one signs in to it; an SSO-only one is refused | passed | not run |
+| CU4 Magic Auth: code sent by email, verified in the UI, signed in | passed | not run |
+| CU5 enterprise SSO (OIDC) from email-first detection: IdP sign-in, callback, member of the connection's organization | passed | not run |
+| CU5 enterprise SSO (SAML) from email-first detection: IdP sign-in, callback, member of the connection's organization | passed | not run |
+| CU6 Google: the example's Google route reaches accounts.google.com | passed | not run |
+| CU7 organization switch (sealed-session refresh with organizationId), CSRF-protected | passed | not run |
+| CU8 expired access token (60 s in env-d): the session endpoint refreshes transparently and re-seals the cookie | passed | not run |
+| CU9 sign out: the logout URL (api.workos.com) ends the session and returns to the app | passed | not run |
+| CU10 sign-in endpoint (/api/auth/initiate): hosted sign-in through provider=authkit, back to the app | passed | not run |
+| CU11 nothing reached WorkOS: every connection of the example's server went to the local proxy, which mapped api.workos.com to this stack | passed | not run |
 
 ## enterprise-idps
 

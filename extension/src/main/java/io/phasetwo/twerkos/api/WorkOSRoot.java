@@ -526,13 +526,16 @@ public class WorkOSRoot {
   }
 
   @GET @Path("connections")
-  public Response listConnections(@QueryParam("organization_id") String orgId, @QueryParam("connection_type") String type, @QueryParam("limit") String limit,
-                                  @QueryParam("before") String before, @QueryParam("after") String after, @QueryParam("order") String order) {
+  public Response listConnections(@QueryParam("organization_id") String orgId, @QueryParam("connection_type") String type, @QueryParam("domain") String domain,
+                                  @QueryParam("limit") String limit, @QueryParam("before") String before, @QueryParam("after") String after, @QueryParam("order") String order) {
     return api(200, () -> {
       Directory d = new Directory(ctx);
+      String dom = domain == null ? null : domain.trim().toLowerCase();
       List<Map<String, Object>> out = d.allIdps().filter(Directory::isEnterprise).map(d::connectionJson)
           .filter(m -> orgId == null || orgId.equals(m.get("organization_id")))
           .filter(m -> type == null || type.equals(m.get("connection_type")))
+          // `domain`: connections whose domains include it (the custom-UI example's email-first SSO detection)
+          .filter(m -> dom == null || (m.get("domains") instanceof List<?> ds && ds.stream().anyMatch(x -> x instanceof Map<?, ?> dm && dom.equalsIgnoreCase(String.valueOf(dm.get("domain"))))))
           .collect(Collectors.toList());
       return Pagination.page(out, limit, before, after, order);
     });

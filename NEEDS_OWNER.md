@@ -59,10 +59,6 @@ window, organization selection, email verification, TOTP, Magic Auth and `sso_re
 
 The findings and fixes are D-26 and D-27.
 
-## Open decision for the owner
+## Decided: refresh replay window (2026-11-15)
 
-**Refresh replay window (D-27).** Real WorkOS keeps answering a rotated refresh token with its
-successor for at least 5 minutes after the successor was used; this stack stops after 30 s
-(criterion C6). The stricter 30 s is kept until you decide. The options:
-1. Keep 30 s.
-2. Make the window a per-environment setting and lengthen it to match WorkOS.
+The owner chose to keep the 30 s window (D-27). Real WorkOS is more lenient; this stack stays stricter.

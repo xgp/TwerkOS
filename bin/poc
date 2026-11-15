@@ -33,15 +33,21 @@ case "$cmd" in
     nohup "$ROOT/apps/run-example-app.sh" env-a 3002 apps/switch-harness > "$ROOT/local/logs/app-3002.log" 2>&1 &
     [ -d "$ROOT/local/example-app-c" ] || (rsync -a --exclude .next "$ROOT/example-app/" "$ROOT/local/example-app-c/")
     nohup "$ROOT/apps/run-example-app.sh" env-c 3004 local/example-app-c > "$ROOT/local/logs/app-3004.log" 2>&1 &
-    for p in 3000 3001 3002 3004; do for i in $(seq 1 60); do curl -s -o /dev/null "http://localhost:$p/" && break; sleep 1; done; done
-    echo "apps up: http://localhost:3000 (env-a), http://localhost:3001 (env-b), http://localhost:3002 (switch harness, env-a), http://localhost:3004 (env-c, plain HTTP)"
+    # custom-UI example on env-d (api.workos.com through the local proxy; DECISIONS.md D-28)
+    [ -d "$ROOT/custom-ui-app/node_modules" ] || "$ROOT/apps/fetch-custom-ui.sh"
+    nohup node "$ROOT/stack/workos-proxy.mjs" --port 3128 --strict > "$ROOT/local/logs/workos-proxy-3128.out" 2>&1 &
+    nohup node "$ROOT/stack/workos-proxy.mjs" --port 3129 > "$ROOT/local/logs/workos-proxy-3129.out" 2>&1 &
+    nohup "$ROOT/apps/run-custom-ui.sh" > "$ROOT/local/logs/custom-ui-vite.log" 2>&1 &
+    for p in 3000 3001 3002 3004 5176; do for i in $(seq 1 60); do curl -s -o /dev/null "http://localhost:$p/" && break; sleep 1; done; done
+    echo "apps up: http://localhost:3000 (env-a), http://localhost:3001 (env-b), http://localhost:3002 (switch harness, env-a), http://localhost:3004 (env-c, plain HTTP), http://localhost:5176 (custom UI, env-d)"
     ;;
   stop-apps)
     pkill -f "next dev -p 300[0-5]" || true; pkill -f "next-server" || true
+    pkill -f "workos-proxy.mjs" || true; pkill -f "tsx server.ts" || true; pkill -f "vite --port 5176" || true
     ;;
   test)
     cd "$ROOT/conformance"
-    suites=${*:-"environments headless hosted providers enterprise-idps"}
+    suites=${*:-"environments headless hosted providers enterprise-idps custom-ui"}
     mkdir -p "$ROOT/conformance/evidence/twerkos"
     for s in $suites; do NODE_EXTRA_CA_CERTS="$ROOT/local/caddy-root.crt" TARGET=twerkos node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$ROOT/conformance/evidence/twerkos/$s.junit.xml" "tests/$s.test.mjs" || true; done
     node "$ROOT/conformance/report.mjs"
