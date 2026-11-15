@@ -61,14 +61,14 @@ public final class OneTimeCodes {
     String email = user.getEmail();
     if (c == null) throw WorkOSException.notFound(MAGIC_AUTH.equals(kind) ? "MagicAuth" : "EmailVerification", email);
     if (c.getUsedAt() != null)
-      throw WorkOSException.coded(400, "one_time_code_previously_used", "One-time code for '" + email + "' has already been used.");
+      throw WorkOSException.coded(400, "one_time_code_previously_used", "One-time code for '" + email + "' was previously used."); // wording as real WorkOS (captured)
     if (c.getAttempts() >= MAX_ATTEMPTS)
       throw WorkOSException.coded(400, "one_time_code_too_many_attempts", "Too many attempts for the one-time code for '" + email + "'. Request a new code.");
     if (c.getExpiresAt() < ctx.now())
       throw WorkOSException.coded(400, "one_time_code_expired", "One-time code for '" + email + "' has expired.");
     if (presented == null || !Ids.safeEquals(presented.trim(), c.getCode())) {
       c.setAttempts(c.getAttempts() + 1);
-      throw WorkOSException.coded(400, "invalid_one_time_code", "Invalid one-time code for '" + email + "'.");
+      throw WorkOSException.coded(400, "invalid_one_time_code", "Invalid one-time code"); // wording as real WorkOS (captured)
     }
     c.setUsedAt(ctx.now());
   }

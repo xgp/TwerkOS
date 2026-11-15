@@ -300,3 +300,55 @@ Capture tooling changes:
 - The capture uses a random password, because the local fixtures' password is breached.
 - The capture cleans up after itself.
 
+## D-27 Findings from the full real WorkOS capture (password, Magic Auth, refresh, step-ups)
+
+Captured from the owner's Demo environment once Email + Password and Magic Auth were enabled
+(2026-11-15), in `captures/workos-real/authenticated/`.
+
+**Matched already:**
+- `email_verification_required`, `organization_selection_required` and `mfa_challenge` are 403 with
+  the same codes and messages.
+- `invalid_credentials` and `organization_membership_not_found` bodies are the same.
+- Sign-in responses carry `user`, `organization_id`, `access_token`, `refresh_token` and
+  `authentication_method`.
+
+**Fixed to match:**
+- `sso_required` on a password or Magic Auth grant is **400**, not 403 (D-13 had guessed 403). The
+  body was already identical. The refresh-time `sso_required` (switch into an SSO-only organization)
+  was not captured; it was changed to 400 by analogy. H10 now asserts the status and body.
+- `invalid_one_time_code` is worded "Invalid one-time code", and `one_time_code_previously_used`
+  "One-time code for '…' was previously used."
+- `email_verification_required` no longer carries a `user` object; WorkOS sends none.
+
+**Differences kept, as stated limits:**
+
+1. **Refresh replay window.**
+   - WorkOS: a rotated refresh token keeps returning the same successor at 5 s, 40 s, 120 s and
+     300 s after that successor was used (`refresh-replay-window.json`; the capture fingerprints
+     refresh tokens to show this).
+   - This stack: the same successor within 30 s of the successor's first use, then
+     `invalid_grant`. That 30 s window is acceptance criterion C6, which was taken from the
+     emulator's documentation.
+   - Kept, because it is the stricter behaviour and the brief forbids weakening security without
+     the owner deciding.
+   - Effect: an app that replays a stale refresh token more than 30 s after its successor was used
+     is signed out here and stays signed in with WorkOS.
+   - Owner decision: keep 30 s, or make the window configurable and lengthen it.
+2. **MFA.**
+   - WorkOS (this environment): a user with a verified TOTP factor signs in with a password
+     **without** an `mfa_challenge`. MFA enforcement is an environment setting there.
+   - This stack: challenges whenever the user has a verified factor, which corresponds to WorkOS
+     with MFA enabled.
+3. **Access-token claims.**
+   - WorkOS: `iss` is `https://api.workos.com`, and there is no `aud`.
+   - This stack: `iss` is `{origin}/user_management/{client_id}` (the value apps put in
+     `WORKOS_ISSUER`), plus an `aud`.
+   - The SDK checks `iss` against `WORKOS_ISSUER` and ignores `aud`, so both verify.
+4. **Password checks.** WorkOS also rejects breached passwords (`password_pwned`) and weak ones by
+   zxcvbn (`password_too_weak`); not reproduced (D-26).
+
+**Capture practice.**
+- Capture users use `@example.net`, because the Demo environment has an SSO connection claiming
+  `example.com`. That collision is how the `sso_required` shape was captured.
+- Every run deletes what it created.
+

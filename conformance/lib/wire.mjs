@@ -1,6 +1,7 @@
 // Wire log for evidence. Secrets are replaced before anything is written to disk.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { decodeJwt } from 'jose';
+import { createHash } from 'node:crypto';
 
 const SECRET_KEYS = ['client_secret', 'password', 'new_password', 'refresh_token', 'code', 'code_verifier', 'pending_authentication_token',
   'access_token', 'token', 'password_reset_token', 'secret', 'uri', 'qr_code'];
@@ -12,7 +13,9 @@ export function redact(v, path = '') {
     for (const [k, x] of Object.entries(v)) {
       if (k === 'access_token' && typeof x === 'string' && x.split('.').length === 3) {
         try { o[k] = { '<jwt claims>': decodeJwt(x) }; } catch { o[k] = '<redacted>'; }
-      } else if (SECRET_KEYS.includes(k) && typeof x === 'string' && !(k === 'code' && /^[a-z][a-z0-9_]*$/.test(x))) o[k] = `<redacted:${x.length}>`;
+      } else if (k === 'refresh_token' && typeof x === 'string') o[k] = `<redacted:${x.length}:fp=${createHash('sha256').update(x).digest('hex').slice(0, 8)}>`;
+      // a refresh token keeps a short one-way fingerprint so captures can show whether two responses carry the same token
+      else if (SECRET_KEYS.includes(k) && typeof x === 'string' && !(k === 'code' && /^[a-z][a-z0-9_]*$/.test(x))) o[k] = `<redacted:${x.length}>`;
       // (a `code` that is a snake_case identifier is an error code, not a secret, and is kept)
       else o[k] = redact(x, `${path}.${k}`);
     }

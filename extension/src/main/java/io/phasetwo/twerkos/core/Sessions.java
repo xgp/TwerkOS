@@ -189,7 +189,8 @@ public final class Sessions {
     intent.setCreatedAt(ctx.now());
     intent.setExpiresAt(ctx.now() + 300_000);
     ctx.em.persist(intent);
-    throw new WorkOSException(403, Json.obj()
+    // 400 like the captured sign-in sso_required; the refresh-time response itself is not captured (D-27)
+    throw new WorkOSException(400, Json.obj()
         .with("error", "sso_required")
         .with("error_description", "The organization requires SSO; sign in again through its identity provider.")
         .with("connection_ids", conns.stream().map(dir::connectionId).toList())

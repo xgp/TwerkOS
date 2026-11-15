@@ -20,7 +20,7 @@ Auth column: **key** = environment API key as `Authorization: Bearer`; **public*
 |---|---|---|---|
 | `getAuthorizationUrl` / AuthKit sign-in | `GET /user_management/authorize` | public | `provider=authkit`, `provider=GoogleOAuth` (also Microsoft/GitHub/Apple if configured), `connection_id`, `organization_id`; `login_hint`, `screen_hint=sign-up`, `prompt`, `max_age`, `state`, S256 PKCE. `invitation_token` refused. Unknown client or unregistered `redirect_uri`: 400 page, no redirect. A connection or SSO-organization selector (or `prompt=login`) ends the browser's Keycloak session before the IdP sign-in (D-25) |
 | `authenticateWithCode` | `POST /user_management/authenticate` `authorization_code` | key or public | PKCE-bound codes need the verifier; codes without PKCE need the key. 5-minute, single-use |
-| `authenticateWithRefreshToken` (incl. `switchToOrganization`) | `… refresh_token` | key or public | Rotation, 30 s replay grace, `organization_id` switch; `sso_required` with `authkit_redirect_url` for SSO-only organizations |
+| `authenticateWithRefreshToken` (incl. `switchToOrganization`) | `… refresh_token` | key or public | Rotation, 30 s replay grace (WorkOS's is longer, D-27), `organization_id` switch; 400 `sso_required` with `authkit_redirect_url` for SSO-only organizations |
 | `authenticateWithPassword` | `… password` | key | Keycloak brute-force protection applies |
 | `authenticateWithMagicAuth` | `… urn:workos:oauth:grant-type:magic-auth:code` | key | |
 | `authenticateWithEmailVerification` | `… urn:workos:oauth:grant-type:email-verification:code` | key | |
@@ -66,6 +66,8 @@ Organizations, memberships, roles and connections are configured in Keycloak / P
 - WorkOS's per-email rate limit on authenticate is not reproduced; Keycloak brute-force protection applies per user. The caller's `ip_address` is used for accounting only on API-key calls.
 - Headless sign-in does not run the Keycloak authentication flow (DECISIONS.md D-08), so flow-level customisations apply to hosted sign-in only.
 - Membership status is `active` or absent (no `inactive`/`pending`). Two fixed roles, `admin` and `member`; static permissions.
+- Refresh replay: a rotated refresh token returns the same successor for 30 s after that successor's first use, then `invalid_grant`. Real WorkOS was observed still returning the successor 300 s later (D-27); this stack is stricter.
+- MFA: a user with a verified TOTP factor is always challenged. In WorkOS that depends on the environment's MFA setting (D-27).
 - Access tokens can be used until they expire (300 s by default; env-a is set to 60 s) after sign-out or revocation, as with WorkOS.
 - Lists are cursor-paginated in memory: fine for hand-configured data sets, not for large directories.
 - `impersonator`, `oauth_tokens`, `entitlements`, `feature_flags` are never returned.

@@ -7,7 +7,7 @@
         "grant_type": "password",
         "client_id": "client_01TWERK0SENVA0000000000AAA",
         "client_secret": "<redacted:56>",
-        "email": "h-mwidg8k7p@example.test",
+        "email": "h-mwidwv4lp@example.test",
         "password": "<redacted:28>"
       }
     },
@@ -17,44 +17,28 @@
         "code": "email_verification_required",
         "message": "Email ownership must be verified before authentication.",
         "pending_authentication_token": "<redacted:43>",
-        "email_verification_id": "email_verification_01M7GK7H5VVTQVVVN1D1C3MEX4",
-        "email": "h-mwidg8k7p@example.test",
-        "user": {
-          "object": "user",
-          "id": "user_01M7GK7H60H0D9K4QTR15M2TEN",
-          "email": "h-mwidg8k7p@example.test",
-          "email_verified": false,
-          "name": null,
-          "first_name": null,
-          "last_name": null,
-          "profile_picture_url": null,
-          "last_sign_in_at": null,
-          "locale": null,
-          "external_id": null,
-          "metadata": {},
-          "created_at": "2026-11-15T21:53:48.666Z",
-          "updated_at": "2026-11-15T21:53:48.666Z"
-        }
+        "email_verification_id": "email_verification_01M7GKZ6RH21W5H4TXBEYN5VBM",
+        "email": "h-mwidwv4lp@example.test"
       }
     }
   },
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/user_management/email_verification/email_verification_01M7GK7H5VVTQVVVN1D1C3MEX4",
+      "url": "https://env-a.localhost:8443/user_management/email_verification/email_verification_01M7GKZ6RH21W5H4TXBEYN5VBM",
       "body": null
     },
     "response": {
       "status": 200,
       "body": {
         "object": "email_verification",
-        "id": "email_verification_01M7GK7H5VVTQVVVN1D1C3MEX4",
-        "user_id": "user_01M7GK7H60H0D9K4QTR15M2TEN",
-        "email": "h-mwidg8k7p@example.test",
-        "expires_at": "2026-11-15T22:03:48.731Z",
+        "id": "email_verification_01M7GKZ6RH21W5H4TXBEYN5VBM",
+        "user_id": "user_01M7GKZ6RZMP1FNSNX5JX263K4",
+        "email": "h-mwidwv4lp@example.test",
+        "expires_at": "2026-11-15T22:16:44.497Z",
         "code": "<redacted:6>",
-        "created_at": "2026-11-15T21:53:48.731Z",
-        "updated_at": "2026-11-15T21:53:48.731Z"
+        "created_at": "2026-11-15T22:06:44.497Z",
+        "updated_at": "2026-11-15T22:06:44.497Z"
       }
     }
   },
@@ -134,28 +118,28 @@
       "body": {
         "user": {
           "object": "user",
-          "id": "user_01M7GK7H60H0D9K4QTR15M2TEN",
-          "email": "h-mwidg8k7p@example.test",
+          "id": "user_01M7GKZ6RZMP1FNSNX5JX263K4",
+          "email": "h-mwidwv4lp@example.test",
           "email_verified": true,
           "name": null,
           "first_name": null,
           "last_name": null,
           "profile_picture_url": null,
-          "last_sign_in_at": "2026-11-15T21:53:48.765Z",
+          "last_sign_in_at": "2026-11-15T22:06:44.536Z",
           "locale": null,
           "external_id": null,
           "metadata": {},
-          "created_at": "2026-11-15T21:53:48.666Z",
-          "updated_at": "2026-11-15T21:53:48.666Z"
+          "created_at": "2026-11-15T22:06:44.425Z",
+          "updated_at": "2026-11-15T22:06:44.425Z"
         },
-        "organization_id": "org_01M7GK7H6YQREW48XHE2WFJQPE",
+        "organization_id": "org_01M7GKZ6SSN1R6BXW1ZS5KYSY0",
         "access_token": {
           "<jwt claims>": {
             "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
-            "sub": "user_01M7GK7H60H0D9K4QTR15M2TEN",
-            "sid": "session_01M7GK7H6XQG435VXDBMBMSYJH",
-            "jti": "01M7GK7H6Y3P3D0GXRR8PH9F2R",
-            "org_id": "org_01M7GK7H6YQREW48XHE2WFJQPE",
+            "sub": "user_01M7GKZ6RZMP1FNSNX5JX263K4",
+            "sid": "session_01M7GKZ6SRDWEY79XWR5XX1871",
+            "jti": "01M7GKZ6SSQB7Z1V7A0F43RQJ0",
+            "org_id": "org_01M7GKZ6SSN1R6BXW1ZS5KYSY0",
             "role": "member",
             "roles": [
               "member"
@@ -166,12 +150,12 @@
             ],
             "client_id": "client_01TWERK0SENVA0000000000AAA",
             "aud": "client_01TWERK0SENVA0000000000AAA",
-            "auth_time": 1794779628,
-            "iat": 1794779628,
-            "exp": 1794779688
+            "auth_time": 1794780404,
+            "iat": 1794780404,
+            "exp": 1794780464
           }
         },
-        "refresh_token": "<redacted:43>",
+        "refresh_token": "<redacted:43:fp=9ed9a3ae>",
         "authentication_method": "Password"
       }
     }

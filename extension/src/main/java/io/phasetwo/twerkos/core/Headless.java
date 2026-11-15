@@ -78,7 +78,7 @@ public final class Headless {
     if (email == null || email.isBlank() || code == null) throw WorkOSException.invalidRequest("Missing email or code.");
     UserModel user = dir.userByEmail(email);
     if (user == null) throw WorkOSException.notFound("MagicAuth", email.trim());
-    if (!user.isEnabled()) throw WorkOSException.coded(400, "invalid_one_time_code", "Invalid one-time code for '" + email.trim() + "'.");
+    if (!user.isEnabled()) throw WorkOSException.coded(400, "invalid_one_time_code", "Invalid one-time code");
     new OneTimeCodes(ctx).verify(user, OneTimeCodes.MAGIC_AUTH, code);
     // Redeeming a Magic Auth code proves the mailbox.
     if (!user.isEmailVerified()) user.setEmailVerified(true);
@@ -153,8 +153,7 @@ public final class Headless {
           .with("message", "Email ownership must be verified before authentication.")
           .with("pending_authentication_token", token)
           .with("email_verification_id", ev.getId())
-          .with("email", user.getEmail())
-          .with("user", dir.userJson(user)));
+          .with("email", user.getEmail())); // no user object: real WorkOS sends none here (captured; D-27)
     }
     List<WosAuthFactorEntity> factors = new Factors(ctx).verified(user);
     if (!factors.isEmpty()) {
@@ -240,7 +239,8 @@ public final class Headless {
 
   private WorkOSException ssoRequired(UserModel user, List<OrganizationModel> orgs) {
     List<String> conns = orgs.stream().flatMap(dir::enterpriseConnections).map(dir::connectionId).distinct().collect(Collectors.toList());
-    return new WorkOSException(403, Json.obj()
+    // 400, as real WorkOS answers a password or Magic Auth grant for an SSO-covered user (captured; D-27)
+    return new WorkOSException(400, Json.obj()
         .with("error", "sso_required")
         .with("error_description", "User must authenticate using one of the matching connections.")
         .with("connection_ids", conns)

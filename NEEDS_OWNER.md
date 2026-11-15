@@ -47,25 +47,22 @@ adds the client to env-c after every `bin/poc setup`, using `stack/setup/add-goo
 
 The owner's Google sign-in is recorded in `providers/P2-Google-signin.json`.
 
-## 4. Real WorkOS captures: partly done; two dashboard settings needed
+## 4. Real WorkOS captures: done (2026-11-15)
 
-The owner created an API key: `sk_test_`, in the "Demo" environment
-`environment_01XXXXXXXXXXXXXXXXXXXXXXXX`, client `project_01XXXXXXXXXXXXXXXXXXXXXXXX`. It is in
-the untracked `.env` and `local/workos-real.env`.
+The owner created a test API key (`sk_test_`, "Demo" environment
+`environment_01XXXXXXXXXXXXXXXXXXXXXXXX`, client `project_01XXXXXXXXXXXXXXXXXXXXXXXX`) and enabled
+Email + Password and Magic Auth. The key is in the untracked `.env` and `local/workos-real.env`.
 
-`node conformance/capture-real.mjs` now captures into `captures/workos-real/authenticated/`:
-- It uses a random password per run.
-- It deletes every user and organization it creates.
+`node conformance/capture-real.mjs` captures user creation, password sign-in, refresh and the replay
+window, organization selection, email verification, TOTP, Magic Auth and `sso_required` into
+`captures/workos-real/authenticated/`. It uses a random password and deletes what it creates.
 
-What has been captured so far:
-- user creation and its errors (two fixes followed, D-26);
-- organizations and memberships;
-- TOTP enrolment and challenge.
+The findings and fixes are D-26 and D-27.
 
-Still needed. The Demo environment has these turned off, and the capture records
-`email_password_auth_disabled` and `Magic Auth is disabled`:
-1. AuthKit → Authentication → enable **Email + Password**.
-2. Enable **Magic Auth**.
+## Open decision for the owner
 
-After that, rerun `node conformance/capture-real.mjs`. It covers password sign-in, refresh and replay
-timing, organization selection, the TOTP step-up, and Magic Auth.
+**Refresh replay window (D-27).** Real WorkOS keeps answering a rotated refresh token with its
+successor for at least 5 minutes after the successor was used; this stack stops after 30 s
+(criterion C6). The stricter 30 s is kept until you decide. The options:
+1. Keep 30 s.
+2. Make the window a per-environment setting and lengthen it to match WorkOS.

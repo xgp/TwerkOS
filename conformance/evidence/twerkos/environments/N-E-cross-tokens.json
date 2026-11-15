@@ -23,7 +23,7 @@
           "first_name": "Solo",
           "last_name": "Umbrella",
           "profile_picture_url": null,
-          "last_sign_in_at": "2026-11-15T21:39:11.759Z",
+          "last_sign_in_at": "2026-11-15T22:05:39.532Z",
           "locale": null,
           "external_id": null,
           "metadata": {},
@@ -35,8 +35,8 @@
           "<jwt claims>": {
             "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
             "sub": "user_01M7GJCPND2ZYSKFJFPGAC56T5",
-            "sid": "session_01M7GJCRRFB5GGEZ6P1QB1AQVP",
-            "jti": "01M7GJCRRMR270HHPV5R5M4JM4",
+            "sid": "session_01M7GKX7ACBVPYCY7D1H3X2D65",
+            "jti": "01M7GKX7AG72F53VZRMAZV0625",
             "org_id": "org_01M7GJCPN73TNYT5D4M9YVZEBR",
             "role": "admin",
             "roles": [
@@ -51,12 +51,12 @@
             ],
             "client_id": "client_01TWERK0SENVA0000000000AAA",
             "aud": "client_01TWERK0SENVA0000000000AAA",
-            "auth_time": 1794778751,
-            "iat": 1794778751,
-            "exp": 1794778811
+            "auth_time": 1794780339,
+            "iat": 1794780339,
+            "exp": 1794780399
           }
         },
-        "refresh_token": "<redacted:43>",
+        "refresh_token": "<redacted:43:fp=6d4cf9d0>",
         "authentication_method": "Password"
       }
     }
@@ -69,7 +69,7 @@
         "grant_type": "refresh_token",
         "client_id": "client_01TWERK0SENVB0000000000BBB",
         "client_secret": "<redacted:56>",
-        "refresh_token": "<redacted:43>"
+        "refresh_token": "<redacted:43:fp=6d4cf9d0>"
       }
     },
     "response": {
@@ -88,7 +88,7 @@
         "grant_type": "refresh_token",
         "client_id": "client_01TWERK0SENVA0000000000AAA",
         "client_secret": "<redacted:56>",
-        "refresh_token": "<redacted:43>"
+        "refresh_token": "<redacted:43:fp=6d4cf9d0>"
       }
     },
     "response": {
@@ -143,7 +143,7 @@
           "first_name": "Solo",
           "last_name": "Umbrella",
           "profile_picture_url": null,
-          "last_sign_in_at": "2026-11-15T21:39:12.207Z",
+          "last_sign_in_at": "2026-11-15T22:05:40.011Z",
           "locale": null,
           "external_id": null,
           "metadata": {},
@@ -155,8 +155,8 @@
           "<jwt claims>": {
             "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
             "sub": "user_01M7GJCPND2ZYSKFJFPGAC56T5",
-            "sid": "session_01M7GJCS6FYXTD18457HR4ZV6K",
-            "jti": "01M7GJCS6NKDBJ1J3E152FSS4V",
+            "sid": "session_01M7GKX7SBP5VCYCMXMQWBHCY9",
+            "jti": "01M7GKX7SG43NH40G766E30SWJ",
             "org_id": "org_01M7GJCPN73TNYT5D4M9YVZEBR",
             "role": "admin",
             "roles": [
@@ -171,12 +171,12 @@
             ],
             "client_id": "client_01TWERK0SENVA0000000000AAA",
             "aud": "client_01TWERK0SENVA0000000000AAA",
-            "auth_time": 1794778752,
-            "iat": 1794778752,
-            "exp": 1794778812
+            "auth_time": 1794780339,
+            "iat": 1794780340,
+            "exp": 1794780400
           }
         },
-        "refresh_token": "<redacted:43>",
+        "refresh_token": "<redacted:43:fp=fb3390f3>",
         "authentication_method": "Password"
       }
     }
@@ -189,34 +189,18 @@
         "grant_type": "password",
         "client_id": "client_01TWERK0SENVA0000000000AAA",
         "client_secret": "<redacted:56>",
-        "email": "pend-mwicxgbe1@example.test",
+        "email": "pend-mwidvhh11@example.test",
         "password": "<redacted:28>"
       }
     },
     "response": {
       "status": 403,
       "body": {
-        "code": "<redacted:27>",
+        "code": "email_verification_required",
         "message": "Email ownership must be verified before authentication.",
         "pending_authentication_token": "<redacted:43>",
-        "email_verification_id": "email_verification_01M7GJCS88FGGQ7RB3C423J8JH",
-        "email": "pend-mwicxgbe1@example.test",
-        "user": {
-          "object": "user",
-          "id": "user_01M7GJCS983ARZJ5XWF6Q8BQ77",
-          "email": "pend-mwicxgbe1@example.test",
-          "email_verified": false,
-          "name": null,
-          "first_name": null,
-          "last_name": null,
-          "profile_picture_url": null,
-          "last_sign_in_at": null,
-          "locale": null,
-          "external_id": null,
-          "metadata": {},
-          "created_at": "2026-11-15T21:39:12.223Z",
-          "updated_at": "2026-11-15T21:39:12.223Z"
-        }
+        "email_verification_id": "email_verification_01M7GKX7TVXVP1ZYJK38HWWNR1",
+        "email": "pend-mwidvhh11@example.test"
       }
     }
   },

@@ -210,6 +210,10 @@ test('H10 SSO-required organization: password sign-in returns sso_required with 
   const user = await env.fx.user({ email: uniqueEmail('pw', 'globex.test') });
   const err = await rejects(() => um.authenticateWithPassword({ clientId: env.clientId, email: user.email, password: PASSWORD }));
   assert.equal(err.rawData.error, 'sso_required');
+  // status and body as captured from real WorkOS (captures/workos-real/authenticated/*: password grant, SSO-covered email)
+  assert.equal(err.status, 400);
+  assert.equal(err.rawData.error_description, 'User must authenticate using one of the matching connections.');
+  assert.equal(err.rawData.email, user.email);
   assert.ok(Array.isArray(err.rawData.connection_ids) && err.rawData.connection_ids.length === 1);
   assert.equal(err.rawData.access_token, undefined);
   const conn = await w.sso.getConnection(err.rawData.connection_ids[0]);
