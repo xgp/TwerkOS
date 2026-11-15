@@ -1,0 +1,15 @@
+{
+	local_certs
+	skip_install_trust
+	auto_https disable_redirects
+	http_port 8080
+	https_port 8443
+}
+
+# One hostname per environment, plus the admin host and the stand-in corporate IdP.
+https://env-a.localhost:8443, https://env-b.localhost:8443, https://kc.localhost:8443, https://idp.localhost:8443 {
+	tls internal
+	reverse_proxy keycloak:8080 {
+		header_up X-Forwarded-Port 8443
+	}
+}

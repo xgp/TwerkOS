@@ -1,0 +1,50 @@
+package io.phasetwo.twerkos.routing;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import org.jboss.logging.Logger;
+import org.keycloak.models.KeycloakSessionFactory;
+import org.keycloak.models.utils.KeycloakModelUtils;
+
+/**
+ * Host to realm-name map used by the pre-matching filter.
+ *
+ * <p>The filter runs on the Vert.x event loop, where there is no KeycloakSession and blocking
+ * database access is not allowed (finding recorded in DECISIONS.md D-06). The map is therefore
+ * built off the event loop: at startup, on a timer, and whenever the extension's admin endpoint
+ * changes a binding. A realm claims a host with the realm attribute {@code workos.hostname}.
+ */
+public final class HostRealmResolver {
+  private static final Logger log = Logger.getLogger(HostRealmResolver.class);
+  private static volatile Map<String, String> hostToRealm = Map.of();
+
+  private HostRealmResolver() {}
+
+  public static String realmNameFor(String host) {
+    return host == null ? null : hostToRealm.get(host.toLowerCase());
+  }
+
+  public static void reload(KeycloakSessionFactory factory) {
+    try {
+      Map<String, String> m = new ConcurrentHashMap<>();
+      KeycloakModelUtils.runJobInTransaction(
+          factory,
+          s ->
+              s.realms()
+                  .getRealmsStream()
+                  .forEach(
+                      r -> {
+                        String h = r.getAttribute(WorkOSRootPathFilter.HOST_ATTRIBUTE);
+                        if (h != null && !h.isBlank()) {
+                          String prev = m.putIfAbsent(h.toLowerCase(), r.getName());
+                          if (prev != null && !prev.equals(r.getName()))
+                            log.errorf("Host %s claimed by realms %s and %s; keeping %s", h, prev, r.getName(), prev);
+                        }
+                      }));
+      if (!m.equals(hostToRealm)) log.infof("WorkOS host bindings: %s", m);
+      hostToRealm = Map.copyOf(m);
+    } catch (Exception e) {
+      log.warn("Failed to reload WorkOS host bindings", e);
+    }
+  }
+}
