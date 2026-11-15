@@ -1,0 +1,290 @@
+# User guide: exploring TwerkOS locally
+
+This guide gets you from a cold start to clicking through each sign-in path, calling the API
+through the unchanged Node SDK, and reading what Keycloak stored. For results and design choices,
+see [PROGRESS.md](PROGRESS.md) and [DECISIONS.md](DECISIONS.md).
+
+## 1. Start it
+
+Prerequisites: Docker, Java 21+, Maven, Node 22+ and Google Chrome.
+
+```
+bin/poc up       # build the extension JAR, start Postgres, Keycloak, Caddy and Mailpit; copies Caddy's CA to local/caddy-root.crt
+bin/poc setup    # (re)create realms corp, env-a, env-b, env-c; writes local/stack.json (API keys, IDs; untracked)
+bin/poc apps     # start the four Next.js apps in the background
+```
+
+- **Always run `bin/poc apps` after `bin/poc setup`.** Setup issues new API keys, and the apps
+  read them when they start.
+- Setup deletes and rebuilds the realms, so you can run it again to reset all data.
+- To stop everything: `bin/poc down`. To stop only the apps: `bin/poc stop-apps`.
+- To check what is running:
+  - `docker compose -f stack/docker-compose.yml ps`
+  - `lsof -iTCP:3000-3004 -sTCP:LISTEN`
+
+## 2. URLs
+
+### Apps (the WorkOS client side)
+
+| URL | What | Environment |
+|---|---|---|
+| http://localhost:3000 | Upstream AuthKit Next.js example app. Only its `.env.local` and SDK pins differ from upstream | env-a |
+| http://localhost:3001 | The same app, as a separate copy | env-b |
+| http://localhost:3002 | Switch harness: shows org, role, sid, token `iat` and permissions; has a "Switch to …" button per membership, plus Sign out | env-a |
+| http://localhost:3004 | The example app over plain HTTP. This is the environment set up for Okta and Entra | env-c |
+
+### Keycloak, through Caddy (the WorkOS API side)
+
+| URL | What |
+|---|---|
+| https://env-a.localhost:8443 | env-a's "WorkOS API host". Each environment has its own hostname |
+| https://env-b.localhost:8443 | env-b |
+| http://env-c.localhost:8090 | env-c, plain HTTP |
+| https://kc.localhost:8443/admin | Keycloak admin console. Log in as `admin` / `admin` (local only) |
+| https://idp.localhost:8443/realms/corp/account | Stand-in corporate IdP (realm `corp`). It plays Globex (OIDC) and Initech (SAML) |
+| http://127.0.0.1:28080 | Keycloak directly, without Caddy. Use this for admin scripts. WorkOS paths do not resolve here, because there is no environment hostname |
+| http://127.0.0.1:18025 | Mailpit. Magic Auth codes, email-verification codes and password-reset links arrive here |
+
+### WorkOS endpoints per environment
+
+Shown for env-a. For the other environments, swap the host and the client ID:
+
+| | |
+|---|---|
+| Client ID | env-a `client_01TWERK0SENVA0000000000AAA`; env-b `client_01TWERK0SENVB0000000000BBB`; env-c `client_01TWERK0SENVC0000000000CCC` |
+| Issuer (`WORKOS_ISSUER`) | `https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA` |
+| Discovery | `https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA/.well-known/openid-configuration` |
+| JWKS | `https://env-a.localhost:8443/sso/jwks/client_01TWERK0SENVA0000000000AAA` |
+| Authorize | `https://env-a.localhost:8443/user_management/authorize?...` |
+| Authenticate | `POST https://env-a.localhost:8443/user_management/authenticate` |
+| API key | `node -p 'require("./local/stack.json").envs["env-a"].apiKey'` |
+
+[SUPPORTED_OPERATIONS.md](SUPPORTED_OPERATIONS.md) lists every supported endpoint. Any other WorkOS
+path returns 501 `unsupported_operation`; for example, `curl -k https://env-a.localhost:8443/directories`.
+
+### The browser certificate warning
+
+Pages on `:8443` use Caddy's internal CA, which your browser does not trust. On the first visit to
+`env-a.localhost:8443` or `env-b.localhost:8443`, choose **Advanced → Proceed**. In Chrome, you can
+instead type `thisisunsafe` on the warning page.
+
+If you would rather trust the CA, add `local/caddy-root.crt` to your keychain yourself. Remove it
+again when you are done.
+
+env-c (`:3004` and `:8090`) is plain HTTP and needs neither step. Use it if you want no warnings at
+all.
+
+The app servers already trust the CA through `NODE_EXTRA_CA_CERTS`, which the scripts set.
+
+## 3. Accounts
+
+Every password is `correct horse battery staple`. The users exist separately in each of env-a,
+env-b and env-c, with different IDs.
+
+| User | Where | Memberships |
+|---|---|---|
+| `dana@acme.test` | env realms | Acme **admin**, Umbrella member, Globex member. Also linked to the Globex IdP |
+| `solo@umbrella.test` | env realms | Umbrella **admin** only |
+| `nobody@example.test` | env realms | None |
+| `sam@globex.test`, `gina@globex.test` | corp IdP | They become Globex members on their first SSO sign-in |
+| `ian@initech.test` | corp IdP (SAML) | Becomes an Initech member on first sign-in |
+| `olly@outside.test` | corp IdP | Outside any verified domain, so he gets no membership |
+
+Organizations in each environment:
+
+| Organization | Verified domain | Sign-in |
+|---|---|---|
+| Acme | `acme.test` | Password |
+| Umbrella | `umbrella.test` | Password |
+| Globex | `globex.test` | **SSO only** (`workos.require_sso=true`), through `globex-oidc` (generic OIDC) |
+| Initech | `initech.test` | Through `initech-saml` (generic SAML) or password |
+
+- Roles are fixed at `admin` and `member`.
+- Access tokens last 60 s in env-a and 300 s elsewhere. The short env-a lifetime is set so you can
+  watch refreshes happen.
+- `local/stack.json` holds the Keycloak IDs of the organizations and users. The API returns
+  WorkOS-style IDs instead (`org_01…`, `user_01…`), which the extension maps to the Keycloak IDs.
+
+## 4. Walkthroughs in the browser
+
+Use a fresh incognito window for each walkthrough, or sign out between them. Keycloak keeps its
+own browser session.
+
+1. **Hosted sign-in with one organization.**
+   - Open http://localhost:3000 and click **Sign in**.
+   - You land on env-a's Keycloak login page. Enter `solo@umbrella.test`, then the password.
+   - Back in the app, the account page shows the user.
+2. **Organization picker.** Do the same as `dana@acme.test`. She has several memberships, so a
+   picker appears after the password.
+   - Choosing Acme or Umbrella finishes sign-in.
+   - Choosing Globex sends her to the Globex IdP, because Globex is SSO-only.
+3. **Switching organizations and refresh.**
+   - Sign in at http://localhost:3002 as dana and pick Acme. The page shows `org`, `role=admin`,
+     `sid` and `iat`.
+   - Click **Switch to Umbrella**. `org` and `role` change to Umbrella and `member`, and `sid`
+     stays the same.
+   - Wait a minute and reload. `iat` moves, because the 60 s token was refreshed.
+   - Click **Switch to Globex**. The browser goes to the corp IdP, and no Globex token is issued
+     before that.
+4. **Enterprise SSO by email domain (OIDC).**
+   - In a new incognito window, sign in at :3000 as `sam@globex.test`.
+   - Home-IdP discovery sends you to `idp.localhost` (the corp realm). Log in there with the same
+     password.
+   - Sam returns signed in as a Globex member, with method SSO.
+5. **Enterprise SSO over SAML.** Do the same with `ian@initech.test`.
+6. **Outside a verified domain.** `olly@outside.test` cannot reach an organization through SSO.
+7. **Sign out.** Use the app's sign-out. Signing in again asks for the password, because the
+   Keycloak browser session was ended too.
+8. **Environment isolation.**
+   - http://localhost:3001 is env-b.
+   - dana there is a different user, with a different ID and different organization IDs.
+   - A token or cookie from :3000 is not accepted at :3001.
+9. **Mail-based flows.**
+   - The example app's hosted page uses password sign-in.
+   - Magic Auth, email verification and password reset are headless (section 5). Their codes and
+     links appear in Mailpit.
+10. **Google.**
+    - With no real client configured, the Google button reaches `accounts.google.com` but cannot
+      complete.
+    - To set up a real client, see NEEDS_OWNER.md §3. Then run
+      `GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… bin/poc setup`.
+
+## 5. Headless through the Node SDK
+
+From the repo root, run Node from `conformance/`, which already has `@workos-inc/node` 12.3.0
+installed:
+
+```
+cd conformance && NODE_EXTRA_CA_CERTS=../local/caddy-root.crt node --input-type=module
+```
+
+```js
+import { WorkOS } from '@workos-inc/node';
+import { readFileSync } from 'node:fs';
+const st = JSON.parse(readFileSync('../local/stack.json')).envs['env-a'];
+const workos = new WorkOS(st.apiKey, { apiHostname: st.host, port: 8443, https: true, clientId: st.clientId });
+
+// password sign-in (solo has one org, so it completes directly)
+const r = await workos.userManagement.authenticateWithPassword({
+  clientId: st.clientId, email: 'solo@umbrella.test', password: 'correct horse battery staple' });
+console.log(r.user.email, r.organizationId, r.accessToken.slice(0, 40));
+
+// refresh, then switch organization (dana)
+const d = await workos.userManagement.authenticateWithPassword({
+  clientId: st.clientId, email: 'dana@acme.test', password: 'correct horse battery staple' }).catch(e => e);
+// dana has several orgs → error code organization_selection_required with a pending_authentication_token
+console.log(d.rawData ?? d);
+
+// Magic Auth: the code arrives in Mailpit (http://127.0.0.1:18025)
+await workos.userManagement.createMagicAuth({ email: 'solo@umbrella.test' });
+// then: await workos.userManagement.authenticateWithMagicAuth({ clientId: st.clientId, email: 'solo@umbrella.test', code: '123456' })
+
+// read-only directory calls
+console.log((await workos.organizations.listOrganizations()).data.map(o => o.name));
+console.log((await workos.sso.listConnections()).data.map(c => [c.name, c.type]));
+```
+
+For env-c, use `port: 8090, https: false`.
+
+`conformance/tests/headless.test.mjs` exercises every flow: TOTP enrolment, organization
+selection, email verification, password reset, `sso_required`, and the negative cases. It is the
+best reference for how each call is made.
+
+### Raw HTTP
+
+```
+KEY=$(node -p 'require("./local/stack.json").envs["env-a"].apiKey')
+curl --cacert local/caddy-root.crt -H "Authorization: Bearer $KEY" https://env-a.localhost:8443/user_management/users
+curl --cacert local/caddy-root.crt -H "Authorization: Bearer $KEY" https://env-a.localhost:8443/organizations
+```
+
+Paste an access token into jwt.io, or decode it with `node -p`. You will see `iss`, `sid`,
+`org_id`, `role`, `roles` and `permissions`. The app logs every token it receives to
+`local/outbound/<port>-tokens.jsonl` (untracked).
+
+## 6. Seeing what was built, from the inside
+
+### Keycloak admin console
+
+Open https://kc.localhost:8443/admin and log in as `admin` / `admin`. Pick realm **env-a**:
+
+| Where | What to look at |
+|---|---|
+| Realm settings → Attributes, or the realm JSON | The `workos.*` attributes: hostname binding, `workos.access_token_seconds`, password-reset URL |
+| Clients → `client_01TWERK0SENVA…` | The WorkOS application: attribute `workos.application=true`, the registered redirect, logout and initiate-login URIs |
+| Organizations (Phase Two) | Acme, Umbrella, Globex and Initech, with their domains, members, the `admin`/`member` roles, and `workos.require_sso` on Globex |
+| Identity providers | `globex-oidc`, `initech-saml` and `google`. The config shows `home.idp.discovery.org` and `workos.connection_type` |
+| Authentication → `workos browser` | The browser flow: home-IdP discovery, then password, then conditional OTP |
+| Sessions, Users | The Keycloak side of a hosted sign-in |
+
+### Database
+
+The extension stores its own data in tables prefixed `WOS_`: sessions, refresh tokens, auth
+codes, pending auths, one-time codes, password resets, factors, challenges, API keys and the ID
+map.
+
+```
+docker exec -it twerkos-postgres-1 psql -U keycloak keycloak -c '\dt wos_*'
+docker exec -it twerkos-postgres-1 psql -U keycloak keycloak -c 'select * from wos_session order by 1 desc limit 5'
+```
+
+### Logs
+
+| | |
+|---|---|
+| Keycloak | `docker compose -f stack/docker-compose.yml logs -f keycloak` |
+| Apps | `local/logs/app-3000.log` (also -3001, -3002, -3004) |
+| Every outbound request and TCP connection the app servers made | `local/outbound/<port>.jsonl`. This shows that nothing went to a WorkOS host |
+
+### Code
+
+| Path | What |
+|---|---|
+| `extension/src/main/java/io/phasetwo/twerkos/routing/` | Maps an environment hostname plus a WorkOS path to `/realms/{realm}/workos/...` |
+| `.../api/WorkOSRoot.java` | Every endpoint, and the 501 catch-all |
+| `.../core/Hosted.java` | Hosted bridge: authorize, Keycloak login, picker, WorkOS code |
+| `.../core/Headless.java` | Password, Magic Auth, TOTP, email-verification and org-selection grants |
+| `.../core/Sessions.java`, `Tokens.java` | Refresh rotation, replay grace, switching, token issuing |
+| `stack/setup/setup.mjs` | Exactly how each environment is configured |
+
+## 7. Tests and evidence
+
+```
+bin/poc test                      # all suites; ~10 min; writes conformance/evidence/
+bin/poc test headless hosted      # selected suites: environments headless hosted providers enterprise-idps
+bin/poc emulator                  # the target-agnostic suite against @workos/emulate, for comparison
+```
+
+- Results go to `conformance/evidence/RESULTS.md`. Per-check JSON evidence goes under
+  `conformance/evidence/twerkos/`.
+- The last run: 54 passed, 0 failed, and 2 skipped (Okta and Entra, waiting on NEEDS_OWNER.md).
+- The hosted tests drive your installed Chrome through Playwright, using a throwaway profile.
+  They do not touch your own Chrome profile.
+- Tests change state: they create sign-ins, factors, JIT memberships, and extra "Org o-…"
+  organizations that then show up in `listOrganizations`. Run `bin/poc setup && bin/poc apps`
+  to return to a clean baseline.
+- Unit tests: `cd extension && mvn test`.
+
+## 8. Adding Okta or Entra
+
+Once the IdP app exists (see NEEDS_OWNER.md §1–2), run:
+
+```
+node stack/setup/add-saml-idp.mjs env-c okta-saml '<metadata URL>' Okta <email domain> OktaSAML
+bin/poc test enterprise-idps
+```
+
+Then sign in at http://localhost:3004 with a user in that domain. Rerunning `bin/poc setup`
+removes the IdP, so repeat this step after any setup.
+
+## 9. Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| App shows an auth error or `invalid_client` after a setup | Run `bin/poc apps`. The apps hold the old API keys |
+| `*.localhost` doesn't resolve | Chrome and curl resolve it to 127.0.0.1 themselves. Other tools may need `/etc/hosts` entries for env-a, env-b, env-c, kc and idp `.localhost` |
+| Port in use on start | The stack uses 8443, 8090, 28080 and 18025, and the apps use 3000–3004. Free them, or edit `stack/docker-compose.yml` |
+| Signed in as the wrong user, or straight through without a prompt | Keycloak's browser session is still alive. Sign out in the app, or use a new incognito window |
+| Redirected to the IdP when you expected the password page | The email's domain belongs to an SSO-only organization (Globex). This is intended |
+| Signed out after about a minute in env-a | Check the app log. A refresh failure signs you out, and the token lifetime there is 60 s |
+| Changes to the extension don't show up | Run `bin/poc up`. It rebuilds the JAR and restarts Keycloak; the data survives |

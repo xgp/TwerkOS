@@ -7,6 +7,7 @@ the operations in [SUPPORTED_OPERATIONS.md](SUPPORTED_OPERATIONS.md).
 
 | Read | For |
 |---|---|
+| [USER_GUIDE.md](USER_GUIDE.md) | URLs, accounts and walkthroughs for trying it locally |
 | [PROGRESS.md](PROGRESS.md) | Status and the criterion-by-criterion results |
 | [DECISIONS.md](DECISIONS.md) | Where the plan was open or wrong, and what was done instead |
 | [NEEDS_OWNER.md](NEEDS_OWNER.md) | What only the owner can do |
