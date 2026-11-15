@@ -1,0 +1,18 @@
+# XP-04 item 5: a second Keycloak node that terminates TLS itself (no proxy headers), on :9443,
+# sharing the database. Used only by stack/scripts/xp04-tls-direct.sh.
+services:
+  keycloak-tls:
+    image: twerkos/keycloak:26.8.2
+    depends_on: [postgres]
+    command: [start, --https-certificate-file=/certs/tls.crt, --https-certificate-key-file=/certs/tls.key, --https-port=8443, --hostname-strict=false, --cache=local, --features-disabled=organization]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ../extension/target/keycloak-workos-compat.jar:/opt/keycloak/providers/keycloak-workos-compat.jar:ro
+      - ./certs:/certs:ro
+    ports:
+      - "9443:8443"
