@@ -1,4 +1,4 @@
-// P1–P5 and the identity-provider negative cases (DECIDED_SCOPE_PLAN §3.2), env-a.
+// P1–P5 and the identity-provider negative cases (decided-scope-plan §3.2), env-a.
 // Generic OIDC (Globex) and generic SAML (Initech) point at the stand-in corporate IdP realm "corp".
 // Okta and Entra connections are exercised when configured (local/stack.json okta/entra entries).
 import { test, after, before } from 'node:test';

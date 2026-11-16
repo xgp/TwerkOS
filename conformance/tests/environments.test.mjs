@@ -1,4 +1,4 @@
-// E1–E3 and the environment negative cases (DECIDED_SCOPE_PLAN §3.3).
+// E1–E3 and the environment negative cases (decided-scope-plan §3.3).
 import { test, after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { decodeJwt, decodeProtectedHeader } from 'jose';

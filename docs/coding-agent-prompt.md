@@ -13,9 +13,9 @@ Scope, in brief: hosted sign-in, headless sign-in through the Node SDK, five ide
 ## Read these first, in this order
 
 1. `implementation-plan.md`: goal, scope, rules, proposed design, the sequence of work, and a list of what the plan does not yet contain (§8).
-2. `research-output/PM_DECISION_RECORD.md`: my decisions and working agreements.
-3. `research-output/DECIDED_SCOPE_PLAN.md` §3 and `research-output/POC_SCOPE_OPTIONS.md` (Option 1): the acceptance criteria and negative cases. These define done.
-4. `research-output/TECHNICAL_GAP_ANALYSIS.md` §6 to §8, and `research-output/appendix/A_sdk_contracts.md`: why the design is shaped this way, and exactly what the SDKs send and require, with file and line references.
+2. `research-output/pm-decision-record.md`: my decisions and working agreements.
+3. `research-output/decided-scope-plan.md` §3 and `research-output/poc-scope-options.md` (Option 1): the acceptance criteria and negative cases. These define done.
+4. `research-output/technical-gap-analysis.md` §6 to §8, and `research-output/appendix/a-sdk-contracts.md`: why the design is shaped this way, and exactly what the SDKs send and require, with file and line references.
 
 Order of authority when documents disagree: this prompt, then the decision record, then the plan, then everything else. The other files in `research-output/` are reference, and some contain recommendations I did not adopt.
 

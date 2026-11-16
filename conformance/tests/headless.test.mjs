@@ -1,4 +1,4 @@
-// H1–H11 and the headless negative cases (DECIDED_SCOPE_PLAN §3.1), through unchanged @workos-inc/node 12.3.0.
+// H1–H11 and the headless negative cases (decided-scope-plan §3.1), through unchanged @workos-inc/node 12.3.0.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { authenticator } from 'otplib';

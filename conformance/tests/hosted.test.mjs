@@ -1,4 +1,4 @@
-// Option 1 acceptance criteria 1–9 and negative cases (POC_SCOPE_OPTIONS.md), hosted path, env-a.
+// Option 1 acceptance criteria 1–9 and negative cases (poc-scope-options.md), hosted path, env-a.
 // Browser: Google Chrome via Playwright. Apps: example app :3000 (unchanged source), switch harness :3002.
 import { test, after, before } from 'node:test';
 import assert from 'node:assert/strict';

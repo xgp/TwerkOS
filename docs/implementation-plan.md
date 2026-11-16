@@ -5,9 +5,9 @@
 This plan consolidates decisions and analysis held in `research-output/`. Where it and an analysis document disagree, the order of authority is:
 
 1. the instructions given to the implementer (`coding-agent-prompt.md`)
-2. `research-output/PM_DECISION_RECORD.md` (the project owner's decisions and working agreements)
+2. `research-output/pm-decision-record.md` (the project owner's decisions and working agreements)
 3. this plan
-4. `research-output/DECIDED_SCOPE_PLAN.md` (acceptance criteria and estimate for the decided scope)
+4. `research-output/decided-scope-plan.md` (acceptance criteria and estimate for the decided scope)
 5. the remaining analysis documents, which still contain recommendations that were not all adopted
 
 Everything under "Proposed design" below is a proposal from static analysis. None of it has been run. The implementer is expected to test it and change it where it is wrong.
@@ -51,7 +51,7 @@ Unsupported operations must return a clear error, never a partial or silent resu
 
 **Honest reporting.** "Passes" means a recorded run against unchanged SDK packages. Record which criteria were met, which were not, and which were skipped.
 
-**External accounts.** The owner's WorkOS, Okta and Entra development accounts are signed in in their Chrome and may be used for read and write changes; they are disposable. A Google OAuth application will be created by the owner from instructions the implementer supplies (template in `PM_DECISION_RECORD.md` §6). Do not write API keys, client secrets or tokens into the repository; keep them in untracked local configuration.
+**External accounts.** The owner's WorkOS, Okta and Entra development accounts are signed in in their Chrome and may be used for read and write changes; they are disposable. A Google OAuth application will be created by the owner from instructions the implementer supplies (template in `pm-decision-record.md` §6). Do not write API keys, client secrets or tokens into the repository; keep them in untracked local configuration.
 
 ## 4. Baseline
 
@@ -128,7 +128,7 @@ The grant-by-grant mapping has not been worked out in detail. Do that on paper b
 
 ## 6. Work plan
 
-Four checkpoints. Each is a milestone at which results are recorded against its exit criteria. Whether the implementer pauses at a checkpoint or continues straight on is set by the instructions it is given; `coding-agent-prompt.md` says to continue. Acceptance criteria are referenced by ID: Option 1 criteria 1–9 and its negative cases are in `research-output/POC_SCOPE_OPTIONS.md`; `H`, `P` and `E` criteria and their negative cases are in `research-output/DECIDED_SCOPE_PLAN.md` §3.
+Four checkpoints. Each is a milestone at which results are recorded against its exit criteria. Whether the implementer pauses at a checkpoint or continues straight on is set by the instructions it is given; `coding-agent-prompt.md` says to continue. Acceptance criteria are referenced by ID: Option 1 criteria 1–9 and its negative cases are in `research-output/poc-scope-options.md`; `H`, `P` and `E` criteria and their negative cases are in `research-output/decided-scope-plan.md` §3.
 
 ### Step 0. Ground truth and setup (before checkpoint 1)
 
@@ -198,10 +198,10 @@ Listed so the gaps are visible when validating it.
 
 | Need | File |
 |---|---|
-| Decisions and working agreements | `research-output/PM_DECISION_RECORD.md` |
-| Acceptance criteria, estimate, migrator findings | `research-output/DECIDED_SCOPE_PLAN.md`, `research-output/POC_SCOPE_OPTIONS.md` |
-| Why each design choice; gaps; flow traces | `research-output/TECHNICAL_GAP_ANALYSIS.md` §6 to §8 |
-| Exact SDK behaviour with file and line references | `research-output/appendix/A_sdk_contracts.md` |
-| Keycloak seams and limits | `research-output/appendix/D_keycloak.md` |
-| Phase Two extension internals | `research-output/appendix/C_phasetwo.md` |
-| Evidence register, open questions, proposed experiments | `research-output/EVIDENCE_AND_UNKNOWNS.md` |
+| Decisions and working agreements | `research-output/pm-decision-record.md` |
+| Acceptance criteria, estimate, migrator findings | `research-output/decided-scope-plan.md`, `research-output/poc-scope-options.md` |
+| Why each design choice; gaps; flow traces | `research-output/technical-gap-analysis.md` §6 to §8 |
+| Exact SDK behaviour with file and line references | `research-output/appendix/a-sdk-contracts.md` |
+| Keycloak seams and limits | `research-output/appendix/d-keycloak.md` |
+| Phase Two extension internals | `research-output/appendix/c-phasetwo.md` |
+| Evidence register, open questions, proposed experiments | `research-output/evidence-and-unknowns.md` |
