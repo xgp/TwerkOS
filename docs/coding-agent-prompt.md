@@ -12,7 +12,7 @@ Scope, in brief: hosted sign-in, headless sign-in through the Node SDK, five ide
 
 ## Read these first, in this order
 
-1. `IMPLEMENTATION_PLAN.md`: goal, scope, rules, proposed design, the sequence of work, and a list of what the plan does not yet contain (§8).
+1. `implementation-plan.md`: goal, scope, rules, proposed design, the sequence of work, and a list of what the plan does not yet contain (§8).
 2. `research-output/PM_DECISION_RECORD.md`: my decisions and working agreements.
 3. `research-output/DECIDED_SCOPE_PLAN.md` §3 and `research-output/POC_SCOPE_OPTIONS.md` (Option 1): the acceptance criteria and negative cases. These define done.
 4. `research-output/TECHNICAL_GAP_ANALYSIS.md` §6 to §8, and `research-output/appendix/A_sdk_contracts.md`: why the design is shaped this way, and exactly what the SDKs send and require, with file and line references.
@@ -46,15 +46,15 @@ Follow the plan's sequence: step 0 (ground truth, supported-operation list, desi
 | Real WorkOS behaviour differs from what an acceptance criterion assumes | The real behaviour is right. Correct the criterion, record the before and after with the captured evidence, and build to the corrected version |
 | A criterion can only be met by weakening a security check or changing an SDK | Do not do either. Mark the criterion not met, record exactly why, continue with the rest |
 | `keycloak-orgs` must change because this repository cannot supply the behaviour | First make sure it really cannot be done here. If so, go ahead: in `../keycloak-orgs/`, fetch and create a new branch from current `main`. Do not touch the branch that is checked out or the untracked file there. Record what you changed and why |
-| Google sign-in needs an OAuth application only I can create | Write the exact setup instructions to `NEEDS_OWNER.md` (the decision record §6 has a template), build and test everything else about Google against configuration placeholders, and leave it as the one item waiting on me |
-| Anything else that truly needs me | Add it to `NEEDS_OWNER.md` with what you need and what it unblocks, and continue with everything else |
+| Google sign-in needs an OAuth application only I can create | Write the exact setup instructions to `needs-owner.md` (the decision record §6 has a template), build and test everything else about Google against configuration placeholders, and leave it as the one item waiting on me |
+| Anything else that truly needs me | Add it to `needs-owner.md` with what you need and what it unblocks, and continue with everything else |
 | A test fails | Find the cause and fix it. Do not loosen the test, skip it, or special-case the implementation to satisfy it |
 
 **Keep a record I can read without asking you.** Maintain these at the repository root as you go:
 
-- `PROGRESS.md`: current milestone, what is done, what is in progress, and the criterion-by-criterion status table (met, not met, not attempted) with a pointer to the evidence for each.
-- `DECISIONS.md`: every choice you made where the plan was open or wrong, with the reason.
-- `NEEDS_OWNER.md`: only things that genuinely require me. Keep it short.
+- `progress.md`: current milestone, what is done, what is in progress, and the criterion-by-criterion status table (met, not met, not attempted) with a pointer to the evidence for each.
+- `decisions.md`: every choice you made where the plan was open or wrong, with the reason.
+- `needs-owner.md`: only things that genuinely require me. Keep it short.
 
 ## Rules that hold throughout
 
@@ -75,7 +75,7 @@ Follow the plan's sequence: step 0 (ground truth, supported-operation list, desi
 
 ## When you are finished
 
-You are finished when every acceptance criterion and negative case for checkpoints 1 to 4 has been attempted and its result recorded, and the only open items are ones listed in `NEEDS_OWNER.md`.
+You are finished when every acceptance criterion and negative case for checkpoints 1 to 4 has been attempted and its result recorded, and the only open items are ones listed in `needs-owner.md`.
 
 Then give me one final report:
 

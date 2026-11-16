@@ -1,7 +1,7 @@
 # Needs the owner
 
 Only things this session could not do itself. Each item says what is needed and what it unblocks.
-Everything else is built and recorded in `PROGRESS.md`.
+Everything else is built and recorded in `progress.md`.
 
 ## 1–2. Okta and Microsoft Entra ID: done (2026-11-15)
 

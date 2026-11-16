@@ -18,7 +18,7 @@ case "$cmd" in
     ;;
   setup)
     node "$ROOT/stack/setup/setup.mjs"
-    # owner's vendor IdPs (Okta, Entra), kept in an untracked file: see USER_GUIDE.md §8
+    # owner's vendor IdPs (Okta, Entra), kept in an untracked file: see docs/user-guide.md §8
     if [ -x "$ROOT/local/vendor-idps.sh" ]; then "$ROOT/local/vendor-idps.sh"; fi
     ;;
   apps)
@@ -33,7 +33,7 @@ case "$cmd" in
     nohup "$ROOT/apps/run-example-app.sh" env-a 3002 apps/switch-harness > "$ROOT/local/logs/app-3002.log" 2>&1 &
     [ -d "$ROOT/local/example-app-c" ] || (rsync -a --exclude .next "$ROOT/example-app/" "$ROOT/local/example-app-c/")
     nohup "$ROOT/apps/run-example-app.sh" env-c 3004 local/example-app-c > "$ROOT/local/logs/app-3004.log" 2>&1 &
-    # custom-UI example on env-d (api.workos.com through the local proxy; DECISIONS.md D-28)
+    # custom-UI example on env-d (api.workos.com through the local proxy; docs/decisions.md D-28)
     [ -d "$ROOT/custom-ui-app/node_modules" ] || "$ROOT/apps/fetch-custom-ui.sh"
     nohup node "$ROOT/stack/workos-proxy.mjs" --port 3128 --strict > "$ROOT/local/logs/workos-proxy-3128.out" 2>&1 &
     nohup node "$ROOT/stack/workos-proxy.mjs" --port 3129 > "$ROOT/local/logs/workos-proxy-3129.out" 2>&1 &

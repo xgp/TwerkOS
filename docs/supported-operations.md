@@ -66,11 +66,11 @@ Organizations, memberships, roles and connections are configured in Keycloak / P
 - Password policy is Keycloak's (here: length 10–72, not the email or username). The error shape is WorkOS's. Real WorkOS also rejects breached passwords (`password_pwned`, with `occurrences`) and weak ones by zxcvbn (`password_too_weak`, with `warning` and `suggestions`); neither check is reproduced.
 - One-time codes: latest code only, three misses lock, 10-minute lifetime (Magic Auth and email verification), single use. TOTP follows the realm OTP policy (SHA-1, 6 digits, 30 s).
 - WorkOS's per-email rate limit on authenticate is not reproduced; Keycloak brute-force protection applies per user. The caller's `ip_address` is used for accounting only on API-key calls.
-- Headless sign-in does not run the Keycloak authentication flow (DECISIONS.md D-08), so flow-level customisations apply to hosted sign-in only.
+- Headless sign-in does not run the Keycloak authentication flow (decisions.md D-08), so flow-level customisations apply to hosted sign-in only.
 - Membership status is `active` or absent (no `inactive`/`pending`). Two fixed roles, `admin` and `member`; static permissions.
 - Refresh replay: a rotated refresh token returns the same successor for 30 s after that successor's first use, then `invalid_grant`. Real WorkOS was observed still returning the successor 300 s later (D-27); this stack is stricter.
 - MFA: a user with a verified TOTP factor is always challenged. In WorkOS that depends on the environment's MFA setting (D-27).
 - Access tokens can be used until they expire (300 s by default; env-a is set to 60 s) after sign-out or revocation, as with WorkOS.
 - Lists are cursor-paginated in memory: fine for hand-configured data sets, not for large directories.
 - `impersonator`, `oauth_tokens`, `entitlements`, `feature_flags` are never returned.
-- Several environments are told apart by hostname; TLS must end at a proxy in front of Keycloak, or each environment needs its own certificate (DECISIONS.md D-20).
+- Several environments are told apart by hostname; TLS must end at a proxy in front of Keycloak, or each environment needs its own certificate (decisions.md D-20).

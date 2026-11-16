@@ -23,7 +23,7 @@ import org.keycloak.policy.PolicyError;
 /**
  * The WorkOS-shaped API of one environment, served at {@code /realms/{realm}/workos/...} and reached
  * from root paths through {@link WorkOSRootPathFilter}. The supported operations are listed in
- * SUPPORTED_OPERATIONS.md; any other path under a WorkOS root answers 501 unsupported_operation.
+ * docs/supported-operations.md; any other path under a WorkOS root answers 501 unsupported_operation.
  */
 public class WorkOSRoot {
   private final KeycloakSession session;

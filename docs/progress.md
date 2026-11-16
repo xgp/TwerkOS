@@ -1,7 +1,7 @@
 # Progress
 
 **Milestone: checkpoints 1–4 attempted and recorded.** Open items are only those in
-`NEEDS_OWNER.md`: nothing open. Okta, Entra, Google and real WorkOS captures were completed with the
+`needs-owner.md`: nothing open. Okta, Entra, Google and real WorkOS captures were completed with the
 owner on 2026-11-15, and the owner kept the 30 s refresh replay window (D-27).
 
 "Met" means a recorded run against the unchanged SDK packages (`@workos-inc/authkit-nextjs`

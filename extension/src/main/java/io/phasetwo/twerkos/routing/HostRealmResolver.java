@@ -10,7 +10,7 @@ import org.keycloak.models.utils.KeycloakModelUtils;
  * Host to realm-name map used by the pre-matching filter.
  *
  * <p>The filter runs on the Vert.x event loop, where there is no KeycloakSession and blocking
- * database access is not allowed (finding recorded in DECISIONS.md D-06). The map is therefore
+ * database access is not allowed (finding recorded in docs/decisions.md D-06). The map is therefore
  * built off the event loop: at startup, on a timer, and whenever the extension's admin endpoint
  * changes a binding. A realm claims a host with the realm attribute {@code workos.hostname}.
  */

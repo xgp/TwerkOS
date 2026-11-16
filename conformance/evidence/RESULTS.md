@@ -1,6 +1,6 @@
 # Acceptance results
 
-Generated 2026-11-15T22:49:48.078Z by `conformance/report.mjs` from the JUnit output of the last run.
+Generated 2026-11-16T21:42:59.015Z by `conformance/report.mjs` from the JUnit output of the last run.
 
 This stack: 67 passed, 0 failed, 2 skipped.
 

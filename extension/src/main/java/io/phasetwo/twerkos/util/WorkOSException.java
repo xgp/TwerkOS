@@ -50,7 +50,7 @@ public class WorkOSException extends RuntimeException {
   public static WorkOSException unsupported(String method, String path) {
     return new WorkOSException(501, Json.obj()
         .with("code", "unsupported_operation")
-        .with("message", method + " " + path + " is not supported by this server. See SUPPORTED_OPERATIONS.md for the published list."));
+        .with("message", method + " " + path + " is not supported by this server. See docs/supported-operations.md for the published list."));
   }
 
   public static WorkOSException invalidRequest(String description) {

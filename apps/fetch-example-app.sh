@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Recreates ./example-app: workos/next-authkit-example at a pinned commit, with only the SDK
 # dependency pins changed to the versions in scope (authkit-nextjs 4.6.3, @workos-inc/node 12.3.0).
-# Upstream pins authkit-nextjs 2.12.0; see DECISIONS.md D-10. Application source is not modified.
+# Upstream pins authkit-nextjs 2.12.0; see docs/decisions.md D-10. Application source is not modified.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 COMMIT=fe32ebf9830735b53426b22d2d4d5cb19d0547ab

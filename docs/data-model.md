@@ -10,7 +10,7 @@ Source:
 
 Related decisions: D-08 (headless sign-in), D-09 (hosted bridge), D-12 (switching into an SSO-only
 organization), D-15 (IDs), D-17 (refresh tokens) and D-24 (stale organizations), all in
-[DECISIONS.md](DECISIONS.md).
+[decisions.md](decisions.md).
 
 ## 1. The dividing line
 

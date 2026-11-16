@@ -2,7 +2,7 @@
 
 This guide gets you from a cold start to clicking through each sign-in path, calling the API
 through the unchanged Node SDK, and reading what Keycloak stored. For results and design choices,
-see [PROGRESS.md](PROGRESS.md) and [DECISIONS.md](DECISIONS.md).
+see [progress.md](progress.md) and [decisions.md](decisions.md).
 
 ## 1. Start it
 
@@ -60,7 +60,7 @@ Shown for env-a. For the other environments, swap the host and the client ID:
 | Authenticate | `POST https://env-a.localhost:8443/user_management/authenticate` |
 | API key | `node -p 'require("./local/stack.json").envs["env-a"].apiKey'` |
 
-[SUPPORTED_OPERATIONS.md](SUPPORTED_OPERATIONS.md) lists every supported endpoint. Any other WorkOS
+[supported-operations.md](supported-operations.md) lists every supported endpoint. Any other WorkOS
 path returns 501 `unsupported_operation`; for example, `curl -k https://env-a.localhost:8443/directories`.
 
 ### The browser certificate warning
@@ -149,7 +149,7 @@ own browser session.
 10. **Google.**
     - With no real client configured, the Google button reaches `accounts.google.com` but cannot
       complete.
-    - To set up a real client, see NEEDS_OWNER.md §3. Then run
+    - To set up a real client, see needs-owner.md §3. Then run
       `GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… bin/poc setup`.
 
 ## 5. Headless through the Node SDK
@@ -224,7 +224,7 @@ Open https://kc.localhost:8443/admin and log in as `admin` / `admin`. Pick realm
 
 The extension stores its own data in tables prefixed `WOS_`: sessions, refresh tokens, auth
 codes, pending auths, one-time codes, password resets, factors, challenges, API keys and the ID
-map. [DATA_MODEL.md](DATA_MODEL.md) explains each table.
+map. [data-model.md](data-model.md) explains each table.
 
 ```
 docker exec -it twerkos-postgres-1 psql -U keycloak keycloak -c '\dt wos_*'
@@ -270,7 +270,7 @@ bin/poc emulator                  # the target-agnostic suite against @workos/em
 
 ## 8. Okta and Entra (env-c)
 
-Both are set up and connected to env-c: see NEEDS_OWNER.md §1–2 for the app settings.
+Both are set up and connected to env-c: see needs-owner.md §1–2 for the app settings.
 
 **Signing in.**
 1. Open http://localhost:3004 in your own Chrome, where your Okta or Microsoft session lives.
@@ -287,7 +287,7 @@ Both are set up and connected to env-c: see NEEDS_OWNER.md §1–2 for the app s
   `localhost` (D-19).
 
 **Recording a run again.** `node conformance/enterprise-owner-browser.mjs start|finish Okta|Entra`.
-See NEEDS_OWNER.md for the exact commands.
+See needs-owner.md for the exact commands.
 
 **Adding another SAML IdP.**
 ```

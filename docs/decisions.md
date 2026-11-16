@@ -12,7 +12,7 @@ is in `captures/workos-real/` (discovery document, JWKS, unknown-client 404s, OA
 `/user_management/authenticate`, redirect-URI and client-ID checks, logout with an unknown session).
 Everything else is built to the WorkOS emulator's documented production behaviour
 (`@workos/emulate` 0.20.0, `docs/behavior.md`, `docs/tokens.md`) and the SDK source, and the
-acceptance runs compare against the emulator. Asking the owner for a key is in `NEEDS_OWNER.md`.
+acceptance runs compare against the emulator. Asking the owner for a key is in `needs-owner.md`.
 Where a criterion depends on behaviour only the real service can confirm, the evidence says so.
 
 ## D-02 Real captures confirmed these expectations

@@ -4,7 +4,7 @@
 
 This plan consolidates decisions and analysis held in `research-output/`. Where it and an analysis document disagree, the order of authority is:
 
-1. the instructions given to the implementer (`CODING_AGENT_PROMPT.md`)
+1. the instructions given to the implementer (`coding-agent-prompt.md`)
 2. `research-output/PM_DECISION_RECORD.md` (the project owner's decisions and working agreements)
 3. this plan
 4. `research-output/DECIDED_SCOPE_PLAN.md` (acceptance criteria and estimate for the decided scope)
@@ -128,7 +128,7 @@ The grant-by-grant mapping has not been worked out in detail. Do that on paper b
 
 ## 6. Work plan
 
-Four checkpoints. Each is a milestone at which results are recorded against its exit criteria. Whether the implementer pauses at a checkpoint or continues straight on is set by the instructions it is given; `CODING_AGENT_PROMPT.md` says to continue. Acceptance criteria are referenced by ID: Option 1 criteria 1–9 and its negative cases are in `research-output/POC_SCOPE_OPTIONS.md`; `H`, `P` and `E` criteria and their negative cases are in `research-output/DECIDED_SCOPE_PLAN.md` §3.
+Four checkpoints. Each is a milestone at which results are recorded against its exit criteria. Whether the implementer pauses at a checkpoint or continues straight on is set by the instructions it is given; `coding-agent-prompt.md` says to continue. Acceptance criteria are referenced by ID: Option 1 criteria 1–9 and its negative cases are in `research-output/POC_SCOPE_OPTIONS.md`; `H`, `P` and `E` criteria and their negative cases are in `research-output/DECIDED_SCOPE_PLAN.md` §3.
 
 ### Step 0. Ground truth and setup (before checkpoint 1)
 
