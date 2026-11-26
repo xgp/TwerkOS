@@ -1,0 +1,246 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "Portal mwxnacw92"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M8C3YYQ2SHX1D18JQHGNYKTK",
+        "name": "Portal mwxnacw92",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-11-26T14:25:43.138Z",
+        "updated_at": "2026-11-26T14:25:43.138Z",
+        "domains": [],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/portal/generate_link",
+      "body": {
+        "intent": "sso",
+        "organization": "org_01M8C3YYQ2SHX1D18JQHGNYKTK"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "link": "<redacted:86>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/portal/generate_link",
+      "body": {
+        "intent": "sso",
+        "organization": "org_01M8C3YYQ2SHX1D18JQHGNYKTK"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "link": "<redacted:86>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/portal/generate_link",
+      "body": {
+        "intent": "dsync",
+        "organization": "org_01M8C3YYQ2SHX1D18JQHGNYKTK"
+      }
+    },
+    "response": {
+      "status": 501,
+      "body": {
+        "code": "unsupported_operation",
+        "message": "POST /portal/generate_link with intent 'dsync' is not supported by this server. See docs/supported-operations.md for the published list."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/portal/generate_link",
+      "body": {
+        "intent": "audit_logs",
+        "organization": "org_01M8C3YYQ2SHX1D18JQHGNYKTK"
+      }
+    },
+    "response": {
+      "status": 501,
+      "body": {
+        "code": "unsupported_operation",
+        "message": "POST /portal/generate_link with intent 'audit_logs' is not supported by this server. See docs/supported-operations.md for the published list."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/portal/generate_link",
+      "body": {
+        "intent": "log_streams",
+        "organization": "org_01M8C3YYQ2SHX1D18JQHGNYKTK"
+      }
+    },
+    "response": {
+      "status": 501,
+      "body": {
+        "code": "unsupported_operation",
+        "message": "POST /portal/generate_link with intent 'log_streams' is not supported by this server. See docs/supported-operations.md for the published list."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/portal/generate_link",
+      "body": {
+        "intent": "certificate_renewal",
+        "organization": "org_01M8C3YYQ2SHX1D18JQHGNYKTK"
+      }
+    },
+    "response": {
+      "status": 501,
+      "body": {
+        "code": "unsupported_operation",
+        "message": "POST /portal/generate_link with intent 'certificate_renewal' is not supported by this server. See docs/supported-operations.md for the published list."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/portal/generate_link",
+      "body": {
+        "intent": "nope",
+        "organization": "org_01M8C3YYQ2SHX1D18JQHGNYKTK"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "message": "You must provide a valid intent to generate a Portal Link, received 'nope'.",
+        "code": "invalid_portal_link_intent"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/portal/generate_link",
+      "body": {
+        "organization": "org_01M8C3YYQ2SHX1D18JQHGNYKTK"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "message": "You must provide a valid intent to generate a Portal Link, received 'undefined'.",
+        "code": "invalid_portal_link_intent"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/portal/generate_link",
+      "body": {
+        "intent": "sso"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "message": "Validation failed",
+        "errors": [
+          {
+            "field": "organization",
+            "code": "organization must be a string"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/portal/generate_link",
+      "body": {
+        "intent": "sso",
+        "organization": "org_01XXXXXXXXXXXXXXXXXXXXXXXX"
+      }
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Organization not found: 'org_01XXXXXXXXXXXXXXXXXXXXXXXX'.",
+        "code": "entity_not_found",
+        "entity_id": "org_01XXXXXXXXXXXXXXXXXXXXXXXX"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/portal/generate_link",
+      "body": {
+        "intent": "sso",
+        "organization": "org_01M8C3YYQ2SHX1D18JQHGNYKTK"
+      }
+    },
+    "response": {
+      "status": 401,
+      "body": {
+        "message": "Unauthorized"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/portal/generate_link",
+      "body": {
+        "intent": "sso",
+        "organization": "org_01M8C3YYQ2SHX1D18JQHGNYKTK"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "link": "<redacted:86>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/portal/revoke_link",
+      "body": {
+        "organization": "org_01M8C3YYQ2SHX1D18JQHGNYKTK",
+        "external_user_id": "x"
+      }
+    },
+    "response": {
+      "status": 501,
+      "body": {
+        "code": "unsupported_operation",
+        "message": "POST /portal/revoke_link is not supported by this server. See docs/supported-operations.md for the published list."
+      }
+    }
+  }
+]
