@@ -10,6 +10,8 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cmd=${1:-help}; shift || true
+# junit reports record absolute file paths; keep the evidence free of this machine's paths
+relpaths() { ROOT="$ROOT" perl -pi -e 's{(file://)?\Q$ENV{ROOT}\E/?}{}g' "$1"/*.junit.xml 2>/dev/null || true; }
 case "$cmd" in
   up)
     (cd "$ROOT/extension" && mvn -q package -DskipTests)
@@ -69,6 +71,7 @@ case "$cmd" in
     out="$ROOT/conformance/evidence/twerkos"; [ "${SDK_SET:-pins}" = latest ] && out="$out-latest"
     mkdir -p "$out"
     for s in $suites; do [ -f "tests/$s.test.mjs" ] || continue; NODE_EXTRA_CA_CERTS="$ROOT/local/caddy-root.crt" TARGET=twerkos node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$out/$s.junit.xml" "tests/$s.test.mjs" || true; done
+    relpaths "$out"; relpaths "$ROOT/conformance/evidence/emulator"
     node "$ROOT/conformance/report.mjs"
     ;;
   python)
@@ -77,6 +80,7 @@ case "$cmd" in
     [ -x .venv/bin/python ] || (uv venv -q .venv && uv pip install -q --python .venv/bin/python -r requirements.txt)
     mkdir -p "$ROOT/conformance/evidence/python"
     .venv/bin/python -m pytest -q test_python_sdk.py --junitxml="$ROOT/conformance/evidence/python/python-sdk.junit.xml" || true
+    relpaths "$ROOT/conformance/evidence/python"
     node "$ROOT/conformance/report.mjs"
     ;;
   emulator)
@@ -84,6 +88,7 @@ case "$cmd" in
     suites=${*:-"headless"}
     mkdir -p "$ROOT/conformance/evidence/emulator"
     for s in $suites; do TARGET=emulator node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$ROOT/conformance/evidence/emulator/$s.junit.xml" "tests/$s.test.mjs" || true; done
+    relpaths "$out"; relpaths "$ROOT/conformance/evidence/emulator"
     node "$ROOT/conformance/report.mjs"
     ;;
   down)

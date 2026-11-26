@@ -60,6 +60,7 @@ if (step === 'start') {
     authorizeUrl: st.url, browser: "owner's Chrome (existing IdP session)", callback: landed.origin + landed.pathname + '?code=<redacted>&state=' + (landed.searchParams.get('state') ?? ''),
     result: { user: '<redacted>@' + res.user.email.split('@')[1], emailVerified: res.user.emailVerified, organizationId: res.organizationId, authenticationMethod: res.authenticationMethod, memberships: m.length },
     wire: [...st.startWire, ...wire.entries],
-  }, null, 2).split(who).join(masked).replace(/"(first_name|last_name|profile_picture_url)": "[^"]*"/g, '"$1": "<redacted>"'));
+  }, null, 2).split(who).join(masked).split(`"name": ${JSON.stringify([res.user.firstName, res.user.lastName].filter(Boolean).join(' '))}`).join('"name": "<redacted>"')
+    .replace(/"(first_name|last_name|profile_picture_url)": "[^"]*"/g, '"$1": "<redacted>"'));
   console.log(`${vendor === 'Google' ? 'P2' : google ? 'X4' : 'P1/P3'} ${vendor}: passed; evidence ${out.pathname}`);
 }
