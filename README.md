@@ -38,7 +38,7 @@ Prerequisites: Docker, Java 21+, Maven, Node 22+, Google Chrome; `uv` and Python
 
 ```
 bin/poc up          # build the extension, start the stack (https://env-a.localhost:8443, https://env-b.localhost:8443, http://localhost:8090)
-bin/poc setup       # create environments env-a, env-b, env-c and the stand-in corporate IdP; writes local/stack.json (untracked: API keys)
+bin/poc setup       # create environments env-a to env-d (with their roles and permissions) and the stand-in corporate IdP; writes local/stack.json (untracked: API keys)
 bin/poc apps        # example app :3000 (env-a), :3001 (env-b), :3004 (env-c); switch harness :3002; custom UI :5176 (env-d)
 bin/poc test        # all suites on the regression pins; writes conformance/evidence/twerkos/
 SDK_SET=latest bin/poc apps && SDK_SET=latest bin/poc test   # the same on the latest SDK set; writes conformance/evidence/twerkos-latest/
