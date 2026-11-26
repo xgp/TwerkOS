@@ -1,5 +1,9 @@
 # Prompt for the implementing agent: next scope
 
+> **Carried out on 26 November 2026.** Kept as the brief the work was done to. The result is in
+> [progress.md](progress.md#next-scope); the criteria it asked for are
+> [next-scope-criteria.md](next-scope-criteria.md).
+
 You are extending a working proof of concept in `twerkos/`. You
 have no prior context. Everything you need is in that directory.
 

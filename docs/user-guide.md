@@ -1,22 +1,26 @@
 # User guide: exploring TwerkOS locally
 
 This guide gets you from a cold start to clicking through each sign-in path, calling the API
-through the unchanged Node SDK, and reading what Keycloak stored. For results and design choices,
-see [progress.md](progress.md) and [decisions.md](decisions.md).
+through the unchanged SDKs (sign-in and the management operations), and reading what Keycloak
+stored. For results and design choices, see [progress.md](progress.md) and
+[decisions.md](decisions.md); for what is supported, [supported-operations.md](supported-operations.md).
 
 ## 1. Start it
 
-Prerequisites: Docker, Java 21+, Maven, Node 22+ and Google Chrome.
+Prerequisites: Docker, Java 21+, Maven, Node 22+ and Google Chrome. The custom-UI example needs `pnpm`; the Python suite needs `uv`.
 
 ```
 bin/poc up       # build the extension JAR, start Postgres, Keycloak, Caddy and Mailpit; copies Caddy's CA to local/caddy-root.crt
-bin/poc setup    # (re)create realms corp, env-a, env-b, env-c; writes local/stack.json (API keys, IDs; untracked)
-bin/poc apps     # start the four Next.js apps in the background
+bin/poc setup    # (re)create realms corp, env-a, env-b, env-c, env-d; writes local/stack.json (API keys, IDs; untracked)
+bin/poc apps     # start the four Next.js apps and the custom-UI example in the background (SDK_SET=latest for the latest SDK set)
 ```
 
 - **Always run `bin/poc apps` after `bin/poc setup`.** Setup issues new API keys, and the apps
   read them when they start.
-- Setup deletes and rebuilds the realms, so you can run it again to reset all data.
+- Setup deletes and rebuilds the realms, so you can run it again to reset all data. Deleting a realm
+  also removes its rows in the extension's tables.
+- Setup creates each environment's roles and permissions through the WorkOS API itself
+  (`admin` and `member`, with the permissions the proof of concept had as a fixed table).
 - To stop everything: `bin/poc down`. To stop only the apps: `bin/poc stop-apps`.
 - To check what is running:
   - `docker compose -f stack/docker-compose.yml ps`
@@ -44,7 +48,8 @@ bin/poc apps     # start the four Next.js apps in the background
 | https://kc.localhost:8443/admin | Keycloak admin console. Log in as `admin` / `admin` (local only) |
 | https://idp.localhost:8443/realms/corp/account | Stand-in corporate IdP (realm `corp`). It plays Globex (OIDC) and Initech (SAML) |
 | http://127.0.0.1:28080 | Keycloak directly, without Caddy. Use this for admin scripts. WorkOS paths do not resolve here, because there is no environment hostname |
-| http://127.0.0.1:18025 | Mailpit. Magic Auth codes, email-verification codes and password-reset links arrive here |
+| http://127.0.0.1:18025 | Mailpit. Magic Auth codes, email-verification codes, password-reset links, invitations and the hosted page's emailed sign-in codes arrive here |
+| https://env-a.localhost:8443/realms/env-a/wizard/ and `…/portal/` | Phase Two's idp-wizard and admin portal. Admin Portal links (`adminPortal.generateLink`) land here |
 
 ### WorkOS endpoints per environment
 
@@ -102,7 +107,12 @@ Organizations in each environment:
 | Globex | `globex.test` | **SSO only** (`workos.require_sso=true`), through `globex-oidc` (generic OIDC) |
 | Initech | `initech.test` | Through `initech-saml` (generic SAML) or password |
 
-- Roles are fixed at `admin` and `member`.
+- Roles: each environment starts with the environment roles `admin` and `member` (the default role),
+  with permissions. More roles, organization roles and permissions are made through the API
+  (`workos.authorization.*`); a membership can hold several.
+- Social providers: Google is on env-a and env-d (placeholder client) and on env-c (your real
+  client). Microsoft and GitHub are on env-c with your real apps, and with Apple on env-b as
+  placeholders for the routing checks (needs-owner.md §6–8).
 - Access tokens last 60 s in env-a and 300 s elsewhere. The short env-a lifetime is set so you can
   watch refreshes happen.
 - `local/stack.json` holds the Keycloak IDs of the organizations and users. The API returns
@@ -143,19 +153,29 @@ own browser session.
    - dana there is a different user, with a different ID and different organization IDs.
    - A token or cookie from :3000 is not accepted at :3001.
 9. **Mail-based flows.**
-   - The example app's hosted page uses password sign-in.
-   - Magic Auth, email verification and password reset are headless (section 5). Their codes and
-     links appear in Mailpit.
+   - On the hosted page, after the email step, **Try Another Way → Email OTP** sends a six-digit code
+     to Mailpit and signs you in with it (`authentication_method` `MagicAuth`).
+   - Headless Magic Auth, email verification and password reset are in section 5. Their codes and
+     links appear in Mailpit too.
 10. **Google.**
     - With no real client configured, the Google button reaches `accounts.google.com` but cannot
       complete.
     - To set up a real client, see needs-owner.md §3. Then run
       `GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… bin/poc setup`.
+11. **Invitation.** Send one (section 5), open the link from the email in Mailpit. An invited
+    address with no account lands on sign-up (email and names, verify the address, set a password)
+    and comes back as a member of the organization; an existing user signs in and is a member.
+12. **Admin Portal.** `adminPortal.generateLink({ organization, intent: 'sso' })` (section 5) returns
+    a link that opens Phase Two's idp-wizard for that organization, once, within five minutes.
+    `intent: 'domain_verification'` opens the admin portal's domains screen.
+13. **Passkey.** On env-c (http://localhost:3004; WebAuthn needs a trusted origin), give a user the
+    required action "Webauthn Register Passwordless" in the admin console, sign in once to register
+    a passkey, then sign in again with **Try Another Way → Passkey**.
 
-## 5. Headless through the Node SDK
+## 5. The API through the Node SDK
 
-From the repo root, run Node from `conformance/`, which already has `@workos-inc/node` 12.3.0
-installed:
+From the repo root, run Node from `conformance/`, which has `@workos-inc/node` 12.3.0 installed (the
+regression pin). `conformance/sdk-latest/` has 12.4.0; run from there to use it.
 
 ```
 cd conformance && NODE_EXTRA_CA_CERTS=../local/caddy-root.crt node --input-type=module
@@ -182,16 +202,36 @@ console.log(d.rawData ?? d);
 await workos.userManagement.createMagicAuth({ email: 'solo@umbrella.test' });
 // then: await workos.userManagement.authenticateWithMagicAuth({ clientId: st.clientId, email: 'solo@umbrella.test', code: '123456' })
 
-// read-only directory calls
+// directory reads
 console.log((await workos.organizations.listOrganizations()).data.map(o => o.name));
 console.log((await workos.sso.listConnections()).data.map(c => [c.name, c.type]));
+
+// management writes
+const org = await workos.organizations.createOrganization({ name: 'Hand made', metadata: { tier: 'gold' } });
+const user = await workos.userManagement.createUser({ email: 'someone@example.test', password: 'correct horse battery staple', emailVerified: true });
+const m = await workos.userManagement.createOrganizationMembership({ organizationId: org.id, userId: user.id, roleSlug: 'admin' });
+await workos.userManagement.deactivateOrganizationMembership(m.id);   // ends the member's sessions in that organization
+await workos.userManagement.reactivateOrganizationMembership(m.id);
+
+// roles and permissions
+await workos.authorization.createPermission({ slug: 'reports:read', name: 'Read reports' });
+await workos.authorization.createEnvironmentRole({ slug: 'auditor', name: 'Auditor' });
+await workos.authorization.setEnvironmentRolePermissions('auditor', { permissions: ['reports:read'] });
+
+// invitation (the email is in Mailpit), portal link, events
+const inv = await workos.userManagement.sendInvitation({ email: 'invitee@example.test', organizationId: org.id });
+console.log(inv.acceptInvitationUrl);
+console.log((await workos.adminPortal.generateLink({ organization: org.id, intent: 'sso' })).link);
+console.log((await workos.events.listEvents({ events: ['organization.created', 'invitation.created'] })).data.map(e => e.event));
 ```
 
 For env-c, use `port: 8090, https: false`.
 
-`conformance/tests/headless.test.mjs` exercises every flow: TOTP enrolment, organization
-selection, email verification, password reset, `sso_required`, and the negative cases. It is the
-best reference for how each call is made.
+`conformance/tests/headless.test.mjs` exercises every sign-in flow: TOTP enrolment, organization
+selection, email verification, password reset, `sso_required`, and the negative cases. The
+`management`, `roles`, `invitations`, `portal`, `events` and `extras` suites do the same for the
+other operations, and `conformance/python/test_python_sdk.py` shows the Python SDK. They are the best
+reference for how each call is made.
 
 ### Raw HTTP
 
@@ -213,18 +253,22 @@ Open https://kc.localhost:8443/admin and log in as `admin` / `admin`. Pick realm
 
 | Where | What to look at |
 |---|---|
-| Realm settings → Attributes, or the realm JSON | The `workos.*` attributes: hostname binding, `workos.access_token_seconds`, password-reset URL |
+| Realm settings → Attributes, or the realm JSON | The `workos.*` attributes: hostname binding, `workos.access_token_seconds`, password-reset URL, and the environment settings of data-model.md §6.1 |
+| Realm settings → Events | The `workos` event listener, which adopts and reports changes made outside the WorkOS API |
+| Realm roles | Environment roles: marked `workos.role=true`, with `workos.permissions` |
 | Clients → `client_01TWERK0SENVA…` | The WorkOS application: attribute `workos.application=true`, the registered redirect, logout and initiate-login URIs |
-| Organizations (Phase Two) | Acme, Umbrella, Globex and Initech, with their domains, members, the `admin`/`member` roles, and `workos.require_sso` on Globex |
-| Identity providers | `globex-oidc`, `initech-saml` and `google`. The config shows `home.idp.discovery.org` and `workos.connection_type` |
-| Authentication → `workos browser` | The browser flow: home-IdP discovery, then password, then conditional OTP |
+| Organizations (Phase Two) | Acme, Umbrella, Globex and Initech, with their domains, members, roles (each environment role mirrored as an organization role, beside Phase Two's own administrative roles), invitations, and `workos.require_sso` on Globex. Organizations made through the API appear here too |
+| Identity providers | `globex-oidc`, `initech-saml` and `google` (env-b also `microsoft`, `github`, `apple`). The config shows `home.idp.discovery.org` and `workos.connection_type` |
+| Authentication → `workos browser` | The browser flow: home-IdP discovery, then the first factor (password, passkey or emailed code), then conditional OTP |
 | Sessions, Users | The Keycloak side of a hosted sign-in |
 
 ### Database
 
 The extension stores its own data in tables prefixed `WOS_`: sessions, refresh tokens, auth
 codes, pending auths, one-time codes, password resets, factors, challenges, API keys and the ID
-map. [data-model.md](data-model.md) explains each table.
+map; and, since the next scope, organization shadows and domain objects, permissions and
+organization roles, invitations, the event log, webhook endpoints and their outbox, idempotency
+records, portal links and SSO tokens. [data-model.md](data-model.md) explains each table.
 
 ```
 docker exec -it twerkos-postgres-1 psql -U keycloak keycloak -c '\dt wos_*'
@@ -244,10 +288,15 @@ docker exec -it twerkos-postgres-1 psql -U keycloak keycloak -c 'select * from w
 | Path | What |
 |---|---|
 | `extension/src/main/java/io/phasetwo/twerkos/routing/` | Maps an environment hostname plus a WorkOS path to `/realms/{realm}/workos/...` |
-| `.../api/WorkOSRoot.java` | Every endpoint, and the 501 catch-all |
+| `.../api/WorkOSRoot.java` | Sign-in, users, organizations, memberships, connections, the SSO API, and the 501 catch-all |
+| `.../api/AuthorizationResource.java`, `DomainsResource.java`, `InvitationsResource.java`, `PortalResource.java`, `EventsResource.java`, `WebhookEndpointsResource.java` | The other areas, one resource each |
+| `.../api/Api.java`, `Keyset.java` | Key check, `Idempotency-Key`, validation envelopes; database list pages with WorkOS cursors |
 | `.../core/Hosted.java` | Hosted bridge: authorize, Keycloak login, picker, WorkOS code |
 | `.../core/Headless.java` | Password, Magic Auth, TOTP, email-verification and org-selection grants |
 | `.../core/Sessions.java`, `Tokens.java` | Refresh rotation, replay grace, switching, token issuing |
+| `.../core/Orgs.java`, `Users.java`, `Members.java`, `Roles.java`, `Invitations.java`, `Portal.java`, `SsoApi.java` | The management operations |
+| `.../core/Events.java`, `Webhooks.java` | The event log and the webhook outbox worker |
+| `.../events/`, `.../core/Reconcile.java`, `Cleanup.java`, `Purge.java` | The Keycloak listener, reconciliation with Phase Two, cleanup and the purge job |
 | `stack/setup/setup.mjs` | Exactly how each environment is configured |
 
 ## 7. Tests and evidence
@@ -335,8 +384,12 @@ Both are set up and connected to env-c: see needs-owner.md §1–2 for the app s
 - env-c runs on plain `localhost:8090`, because Entra accepts `http://` reply URLs only for
   `localhost` (D-19).
 
-**Recording a run again.** `node conformance/enterprise-owner-browser.mjs start|finish Okta|Entra`.
+**Recording a run again.** `node conformance/enterprise-owner-browser.mjs start|finish Okta|Entra|Google|Microsoft|GitHub`.
 See needs-owner.md for the exact commands.
+
+**Microsoft and GitHub sign-in.** Both are on env-c with your own apps (needs-owner.md §6–7):
+`local/vendor-idps.sh` adds them from `local/microsoft-client.env` and `local/github-client.env`
+through `stack/setup/add-social-idp.mjs`.
 
 **Adding another SAML IdP.**
 ```

@@ -5,6 +5,8 @@ where relevant, the evidence.
 
 ## D-01 Ground truth: public captures only; authenticated captures wait on the owner
 
+*(Later resolved: authenticated captures in D-26 and D-27, and the next scope's in D-29 onward.)*
+
 Creating an API key in the owner's WorkOS dashboard was refused by this session's permission
 policy, and the development environment has no `localhost` redirect URI registered, so neither the
 headless nor the hosted path could be run against real WorkOS. What could be captured without a key
@@ -147,6 +149,9 @@ existing account (re-authentication or email) and never links silently.
 
 ## D-15 Roles, permissions and IDs
 
+*(The roles and permissions part was replaced in the next scope by D-34: environment roles are
+realm roles with permissions as attributes. The IDs part stands.)*
+
 - Roles: Phase Two organization roles named `admin` and `member`; `admin` wins if held, otherwise
   `member`. `roles` is the one-element list.
 - Permissions: static table in `Directory.DEFAULT_PERMISSIONS`, overridable per environment with
@@ -220,6 +225,9 @@ but that is not something to depend on. Stated requirement: terminate TLS in fro
 give each environment its own certificate.
 
 ## D-21 Organization roles come from Phase Two organization roles named `admin` and `member`
+
+*(Replaced in the next scope by D-34: environment roles are mirrored into every organization, and
+setup creates `admin` through the API.)*
 
 keycloak-orgs 0.197 creates its built-in administrative roles per organization, not `admin`/`member`.
 Setup creates both roles in every organization and grants one per membership. A member with neither

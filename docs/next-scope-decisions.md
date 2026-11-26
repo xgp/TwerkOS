@@ -5,6 +5,23 @@
 set of options. Where this record and earlier documents disagree, this record wins for the next
 scope. The PoC's own decisions (D-01 to D-28) still hold unless an entry here changes them.
 
+> **Outcome, 26 November 2026.** All twenty decisions were carried out; results are in
+> [progress.md](progress.md#next-scope). Real WorkOS behaviour, captured before building,
+> contradicted the premise of five of them. What was built in each case, and why, is in
+> [decisions.md](decisions.md):
+>
+> | Decision | What the capture showed | Entry |
+> |---|---|---|
+> | NS-16 | WorkOS ignores `Idempotency-Key` on these endpoints; there is no error for a different body | D-29 |
+> | NS-14 | WorkOS lets two organizations hold the same verified domain. The rule here is kept as the default, with a setting for WorkOS's behaviour | D-30 |
+> | NS-11 | WorkOS creates the user and a pending membership when an invitation is sent. `pending` here is for existing users only, as decided | D-31 |
+> | NS-08 | Cursor semantics, settled from the capture | D-32 |
+> | NS-06 | Several roles per membership is an environment setting in WorkOS, off in the Demo environment; on by default here | D-33 |
+>
+> NS-04: `@workos-inc/authkit-nextjs` has no release after 4.6.3, so the latest is the pin (D-49).
+> NS-19: Microsoft and GitHub apps were created and the owner's sign-ins recorded; Apple is open
+> (`needs-owner.md` §8). NS-20: no Phase Two code was changed.
+
 ## 1. Decisions
 
 | ID | Question | Decision | Matches recommendation? |

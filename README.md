@@ -1,6 +1,6 @@
 # TwerkOS
 
-A proof of concept: a Keycloak extension set that lets an application built on WorkOS AuthKit run
+A proof of concept, in two scopes so far: a Keycloak extension set that lets an application built on WorkOS AuthKit run
 against Keycloak with Phase Two extensions, changing only its configuration, and that answers the
 WorkOS Organizations, User Management, roles, invitations, Admin Portal link, Events and webhook
 operations on top of the same Keycloak and Phase Two data.
@@ -19,7 +19,7 @@ limited to the operations in [docs/supported-operations.md](docs/supported-opera
 | [docs/needs-owner.md](docs/needs-owner.md) | What only the owner can do |
 | [conformance/evidence/RESULTS.md](conformance/evidence/RESULTS.md) | The last recorded runs: regression pins, latest SDK set, Python |
 | [docs/implementation-plan.md](docs/implementation-plan.md), `research-output/` | The plan and research this was built from |
-| [docs/next-scope-analysis.md](docs/next-scope-analysis.md), [docs/next-scope-decisions.md](docs/next-scope-decisions.md), [docs/next-scope-agent-prompt.md](docs/next-scope-agent-prompt.md) | The next scope (toward a fuller WorkOS clone): analysis, the owner's decisions, and the implementing agent's brief |
+| [docs/next-scope-analysis.md](docs/next-scope-analysis.md), [docs/next-scope-decisions.md](docs/next-scope-decisions.md), [docs/next-scope-agent-prompt.md](docs/next-scope-agent-prompt.md) | The next scope (management writes, roles, invitations, Admin Portal, events and webhooks), now built: the analysis, the owner's decisions with their outcome, and the brief the work was done to |
 
 ## Layout
 

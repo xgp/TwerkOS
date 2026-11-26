@@ -1,12 +1,26 @@
 # Progress
 
-**Milestone: checkpoints 1–4 attempted and recorded.** Open items are only those in
-`needs-owner.md`: nothing open. Okta, Entra, Google and real WorkOS captures were completed with the
-owner on 2026-11-15, and the owner kept the 30 s refresh replay window (D-27).
+**State (26 November 2026).** Two scopes are recorded here:
 
-"Met" means a recorded run against the unchanged SDK packages (`@workos-inc/authkit-nextjs`
-4.6.3, `@workos-inc/node` 12.3.0) with issuer validation on. Evidence paths are under
-`conformance/evidence/twerkos/`; the last run's table is `conformance/evidence/RESULTS.md`.
+1. **The proof of concept** (AuthKit sign-in): checkpoints 1–4, all met. This first half.
+2. **The next scope** (management writes, roles, invitations, membership status, Admin Portal,
+   events and webhooks, Tier 1 extras, SDK matrix): all six milestones recorded, all criteria met
+   except a real Apple sign-in. [Second half](#next-scope).
+
+The only open item is in `needs-owner.md` §8 (Apple). Last full runs: 127 passed, 0 failed, 2
+skipped on each Node SDK set, and 6 passed on the Python SDK
+([RESULTS.md](../conformance/evidence/RESULTS.md)).
+
+## Proof of concept
+
+Okta, Entra, Google and real WorkOS captures were completed with the owner on 2026-11-15, and the
+owner kept the 30 s refresh replay window (D-27).
+
+"Met" means a recorded run against the unchanged SDK packages with issuer validation on. These
+criteria were first met on `@workos-inc/authkit-nextjs` 4.6.3 and `@workos-inc/node` 12.3.0, and
+they are rerun on both SDK sets after every change (12.3.0 as the regression pin, 12.4.0 as the
+latest). Evidence paths are under `conformance/evidence/twerkos/`; the last runs' table is
+`conformance/evidence/RESULTS.md`.
 
 | Checkpoint | State |
 |---|---|
@@ -109,6 +123,8 @@ Not covered: dashboard-initiated impersonation (needs the WorkOS dashboard).
 ### Rule 4 (unsupported operations)
 
 Met: unsupported operations answer 501 `unsupported_operation` through the SDK (`environments/R4-unsupported.json`).
+Since the next scope the check uses operations that remain out of scope (Directory Sync, Audit Logs,
+Widgets, FGA, other portal intents); it used to include writes, which are now supported (D-48).
 
 ## Emulator comparison
 
@@ -121,7 +137,7 @@ Differences, all on the emulator's side by its own documentation or by the real 
 
 ## Other checks
 
-- Unit tests for the pure helpers (`mvn test` in `extension/`): 6 passed.
+- Unit tests for the pure helpers (`mvn test` in `extension/`): see the end of this document.
 - XP-04 routing experiment: `stack/scripts/xp04-routing.sh`; TLS-at-Keycloak experiment: `stack/scripts/xp04-tls-direct.sh` → `captures/xp04-tls-direct.txt`.
 
 ---
@@ -250,5 +266,7 @@ Recorded in [next-scope-criteria.md](next-scope-criteria.md) §9.
 ## Other checks
 
 - Unit tests (`mvn test` in `extension/`): `IdsTest`, `KeysetTest`, `JsonTest`; 9 passed.
+- Found and fixed by the full runs: a race on the first concurrent organization creates in a new
+  environment, and timestamps on an exact second written without milliseconds (D-51).
 - The proof of concept's criteria above still pass on the regression pins after every change of this
   scope; the one test that changed is rule 4's (D-48).

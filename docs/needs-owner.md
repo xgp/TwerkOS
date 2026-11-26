@@ -1,7 +1,11 @@
 # Needs the owner
 
-Only things this session could not do itself. Each item says what is needed and what it unblocks.
+Only things the agent could not do itself. Each item says what is needed and what it unblocks.
 Everything else is built and recorded in `progress.md`.
+
+**Open now:** §8, a real Apple sign-in (skipped for now by the owner). Optional: §5, removing what
+the captures left in the WorkOS Demo environment. Everything else below is done and kept as a record
+of what was set up in the owner's accounts.
 
 ## 1–2. Okta and Microsoft Entra ID: done (2026-11-15)
 

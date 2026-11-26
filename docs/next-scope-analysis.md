@@ -3,6 +3,12 @@
 **Prepared 26 November 2026, after the proof of concept recorded in [progress.md](progress.md).**
 Analysis only. The decisions taken on it are in [next-scope-decisions.md](next-scope-decisions.md).
 
+> **Status, 26 November 2026: Tier 1 and Tier 2 are built.** §1 below describes the project *before*
+> that work and is kept as the starting point. For the current state see
+> [progress.md](progress.md#next-scope), [supported-operations.md](supported-operations.md) and
+> [data-model.md](data-model.md) §6. Tier 3 (Directory Sync, Audit Logs) remains open, as §4 step 5
+> says.
+
 The goal is not all of WorkOS. It is the part that Keycloak and Phase Two's extensions
 (keycloak-orgs 0.197, idp-wizard, phasetwo-admin-portal, keycloak-events, keycloak-magic-link,
 keycloak-scim-server) make cheap to build.

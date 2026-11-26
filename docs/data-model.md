@@ -1,7 +1,9 @@
 # Data model
 
 This document covers what the extension stores, why each table exists, and what it reads from
-Keycloak and Phase Two instead of copying it.
+Keycloak and Phase Two instead of copying it. §1–§5 describe the proof of concept's sign-in tables,
+which are unchanged; §6 describes what the next scope added (writes, roles, invitations, events,
+webhooks) and is where the current attribute conventions are.
 
 Source:
 - Entities: `extension/src/main/java/io/phasetwo/twerkos/store/`
@@ -9,8 +11,8 @@ Source:
   runs automatically through `WorkOSEntityProvider`.
 
 Related decisions: D-08 (headless sign-in), D-09 (hosted bridge), D-12 (switching into an SSO-only
-organization), D-15 (IDs), D-17 (refresh tokens) and D-24 (stale organizations), all in
-[decisions.md](decisions.md).
+organization), D-15 (IDs), D-17 (refresh tokens) and D-24 (stale organizations), and for §6 D-29
+to D-51, all in [decisions.md](decisions.md).
 
 ## 1. The dividing line
 
@@ -21,11 +23,11 @@ what WorkOS's contract needs and Keycloak has no place for.
 |---|---|
 | Users, email, email-verified flag, passwords | WorkOS sessions, each with its organization |
 | Organizations, domains, `workos.require_sso` | Refresh tokens: rotation and replay grace |
-| Memberships and the `admin`/`member` organization roles | Hosted bridge state; WorkOS authorization codes |
+| Memberships and their roles (Phase Two organization roles; see §6 for the roles model) | Hosted bridge state; WorkOS authorization codes |
 | Identity providers (connections) and the IdP→org link | Headless pending steps |
 | OTP credentials (once a factor is verified) | One-time codes, password resets |
 | Keycloak user sessions (browser SSO) | Factor and challenge objects; API keys; public IDs |
-| Realm signing keys (used to sign WorkOS tokens) | |
+| Realm signing keys (used to sign WorkOS tokens) | Since the next scope (§6): organization and domain shadows, permissions, organization-role detail, invitations, events, webhook endpoints and outbox, idempotency records, portal links, SSO tokens |
 
 Copying identities would have needed synchronisation. It would also have made Phase Two's admin UI,
 organization wizard and home-IdP discovery disagree with what the API returns.
@@ -307,7 +309,7 @@ Keys and indexes: PK `PUBLIC_ID`.
 
 | Column | Purpose |
 |---|---|
-| `KIND` | `connection` or `membership` |
+| `KIND` | `connection`, `membership` or (next scope) `profile` |
 | `INTERNAL_ID` | IdP alias, or `orgId:userId` |
 
 **Why it exists.** WorkOS IDs must be stable and opaque. Where Keycloak has an attribute to hold
