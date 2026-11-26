@@ -278,13 +278,25 @@ public final class Sessions {
         .with("user_id", dir.userId(user))
         .with("organization_id", org != null ? dir.orgId(org) : null)
         .with("status", s.getStatus())
-        .with("auth_method", s.getAuthMethod() == null ? null : s.getAuthMethod().toLowerCase())
+        .with("auth_method", sessionAuthMethod(s.getAuthMethod()))
         .with("ip_address", s.getIpAddress())
         .with("user_agent", s.getUserAgent())
         .with("expires_at", Json.iso(s.getExpiresAt()))
         .with("ended_at", "active".equals(s.getStatus()) ? null : Json.iso(s.getUpdatedAt()))
         .with("created_at", Json.iso(s.getCreatedAt()))
         .with("updated_at", Json.iso(s.getUpdatedAt()));
+  }
+
+  /** A session's auth_method in WorkOS's spelling: password, magic_auth, sso, passkey, oauth. */
+  private static String sessionAuthMethod(String method) {
+    if (method == null) return null;
+    return switch (method) {
+      case "Password" -> "password";
+      case "MagicAuth" -> "magic_auth";
+      case "SSO" -> "sso";
+      case "Passkey" -> "passkey";
+      default -> method.endsWith("OAuth") ? "oauth" : method.toLowerCase();
+    };
   }
 
   private static WorkOSException invalidGrant(String d) { return WorkOSException.oauth(400, "invalid_grant", d); }

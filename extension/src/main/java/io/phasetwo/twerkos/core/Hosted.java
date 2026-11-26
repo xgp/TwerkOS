@@ -288,7 +288,7 @@ public final class Hosted {
     r.setUserId(user.getId());
     r.setKcUserSessionId(us.getId());
     r.setIdpAlias(idpAlias);
-    r.setAuthMethod(dir.authMethodFor(idp));
+    r.setAuthMethod(idp != null ? dir.authMethodFor(idp) : firstFactor(us));
     r.setAuthTime((long) us.getStarted());
 
     new Events(ctx).emit("authentication." + authEventType(r.getAuthMethod()) + "_succeeded", io.phasetwo.twerkos.util.Json.obj().with("type", authEventType(r.getAuthMethod())).with("email", user.getEmail())
@@ -375,6 +375,28 @@ public final class Hosted {
       }
     }
     return issue(r, org);
+  }
+
+  /**
+   * How a hosted sign-in without an identity provider authenticated: Keycloak records the executions that
+   * completed in the user session; a passkey or an emailed code among them names the method, otherwise it
+   * was the password.
+   */
+  private String firstFactor(UserSessionModel us) {
+    String note = us.getNote(org.keycloak.models.Constants.AUTHENTICATORS_COMPLETED);
+    if (note != null) {
+      try {
+        for (Object id : io.phasetwo.twerkos.util.Json.read(note).keySet()) {
+          var ex = ctx.realm.getAuthenticationExecutionById(String.valueOf(id));
+          String a = ex == null ? null : ex.getAuthenticator();
+          if ("webauthn-authenticator-passwordless".equals(a)) return "Passkey";
+          if ("ext-email-otp".equals(a)) return "MagicAuth";
+        }
+      } catch (Exception e) {
+        log.debugf(e, "Could not read the completed authenticators of session %s", us.getId());
+      }
+    }
+    return "Password";
   }
 
   private static String authEventType(String method) {

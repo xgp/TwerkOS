@@ -189,6 +189,22 @@ for (const env of ENVS) {
         await kc('POST', `/admin/realms/${env.realm}/authentication/executions/${x.id}/config`, { alias: `${env.realm}-home-idp`, config: { forwardToLinkedIdp: 'false', bypassLoginPage: 'true', userAttribute: 'email', forwardUnlinkedUsers: 'true' } });
     }
   }
+  // First factor (NS-15): after the email step, a password, a passkey or a code sent by email (hosted Magic Auth).
+  // Keycloak shows the first one the user can use and offers the others under "Try another way".
+  for (const x of await kc('GET', `${F}/${formsAlias}/executions`)) if (x.level === 0 && x.providerId === 'auth-password-form') await kc('DELETE', `/admin/realms/${env.realm}/authentication/executions/${x.id}`);
+  await kc('POST', `${F}/${formsAlias}/executions/flow`, { alias: 'workos first factor', type: 'basic-flow', description: 'Password, passkey or emailed code', provider: 'registration-page-form' });
+  const ffAlias = encodeURIComponent('workos first factor');
+  for (const provider of ['auth-password-form', 'webauthn-authenticator-passwordless', 'ext-email-otp']) await kc('POST', `${F}/${ffAlias}/executions/execution`, { provider });
+  for (const x of await kc('GET', `${F}/${ffAlias}/executions`)) await kc('PUT', `${F}/${ffAlias}/executions`, { ...x, requirement: 'ALTERNATIVE' });
+  {
+    let list = await kc('GET', `${F}/${formsAlias}/executions`);
+    let x = list.find((y) => y.displayName === 'workos first factor');
+    await kc('PUT', `${F}/${formsAlias}/executions`, { ...x, requirement: 'REQUIRED' });
+    while (list.filter((y) => y.level === 0).indexOf(x) > 1) { // directly after the email step, before the conditional second factor
+      await kc('POST', `/admin/realms/${env.realm}/authentication/executions/${x.id}/raise-priority`);
+      list = await kc('GET', `${F}/${formsAlias}/executions`); x = list.find((y) => y.displayName === 'workos first factor');
+    }
+  }
   await kc('PUT', `/admin/realms/${env.realm}`, { browserFlow: 'workos browser' });
 }
 
@@ -197,6 +213,16 @@ const google = process.env.GOOGLE_CLIENT_ID ? { clientId: process.env.GOOGLE_CLI
 for (const realm of ['env-a', 'env-d'])
   await kc('POST', `/admin/realms/${realm}/identity-provider/instances`, { alias: 'google', providerId: 'google', enabled: true, trustEmail: true, firstBrokerLoginFlowAlias: 'first broker login', config: { ...google, defaultScope: 'openid email profile', syncMode: 'IMPORT' } });
 out.googleConfigured = !!process.env.GOOGLE_CLIENT_ID;
+// Microsoft, GitHub and Apple placeholders in env-a and env-d, for the routing checks (real clients: local/vendor-idps.sh, docs/needs-owner.md).
+// Keycloak has no Apple provider of its own: Apple is OpenID Connect, marked as a social provider with workos.connection_type.
+for (const realm of ['env-a', 'env-d']) {
+  const I = `/admin/realms/${realm}/identity-provider/instances`;
+  await kc('POST', I, { alias: 'microsoft', providerId: 'microsoft', enabled: true, trustEmail: true, firstBrokerLoginFlowAlias: 'first broker login', config: { clientId: 'PLACEHOLDER-microsoft-client-id', clientSecret: 'PLACEHOLDER', syncMode: 'IMPORT' } });
+  await kc('POST', I, { alias: 'github', providerId: 'github', enabled: true, trustEmail: true, firstBrokerLoginFlowAlias: 'first broker login', config: { clientId: 'PLACEHOLDER-github-client-id', clientSecret: 'PLACEHOLDER', syncMode: 'IMPORT' } });
+  await kc('POST', I, { alias: 'apple', displayName: 'Apple', providerId: 'oidc', enabled: true, trustEmail: true, firstBrokerLoginFlowAlias: 'first broker login',
+    config: { authorizationUrl: 'https://appleid.apple.com/auth/authorize', tokenUrl: 'https://appleid.apple.com/auth/token', jwksUrl: 'https://appleid.apple.com/auth/keys', useJwksUrl: 'true', validateSignature: 'true',
+      issuer: 'https://appleid.apple.com', clientId: 'PLACEHOLDER-apple-services-id', clientSecret: 'PLACEHOLDER', clientAuthMethod: 'client_secret_post', defaultScope: 'openid email name', syncMode: 'IMPORT', 'workos.connection_type': 'AppleOAuth' } });
+}
 
 mkdirSync(new URL('../../local/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../../local/stack.json', import.meta.url), JSON.stringify(out, null, 2));

@@ -374,9 +374,11 @@ public final class Directory {
     return allIdps().filter(idp -> isEnterprise(idp) && idp.isEnabled() && ownerOrgIds(idp).contains(orgId));
   }
 
+  /** An enterprise connection: a SAML or OIDC identity provider, unless it is marked as a social provider (Apple is set up as OIDC). */
   public static boolean isEnterprise(IdentityProviderModel idp) {
     String p = idp.getProviderId();
-    return "saml".equals(p) || "oidc".equals(p) || "keycloak-oidc".equals(p);
+    String t = idp.getConfig().get(CONNECTION_TYPE_KEY);
+    return ("saml".equals(p) || "oidc".equals(p) || "keycloak-oidc".equals(p)) && (t == null || !t.endsWith("OAuth"));
   }
 
   public static List<String> ownerOrgIds(IdentityProviderModel idp) {
@@ -447,6 +449,8 @@ public final class Directory {
   /** WorkOS authentication_method for a sign-in through this identity provider. */
   public String authMethodFor(IdentityProviderModel idp) {
     if (idp == null) return "Password";
+    String t = idp.getConfig().get(CONNECTION_TYPE_KEY);
+    if (t != null && t.endsWith("OAuth")) return t;
     return switch (idp.getProviderId()) {
       case "google" -> "GoogleOAuth";
       case "microsoft" -> "MicrosoftOAuth";

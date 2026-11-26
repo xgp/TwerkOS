@@ -1,0 +1,374 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/connections?limit=100&order=desc",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "connection",
+            "id": "conn_01M8C4ENAVVP3RTE25GFAYNJY6",
+            "organization_id": "org_01M8C4CBQ8RTJZRA8H56B8NBFR",
+            "connection_type": "GenericSAML",
+            "name": "Initech SSO",
+            "state": "active",
+            "status": "linked",
+            "domains": [
+              {
+                "object": "connection_domain",
+                "id": "conn_domain_1EAE4B9E71BC202B19370E2D72",
+                "domain": "initech.test"
+              }
+            ],
+            "created_at": "2026-11-26T14:34:17.819Z",
+            "updated_at": "2026-11-26T14:34:17.819Z"
+          },
+          {
+            "object": "connection",
+            "id": "conn_01M8C4ENARZMDXNAKVDE2R0FAA",
+            "organization_id": "org_01M8C4CBPH0HGCEX5Y3X8CE2PJ",
+            "connection_type": "GenericOIDC",
+            "name": "Globex SSO",
+            "state": "active",
+            "status": "linked",
+            "domains": [
+              {
+                "object": "connection_domain",
+                "id": "conn_domain_67DDD36237B649C29EFCEBD37F",
+                "domain": "globex.test"
+              }
+            ],
+            "created_at": "2026-11-26T14:34:17.816Z",
+            "updated_at": "2026-11-26T14:34:17.816Z"
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/sso/token",
+      "body": {
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "grant_type": "authorization_code",
+        "code": "<redacted:43>",
+        "client_secret": "<redacted:56>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "token_type": "Bearer",
+        "access_token": "<redacted:43>",
+        "expires_in": 600,
+        "profile": {
+          "object": "profile",
+          "id": "prof_01M8C4EP7KD10V2M6R7C5G6N91",
+          "connection_id": "conn_01M8C4ENARZMDXNAKVDE2R0FAA",
+          "connection_type": "GenericOIDC",
+          "organization_id": "org_01M8C4CBPH0HGCEX5Y3X8CE2PJ",
+          "email": "sam@globex.test",
+          "first_name": "Sam",
+          "last_name": "Globex",
+          "name": "Sam Globex",
+          "idp_id": "8266e643-ff55-4e96-bb82-83521ad39d6a",
+          "role": null,
+          "roles": [],
+          "groups": [],
+          "custom_attributes": {},
+          "raw_attributes": {
+            "id": "8266e643-ff55-4e96-bb82-83521ad39d6a",
+            "username": "sam@globex.test",
+            "email": "sam@globex.test",
+            "first_name": "Sam",
+            "last_name": "Globex"
+          }
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/sso/profile",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "profile",
+        "id": "prof_01M8C4EP7KD10V2M6R7C5G6N91",
+        "connection_id": "conn_01M8C4ENARZMDXNAKVDE2R0FAA",
+        "connection_type": "GenericOIDC",
+        "organization_id": "org_01M8C4CBPH0HGCEX5Y3X8CE2PJ",
+        "email": "sam@globex.test",
+        "first_name": "Sam",
+        "last_name": "Globex",
+        "name": "Sam Globex",
+        "idp_id": "8266e643-ff55-4e96-bb82-83521ad39d6a",
+        "role": null,
+        "roles": [],
+        "groups": [],
+        "custom_attributes": {},
+        "raw_attributes": {
+          "id": "8266e643-ff55-4e96-bb82-83521ad39d6a",
+          "username": "sam@globex.test",
+          "email": "sam@globex.test",
+          "first_name": "Sam",
+          "last_name": "Globex"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/sso/token",
+      "body": {
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "grant_type": "authorization_code",
+        "code": "<redacted:43>",
+        "client_secret": "<redacted:56>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "token_type": "Bearer",
+        "access_token": "<redacted:43>",
+        "expires_in": 600,
+        "profile": {
+          "object": "profile",
+          "id": "prof_01M8C4G28SZG4NTEDS8J1Z1MTR",
+          "connection_id": "conn_01M8C4ENARZMDXNAKVDE2R0FAA",
+          "connection_type": "GenericOIDC",
+          "organization_id": "org_01M8C4CBPH0HGCEX5Y3X8CE2PJ",
+          "email": "gina@globex.test",
+          "first_name": "Gina",
+          "last_name": "Globex",
+          "name": "Gina Globex",
+          "idp_id": "d8029331-c101-48ea-b423-51d1a96761a6",
+          "role": null,
+          "roles": [],
+          "groups": [],
+          "custom_attributes": {},
+          "raw_attributes": {
+            "id": "d8029331-c101-48ea-b423-51d1a96761a6",
+            "username": "gina@globex.test",
+            "email": "gina@globex.test",
+            "first_name": "Gina",
+            "last_name": "Globex"
+          }
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/sso/profile",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "profile",
+        "id": "prof_01M8C4G28SZG4NTEDS8J1Z1MTR",
+        "connection_id": "conn_01M8C4ENARZMDXNAKVDE2R0FAA",
+        "connection_type": "GenericOIDC",
+        "organization_id": "org_01M8C4CBPH0HGCEX5Y3X8CE2PJ",
+        "email": "gina@globex.test",
+        "first_name": "Gina",
+        "last_name": "Globex",
+        "name": "Gina Globex",
+        "idp_id": "d8029331-c101-48ea-b423-51d1a96761a6",
+        "role": null,
+        "roles": [],
+        "groups": [],
+        "custom_attributes": {},
+        "raw_attributes": {
+          "id": "d8029331-c101-48ea-b423-51d1a96761a6",
+          "username": "gina@globex.test",
+          "email": "gina@globex.test",
+          "first_name": "Gina",
+          "last_name": "Globex"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/sso/token",
+      "body": {
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "grant_type": "authorization_code",
+        "code": "<redacted:43>",
+        "client_secret": "<redacted:56>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "token_type": "Bearer",
+        "access_token": "<redacted:43>",
+        "expires_in": 600,
+        "profile": {
+          "object": "profile",
+          "id": "prof_01M8C4G2RAYANK8BRHQBKEJD9J",
+          "connection_id": "conn_01M8C4ENAVVP3RTE25GFAYNJY6",
+          "connection_type": "GenericSAML",
+          "organization_id": "org_01M8C4CBQ8RTJZRA8H56B8NBFR",
+          "email": "ian@initech.test",
+          "first_name": "Ian",
+          "last_name": "Initech",
+          "name": "Ian Initech",
+          "idp_id": "ian@initech.test",
+          "role": null,
+          "roles": [],
+          "groups": [],
+          "custom_attributes": {},
+          "raw_attributes": {
+            "id": "ian@initech.test",
+            "username": "ian@initech.test",
+            "email": "ian@initech.test",
+            "first_name": "Ian",
+            "last_name": "Initech"
+          }
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/sso/profile",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "profile",
+        "id": "prof_01M8C4G2RAYANK8BRHQBKEJD9J",
+        "connection_id": "conn_01M8C4ENAVVP3RTE25GFAYNJY6",
+        "connection_type": "GenericSAML",
+        "organization_id": "org_01M8C4CBQ8RTJZRA8H56B8NBFR",
+        "email": "ian@initech.test",
+        "first_name": "Ian",
+        "last_name": "Initech",
+        "name": "Ian Initech",
+        "idp_id": "ian@initech.test",
+        "role": null,
+        "roles": [],
+        "groups": [],
+        "custom_attributes": {},
+        "raw_attributes": {
+          "id": "ian@initech.test",
+          "username": "ian@initech.test",
+          "email": "ian@initech.test",
+          "first_name": "Ian",
+          "last_name": "Initech"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/sso/token",
+      "body": {
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "grant_type": "authorization_code",
+        "code": "<redacted:43>",
+        "client_secret": "<redacted:56>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "token_type": "Bearer",
+        "access_token": "<redacted:43>",
+        "expires_in": 600,
+        "profile": {
+          "object": "profile",
+          "id": "prof_01M8C4EP7KD10V2M6R7C5G6N91",
+          "connection_id": "conn_01M8C4ENARZMDXNAKVDE2R0FAA",
+          "connection_type": "GenericOIDC",
+          "organization_id": "org_01M8C4CBPH0HGCEX5Y3X8CE2PJ",
+          "email": "sam@globex.test",
+          "first_name": "Sam",
+          "last_name": "Globex",
+          "name": "Sam Globex",
+          "idp_id": "8266e643-ff55-4e96-bb82-83521ad39d6a",
+          "role": null,
+          "roles": [],
+          "groups": [],
+          "custom_attributes": {},
+          "raw_attributes": {
+            "id": "8266e643-ff55-4e96-bb82-83521ad39d6a",
+            "username": "sam@globex.test",
+            "email": "sam@globex.test",
+            "first_name": "Sam",
+            "last_name": "Globex"
+          }
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/sso/token",
+      "body": {
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "grant_type": "authorization_code",
+        "code": "<redacted:43>",
+        "client_secret": "<redacted:56>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "token_type": "Bearer",
+        "access_token": "<redacted:43>",
+        "expires_in": 600,
+        "profile": {
+          "object": "profile",
+          "id": "prof_01M8C4EP7KD10V2M6R7C5G6N91",
+          "connection_id": "conn_01M8C4ENARZMDXNAKVDE2R0FAA",
+          "connection_type": "GenericOIDC",
+          "organization_id": "org_01M8C4CBPH0HGCEX5Y3X8CE2PJ",
+          "email": "sam@globex.test",
+          "first_name": "Sam",
+          "last_name": "Globex",
+          "name": "Sam Globex",
+          "idp_id": "8266e643-ff55-4e96-bb82-83521ad39d6a",
+          "role": null,
+          "roles": [],
+          "groups": [],
+          "custom_attributes": {},
+          "raw_attributes": {
+            "id": "8266e643-ff55-4e96-bb82-83521ad39d6a",
+            "username": "sam@globex.test",
+            "email": "sam@globex.test",
+            "first_name": "Sam",
+            "last_name": "Globex"
+          }
+        }
+      }
+    }
+  },
+  {
+    "note": "{\"connection (OIDC)\":{\"navigations\":[\"GET https://env-a.localhost:8443/sso/authorize\",\"GET https://env-a.localhost:8443/realms/env-a/workos/fresh\",\"GET https://env-a.localhost:8443/realms/env-a/protocol/openid-connect/auth\",\"GET https://env-a.localhost:8443/realms/env-a/broker/globex-oidc/login\",\"GET https://idp.localhost:8443/realms/corp/protocol/openid-connect/auth\",\"POST https://idp.localhost:8443/realms/corp/login-actions/authenticate\",\"GET https://env-a.localhost:8443/realms/env-a/broker/globex-oidc/endpoint\",\"GET https://env-a.localhost:8443/realms/env-a/workos/callback\",\"GET http://localhost:3999/callback\"],\"profileKeys\":[\"object\",\"id\",\"idpId\",\"organizationId\",\"connectionId\",\"connectionType\",\"email\",\"name\",\"firstName\",\"lastName\",\"role\",\"roles\",\"groups\",\"customAttributes\",\"rawAttributes\"],\"rawAttributeKeys\":[\"id\",\"username\",\"email\",\"first_name\",\"last_name\"]},\"organization (OIDC)\":{\"navigations\":[\"GET https://env-a.localhost:8443/sso/authorize\",\"GET https://env-a.localhost:8443/realms/env-a/workos/fresh\",\"GET https://env-a.localhost:8443/realms/env-a/protocol/openid-connect/auth\",\"GET https://env-a.localhost:8443/realms/env-a/broker/globex-oidc/login\",\"GET https://idp.localhost:8443/realms/corp/protocol/openid-connect/auth\",\"POST https://idp.localhost:8443/realms/corp/login-actions/authenticate\",\"GET https://env-a.localhost:8443/realms/env-a/broker/globex-oidc/endpoint\",\"GET https://env-a.localhost:8443/realms/env-a/login-actions/first-broker-login\",\"GET https://env-a.localhost:8443/realms/env-a/broker/after-first-broker-login\",\"GET https://env-a.localhost:8443/realms/env-a/workos/callback\",\"GET http://localhost:3999/callback\"],\"profileKeys\":[\"object\",\"id\",\"idpId\",\"organizationId\",\"connectionId\",\"connectionType\",\"email\",\"name\",\"firstName\",\"lastName\",\"role\",\"roles\",\"groups\",\"customAttributes\",\"rawAttributes\"],\"rawAttributeKeys\":[\"id\",\"username\",\"email\",\"first_name\",\"last_name\"]},\"connection (SAML)\":{\"navigations\":[\"GET https://env-a.localhost:8443/sso/authorize\",\"GET https://env-a.localhost:8443/realms/env-a/workos/fresh\",\"GET https://env-a.localhost:8443/realms/env-a/protocol/openid-connect/auth\",\"GET https://env-a.localhost:8443/realms/env-a/broker/initech-saml/login\",\"POST https://idp.localhost:8443/realms/corp/protocol/saml\",\"GET https://idp.localhost:8443/realms/corp/login-actions/authenticate\",\"POST https://idp.localhost:8443/realms/corp/login-actions/authenticate\",\"POST https://env-a.localhost:8443/realms/env-a/broker/initech-saml/endpoint\",\"GET https://env-a.localhost:8443/realms/env-a/login-actions/first-broker-login\",\"GET https://env-a.localhost:8443/realms/env-a/broker/after-first-broker-login\",\"GET https://env-a.localhost:8443/realms/env-a/workos/callback\",\"GET http://localhost:3999/callback\"],\"profileKeys\":[\"object\",\"id\",\"idpId\",\"organizationId\",\"connectionId\",\"connectionType\",\"email\",\"name\",\"firstName\",\"lastName\",\"role\",\"roles\",\"groups\",\"customAttributes\",\"rawAttributes\"],\"rawAttributeKeys\":[\"id\",\"username\",\"email\",\"first_name\",\"last_name\"]}}"
+  }
+]
