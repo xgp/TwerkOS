@@ -58,8 +58,7 @@ public class WorkOSEventListener implements EventListenerProvider {
         // Phase Two's /orgs/me/invitations accept and reject raise only this user event (appendix C §A10)
         case CUSTOM_REQUIRED_ACTION, CUSTOM_REQUIRED_ACTION_ERROR -> {
           String orgId = e.getDetails() == null ? null : e.getDetails().get("org_id");
-          OrganizationModel o = orgId == null ? null : dir.orgs().getOrganizationById(ctx.realm, orgId);
-          if (o != null) new Reconcile(ctx).invitations(o);
+          if (orgId != null) Reconcile.invitationsLater(session.getKeycloakSessionFactory(), ctx.realm.getId(), orgId);
         }
         default -> { }
       }

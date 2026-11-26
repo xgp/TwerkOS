@@ -1,0 +1,201 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "Inv mwxn8l5a0"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M8C3WE26F7DW18QEBJM3KSD7",
+        "name": "Inv mwxn8l5a0",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-11-26T14:24:20.550Z",
+        "updated_at": "2026-11-26T14:24:20.550Z",
+        "domains": [],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "ns-mwxn8l720@example.test",
+        "password": "<redacted:28>",
+        "first_name": "Ina",
+        "last_name": "Viter",
+        "email_verified": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C3WE30JXV77V9EDTH6E76C",
+        "email": "ns-mwxn8l720@example.test",
+        "email_verified": true,
+        "first_name": "Ina",
+        "last_name": "Viter",
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T14:24:20.559Z",
+        "updated_at": "2026-11-26T14:24:20.559Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships",
+      "body": {
+        "organization_id": "org_01M8C3WE26F7DW18QEBJM3KSD7",
+        "user_id": "user_01M8C3WE30JXV77V9EDTH6E76C",
+        "role_slug": "admin"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization_membership",
+        "id": "om_01M8C3WE3AMXZ43599YBDDPHKG",
+        "organization_id": "org_01M8C3WE26F7DW18QEBJM3KSD7",
+        "organization_name": "Inv mwxn8l5a0",
+        "user_id": "user_01M8C3WE30JXV77V9EDTH6E76C",
+        "status": "active",
+        "directory_managed": false,
+        "role": {
+          "slug": "admin"
+        },
+        "roles": [
+          {
+            "slug": "admin"
+          }
+        ],
+        "custom_attributes": {},
+        "created_at": "2026-11-26T14:24:20.584Z",
+        "updated_at": "2026-11-26T14:24:20.584Z",
+        "user": {
+          "object": "user",
+          "id": "user_01M8C3WE30JXV77V9EDTH6E76C",
+          "email": "ns-mwxn8l720@example.test",
+          "email_verified": true,
+          "first_name": "Ina",
+          "last_name": "Viter",
+          "name": null,
+          "profile_picture_url": null,
+          "last_sign_in_at": null,
+          "locale": null,
+          "created_at": "2026-11-26T14:24:20.559Z",
+          "updated_at": "2026-11-26T14:24:20.559Z",
+          "external_id": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/invitations",
+      "body": {
+        "email": "invitee-mwxn8l811@example.test",
+        "organization_id": "org_01M8C3WE26F7DW18QEBJM3KSD7",
+        "inviter_user_id": "user_01M8C3WE30JXV77V9EDTH6E76C"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "invitation",
+        "id": "invitation_01M8C3WE3K69H7MA0NQZBQ1R65",
+        "email": "invitee-mwxn8l811@example.test",
+        "state": "pending",
+        "accepted_at": null,
+        "revoked_at": null,
+        "expires_at": "2026-12-03T14:24:20.595Z",
+        "organization_id": "org_01M8C3WE26F7DW18QEBJM3KSD7",
+        "inviter_user_id": "user_01M8C3WE30JXV77V9EDTH6E76C",
+        "accepted_user_id": null,
+        "role_slug": "member",
+        "created_at": "2026-11-26T14:24:20.595Z",
+        "updated_at": "2026-11-26T14:24:20.595Z",
+        "token": "<redacted:25>",
+        "accept_invitation_url": "<redacted:138>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/invitations",
+      "body": {
+        "email": "invitee3-mwxn8l8f2@example.test",
+        "organization_id": "org_01M8C3WE26F7DW18QEBJM3KSD7",
+        "expires_in_days": 3,
+        "role_slug": "admin"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "invitation",
+        "id": "invitation_01M8C3WE41GMRVS96Q2JRHMW5Z",
+        "email": "invitee3-mwxn8l8f2@example.test",
+        "state": "pending",
+        "accepted_at": null,
+        "revoked_at": null,
+        "expires_at": "2026-11-29T14:24:20.609Z",
+        "organization_id": "org_01M8C3WE26F7DW18QEBJM3KSD7",
+        "inviter_user_id": null,
+        "accepted_user_id": null,
+        "role_slug": "admin",
+        "created_at": "2026-11-26T14:24:20.609Z",
+        "updated_at": "2026-11-26T14:24:20.609Z",
+        "token": "<redacted:25>",
+        "accept_invitation_url": "<redacted:138>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/invitations",
+      "body": {
+        "email": "appwide-mwxn8l9x3@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "invitation",
+        "id": "invitation_01M8C3WE5Q0F28RD8QSYAE6CHJ",
+        "email": "appwide-mwxn8l9x3@example.test",
+        "state": "pending",
+        "accepted_at": null,
+        "revoked_at": null,
+        "expires_at": "2026-12-03T14:24:20.663Z",
+        "organization_id": null,
+        "inviter_user_id": null,
+        "accepted_user_id": null,
+        "role_slug": null,
+        "created_at": "2026-11-26T14:24:20.663Z",
+        "updated_at": "2026-11-26T14:24:20.663Z",
+        "token": "<redacted:25>",
+        "accept_invitation_url": "<redacted:138>"
+      }
+    }
+  },
+  {
+    "note": "stored: sha-256 of the token, and AES-GCM ciphertext \"<key id>.<iv>.<ciphertext>\" (174 characters)"
+  }
+]

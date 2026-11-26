@@ -161,7 +161,8 @@ public final class Hosted {
     if (loginHint != null) kc.queryParam("login_hint", loginHint);
     String prompt = q.getFirst("prompt");
     // an invited person without an account lands on sign-up
-    if ("sign-up".equals(q.getFirst("screen_hint")) || (invitation != null && idpHint == null && dir.userByEmail(invitation.email) == null)) prompt = "create";
+    // (whoever the page is opened for: the invited address unless the application named another one)
+    if ("sign-up".equals(q.getFirst("screen_hint")) || (invitation != null && idpHint == null && dir.userByEmail(loginHint) == null)) prompt = "create";
     else if (idpHint != null && prompt == null) prompt = "login"; // an SSO selector must reach the IdP even over an existing session
     if (prompt != null) kc.queryParam("prompt", prompt);
     if (q.getFirst("max_age") != null) kc.queryParam("max_age", q.getFirst("max_age"));

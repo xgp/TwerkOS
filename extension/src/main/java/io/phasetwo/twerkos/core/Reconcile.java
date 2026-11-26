@@ -138,6 +138,31 @@ public final class Reconcile {
     }
   }
 
+  private static final java.util.concurrent.ScheduledExecutorService LATER =
+      java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> { Thread t = new Thread(r, "workos-reconcile"); t.setDaemon(true); return t; });
+
+  /**
+   * Settles an organization's invitations shortly after the request that is running now has committed.
+   * Needed for Phase Two's /orgs/me/invitations: it raises its event from a nested transaction that cannot
+   * see the change it reports, so reconciling inside the listener would find nothing to do.
+   */
+  public static void invitationsLater(org.keycloak.models.KeycloakSessionFactory factory, String realmId, String orgId) {
+    for (long delay : new long[] {300, 3000}) LATER.schedule(() -> {
+      try {
+        org.keycloak.models.utils.KeycloakModelUtils.runJobInTransaction(factory, s -> {
+          org.keycloak.models.RealmModel realm = s.realms().getRealm(realmId);
+          if (realm == null) return;
+          s.getContext().setRealm(realm);
+          Ctx c = new Ctx(s, realm);
+          OrganizationModel o = new Directory(c).orgs().getOrganizationById(realm, orgId);
+          if (o != null) new Reconcile(c).invitations(o);
+        });
+      } catch (Throwable e) {
+        log.warn("Deferred invitation reconciliation failed", e);
+      }
+    }, delay, java.util.concurrent.TimeUnit.MILLISECONDS);
+  }
+
   /** The safety net for Phase Two paths that raise no event: settles every organization that has a mirrored invitation. */
   public void allInvitations() {
     for (String orgId : ctx.em.createQuery("select distinct i.orgId from WosInvitationEntity i where i.realmId = :r and i.state = 'pending' and i.p2InvitationId is not null", String.class).setParameter("r", ctx.realm.getId()).getResultList()) {

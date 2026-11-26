@@ -65,6 +65,16 @@ public class AdminResource {
       java.util.Set<String> listeners = new java.util.LinkedHashSet<>(ctx.realm.getEventsListenersStream().toList());
       if (listeners.add(io.phasetwo.twerkos.events.WorkOSEventListenerFactory.ID)) ctx.realm.setEventsListeners(listeners);
       new io.phasetwo.twerkos.core.Roles(ctx).ensureDefaultRole();
+      // WorkOS users need no name: without this, Keycloak's default user profile stops a hosted sign-in of a user
+      // created without one at "Update Account Information", and refuses them tokens as "not fully set up"
+      org.keycloak.userprofile.UserProfileProvider profiles = session.getProvider(org.keycloak.userprofile.UserProfileProvider.class);
+      org.keycloak.representations.userprofile.config.UPConfig profile = profiles.getConfiguration();
+      boolean relaxed = false;
+      for (String a : List.of("firstName", "lastName")) {
+        var attr = profile.getAttribute(a);
+        if (attr != null && attr.getRequired() != null) { attr.setRequired(null); relaxed = true; }
+      }
+      if (relaxed) profiles.setConfiguration(profile);
       for (String k : List.of("workos.default_role", "workos.multiple_roles", "workos.domain_uniqueness", "workos.dns_resolver", "workos.webhooks.allow_http", "workos.webhooks.retry_seconds", "workos.invitation_url", "workos.default_client_id"))
         if (b.containsKey(k)) { if (b.get(k) == null) ctx.realm.removeAttribute(k); else ctx.realm.setAttribute(k, String.valueOf(b.get(k))); }
       HostRealmResolver.reload(session.getKeycloakSessionFactory());

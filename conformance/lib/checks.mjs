@@ -42,3 +42,23 @@ export async function mailpitCode(email) {
   const msg = await (await fetch(`http://127.0.0.1:18025/api/v1/message/${m.ID}`)).json();
   return (msg.Text.match(/\b(\d{6})\b/) ?? [])[1] ?? null;
 }
+
+/** Messages Mailpit holds for an address, newest first, with their text. */
+export async function mailTo(email) {
+  const r = await fetch(`http://127.0.0.1:18025/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`);
+  const out = [];
+  for (const m of (await r.json()).messages ?? []) {
+    const msg = await (await fetch(`http://127.0.0.1:18025/api/v1/message/${m.ID}`)).json();
+    out.push({ subject: msg.Subject, text: msg.Text, html: msg.HTML });
+  }
+  return out;
+}
+/** Waits for a message to an address (optionally matching), returns it. */
+export async function waitMail(email, match = () => true, ms = 10000) {
+  for (const end = Date.now() + ms; Date.now() < end;) {
+    const m = (await mailTo(email)).find(match);
+    if (m) return m;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`no mail to ${email}`);
+}
