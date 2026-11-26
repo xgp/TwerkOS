@@ -59,7 +59,7 @@ public final class Sessions {
     s.setIpAddress(ip);
     s.setUserAgent(userAgent == null ? null : userAgent.substring(0, Math.min(512, userAgent.length())));
     ctx.em.persist(s);
-    p.user().setSingleAttribute(Directory.LAST_SIGN_IN_ATTR, Instant.ofEpochMilli(now).toString());
+    p.user().setSingleAttribute(Directory.LAST_SIGN_IN_ATTR, io.phasetwo.twerkos.util.Json.iso(now));
     String refresh = newRefreshToken(s);
     new Events(ctx).emit("session.created", sessionEvent(s, p.user()), s.getOrganizationId(), clientId);
     return response(s, p.user(), refresh);

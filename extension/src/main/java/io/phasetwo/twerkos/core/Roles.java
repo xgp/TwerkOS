@@ -84,7 +84,7 @@ public final class Roles {
 
   private RoleModel newEnvRole(String slug, String name, String description) {
     RoleModel r = ctx.realm.addRole(slug);
-    String now = Instant.now().toString();
+    String now = io.phasetwo.twerkos.util.Json.now();
     r.setDescription(description);
     r.setSingleAttribute(MARK, "true");
     r.setSingleAttribute(NAME, name);
@@ -133,7 +133,7 @@ public final class Roles {
     return envRoleJson(r);
   }
 
-  private static void touch(RoleModel r) { r.setSingleAttribute(UPDATED, Instant.now().toString()); }
+  private static void touch(RoleModel r) { r.setSingleAttribute(UPDATED, io.phasetwo.twerkos.util.Json.now()); }
 
   public static List<String> permissionsOf(RoleModel r) { return r.getAttributeStream(PERMISSIONS).filter(s -> !s.isBlank()).collect(Collectors.toList()); }
 

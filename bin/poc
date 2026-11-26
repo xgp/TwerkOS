@@ -36,7 +36,7 @@ case "$cmd" in
         src=${pair%%:*}; dst=${pair##*:}
         if [ ! -d "$ROOT/$L/$dst/node_modules/@workos-inc/node" ] || ! grep -q '"version": "12.4.0"' "$ROOT/$L/$dst/node_modules/@workos-inc/node/package.json"; then
           rsync -a --exclude .next --exclude .env --exclude .env.local "$ROOT/$src/" "$ROOT/$L/$dst/"
-          (cd "$ROOT/$L/$dst" && npm install --silent --save-exact @workos-inc/node@12.4.0)
+          (cd "$ROOT/$L/$dst" && if [ -f pnpm-lock.yaml ]; then pnpm install --silent && pnpm add --silent --save-exact @workos-inc/node@12.4.0; else npm install --silent --save-exact @workos-inc/node@12.4.0; fi)
         fi
       done
       APP=$L/example-app; APPB=$L/example-app-b; APPC=$L/example-app-c; HARNESS=$L/switch-harness; CUSTOM=$L/custom-ui-app

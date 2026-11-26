@@ -120,7 +120,7 @@ public final class Directory {
         .with("external_id", u.getFirstAttribute(EXTERNAL_ID_ATTR));
   }
 
-  public void touchUser(UserModel u) { u.setSingleAttribute(UPDATED_AT_ATTR, Instant.now().toString()); }
+  public void touchUser(UserModel u) { u.setSingleAttribute(UPDATED_AT_ATTR, io.phasetwo.twerkos.util.Json.now()); }
 
   static Map<String, Object> metadata(Map<String, List<String>> attrs) {
     Map<String, Object> m = new LinkedHashMap<>();
@@ -319,7 +319,7 @@ public final class Directory {
 
   public void touchMembership(OrganizationModel o, UserModel u) {
     OrganizationMemberModel m = o.getMembershipDetails(u);
-    if (m != null) m.setSingleAttribute(UPDATED_AT_ATTR, Instant.now().toString());
+    if (m != null) m.setSingleAttribute(UPDATED_AT_ATTR, io.phasetwo.twerkos.util.Json.now());
   }
 
   public Map<String, Object> membershipJson(OrganizationModel o, UserModel u) {

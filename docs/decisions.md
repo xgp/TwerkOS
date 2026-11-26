@@ -663,3 +663,10 @@ connection list.
   saving, and the AuthKit domain is replaced.
 - WorkOS has no API to delete an environment role, so `twerkos-capture-role` and the permission
   `twerkos-capture:read` remain in the Demo environment (`needs-owner.md`).
+
+## D-51 Timestamps always carry milliseconds
+
+Found by the latest-set run: an object created on an exact second was written `…:49Z`, because
+`Instant.toString` drops a zero fraction (and prints nanoseconds where it has them). WorkOS always
+writes three fraction digits, and clients that order by the string depend on it. All timestamps now
+go through one formatter (`Json.iso`); unit test `JsonTest`.

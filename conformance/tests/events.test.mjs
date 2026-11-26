@@ -194,7 +194,7 @@ test('E4 webhook endpoints: create (secret), list, get, update, delete; E-N3 the
   // E-N3
   for (const bad of ['nope', `http://hooks-${t}.example.test/hook`]) {
     const e = await raw('POST', '/webhook_endpoints', { body: { endpoint_url: bad, events: ['user.created'] }, headers: { 'x-test': 'https-only' } });
-    if (bad.startsWith('http://')) continue; // the local environments allow http receivers (workos.webhooks.allow_http); env-d below does not
+    if (bad.startsWith('http://')) { await w.webhooks.deleteWebhookEndpoint({ id: e.body.id }); continue; } // the local environments allow http receivers (workos.webhooks.allow_http); env-b below, with the setting removed, does not
     assert.deepEqual(e.body, { message: 'The `endpoint_url` must be an HTTPS URL', code: 'invalid_url' });
   }
   await kc('PUT', '/realms/env-b/workos/admin/environment', { hostname: 'env-b.localhost', origin: 'https://env-b.localhost:8443', 'workos.webhooks.allow_http': null });

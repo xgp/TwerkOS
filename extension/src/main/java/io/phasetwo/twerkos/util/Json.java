@@ -9,12 +9,18 @@ import java.util.Map;
 public final class Json {
   public static final ObjectMapper MAPPER = new ObjectMapper();
 
+  private static final java.time.format.DateTimeFormatter ISO_MILLIS = java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(java.time.ZoneOffset.UTC);
+
   private Json() {}
+
+  /** Now, in WorkOS's timestamp form. */
+  public static String now() { return iso(System.currentTimeMillis()); }
 
   public static Obj obj() { return new Obj(); }
 
   public static String iso(Long epochMillis) {
-    return epochMillis == null ? null : Instant.ofEpochMilli(epochMillis).toString();
+    // always three fraction digits, as WorkOS writes times (Instant.toString drops ".000" and would print nanoseconds)
+    return epochMillis == null ? null : ISO_MILLIS.format(Instant.ofEpochMilli(epochMillis));
   }
 
   public static String write(Object o) {

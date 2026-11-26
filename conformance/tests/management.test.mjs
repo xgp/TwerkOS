@@ -165,13 +165,13 @@ test('W7 a domain verified through its DNS TXT record becomes verified, and rout
     assert.equal(dom.record_value ?? dom.recordValue, d.verificationToken, "the token is the value Phase Two's own verify screen expects");
     // routing follows it: with SSO required and a connection, a password sign-in from that domain is sent to the connection
     await kc('PUT', `/realms/env-a/orgs/${p2[0].id}`, { ...p2[0], attributes: { ...p2[0].attributes, 'workos.require_sso': ['true'] } });
-    await kc('POST', '/admin/realms/env-a/identity-provider/instances', { alias: `idp-${t}`, providerId: 'oidc', enabled: true,
+    await kc('POST', '/admin/realms/env-a/identity-provider/instances', { alias: `idp-${t}`, providerId: 'oidc', enabled: true, hideOnLogin: true,
       config: { authorizationUrl: 'https://idp.invalid/auth', tokenUrl: 'https://idp.invalid/token', clientId: 'x', clientSecret: 'x', 'home.idp.discovery.org': p2[0].id } });
     const u = await um.createUser({ email: `someone@dns-${t}.example.test`, password: PASSWORD, emailVerified: true });
     const e = await fails(() => um.authenticateWithPassword({ clientId: env.clientId, email: u.email, password: PASSWORD }), 400, 'sso_required');
     assert.equal(e.rawData.connection_ids.length, 1);
     await fails(() => w.organizationDomains.verifyOrganizationDomain(d.id), 400, 'domain_already_verified');
-  } finally { await dns.close(); }
+  } finally { await dns.close(); await kc('DELETE', `/admin/realms/env-a/identity-provider/instances/idp-${t}`, undefined, { ok: [204, 404] }); }
   save();
 });
 
@@ -217,7 +217,7 @@ test('W9 a conflict made out of band in Phase Two is logged, and domain routing 
   const a = await w.organizations.createOrganization({ name: `Org a ${t}`, domainData: [{ domain, state: 'verified' }] });
   const pa = (await kc('GET', `/realms/env-a/orgs?search=${encodeURIComponent(`Org a ${t}`)}`))[0];
   await kc('PUT', `/realms/env-a/orgs/${pa.id}`, { ...pa, attributes: { ...pa.attributes, 'workos.require_sso': ['true'] } });
-  await kc('POST', '/admin/realms/env-a/identity-provider/instances', { alias: `idp-${t}`, providerId: 'oidc', enabled: true,
+  await kc('POST', '/admin/realms/env-a/identity-provider/instances', { alias: `idp-${t}`, providerId: 'oidc', enabled: true, hideOnLogin: true,
     config: { authorizationUrl: 'https://idp.invalid/auth', tokenUrl: 'https://idp.invalid/token', clientId: 'x', clientSecret: 'x', 'home.idp.discovery.org': pa.id } });
   const u = await um.createUser({ email: `someone@${domain}`, password: PASSWORD, emailVerified: true });
   await fails(() => um.authenticateWithPassword({ clientId: env.clientId, email: u.email, password: PASSWORD }), 400, 'sso_required');
@@ -234,6 +234,7 @@ test('W9 a conflict made out of band in Phase Two is logged, and domain routing 
   assert.ok(line, 'the conflict is logged');
   note(`Keycloak log: ${line.replace(/^.*?WARN/, 'WARN').trim()}`);
   assert.equal(a.domains[0].state, 'verified');
+  await kc('DELETE', `/admin/realms/env-a/identity-provider/instances/idp-${t}`, undefined, { ok: [204, 404] });
   save();
 });
 
@@ -407,7 +408,7 @@ test('W17 deleteConnection removes the identity provider', async () => {
   const t = tag();
   const o = await w.organizations.createOrganization({ name: `Org ${t}`, domainData: [{ domain: `conn-${t}.example.test`, state: 'verified' }] });
   const p2 = (await kc('GET', `/realms/env-a/orgs?search=${encodeURIComponent(o.name)}`))[0];
-  await kc('POST', '/admin/realms/env-a/identity-provider/instances', { alias: `del-${t}`, displayName: `Del ${t}`, providerId: 'oidc', enabled: true,
+  await kc('POST', '/admin/realms/env-a/identity-provider/instances', { alias: `del-${t}`, displayName: `Del ${t}`, providerId: 'oidc', enabled: true, hideOnLogin: true,
     config: { authorizationUrl: 'https://idp.invalid/auth', tokenUrl: 'https://idp.invalid/token', clientId: 'x', clientSecret: 'x', 'home.idp.discovery.org': p2.id } });
   const list = await w.sso.listConnections({ organizationId: o.id });
   assert.equal(list.data.length, 1);
