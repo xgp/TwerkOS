@@ -1,0 +1,48 @@
+{
+  "navigations": [
+    "GET http://localhost:3000/login",
+    "GET https://env-a.localhost:8443/user_management/authorize",
+    "GET https://env-a.localhost:8443/realms/env-a/protocol/openid-connect/auth",
+    "POST https://env-a.localhost:8443/realms/env-a/login-actions/authenticate",
+    "POST https://env-a.localhost:8443/realms/env-a/login-actions/authenticate",
+    "GET https://env-a.localhost:8443/realms/env-a/workos/callback",
+    "POST https://env-a.localhost:8443/realms/env-a/workos/callback/organization",
+    "GET http://localhost:3000/callback",
+    "GET http://localhost:3000/",
+    "GET http://localhost:3000/account"
+  ],
+  "browserHosts": [
+    "localhost:3000",
+    "env-a.localhost:8443"
+  ],
+  "serverRequests": [
+    "POST env-a.localhost:8443/user_management/authenticate -> 200"
+  ],
+  "serverTcpConnections": [
+    "env-a.localhost:8443"
+  ],
+  "claims": {
+    "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+    "sub": "user_01M8C5749C6XA9AQ1W1Z67WRTW",
+    "sid": "session_01M8C716M903QYGG286TEDJFK2",
+    "jti": "01M8C716MC0VZVN8Q7PG7PAC8V",
+    "org_id": "org_01M8C5745NJCSPKP5WWRZQBM3B",
+    "role": "admin",
+    "roles": [
+      "admin"
+    ],
+    "permissions": [
+      "organization:read",
+      "organization:manage",
+      "members:read",
+      "members:manage",
+      "billing:manage"
+    ],
+    "client_id": "client_01TWERK0SENVA0000000000AAA",
+    "aud": "client_01TWERK0SENVA0000000000AAA",
+    "auth_time": 1795706362,
+    "iat": 1795706362,
+    "exp": 1795706422
+  },
+  "cookie": "wos-session (HttpOnly)"
+}

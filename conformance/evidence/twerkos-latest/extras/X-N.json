@@ -1,0 +1,360 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/connections?limit=100&order=desc",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "connection",
+            "id": "conn_01M8C5H7RDT4BCRXFJWKTD5E0C",
+            "organization_id": "org_01M8C5748FGV8NB6KWAPR3BVEP",
+            "connection_type": "GenericSAML",
+            "name": "Initech SSO",
+            "state": "active",
+            "status": "linked",
+            "domains": [
+              {
+                "object": "connection_domain",
+                "id": "conn_domain_1EAE4B9E71BC202B19370E2D72",
+                "domain": "initech.test"
+              }
+            ],
+            "created_at": "2026-11-26T14:53:10.797Z",
+            "updated_at": "2026-11-26T14:53:10.797Z"
+          },
+          {
+            "object": "connection",
+            "id": "conn_01M8C59HJMKS2T8ASBXGXVE654",
+            "organization_id": "org_01M8C5747PA5H3WGE4W41AKM6A",
+            "connection_type": "GenericOIDC",
+            "name": "Globex SSO",
+            "state": "active",
+            "status": "linked",
+            "domains": [
+              {
+                "object": "connection_domain",
+                "id": "conn_domain_67DDD36237B649C29EFCEBD37F",
+                "domain": "globex.test"
+              }
+            ],
+            "created_at": "2026-11-26T14:48:58.709Z",
+            "updated_at": "2026-11-26T14:48:58.709Z"
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "authorization_code",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "code": "<redacted:43>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "invalid_grant",
+        "error_description": "Invalid authorization code."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/sso/token",
+      "body": {
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "grant_type": "authorization_code",
+        "code": "<redacted:43>",
+        "client_secret": "<redacted:56>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "token_type": "Bearer",
+        "access_token": "<redacted:43>",
+        "expires_in": 600,
+        "profile": {
+          "object": "profile",
+          "id": "prof_01M8C5Q1TT5SM44VQMT8HPNTVW",
+          "connection_id": "conn_01M8C59HJMKS2T8ASBXGXVE654",
+          "connection_type": "GenericOIDC",
+          "organization_id": "org_01M8C5747PA5H3WGE4W41AKM6A",
+          "email": "sam@globex.test",
+          "first_name": "Sam",
+          "last_name": "Globex",
+          "name": "Sam Globex",
+          "idp_id": "ec265fdb-1a0c-4f25-9567-dffa08ae2da4",
+          "role": null,
+          "roles": [],
+          "groups": [],
+          "custom_attributes": {},
+          "raw_attributes": {
+            "id": "ec265fdb-1a0c-4f25-9567-dffa08ae2da4",
+            "username": "sam@globex.test",
+            "email": "sam@globex.test",
+            "first_name": "Sam",
+            "last_name": "Globex"
+          }
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/sso/token",
+      "body": {
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "grant_type": "authorization_code",
+        "code": "<redacted:43>",
+        "client_secret": "<redacted:56>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "invalid_grant",
+        "error_description": "The code 'xcIw-HAjfus9H4cDCTW_UGFbccOz_vPnZaio6i5-yOk' has expired or is invalid."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "authorization_code",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "code": "<redacted:43>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M8C5JFCGNVYV9SW6NT1MD9YM",
+          "email": "sam@globex.test",
+          "email_verified": true,
+          "first_name": "Sam",
+          "last_name": "Globex",
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": "2026-11-26T15:26:26.888Z",
+          "locale": null,
+          "created_at": "2026-11-26T14:53:51.370Z",
+          "updated_at": "2026-11-26T14:53:51.370Z",
+          "external_id": null
+        },
+        "organization_id": "org_01M8C5747PA5H3WGE4W41AKM6A",
+        "access_token": {
+          "<jwt claims>": {
+            "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+            "sub": "user_01M8C5JFCGNVYV9SW6NT1MD9YM",
+            "sid": "session_01M8C7E5284NXBA2Z0MF0M38BZ",
+            "jti": "01M8C7E52J1DN5W4RT6VASRR7G",
+            "org_id": "org_01M8C5747PA5H3WGE4W41AKM6A",
+            "role": "member",
+            "roles": [
+              "member"
+            ],
+            "permissions": [
+              "organization:read",
+              "members:read"
+            ],
+            "client_id": "client_01TWERK0SENVA0000000000AAA",
+            "aud": "client_01TWERK0SENVA0000000000AAA",
+            "auth_time": 1795706786,
+            "iat": 1795706786,
+            "exp": 1795706846
+          }
+        },
+        "refresh_token": "<redacted:43:fp=2dae7a93>",
+        "authentication_method": "SSO"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/sso/token",
+      "body": {}
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "message": "Validation failed",
+        "errors": [
+          {
+            "field": "client_id",
+            "code": "client_id must be a string"
+          },
+          {
+            "field": "client_secret",
+            "code": "client_secret must be a string"
+          },
+          {
+            "field": "code",
+            "code": "code must be a string"
+          },
+          {
+            "field": "grant_type",
+            "code": "grant_type must be a string"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/sso/token",
+      "body": {
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "grant_type": "authorization_code",
+        "code": "<redacted:43>",
+        "client_secret": "<redacted:56>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "token_type": "Bearer",
+        "access_token": "<redacted:43>",
+        "expires_in": 600,
+        "profile": {
+          "object": "profile",
+          "id": "prof_01M8C5Q1TT5SM44VQMT8HPNTVW",
+          "connection_id": "conn_01M8C59HJMKS2T8ASBXGXVE654",
+          "connection_type": "GenericOIDC",
+          "organization_id": "org_01M8C5747PA5H3WGE4W41AKM6A",
+          "email": "sam@globex.test",
+          "first_name": "Sam",
+          "last_name": "Globex",
+          "name": "Sam Globex",
+          "idp_id": "ec265fdb-1a0c-4f25-9567-dffa08ae2da4",
+          "role": null,
+          "roles": [],
+          "groups": [],
+          "custom_attributes": {},
+          "raw_attributes": {
+            "id": "ec265fdb-1a0c-4f25-9567-dffa08ae2da4",
+            "username": "sam@globex.test",
+            "email": "sam@globex.test",
+            "first_name": "Sam",
+            "last_name": "Globex"
+          }
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/sso/token",
+      "body": {
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "grant_type": "authorization_code",
+        "code": "<redacted:43>",
+        "client_secret": "<redacted:56>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "invalid_grant",
+        "error_description": "The code 'ixsb8rYaPGL9fWnO0KplPnaIv2n0dG5UacBP9aIJF3A' has expired or is invalid."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/sso/token",
+      "body": {
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "grant_type": "authorization_code",
+        "code": "nope",
+        "client_secret": "<redacted:56>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "invalid_grant",
+        "error_description": "The code 'nope' has expired or is invalid."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/sso/profile",
+      "body": null
+    },
+    "response": {
+      "status": 401,
+      "body": {
+        "message": "Unauthorized"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/sso/profile",
+      "body": null
+    },
+    "response": {
+      "status": 401,
+      "body": {
+        "message": "Unauthorized"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/sso/profile",
+      "body": null
+    },
+    "response": {
+      "status": 401,
+      "body": {
+        "message": "Unauthorized"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/sso/profile",
+      "body": null
+    },
+    "response": {
+      "status": 401,
+      "body": {
+        "message": "Unauthorized"
+      }
+    }
+  }
+]

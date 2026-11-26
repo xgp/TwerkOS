@@ -1,0 +1,71 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "Portal mwxpf05g1"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M8C7C2WRVF1S5FB26VRERABE",
+        "name": "Portal mwxpf05g1",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-11-26T15:25:19.128Z",
+        "updated_at": "2026-11-26T15:25:19.128Z",
+        "domains": [],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organization_domains",
+      "body": {
+        "domain": "portal-mwxpf05g1.example.test",
+        "organization_id": "org_01M8C7C2WRVF1S5FB26VRERABE"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization_domain",
+        "id": "org_domain_01M8C7C2X14C20TH96XST86NQD",
+        "organization_id": "org_01M8C7C2WRVF1S5FB26VRERABE",
+        "domain": "portal-mwxpf05g1.example.test",
+        "state": "pending",
+        "verification_token": "<redacted:64>",
+        "verification_strategy": "dns",
+        "created_at": "2026-11-26T15:25:19.137Z",
+        "updated_at": "2026-11-26T15:25:19.137Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/portal/generate_link",
+      "body": {
+        "intent": "domain_verification",
+        "organization": "org_01M8C7C2WRVF1S5FB26VRERABE"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "link": "<redacted:86>"
+      }
+    }
+  },
+  {
+    "note": "domains screen: Profile Organizations P Portal mwxpf05g1 Org Admin User org-admin-d4d8d69d-30f0-4e4f-8144-89308e7c52da@noreply.phasetwo.io Toggle Sidebar Organizations / Portal mwxpf05g1 Org detailsManage Add new domain Add a new domain to this organization Current registered"
+  },
+  {
+    "note": "Phase Two API calls made by the portal: 200 GET /realms/env-a/orgs/d4d8d69d-30f0-4e4f-8144-89308e7c52da | 200 GET /realms/env-a/orgs/d4d8d69d-30f0-4e4f-8144-89308e7c52da/domains | 200 GET /realms/env-a/orgs/me"
+  }
+]

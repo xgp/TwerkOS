@@ -1,0 +1,57 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-b.localhost:8443/connections?limit=100&order=desc",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "connection",
+            "id": "conn_01M8C5J8PCFC6XXNT2NE4JRAEQ",
+            "organization_id": "org_01M8C575BEB2M6VTS4TTQMT80N",
+            "connection_type": "GenericSAML",
+            "name": "Initech SSO",
+            "state": "active",
+            "status": "linked",
+            "domains": [
+              {
+                "object": "connection_domain",
+                "id": "conn_domain_1EAE4B9E71BC202B19370E2D72",
+                "domain": "initech.test"
+              }
+            ],
+            "created_at": "2026-11-26T14:53:44.524Z",
+            "updated_at": "2026-11-26T14:53:44.524Z"
+          },
+          {
+            "object": "connection",
+            "id": "conn_01M8C5J8PAHC7JRQXBE74PNV7X",
+            "organization_id": "org_01M8C575ATMZNP1WJ8HQZ4CD6X",
+            "connection_type": "GenericOIDC",
+            "name": "Globex SSO",
+            "state": "active",
+            "status": "linked",
+            "domains": [
+              {
+                "object": "connection_domain",
+                "id": "conn_domain_67DDD36237B649C29EFCEBD37F",
+                "domain": "globex.test"
+              }
+            ],
+            "created_at": "2026-11-26T14:53:44.522Z",
+            "updated_at": "2026-11-26T14:53:44.522Z"
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  }
+]

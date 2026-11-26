@@ -1,0 +1,786 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "Inv mwxpeski7"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M8C7BS97HXC721098FNPDYAF",
+        "name": "Inv mwxpeski7",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-11-26T15:25:09.287Z",
+        "updated_at": "2026-11-26T15:25:09.287Z",
+        "domains": [],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "ns-mwxpeskqk@example.test",
+        "password": "<redacted:28>",
+        "first_name": "Ina",
+        "last_name": "Viter",
+        "email_verified": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C7BS9PTVCYK0VBRSRYFGE8",
+        "email": "ns-mwxpeskqk@example.test",
+        "email_verified": true,
+        "first_name": "Ina",
+        "last_name": "Viter",
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T15:25:09.290Z",
+        "updated_at": "2026-11-26T15:25:09.290Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships",
+      "body": {
+        "organization_id": "org_01M8C7BS97HXC721098FNPDYAF",
+        "user_id": "user_01M8C7BS9PTVCYK0VBRSRYFGE8",
+        "role_slug": "admin"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization_membership",
+        "id": "om_01M8C7BS9X9XFX3VWFBKW7SG2D",
+        "organization_id": "org_01M8C7BS97HXC721098FNPDYAF",
+        "organization_name": "Inv mwxpeski7",
+        "user_id": "user_01M8C7BS9PTVCYK0VBRSRYFGE8",
+        "status": "active",
+        "directory_managed": false,
+        "role": {
+          "slug": "admin"
+        },
+        "roles": [
+          {
+            "slug": "admin"
+          }
+        ],
+        "custom_attributes": {},
+        "created_at": "2026-11-26T15:25:09.308Z",
+        "updated_at": "2026-11-26T15:25:09.308Z",
+        "user": {
+          "object": "user",
+          "id": "user_01M8C7BS9PTVCYK0VBRSRYFGE8",
+          "email": "ns-mwxpeskqk@example.test",
+          "email_verified": true,
+          "first_name": "Ina",
+          "last_name": "Viter",
+          "name": null,
+          "profile_picture_url": null,
+          "last_sign_in_at": null,
+          "locale": null,
+          "created_at": "2026-11-26T15:25:09.290Z",
+          "updated_at": "2026-11-26T15:25:09.290Z",
+          "external_id": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/invitations?organization_id=org_01M8C7BS97HXC721098FNPDYAF&order=desc",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "invitation",
+            "id": "invitation_01M8C7BSA6776YZ449BM56SDD9",
+            "email": "p2made-mwxpeslgl@example.test",
+            "state": "pending",
+            "accepted_at": null,
+            "revoked_at": null,
+            "expires_at": "2026-12-03T15:25:09.318Z",
+            "organization_id": "org_01M8C7BS97HXC721098FNPDYAF",
+            "inviter_user_id": null,
+            "accepted_user_id": null,
+            "role_slug": "admin",
+            "created_at": "2026-11-26T15:25:09.319Z",
+            "updated_at": "2026-11-26T15:25:09.319Z",
+            "token": "<redacted:25>",
+            "accept_invitation_url": "<redacted:138>"
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/invitations/by_token/xLXkU76taoJ2jdFxKhFqKEdOh",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "invitation",
+        "id": "invitation_01M8C7BSA6776YZ449BM56SDD9",
+        "email": "p2made-mwxpeslgl@example.test",
+        "state": "pending",
+        "accepted_at": null,
+        "revoked_at": null,
+        "expires_at": "2026-12-03T15:25:09.318Z",
+        "organization_id": "org_01M8C7BS97HXC721098FNPDYAF",
+        "inviter_user_id": null,
+        "accepted_user_id": null,
+        "role_slug": "admin",
+        "created_at": "2026-11-26T15:25:09.319Z",
+        "updated_at": "2026-11-26T15:25:09.319Z",
+        "token": "<redacted:25>",
+        "accept_invitation_url": "<redacted:138>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "ns-mwxpeslqm@example.test",
+        "password": "<redacted:28>",
+        "first_name": "P",
+        "last_name": "Two",
+        "email_verified": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C7BSAT039673DQS0W91PW6",
+        "email": "ns-mwxpeslqm@example.test",
+        "email_verified": true,
+        "first_name": "P",
+        "last_name": "Two",
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T15:25:09.326Z",
+        "updated_at": "2026-11-26T15:25:09.326Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/invitations",
+      "body": {
+        "email": "ns-mwxpeslqm@example.test",
+        "organization_id": "org_01M8C7BS97HXC721098FNPDYAF",
+        "role_slug": "admin"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "invitation",
+        "id": "invitation_01M8C7BSAY0D5898CQCYBB3T72",
+        "email": "ns-mwxpeslqm@example.test",
+        "state": "pending",
+        "accepted_at": null,
+        "revoked_at": null,
+        "expires_at": "2026-12-03T15:25:09.342Z",
+        "organization_id": "org_01M8C7BS97HXC721098FNPDYAF",
+        "inviter_user_id": null,
+        "accepted_user_id": null,
+        "role_slug": "admin",
+        "created_at": "2026-11-26T15:25:09.342Z",
+        "updated_at": "2026-11-26T15:25:09.342Z",
+        "token": "<redacted:25>",
+        "accept_invitation_url": "<redacted:138>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/invitations/invitation_01M8C7BSAY0D5898CQCYBB3T72",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "invitation",
+        "id": "invitation_01M8C7BSAY0D5898CQCYBB3T72",
+        "email": "ns-mwxpeslqm@example.test",
+        "state": "pending",
+        "accepted_at": null,
+        "revoked_at": null,
+        "expires_at": "2026-12-03T15:25:09.342Z",
+        "organization_id": "org_01M8C7BS97HXC721098FNPDYAF",
+        "inviter_user_id": null,
+        "accepted_user_id": null,
+        "role_slug": "admin",
+        "created_at": "2026-11-26T15:25:09.342Z",
+        "updated_at": "2026-11-26T15:25:09.342Z",
+        "token": "<redacted:25>",
+        "accept_invitation_url": "<redacted:138>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/invitations/invitation_01M8C7BSAY0D5898CQCYBB3T72",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "invitation",
+        "id": "invitation_01M8C7BSAY0D5898CQCYBB3T72",
+        "email": "ns-mwxpeslqm@example.test",
+        "state": "pending",
+        "accepted_at": null,
+        "revoked_at": null,
+        "expires_at": "2026-12-03T15:25:09.342Z",
+        "organization_id": "org_01M8C7BS97HXC721098FNPDYAF",
+        "inviter_user_id": null,
+        "accepted_user_id": null,
+        "role_slug": "admin",
+        "created_at": "2026-11-26T15:25:09.342Z",
+        "updated_at": "2026-11-26T15:25:09.342Z",
+        "token": "<redacted:25>",
+        "accept_invitation_url": "<redacted:138>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/invitations/invitation_01M8C7BSAY0D5898CQCYBB3T72",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "invitation",
+        "id": "invitation_01M8C7BSAY0D5898CQCYBB3T72",
+        "email": "ns-mwxpeslqm@example.test",
+        "state": "accepted",
+        "accepted_at": "2026-11-26T15:25:09.704Z",
+        "revoked_at": null,
+        "expires_at": "2026-12-03T15:25:09.342Z",
+        "organization_id": "org_01M8C7BS97HXC721098FNPDYAF",
+        "inviter_user_id": null,
+        "accepted_user_id": "user_01M8C7BSAT039673DQS0W91PW6",
+        "role_slug": "admin",
+        "created_at": "2026-11-26T15:25:09.342Z",
+        "updated_at": "2026-11-26T15:25:09.704Z",
+        "token": "<redacted:25>",
+        "accept_invitation_url": "<redacted:138>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships?user_id=user_01M8C7BSAT039673DQS0W91PW6&organization_id=org_01M8C7BS97HXC721098FNPDYAF&order=desc",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "organization_membership",
+            "id": "om_01M8C7BSAY57XJFWRKJP58M4Z1",
+            "organization_id": "org_01M8C7BS97HXC721098FNPDYAF",
+            "organization_name": "Inv mwxpeski7",
+            "user_id": "user_01M8C7BSAT039673DQS0W91PW6",
+            "status": "active",
+            "directory_managed": false,
+            "role": {
+              "slug": "admin"
+            },
+            "roles": [
+              {
+                "slug": "admin"
+              }
+            ],
+            "custom_attributes": {},
+            "created_at": "2026-11-26T15:25:09.398Z",
+            "updated_at": "2026-11-26T15:25:09.398Z",
+            "user": {
+              "object": "user",
+              "id": "user_01M8C7BSAT039673DQS0W91PW6",
+              "email": "ns-mwxpeslqm@example.test",
+              "email_verified": true,
+              "first_name": "P",
+              "last_name": "Two",
+              "name": null,
+              "profile_picture_url": null,
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T15:25:09.326Z",
+              "updated_at": "2026-11-26T15:25:09.326Z",
+              "external_id": null
+            }
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/events?events=invitation.accepted&organization_id=org_01M8C7BS97HXC721098FNPDYAF",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "event",
+            "id": "event_01M8C7BSP9FF5S2CXGPC51XSYY",
+            "event": "invitation.accepted",
+            "data": {
+              "object": "invitation",
+              "id": "invitation_01M8C7BSAY0D5898CQCYBB3T72",
+              "email": "ns-mwxpeslqm@example.test",
+              "state": "accepted",
+              "accepted_at": "2026-11-26T15:25:09.704Z",
+              "revoked_at": null,
+              "expires_at": "2026-12-03T15:25:09.342Z",
+              "organization_id": "org_01M8C7BS97HXC721098FNPDYAF",
+              "inviter_user_id": null,
+              "accepted_user_id": "user_01M8C7BSAT039673DQS0W91PW6",
+              "role_slug": "admin",
+              "created_at": "2026-11-26T15:25:09.342Z",
+              "updated_at": "2026-11-26T15:25:09.704Z"
+            },
+            "created_at": "2026-11-26T15:25:09.705Z",
+            "context": {}
+          }
+        ],
+        "list_metadata": {
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "ns-mwxpet2rn@example.test",
+        "password": "<redacted:28>",
+        "first_name": "P",
+        "last_name": "Two",
+        "email_verified": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C7BSY6557Q6VZ7QSXBM5Q8",
+        "email": "ns-mwxpet2rn@example.test",
+        "email_verified": true,
+        "first_name": "P",
+        "last_name": "Two",
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T15:25:09.940Z",
+        "updated_at": "2026-11-26T15:25:09.940Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/invitations",
+      "body": {
+        "email": "ns-mwxpet2rn@example.test",
+        "organization_id": "org_01M8C7BS97HXC721098FNPDYAF"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "invitation",
+        "id": "invitation_01M8C7BSYB030V0KT8018X6EFC",
+        "email": "ns-mwxpet2rn@example.test",
+        "state": "pending",
+        "accepted_at": null,
+        "revoked_at": null,
+        "expires_at": "2026-12-03T15:25:09.963Z",
+        "organization_id": "org_01M8C7BS97HXC721098FNPDYAF",
+        "inviter_user_id": null,
+        "accepted_user_id": null,
+        "role_slug": "member",
+        "created_at": "2026-11-26T15:25:09.963Z",
+        "updated_at": "2026-11-26T15:25:09.963Z",
+        "token": "<redacted:25>",
+        "accept_invitation_url": "<redacted:138>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships?user_id=user_01M8C7BSY6557Q6VZ7QSXBM5Q8&order=desc",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "organization_membership",
+            "id": "om_01M8C7BT10X764BGHSRQ10VNQJ",
+            "organization_id": "org_01M8C7BS97HXC721098FNPDYAF",
+            "organization_name": "Inv mwxpeski7",
+            "user_id": "user_01M8C7BSY6557Q6VZ7QSXBM5Q8",
+            "status": "active",
+            "directory_managed": false,
+            "role": {
+              "slug": "member"
+            },
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "custom_attributes": {},
+            "created_at": "2026-11-26T15:25:10.043Z",
+            "updated_at": "2026-11-26T15:25:10.043Z",
+            "user": {
+              "object": "user",
+              "id": "user_01M8C7BSY6557Q6VZ7QSXBM5Q8",
+              "email": "ns-mwxpet2rn@example.test",
+              "email_verified": true,
+              "first_name": "P",
+              "last_name": "Two",
+              "name": null,
+              "profile_picture_url": null,
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T15:25:09.940Z",
+              "updated_at": "2026-11-26T15:25:09.940Z",
+              "external_id": null
+            }
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships?user_id=user_01M8C7BSY6557Q6VZ7QSXBM5Q8&order=desc",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "organization_membership",
+            "id": "om_01M8C7BT10X764BGHSRQ10VNQJ",
+            "organization_id": "org_01M8C7BS97HXC721098FNPDYAF",
+            "organization_name": "Inv mwxpeski7",
+            "user_id": "user_01M8C7BSY6557Q6VZ7QSXBM5Q8",
+            "status": "active",
+            "directory_managed": false,
+            "role": {
+              "slug": "member"
+            },
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "custom_attributes": {},
+            "created_at": "2026-11-26T15:25:10.043Z",
+            "updated_at": "2026-11-26T15:25:10.043Z",
+            "user": {
+              "object": "user",
+              "id": "user_01M8C7BSY6557Q6VZ7QSXBM5Q8",
+              "email": "ns-mwxpet2rn@example.test",
+              "email_verified": true,
+              "first_name": "P",
+              "last_name": "Two",
+              "name": null,
+              "profile_picture_url": null,
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T15:25:09.940Z",
+              "updated_at": "2026-11-26T15:25:09.940Z",
+              "external_id": null
+            }
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships?user_id=user_01M8C7BSY6557Q6VZ7QSXBM5Q8&order=desc",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/invitations/invitation_01M8C7BSYB030V0KT8018X6EFC",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "invitation",
+        "id": "invitation_01M8C7BSYB030V0KT8018X6EFC",
+        "email": "ns-mwxpet2rn@example.test",
+        "state": "expired",
+        "accepted_at": null,
+        "revoked_at": null,
+        "expires_at": "2026-11-26T15:25:08.973Z",
+        "organization_id": "org_01M8C7BS97HXC721098FNPDYAF",
+        "inviter_user_id": null,
+        "accepted_user_id": null,
+        "role_slug": "member",
+        "created_at": "2026-11-26T15:25:09.963Z",
+        "updated_at": "2026-11-26T15:25:09.963Z",
+        "token": "<redacted:25>",
+        "accept_invitation_url": "<redacted:138>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships?user_id=user_01M8C7BSY6557Q6VZ7QSXBM5Q8&statuses=active%2Cinactive%2Cpending&order=desc",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "note": "Keycloak log: WARN  [io.phasetwo.twerkos.core.Reconcile] (workos-reconcile) Invitation invitation_01M8C7BSYB030V0KT8018X6EFC to ns-mwxpet2rn@example.test had expired when it was accepted through Phase Two; the membership of user e2683a86-e97e-49a7-96bd-0ec07e3a7976 in organization e4b9f118-799f-44e0-bbaa-10733f6d2585 is removed"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "ns-mwxpetmpo@example.test",
+        "password": "<redacted:28>",
+        "first_name": "P",
+        "last_name": "Two",
+        "email_verified": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C7BTMMHJ209VPPK6J3QTTS",
+        "email": "ns-mwxpetmpo@example.test",
+        "email_verified": true,
+        "first_name": "P",
+        "last_name": "Two",
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T15:25:10.659Z",
+        "updated_at": "2026-11-26T15:25:10.659Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/invitations",
+      "body": {
+        "email": "ns-mwxpetmpo@example.test",
+        "organization_id": "org_01M8C7BS97HXC721098FNPDYAF"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "invitation",
+        "id": "invitation_01M8C7BTMWGT6VY2ASMFS63VY3",
+        "email": "ns-mwxpetmpo@example.test",
+        "state": "pending",
+        "accepted_at": null,
+        "revoked_at": null,
+        "expires_at": "2026-12-03T15:25:10.684Z",
+        "organization_id": "org_01M8C7BS97HXC721098FNPDYAF",
+        "inviter_user_id": null,
+        "accepted_user_id": null,
+        "role_slug": "member",
+        "created_at": "2026-11-26T15:25:10.684Z",
+        "updated_at": "2026-11-26T15:25:10.684Z",
+        "token": "<redacted:25>",
+        "accept_invitation_url": "<redacted:138>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/invitations/invitation_01M8C7BTMWGT6VY2ASMFS63VY3",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "invitation",
+        "id": "invitation_01M8C7BTMWGT6VY2ASMFS63VY3",
+        "email": "ns-mwxpetmpo@example.test",
+        "state": "pending",
+        "accepted_at": null,
+        "revoked_at": null,
+        "expires_at": "2026-12-03T15:25:10.684Z",
+        "organization_id": "org_01M8C7BS97HXC721098FNPDYAF",
+        "inviter_user_id": null,
+        "accepted_user_id": null,
+        "role_slug": "member",
+        "created_at": "2026-11-26T15:25:10.684Z",
+        "updated_at": "2026-11-26T15:25:10.684Z",
+        "token": "<redacted:25>",
+        "accept_invitation_url": "<redacted:138>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/invitations/invitation_01M8C7BTMWGT6VY2ASMFS63VY3",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "invitation",
+        "id": "invitation_01M8C7BTMWGT6VY2ASMFS63VY3",
+        "email": "ns-mwxpetmpo@example.test",
+        "state": "pending",
+        "accepted_at": null,
+        "revoked_at": null,
+        "expires_at": "2026-12-03T15:25:10.684Z",
+        "organization_id": "org_01M8C7BS97HXC721098FNPDYAF",
+        "inviter_user_id": null,
+        "accepted_user_id": null,
+        "role_slug": "member",
+        "created_at": "2026-11-26T15:25:10.684Z",
+        "updated_at": "2026-11-26T15:25:10.684Z",
+        "token": "<redacted:25>",
+        "accept_invitation_url": "<redacted:138>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/invitations/invitation_01M8C7BTMWGT6VY2ASMFS63VY3",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "invitation",
+        "id": "invitation_01M8C7BTMWGT6VY2ASMFS63VY3",
+        "email": "ns-mwxpetmpo@example.test",
+        "state": "revoked",
+        "accepted_at": null,
+        "revoked_at": "2026-11-26T15:25:11.028Z",
+        "expires_at": "2026-12-03T15:25:10.684Z",
+        "organization_id": "org_01M8C7BS97HXC721098FNPDYAF",
+        "inviter_user_id": null,
+        "accepted_user_id": null,
+        "role_slug": "member",
+        "created_at": "2026-11-26T15:25:10.684Z",
+        "updated_at": "2026-11-26T15:25:11.028Z",
+        "token": "<redacted:25>",
+        "accept_invitation_url": "<redacted:138>"
+      }
+    }
+  }
+]

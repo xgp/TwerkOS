@@ -1,0 +1,58 @@
+{
+  "before": {
+    "state": "signed-in",
+    "org": "org_01M8C5745NJCSPKP5WWRZQBM3B",
+    "role": "admin",
+    "sid": "session_01M8C77SCP152MTQAA7Z2RGE00"
+  },
+  "navigations": [
+    "GET http://localhost:3002/login",
+    "GET https://env-a.localhost:8443/user_management/authorize",
+    "GET https://env-a.localhost:8443/realms/env-a/protocol/openid-connect/auth",
+    "POST https://env-a.localhost:8443/realms/env-a/login-actions/authenticate",
+    "POST https://env-a.localhost:8443/realms/env-a/login-actions/authenticate",
+    "GET https://env-a.localhost:8443/realms/env-a/workos/callback",
+    "POST https://env-a.localhost:8443/realms/env-a/workos/callback/organization",
+    "GET http://localhost:3002/callback",
+    "GET http://localhost:3002/",
+    "GET https://env-a.localhost:8443/user_management/organization_intent/yUVOfgCdHwKOtvpBBsZ5X2WyV2QfKG_s",
+    "GET http://localhost:3002/login",
+    "GET https://env-a.localhost:8443/user_management/authorize",
+    "GET https://env-a.localhost:8443/realms/env-a/workos/fresh",
+    "GET https://env-a.localhost:8443/realms/env-a/protocol/openid-connect/auth",
+    "GET https://env-a.localhost:8443/realms/env-a/broker/globex-oidc/login",
+    "GET https://idp.localhost:8443/realms/corp/protocol/openid-connect/auth",
+    "POST https://idp.localhost:8443/realms/corp/login-actions/authenticate",
+    "GET https://env-a.localhost:8443/realms/env-a/broker/globex-oidc/endpoint",
+    "GET https://env-a.localhost:8443/realms/env-a/workos/callback",
+    "GET http://localhost:3002/callback",
+    "GET http://localhost:3002/",
+    "GET http://localhost:3002/"
+  ],
+  "after": {
+    "state": "signed-in",
+    "org": "org_01M8C5747PA5H3WGE4W41AKM6A",
+    "role": "member",
+    "sid": "session_01M8C77SW3QNQHBF5N9JAJEB3M"
+  },
+  "method": {
+    "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+    "sub": "user_01M8C5749C6XA9AQ1W1Z67WRTW",
+    "sid": "session_01M8C77SW3QNQHBF5N9JAJEB3M",
+    "jti": "01M8C77SW57ZGC8TGXZWFHTE8H",
+    "org_id": "org_01M8C5747PA5H3WGE4W41AKM6A",
+    "role": "member",
+    "roles": [
+      "member"
+    ],
+    "permissions": [
+      "organization:read",
+      "members:read"
+    ],
+    "client_id": "client_01TWERK0SENVA0000000000AAA",
+    "aud": "client_01TWERK0SENVA0000000000AAA",
+    "auth_time": 1795706578,
+    "iat": 1795706578,
+    "exp": 1795706638
+  }
+}

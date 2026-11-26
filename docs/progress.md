@@ -239,8 +239,8 @@ the latest set (`twerkos-latest/`, 12.4.0) and their table is in
 
 | # | Status | Evidence |
 |---|---|---|
-| K1 every suite on the latest set | See the summary in `RESULTS.md` | `twerkos-latest/`, `twerkos-latest/matrix/K1.json` |
-| K2 every earlier suite on the regression pins | See the summary in `RESULTS.md` | `twerkos/`, `twerkos/matrix/K2.json` |
+| K1 every suite on the latest set (`@workos-inc/node` 12.4.0, `authkit-nextjs` 4.6.3) | Met: 127 passed, 0 failed, 2 skipped (the Okta and Entra sign-ins that need the owner) | `twerkos-latest/`, `twerkos-latest/matrix/K1.json` |
+| K2 every suite, old and new, on the regression pins (12.3.0, 4.6.3) | Met: 127 passed, 0 failed, 2 skipped (the same two) | `twerkos/`, `twerkos/matrix/K2.json` |
 | K3 Python `workos` 10.9.0 | Met: sign-in, writes, roles, invitations, events, webhook verification, portal link, 501s | `python/` |
 
 ## Corrections to criteria
@@ -249,6 +249,6 @@ Recorded in [next-scope-criteria.md](next-scope-criteria.md) §9.
 
 ## Other checks
 
-- Unit tests (`mvn test` in `extension/`): `IdsTest` and `KeysetTest`.
+- Unit tests (`mvn test` in `extension/`): `IdsTest`, `KeysetTest`, `JsonTest`; 9 passed.
 - The proof of concept's criteria above still pass on the regression pins after every change of this
   scope; the one test that changed is rule 4's (D-48).

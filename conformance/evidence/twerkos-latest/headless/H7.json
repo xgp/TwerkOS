@@ -1,0 +1,223 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/magic_auth",
+      "body": {
+        "email": "h-mwxp6k1ve@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "magic_auth",
+        "id": "magic_auth_01M8C7021Q0WQNN8X8KN82X9G5",
+        "user_id": "user_01M8C7020JDHJK4N5F6NV90HWX",
+        "email": "h-mwxp6k1ve@example.test",
+        "expires_at": "2026-11-26T15:28:45.047Z",
+        "code": "<redacted:6>",
+        "created_at": "2026-11-26T15:18:45.047Z",
+        "updated_at": "2026-11-26T15:18:45.047Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "urn:workos:oauth:grant-type:magic-auth:code",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "code": "<redacted:6>",
+        "email": "h-mwxp6k1ve@example.test"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M8C7020JDHJK4N5F6NV90HWX",
+          "email": "h-mwxp6k1ve@example.test",
+          "email_verified": true,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": "2026-11-26T15:18:45.056Z",
+          "locale": null,
+          "created_at": "2026-11-26T15:18:44.996Z",
+          "updated_at": "2026-11-26T15:18:44.996Z",
+          "external_id": null
+        },
+        "organization_id": "org_01M8C7020ZQVWQFWAB7ZJYMW2M",
+        "access_token": {
+          "<jwt claims>": {
+            "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+            "sub": "user_01M8C7020JDHJK4N5F6NV90HWX",
+            "sid": "session_01M8C702204JZ80M7KD19XJS67",
+            "jti": "01M8C702217E4PR1FT3KCX3733",
+            "org_id": "org_01M8C7020ZQVWQFWAB7ZJYMW2M",
+            "role": "member",
+            "roles": [
+              "member"
+            ],
+            "permissions": [
+              "organization:read",
+              "members:read"
+            ],
+            "client_id": "client_01TWERK0SENVA0000000000AAA",
+            "aud": "client_01TWERK0SENVA0000000000AAA",
+            "auth_time": 1795706325,
+            "iat": 1795706325,
+            "exp": 1795706385
+          }
+        },
+        "refresh_token": "<redacted:43:fp=52037221>",
+        "authentication_method": "MagicAuth"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/magic_auth",
+      "body": {
+        "email": "magic-mwxp6k3rg@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "magic_auth",
+        "id": "magic_auth_01M8C70229VZZWNBJA8CGB4WYZ",
+        "user_id": "user_01M8C702280XCMYJ6E473XJE9C",
+        "email": "magic-mwxp6k3rg@example.test",
+        "expires_at": "2026-11-26T15:28:45.065Z",
+        "code": "<redacted:6>",
+        "created_at": "2026-11-26T15:18:45.065Z",
+        "updated_at": "2026-11-26T15:18:45.065Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/users/user_01M8C702280XCMYJ6E473XJE9C",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C702280XCMYJ6E473XJE9C",
+        "email": "magic-mwxp6k3rg@example.test",
+        "email_verified": false,
+        "first_name": null,
+        "last_name": null,
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T15:18:45.063Z",
+        "updated_at": "2026-11-26T15:18:45.063Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/magic_auth",
+      "body": {
+        "email": "magic-mwxp6k3rg@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "magic_auth",
+        "id": "magic_auth_01M8C7022M0W3W85R2CEB9FN72",
+        "user_id": "user_01M8C702280XCMYJ6E473XJE9C",
+        "email": "magic-mwxp6k3rg@example.test",
+        "expires_at": "2026-11-26T15:28:45.076Z",
+        "code": "<redacted:6>",
+        "created_at": "2026-11-26T15:18:45.076Z",
+        "updated_at": "2026-11-26T15:18:45.076Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "urn:workos:oauth:grant-type:magic-auth:code",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "code": "<redacted:6>",
+        "email": "magic-mwxp6k3rg@example.test"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "code": "invalid_one_time_code",
+        "message": "Invalid one-time code"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "urn:workos:oauth:grant-type:magic-auth:code",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "code": "<redacted:6>",
+        "email": "magic-mwxp6k3rg@example.test"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M8C702280XCMYJ6E473XJE9C",
+          "email": "magic-mwxp6k3rg@example.test",
+          "email_verified": true,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": "2026-11-26T15:18:45.090Z",
+          "locale": null,
+          "created_at": "2026-11-26T15:18:45.063Z",
+          "updated_at": "2026-11-26T15:18:45.063Z",
+          "external_id": null
+        },
+        "organization_id": null,
+        "access_token": {
+          "<jwt claims>": {
+            "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+            "sub": "user_01M8C702280XCMYJ6E473XJE9C",
+            "sid": "session_01M8C70232TKPW78X9Y7T61YP6",
+            "jti": "01M8C70232J4TGMSH6XDREM3P0",
+            "client_id": "client_01TWERK0SENVA0000000000AAA",
+            "aud": "client_01TWERK0SENVA0000000000AAA",
+            "auth_time": 1795706325,
+            "iat": 1795706325,
+            "exp": 1795706385
+          }
+        },
+        "refresh_token": "<redacted:43:fp=56471642>",
+        "authentication_method": "MagicAuth"
+      }
+    }
+  }
+]

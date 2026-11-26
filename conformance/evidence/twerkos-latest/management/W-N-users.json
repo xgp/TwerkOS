@@ -1,0 +1,235 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "ns-mwxpepf37@example.test",
+        "password": "<redacted:28>",
+        "email_verified": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C7BN9X4ZP4447BB7ED6JY3",
+        "email": "ns-mwxpepf37@example.test",
+        "email_verified": true,
+        "first_name": null,
+        "last_name": null,
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T15:25:05.201Z",
+        "updated_at": "2026-11-26T15:25:05.201Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "other-mwxpepfk8@example.test",
+        "external_id": "ext-o-mwxpepf3c"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C7BNA156Y5AZ8NHGB89K2H",
+        "email": "other-mwxpepfk8@example.test",
+        "email_verified": false,
+        "first_name": null,
+        "last_name": null,
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T15:25:05.217Z",
+        "updated_at": "2026-11-26T15:25:05.217Z",
+        "external_id": "ext-o-mwxpepf3c"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PUT",
+      "url": "https://env-a.localhost:8443/user_management/users/user_01M8C7BN9X4ZP4447BB7ED6JY3",
+      "body": {
+        "email": "other-mwxpepfk8@example.test"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "code": "email_not_available",
+        "message": "This email is not available."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PUT",
+      "url": "https://env-a.localhost:8443/user_management/users/user_01M8C7BN9X4ZP4447BB7ED6JY3",
+      "body": {
+        "email": "nope"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "code": "invalid_request_parameters",
+        "message": "Validation failed",
+        "errors": [
+          {
+            "code": "email_required",
+            "message": "Email must be a valid email address."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PUT",
+      "url": "https://env-a.localhost:8443/user_management/users/user_01M8C7BN9X4ZP4447BB7ED6JY3",
+      "body": {
+        "external_id": "ext-o-mwxpepf3c"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "code": "external_id_already_used",
+        "message": "The external_id provided has already been assigned to another user."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PUT",
+      "url": "https://env-a.localhost:8443/user_management/users/user_01XXXXXXXXXXXXXXXXXXXXXXXX",
+      "body": {
+        "first_name": "x"
+      }
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "User not found: 'user_01XXXXXXXXXXXXXXXXXXXXXXXX'.",
+        "code": "entity_not_found",
+        "entity_id": "user_01XXXXXXXXXXXXXXXXXXXXXXXX"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/user_management/users/user_01XXXXXXXXXXXXXXXXXXXXXXXX",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "User not found: 'user_01XXXXXXXXXXXXXXXXXXXXXXXX'.",
+        "code": "entity_not_found",
+        "entity_id": "user_01XXXXXXXXXXXXXXXXXXXXXXXX"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/users/external_id/nope-mwxpepf3c",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "User not found: 'nope-mwxpepf3c'.",
+        "code": "entity_not_found",
+        "entity_id": "nope-mwxpepf3c"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PUT",
+      "url": "https://env-a.localhost:8443/user_management/users/user_01M8C7BN9X4ZP4447BB7ED6JY3",
+      "body": {
+        "password": "<redacted:5>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "code": "password_strength_error",
+        "message": "Password does not meet strength requirements.",
+        "errors": [
+          {
+            "code": "password_too_short",
+            "message": "The provided password does not meet the minimum length requirements. Please try a password with 10 or more characters.",
+            "minimum_length": 10
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PUT",
+      "url": "https://env-a.localhost:8443/user_management/users/user_01M8C7BN9X4ZP4447BB7ED6JY3",
+      "body": {
+        "metadata": {
+          "k": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+        }
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "code": "invalid_request_parameters",
+        "message": "Validation failed",
+        "errors": [
+          {
+            "code": "metadata_required",
+            "message": "metadata must have no values exceeding 600 characters in length."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/users/user_01M8C7BN9X4ZP4447BB7ED6JY3",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C7BN9X4ZP4447BB7ED6JY3",
+        "email": "ns-mwxpepf37@example.test",
+        "email_verified": true,
+        "first_name": null,
+        "last_name": null,
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T15:25:05.201Z",
+        "updated_at": "2026-11-26T15:25:05.201Z",
+        "external_id": null
+      }
+    }
+  }
+]

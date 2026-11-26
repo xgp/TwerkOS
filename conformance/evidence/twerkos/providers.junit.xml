@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <testsuites>
-	<testcase name="P1 connection_id sends the browser to that IdP; organization_id of an organization with a connection sends it to its IdP" time="31.261350" classname="test" file="conformance/tests/providers.test.mjs"/>
-	<testcase name="P2 provider=GoogleOAuth sends the browser to Google; the hosted page offers Google" time="0.667209" classname="test" file="conformance/tests/providers.test.mjs"/>
-	<testcase name="P3 (OIDC) first enterprise sign-in creates a verified user and a membership; session scoped to the organization, method SSO" time="0.351963" classname="test" file="conformance/tests/providers.test.mjs"/>
-	<testcase name="P3 (SAML) first enterprise sign-in creates a verified user and a membership; session scoped to the organization, method SSO" time="0.409156" classname="test" file="conformance/tests/providers.test.mjs"/>
-	<testcase name="P4 an email in the verified domain of an SSO-required organization is routed to its IdP from the hosted page" time="0.240180" classname="test" file="conformance/tests/providers.test.mjs"/>
-	<testcase name="P5 listConnections shows each enterprise connection with its organization, type and state; Google is not listed" time="0.013693" classname="test" file="conformance/tests/providers.test.mjs"/>
-	<testcase name="N-P enterprise sign-in with an email outside the organization's verified domains is not joined to it" time="0.249288" classname="test" file="conformance/tests/providers.test.mjs"/>
-	<testcase name="N-P enterprise sign-in matching an existing account whose email is unverified does not link without verification" time="0.873412" classname="test" file="conformance/tests/providers.test.mjs"/>
-	<testcase name="N-P connection_id from another environment is refused before any redirect" time="0.017716" classname="test" file="conformance/tests/providers.test.mjs"/>
-	<testcase name="N-P tampered OIDC state or SAML response: sign-in fails at Keycloak and no code is issued" time="6.587200" classname="test" file="conformance/tests/providers.test.mjs"/>
-	<testcase name="P6 a second sign-in through a connection, as a different user, in a browser that is still signed in replaces the first (found with Okta after Entra)" time="0.595155" classname="test" file="conformance/tests/providers.test.mjs"/>
+	<testcase name="P1 connection_id sends the browser to that IdP; organization_id of an organization with a connection sends it to its IdP" time="31.230604" classname="test" file="conformance/tests/providers.test.mjs"/>
+	<testcase name="P2 provider=GoogleOAuth sends the browser to Google; the hosted page offers Google" time="0.483028" classname="test" file="conformance/tests/providers.test.mjs"/>
+	<testcase name="P3 (OIDC) first enterprise sign-in creates a verified user and a membership; session scoped to the organization, method SSO" time="0.324496" classname="test" file="conformance/tests/providers.test.mjs"/>
+	<testcase name="P3 (SAML) first enterprise sign-in creates a verified user and a membership; session scoped to the organization, method SSO" time="0.372430" classname="test" file="conformance/tests/providers.test.mjs"/>
+	<testcase name="P4 an email in the verified domain of an SSO-required organization is routed to its IdP from the hosted page" time="0.216191" classname="test" file="conformance/tests/providers.test.mjs"/>
+	<testcase name="P5 listConnections shows each enterprise connection with its organization, type and state; Google is not listed" time="0.013437" classname="test" file="conformance/tests/providers.test.mjs"/>
+	<testcase name="N-P enterprise sign-in with an email outside the organization's verified domains is not joined to it" time="0.227482" classname="test" file="conformance/tests/providers.test.mjs"/>
+	<testcase name="N-P enterprise sign-in matching an existing account whose email is unverified does not link without verification" time="0.897504" classname="test" file="conformance/tests/providers.test.mjs"/>
+	<testcase name="N-P connection_id from another environment is refused before any redirect" time="0.022631" classname="test" file="conformance/tests/providers.test.mjs"/>
+	<testcase name="N-P tampered OIDC state or SAML response: sign-in fails at Keycloak and no code is issued" time="6.591067" classname="test" file="conformance/tests/providers.test.mjs"/>
+	<testcase name="P6 a second sign-in through a connection, as a different user, in a browser that is still signed in replaces the first (found with Okta after Entra)" time="0.557104" classname="test" file="conformance/tests/providers.test.mjs"/>
 	<!-- tests 11 -->
 	<!-- suites 0 -->
 	<!-- pass 11 -->
@@ -18,5 +18,5 @@
 	<!-- cancelled 0 -->
 	<!-- skipped 0 -->
 	<!-- todo 0 -->
-	<!-- duration_ms 46778.092375 -->
+	<!-- duration_ms 46570.056667 -->
 </testsuites>

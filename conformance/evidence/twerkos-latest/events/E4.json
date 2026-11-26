@@ -1,0 +1,327 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/webhook_endpoints",
+      "body": {
+        "endpoint_url": "https://hooks-mwxpf9kq3.example.test/hook",
+        "events": [
+          "user.created",
+          "organization.created"
+        ]
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "webhook_endpoint",
+        "id": "we_01M8C7CESWD8E22TD1ZZXPRC9D",
+        "endpoint_url": "https://hooks-mwxpf9kq3.example.test/hook",
+        "secret": "<redacted:25>",
+        "status": "enabled",
+        "events": [
+          "user.created",
+          "organization.created"
+        ],
+        "created_at": "2026-11-26T15:25:31.324Z",
+        "updated_at": "2026-11-26T15:25:31.324Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/webhook_endpoints?order=desc",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "webhook_endpoint",
+            "id": "we_01M8C7CESWD8E22TD1ZZXPRC9D",
+            "endpoint_url": "https://hooks-mwxpf9kq3.example.test/hook",
+            "secret": "<redacted:25>",
+            "status": "enabled",
+            "events": [
+              "user.created",
+              "organization.created"
+            ],
+            "created_at": "2026-11-26T15:25:31.324Z",
+            "updated_at": "2026-11-26T15:25:31.324Z"
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/webhook_endpoints/we_01M8C7CESWD8E22TD1ZZXPRC9D",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "webhook_endpoint",
+        "id": "we_01M8C7CESWD8E22TD1ZZXPRC9D",
+        "endpoint_url": "https://hooks-mwxpf9kq3.example.test/hook",
+        "secret": "<redacted:25>",
+        "status": "enabled",
+        "events": [
+          "user.created",
+          "organization.created"
+        ],
+        "created_at": "2026-11-26T15:25:31.324Z",
+        "updated_at": "2026-11-26T15:25:31.324Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PATCH",
+      "url": "https://env-a.localhost:8443/webhook_endpoints/we_01M8C7CESWD8E22TD1ZZXPRC9D",
+      "body": {
+        "events": [
+          "user.deleted"
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "webhook_endpoint",
+        "id": "we_01M8C7CESWD8E22TD1ZZXPRC9D",
+        "endpoint_url": "https://hooks-mwxpf9kq3.example.test/hook",
+        "secret": "<redacted:25>",
+        "status": "enabled",
+        "events": [
+          "user.deleted"
+        ],
+        "created_at": "2026-11-26T15:25:31.324Z",
+        "updated_at": "2026-11-26T15:25:31.386Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PATCH",
+      "url": "https://env-a.localhost:8443/webhook_endpoints/we_01M8C7CESWD8E22TD1ZZXPRC9D",
+      "body": {
+        "status": "disabled"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "webhook_endpoint",
+        "id": "we_01M8C7CESWD8E22TD1ZZXPRC9D",
+        "endpoint_url": "https://hooks-mwxpf9kq3.example.test/hook",
+        "secret": "<redacted:25>",
+        "status": "disabled",
+        "events": [
+          "user.deleted"
+        ],
+        "created_at": "2026-11-26T15:25:31.324Z",
+        "updated_at": "2026-11-26T15:25:31.388Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PATCH",
+      "url": "https://env-a.localhost:8443/webhook_endpoints/we_01M8C7CESWD8E22TD1ZZXPRC9D",
+      "body": {
+        "status": "enabled"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "webhook_endpoint",
+        "id": "we_01M8C7CESWD8E22TD1ZZXPRC9D",
+        "endpoint_url": "https://hooks-mwxpf9kq3.example.test/hook",
+        "secret": "<redacted:25>",
+        "status": "enabled",
+        "events": [
+          "user.deleted"
+        ],
+        "created_at": "2026-11-26T15:25:31.324Z",
+        "updated_at": "2026-11-26T15:25:31.390Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/webhook_endpoints",
+      "body": {
+        "endpoint_url": "nope",
+        "events": [
+          "user.created"
+        ]
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "message": "The `endpoint_url` must be an HTTPS URL",
+        "code": "invalid_url"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/webhook_endpoints",
+      "body": {
+        "endpoint_url": "http://hooks-mwxpf9kq3.example.test/hook",
+        "events": [
+          "user.created"
+        ]
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "webhook_endpoint",
+        "id": "we_01M8C7CEW1DCDESKG05AQ3NTGA",
+        "endpoint_url": "http://hooks-mwxpf9kq3.example.test/hook",
+        "secret": "<redacted:25>",
+        "status": "enabled",
+        "events": [
+          "user.created"
+        ],
+        "created_at": "2026-11-26T15:25:31.393Z",
+        "updated_at": "2026-11-26T15:25:31.393Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/webhook_endpoints/we_01M8C7CEW1DCDESKG05AQ3NTGA",
+      "body": null
+    },
+    "response": {
+      "status": 204,
+      "body": ""
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/webhook_endpoints",
+      "body": {
+        "endpoint_url": "https://hooks-mwxpf9kq3.example.test/hook2",
+        "events": [
+          "nope.nope"
+        ]
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "code": "invalid_request_parameters",
+        "message": "Validation failed",
+        "errors": [
+          {
+            "code": "unknown_event_type",
+            "message": "`nope.nope` is not a supported event type"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/webhook_endpoints",
+      "body": {
+        "endpoint_url": "https://hooks-mwxpf9kq3.example.test/hook3",
+        "events": []
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "code": "invalid_request_parameters",
+        "message": "Validation failed",
+        "errors": [
+          {
+            "code": "events_array_required",
+            "message": "Events must be a non-empty array."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/webhook_endpoints",
+      "body": {
+        "endpoint_url": "https://hooks-mwxpf9kq3.example.test/hook",
+        "events": [
+          "user.created"
+        ]
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "message": "A Webhook Endpoint with the endpoint url 'https://hooks-mwxpf9kq3.example.test/hook' already exists.",
+        "code": "duplicate_endpoint"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PATCH",
+      "url": "https://env-a.localhost:8443/webhook_endpoints/we_01XXXXXXXXXXXXXXXXXXXXXXXX",
+      "body": {
+        "status": "disabled"
+      }
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Webhook Endpoint not found: 'we_01XXXXXXXXXXXXXXXXXXXXXXXX'.",
+        "code": "entity_not_found",
+        "entity_id": "we_01XXXXXXXXXXXXXXXXXXXXXXXX"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/webhook_endpoints/we_01M8C7CESWD8E22TD1ZZXPRC9D",
+      "body": null
+    },
+    "response": {
+      "status": 204,
+      "body": ""
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/webhook_endpoints/we_01M8C7CESWD8E22TD1ZZXPRC9D",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Webhook Endpoint not found: 'we_01M8C7CESWD8E22TD1ZZXPRC9D'.",
+        "code": "entity_not_found",
+        "entity_id": "we_01M8C7CESWD8E22TD1ZZXPRC9D"
+      }
+    }
+  }
+]

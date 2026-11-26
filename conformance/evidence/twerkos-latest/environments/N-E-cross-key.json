@@ -1,0 +1,55 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "email": "solo@umbrella.test",
+        "password": "<redacted:28>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "invalid_client",
+        "error_description": "Invalid client secret."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01TWERK0SENVB0000000000BBB",
+        "client_secret": "<redacted:56>",
+        "email": "solo@umbrella.test",
+        "password": "<redacted:28>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "invalid_client",
+        "error_description": "Invalid client ID."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/users?order=desc",
+      "body": null
+    },
+    "response": {
+      "status": 401,
+      "body": {
+        "message": "Unauthorized"
+      }
+    }
+  }
+]

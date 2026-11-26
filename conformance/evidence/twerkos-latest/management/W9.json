@@ -1,0 +1,149 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "Org a mwxpeozs8",
+        "domain_data": [
+          {
+            "domain": "clash-mwxpeozs8.example.test",
+            "state": "verified"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M8C7BMRFAAQCRV59RFKPER0B",
+        "name": "Org a mwxpeozs8",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-11-26T15:25:04.655Z",
+        "updated_at": "2026-11-26T15:25:04.655Z",
+        "domains": [
+          {
+            "object": "organization_domain",
+            "id": "org_domain_01M8C7BMRGQS01K6FXMACHRZAT",
+            "organization_id": "org_01M8C7BMRFAAQCRV59RFKPER0B",
+            "domain": "clash-mwxpeozs8.example.test",
+            "state": "verified",
+            "verification_strategy": "manual",
+            "created_at": "2026-11-26T15:25:04.655Z",
+            "updated_at": "2026-11-26T15:25:04.655Z"
+          }
+        ],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "someone@clash-mwxpeozs8.example.test",
+        "password": "<redacted:28>",
+        "email_verified": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C7BMSCG3EVQTJVCQJJ2V4F",
+        "email": "someone@clash-mwxpeozs8.example.test",
+        "email_verified": true,
+        "first_name": null,
+        "last_name": null,
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T15:25:04.670Z",
+        "updated_at": "2026-11-26T15:25:04.670Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "email": "someone@clash-mwxpeozs8.example.test",
+        "password": "<redacted:28>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "sso_required",
+        "error_description": "User must authenticate using one of the matching connections.",
+        "connection_ids": [
+          "conn_01M8C7BMSYKTHTK89ZPW57E8T6"
+        ],
+        "email": "someone@clash-mwxpeozs8.example.test"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "email": "someone@clash-mwxpeozs8.example.test",
+        "password": "<redacted:28>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M8C7BMSCG3EVQTJVCQJJ2V4F",
+          "email": "someone@clash-mwxpeozs8.example.test",
+          "email_verified": true,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": "2026-11-26T15:25:04.732Z",
+          "locale": null,
+          "created_at": "2026-11-26T15:25:04.670Z",
+          "updated_at": "2026-11-26T15:25:04.670Z",
+          "external_id": null
+        },
+        "organization_id": null,
+        "access_token": {
+          "<jwt claims>": {
+            "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+            "sub": "user_01M8C7BMSCG3EVQTJVCQJJ2V4F",
+            "sid": "session_01M8C7BMTW8HPVZCY1QH77HQRY",
+            "jti": "01M8C7BMTWPR8GFGEXA092AVFQ",
+            "client_id": "client_01TWERK0SENVA0000000000AAA",
+            "aud": "client_01TWERK0SENVA0000000000AAA",
+            "auth_time": 1795706704,
+            "iat": 1795706704,
+            "exp": 1795706764
+          }
+        },
+        "refresh_token": "<redacted:43:fp=49db8f06>",
+        "authentication_method": "Password"
+      }
+    }
+  },
+  {
+    "note": "Keycloak log: WARN  [io.phasetwo.twerkos.core.Directory] (executor-thread-54) Domain clash-mwxpeozs8.example.test is verified by more than one organization in env-a (d6ffbbec-bd14-46cc-909d-6a4d71bbf359, 146e3ba5-2a9f-4aae-88c3-ba0bc82eaabd); domain routing uses neither"
+  }
+]

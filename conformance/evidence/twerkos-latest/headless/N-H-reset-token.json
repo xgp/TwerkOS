@@ -1,0 +1,123 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/password_reset",
+      "body": {
+        "email": "h-mwxp79al1c@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "password_reset",
+        "id": "password_reset_01M8C711ZS52H0R0C8YTW7HCC5",
+        "user_id": "user_01M8C711YWM4N5QA53AYM3Q79R",
+        "email": "h-mwxp79al1c@example.test",
+        "expires_at": "2026-11-26T15:34:17.753Z",
+        "created_at": "2026-11-26T15:19:17.753Z",
+        "password_reset_token": "<redacted:43>",
+        "password_reset_url": "<redacted:86>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/password_reset/confirm",
+      "body": {
+        "token": "<redacted:43>",
+        "new_password": "<redacted:27>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M8C711YWM4N5QA53AYM3Q79R",
+          "email": "h-mwxp79al1c@example.test",
+          "email_verified": true,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": null,
+          "locale": null,
+          "created_at": "2026-11-26T15:19:17.711Z",
+          "updated_at": "2026-11-26T15:19:17.769Z",
+          "external_id": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/password_reset/confirm",
+      "body": {
+        "token": "<redacted:43>",
+        "new_password": "<redacted:28>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "code": "password_reset_error",
+        "message": "The password reset token is no longer valid.",
+        "errors": [
+          {
+            "code": "password_reset_token_expired",
+            "message": "The password reset token has expired or was already used."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/password_reset",
+      "body": {
+        "email": "h-mwxp79al1c@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "password_reset",
+        "id": "password_reset_01M8C7120GX3K5MEM26NG204SF",
+        "user_id": "user_01M8C711YWM4N5QA53AYM3Q79R",
+        "email": "h-mwxp79al1c@example.test",
+        "expires_at": "2026-11-26T15:34:17.776Z",
+        "created_at": "2026-11-26T15:19:17.776Z",
+        "password_reset_token": "<redacted:43>",
+        "password_reset_url": "<redacted:86>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/password_reset/confirm",
+      "body": {
+        "token": "<redacted:43>",
+        "new_password": "<redacted:27>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "code": "password_reset_error",
+        "message": "The password reset token is no longer valid.",
+        "errors": [
+          {
+            "code": "password_reset_token_expired",
+            "message": "The password reset token has expired or was already used."
+          }
+        ]
+      }
+    }
+  }
+]

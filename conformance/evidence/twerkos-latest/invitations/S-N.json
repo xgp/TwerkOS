@@ -1,0 +1,542 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "Status a mwxpeuscc"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M8C7BW32DX8YS5DPB05M6PX3",
+        "name": "Status a mwxpeuscc",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-11-26T15:25:12.162Z",
+        "updated_at": "2026-11-26T15:25:12.162Z",
+        "domains": [],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "Status b mwxpeusld"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M8C7BW3AY64KGZBXGGTZBM9C",
+        "name": "Status b mwxpeusld",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-11-26T15:25:12.170Z",
+        "updated_at": "2026-11-26T15:25:12.170Z",
+        "domains": [],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "Status c mwxpeusue"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M8C7BW3JHB7SFDCQKX8PABKT",
+        "name": "Status c mwxpeusue",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-11-26T15:25:12.178Z",
+        "updated_at": "2026-11-26T15:25:12.178Z",
+        "domains": [],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "ns-mwxpeut114@example.test",
+        "password": "<redacted:28>",
+        "email_verified": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C7BW429CKZYEDRGN9QDD14",
+        "email": "ns-mwxpeut114@example.test",
+        "email_verified": true,
+        "first_name": null,
+        "last_name": null,
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T15:25:12.182Z",
+        "updated_at": "2026-11-26T15:25:12.182Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships",
+      "body": {
+        "organization_id": "org_01M8C7BW32DX8YS5DPB05M6PX3",
+        "user_id": "user_01M8C7BW429CKZYEDRGN9QDD14"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization_membership",
+        "id": "om_01M8C7BW4629VEYXQGNE6SBY0A",
+        "organization_id": "org_01M8C7BW32DX8YS5DPB05M6PX3",
+        "organization_name": "Status a mwxpeuscc",
+        "user_id": "user_01M8C7BW429CKZYEDRGN9QDD14",
+        "status": "active",
+        "directory_managed": false,
+        "role": {
+          "slug": "member"
+        },
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "custom_attributes": {},
+        "created_at": "2026-11-26T15:25:12.197Z",
+        "updated_at": "2026-11-26T15:25:12.197Z",
+        "user": {
+          "object": "user",
+          "id": "user_01M8C7BW429CKZYEDRGN9QDD14",
+          "email": "ns-mwxpeut114@example.test",
+          "email_verified": true,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "last_sign_in_at": null,
+          "locale": null,
+          "created_at": "2026-11-26T15:25:12.182Z",
+          "updated_at": "2026-11-26T15:25:12.182Z",
+          "external_id": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships",
+      "body": {
+        "organization_id": "org_01M8C7BW3AY64KGZBXGGTZBM9C",
+        "user_id": "user_01M8C7BW429CKZYEDRGN9QDD14"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization_membership",
+        "id": "om_01M8C7BW4CQ934S6KHBTT0QBPA",
+        "organization_id": "org_01M8C7BW3AY64KGZBXGGTZBM9C",
+        "organization_name": "Status b mwxpeusld",
+        "user_id": "user_01M8C7BW429CKZYEDRGN9QDD14",
+        "status": "active",
+        "directory_managed": false,
+        "role": {
+          "slug": "member"
+        },
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "custom_attributes": {},
+        "created_at": "2026-11-26T15:25:12.203Z",
+        "updated_at": "2026-11-26T15:25:12.203Z",
+        "user": {
+          "object": "user",
+          "id": "user_01M8C7BW429CKZYEDRGN9QDD14",
+          "email": "ns-mwxpeut114@example.test",
+          "email_verified": true,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "last_sign_in_at": null,
+          "locale": null,
+          "created_at": "2026-11-26T15:25:12.182Z",
+          "updated_at": "2026-11-26T15:25:12.182Z",
+          "external_id": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships",
+      "body": {
+        "organization_id": "org_01M8C7BW3JHB7SFDCQKX8PABKT",
+        "user_id": "user_01M8C7BW429CKZYEDRGN9QDD14"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization_membership",
+        "id": "om_01M8C7BW4JVG76WVBKJSCQVQHC",
+        "organization_id": "org_01M8C7BW3JHB7SFDCQKX8PABKT",
+        "organization_name": "Status c mwxpeusue",
+        "user_id": "user_01M8C7BW429CKZYEDRGN9QDD14",
+        "status": "active",
+        "directory_managed": false,
+        "role": {
+          "slug": "member"
+        },
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "custom_attributes": {},
+        "created_at": "2026-11-26T15:25:12.209Z",
+        "updated_at": "2026-11-26T15:25:12.209Z",
+        "user": {
+          "object": "user",
+          "id": "user_01M8C7BW429CKZYEDRGN9QDD14",
+          "email": "ns-mwxpeut114@example.test",
+          "email_verified": true,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "last_sign_in_at": null,
+          "locale": null,
+          "created_at": "2026-11-26T15:25:12.182Z",
+          "updated_at": "2026-11-26T15:25:12.182Z",
+          "external_id": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PUT",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships/om_01M8C7BW4629VEYXQGNE6SBY0A/deactivate",
+      "body": {}
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "organization_membership",
+        "id": "om_01M8C7BW4629VEYXQGNE6SBY0A",
+        "organization_id": "org_01M8C7BW32DX8YS5DPB05M6PX3",
+        "organization_name": "Status a mwxpeuscc",
+        "user_id": "user_01M8C7BW429CKZYEDRGN9QDD14",
+        "status": "inactive",
+        "directory_managed": false,
+        "role": {
+          "slug": "member"
+        },
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "custom_attributes": {},
+        "created_at": "2026-11-26T15:25:12.197Z",
+        "updated_at": "2026-11-26T15:25:12.215Z",
+        "user": {
+          "object": "user",
+          "id": "user_01M8C7BW429CKZYEDRGN9QDD14",
+          "email": "ns-mwxpeut114@example.test",
+          "email_verified": true,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "last_sign_in_at": null,
+          "locale": null,
+          "created_at": "2026-11-26T15:25:12.182Z",
+          "updated_at": "2026-11-26T15:25:12.182Z",
+          "external_id": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "email": "ns-mwxpeut114@example.test",
+        "password": "<redacted:28>"
+      }
+    },
+    "response": {
+      "status": 403,
+      "body": {
+        "code": "organization_selection_required",
+        "message": "The user must choose an organization to finish their authentication.",
+        "pending_authentication_token": "<redacted:43>",
+        "organizations": [
+          {
+            "id": "org_01M8C7BW3AY64KGZBXGGTZBM9C",
+            "name": "Status b mwxpeusld"
+          },
+          {
+            "id": "org_01M8C7BW3JHB7SFDCQKX8PABKT",
+            "name": "Status c mwxpeusue"
+          }
+        ],
+        "user": {
+          "object": "user",
+          "id": "user_01M8C7BW429CKZYEDRGN9QDD14",
+          "email": "ns-mwxpeut114@example.test",
+          "email_verified": true,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": null,
+          "locale": null,
+          "created_at": "2026-11-26T15:25:12.182Z",
+          "updated_at": "2026-11-26T15:25:12.182Z",
+          "external_id": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "urn:workos:oauth:grant-type:organization-selection",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "pending_authentication_token": "<redacted:43>",
+        "organization_id": "org_01M8C7BW32DX8YS5DPB05M6PX3"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "code": "invalid_organization_id",
+        "message": "The user for pending authentication 4g5vtKipGncn8lp9V-bgmBDGbQe612r5pCvTj17AJSQ does not belong to the organization 'org_01M8C7BW32DX8YS5DPB05M6PX3'."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "urn:workos:oauth:grant-type:organization-selection",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "pending_authentication_token": "<redacted:43>",
+        "organization_id": "org_01M8C7BW3AY64KGZBXGGTZBM9C"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M8C7BW429CKZYEDRGN9QDD14",
+          "email": "ns-mwxpeut114@example.test",
+          "email_verified": true,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": "2026-11-26T15:25:12.240Z",
+          "locale": null,
+          "created_at": "2026-11-26T15:25:12.182Z",
+          "updated_at": "2026-11-26T15:25:12.182Z",
+          "external_id": null
+        },
+        "organization_id": "org_01M8C7BW3AY64KGZBXGGTZBM9C",
+        "access_token": {
+          "<jwt claims>": {
+            "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+            "sub": "user_01M8C7BW429CKZYEDRGN9QDD14",
+            "sid": "session_01M8C7BW5GRM2MVWHJGPAQBHK4",
+            "jti": "01M8C7BW5H0GNZCH58AX6ND4EB",
+            "org_id": "org_01M8C7BW3AY64KGZBXGGTZBM9C",
+            "role": "member",
+            "roles": [
+              "member"
+            ],
+            "permissions": [
+              "organization:read",
+              "members:read"
+            ],
+            "client_id": "client_01TWERK0SENVA0000000000AAA",
+            "aud": "client_01TWERK0SENVA0000000000AAA",
+            "auth_time": 1795706712,
+            "iat": 1795706712,
+            "exp": 1795706772
+          }
+        },
+        "refresh_token": "<redacted:43:fp=8221171e>",
+        "authentication_method": "Password"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships?user_id=user_01M8C7BW429CKZYEDRGN9QDD14&statuses=bogus",
+      "body": null
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "message": "Validation failed",
+        "errors": [
+          {
+            "field": "statuses",
+            "code": "each value in statuses must be one of the following values: active, inactive, pending"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "ns-mwxpeuut15@example.test",
+        "password": "<redacted:28>",
+        "email_verified": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C7BW62GKBE5VXM3YF49R8Z",
+        "email": "ns-mwxpeuut15@example.test",
+        "email_verified": true,
+        "first_name": null,
+        "last_name": null,
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T15:25:12.246Z",
+        "updated_at": "2026-11-26T15:25:12.246Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/invitations",
+      "body": {
+        "email": "ns-mwxpeuut15@example.test",
+        "organization_id": "org_01M8C7BW32DX8YS5DPB05M6PX3"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "invitation",
+        "id": "invitation_01M8C7BW65TFWZ9EEYTPA7ZNMK",
+        "email": "ns-mwxpeuut15@example.test",
+        "state": "pending",
+        "accepted_at": null,
+        "revoked_at": null,
+        "expires_at": "2026-12-03T15:25:12.261Z",
+        "organization_id": "org_01M8C7BW32DX8YS5DPB05M6PX3",
+        "inviter_user_id": null,
+        "accepted_user_id": null,
+        "role_slug": "member",
+        "created_at": "2026-11-26T15:25:12.261Z",
+        "updated_at": "2026-11-26T15:25:12.261Z",
+        "token": "<redacted:25>",
+        "accept_invitation_url": "<redacted:138>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships",
+      "body": {
+        "organization_id": "org_01M8C7BW32DX8YS5DPB05M6PX3",
+        "user_id": "user_01M8C7BW62GKBE5VXM3YF49R8Z"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "code": "cannot_reactivate_pending_organization_membership",
+        "message": "Pending organization memberships cannot be reactivated. The invite must be accepted instead."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PUT",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships/om_01XXXXXXXXXXXXXXXXXXXXXXXX/deactivate",
+      "body": {}
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "UserOrganizationMembership not found: 'om_01XXXXXXXXXXXXXXXXXXXXXXXX'.",
+        "code": "entity_not_found",
+        "entity_id": "om_01XXXXXXXXXXXXXXXXXXXXXXXX"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PUT",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships/om_01XXXXXXXXXXXXXXXXXXXXXXXX/reactivate",
+      "body": {}
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "UserOrganizationMembership not found: 'om_01XXXXXXXXXXXXXXXXXXXXXXXX'.",
+        "code": "entity_not_found",
+        "entity_id": "om_01XXXXXXXXXXXXXXXXXXXXXXXX"
+      }
+    }
+  }
+]

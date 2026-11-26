@@ -1,0 +1,51 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "Portal mwxpev9k0"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M8C7BWQNEBKFHTJZ7RV8EJMG",
+        "name": "Portal mwxpev9k0",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-11-26T15:25:12.821Z",
+        "updated_at": "2026-11-26T15:25:12.821Z",
+        "domains": [],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/portal/generate_link",
+      "body": {
+        "intent": "sso",
+        "organization": "org_01M8C7BWQNEBKFHTJZ7RV8EJMG",
+        "return_url": "http://localhost:3000/settings"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "link": "<redacted:86>"
+      }
+    }
+  },
+  {
+    "note": "silent authorization for idp-wizard in the portal browser: opaqueredirect (a redirect means the session is signed in)"
+  },
+  {
+    "note": "wizard page: Portal mwxpev9k0 POPULAR Entra ID (Azure AD) SAML IDP-INITIATED OIDC SCIM Okta SAML IDP-INITIATED OIDC LDAP SCIM Google Workspace SAML OIDC OAUTH Auth0 SAML OIDC ADFS SAML GitHub OAUTH PROVIDERS ADP O"
+  },
+  {
+    "note": "navigations: GET https://env-a.localhost:8443/portal/launch/64ZtU-oFNJ9fL0b7jReIW0nM7Pm2D2Di8M2NhJiZFFA -> GET https://env-a.localhost:8443/realms/env-a/login-actions/action-token -> GET https://env-a.localhost:8443/realms/env-a/login-actions/required-action -> GET https://env-a.localhost:8443/realms/env-a/wizard/ -> GET https://env-a.localhost:8443/realms/env-a/protocol/openid-connect/auth -> GET https://env-a.localhost:8443/realms/env-a/wizard/"
+  }
+]

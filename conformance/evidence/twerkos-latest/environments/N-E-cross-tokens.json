@@ -1,0 +1,226 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "email": "solo@umbrella.test",
+        "password": "<redacted:28>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M8C574BBZPS12TH0GP7BJNTX",
+          "email": "solo@umbrella.test",
+          "email_verified": true,
+          "first_name": "Solo",
+          "last_name": "Umbrella",
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": "2026-11-26T15:18:11.614Z",
+          "locale": null,
+          "created_at": "2026-11-26T14:47:39.615Z",
+          "updated_at": "2026-11-26T14:47:39.615Z",
+          "external_id": null
+        },
+        "organization_id": "org_01M8C5746TRCEF34BRQPNX5ANE",
+        "access_token": {
+          "<jwt claims>": {
+            "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+            "sub": "user_01M8C574BBZPS12TH0GP7BJNTX",
+            "sid": "session_01M8C6Z1CYY4KEB0FBYGZPAJSB",
+            "jti": "01M8C6Z1D1Z0X02GRG7ZC7PRBG",
+            "org_id": "org_01M8C5746TRCEF34BRQPNX5ANE",
+            "role": "admin",
+            "roles": [
+              "admin"
+            ],
+            "permissions": [
+              "organization:read",
+              "organization:manage",
+              "members:read",
+              "members:manage",
+              "billing:manage"
+            ],
+            "client_id": "client_01TWERK0SENVA0000000000AAA",
+            "aud": "client_01TWERK0SENVA0000000000AAA",
+            "auth_time": 1795706291,
+            "iat": 1795706291,
+            "exp": 1795706351
+          }
+        },
+        "refresh_token": "<redacted:43:fp=95ae052a>",
+        "authentication_method": "Password"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-b.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "refresh_token",
+        "client_id": "client_01TWERK0SENVB0000000000BBB",
+        "client_secret": "<redacted:56>",
+        "refresh_token": "<redacted:43:fp=95ae052a>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "invalid_grant",
+        "error_description": "Invalid refresh token."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-b.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "refresh_token",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "refresh_token": "<redacted:43:fp=95ae052a>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "invalid_client",
+        "error_description": "Invalid client ID."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-b.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "authorization_code",
+        "client_id": "client_01TWERK0SENVB0000000000BBB",
+        "client_secret": "<redacted:56>",
+        "code": "<redacted:43>",
+        "code_verifier": "<redacted:43>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "invalid_grant",
+        "error_description": "Invalid authorization code."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "authorization_code",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "code": "<redacted:43>",
+        "code_verifier": "<redacted:43>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M8C574BBZPS12TH0GP7BJNTX",
+          "email": "solo@umbrella.test",
+          "email_verified": true,
+          "first_name": "Solo",
+          "last_name": "Umbrella",
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": "2026-11-26T15:18:12.014Z",
+          "locale": null,
+          "created_at": "2026-11-26T14:47:39.615Z",
+          "updated_at": "2026-11-26T14:47:39.615Z",
+          "external_id": null
+        },
+        "organization_id": "org_01M8C5746TRCEF34BRQPNX5ANE",
+        "access_token": {
+          "<jwt claims>": {
+            "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+            "sub": "user_01M8C574BBZPS12TH0GP7BJNTX",
+            "sid": "session_01M8C6Z1SEN1NAH66APZJPWB60",
+            "jti": "01M8C6Z1SJNGWG6N3Q5TS8TYZB",
+            "org_id": "org_01M8C5746TRCEF34BRQPNX5ANE",
+            "role": "admin",
+            "roles": [
+              "admin"
+            ],
+            "permissions": [
+              "organization:read",
+              "organization:manage",
+              "members:read",
+              "members:manage",
+              "billing:manage"
+            ],
+            "client_id": "client_01TWERK0SENVA0000000000AAA",
+            "aud": "client_01TWERK0SENVA0000000000AAA",
+            "auth_time": 1795706291,
+            "iat": 1795706292,
+            "exp": 1795706352
+          }
+        },
+        "refresh_token": "<redacted:43:fp=595e6fcf>",
+        "authentication_method": "Password"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "email": "pend-mwxp5ulz1@example.test",
+        "password": "<redacted:28>"
+      }
+    },
+    "response": {
+      "status": 403,
+      "body": {
+        "code": "email_verification_required",
+        "message": "Email ownership must be verified before authentication.",
+        "pending_authentication_token": "<redacted:43>",
+        "email_verification_id": "email_verification_01M8C6Z1V43Z0FZ1RJGYESQ6QE",
+        "email": "pend-mwxp5ulz1@example.test"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-b.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "urn:workos:oauth:grant-type:email-verification:code",
+        "client_id": "client_01TWERK0SENVB0000000000BBB",
+        "client_secret": "<redacted:56>",
+        "pending_authentication_token": "<redacted:43>",
+        "code": "<redacted:6>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "message": "The pending_authentication_token is not valid for this request."
+      }
+    }
+  }
+]

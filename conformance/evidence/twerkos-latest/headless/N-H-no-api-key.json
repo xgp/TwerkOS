@@ -1,0 +1,60 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "email": "a@b.test",
+        "password": "<redacted:1>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "invalid_client",
+        "error_description": "Invalid client secret."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "urn:workos:oauth:grant-type:magic-auth:code",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "email": "a@b.test",
+        "code": "<redacted:6>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "invalid_client",
+        "error_description": "Invalid client secret."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "urn:workos:oauth:grant-type:mfa-totp",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "pending_authentication_token": "<redacted:1>",
+        "authentication_challenge_id": "c",
+        "code": "<redacted:1>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "invalid_client",
+        "error_description": "Invalid client secret."
+      }
+    }
+  }
+]

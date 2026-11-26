@@ -1,0 +1,181 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/webhook_endpoints",
+      "body": {
+        "endpoint_url": "http://host.docker.internal:57547/hook",
+        "events": [
+          "user.created"
+        ]
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "webhook_endpoint",
+        "id": "we_01M8C7CKWRKNDKRRYXK13Y0WEP",
+        "endpoint_url": "http://host.docker.internal:57547/hook",
+        "secret": "<redacted:25>",
+        "status": "enabled",
+        "events": [
+          "user.created"
+        ],
+        "created_at": "2026-11-26T15:25:36.536Z",
+        "updated_at": "2026-11-26T15:25:36.536Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "retry-mwxpfdli5@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C7CKWY1V8F2BPXPPP8TQME",
+        "email": "retry-mwxpfdli5@example.test",
+        "email_verified": false,
+        "first_name": null,
+        "last_name": null,
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T15:25:36.541Z",
+        "updated_at": "2026-11-26T15:25:36.541Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "note": "attempts answered 500, 500, 200 with gaps of 2024 ms and 2022 ms; outbox row: delivered|3|200"
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/webhook_endpoints/we_01M8C7CKWRKNDKRRYXK13Y0WEP",
+      "body": null
+    },
+    "response": {
+      "status": 204,
+      "body": ""
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/webhook_endpoints",
+      "body": {
+        "endpoint_url": "http://host.docker.internal:57550/after-restart",
+        "events": [
+          "user.created"
+        ]
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "webhook_endpoint",
+        "id": "we_01M8C7CXVR2TR7TT2A2M978YK8",
+        "endpoint_url": "http://host.docker.internal:57550/after-restart",
+        "secret": "<redacted:25>",
+        "status": "enabled",
+        "events": [
+          "user.created"
+        ],
+        "created_at": "2026-11-26T15:25:46.745Z",
+        "updated_at": "2026-11-26T15:25:46.745Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "restart-mwxpfdli5@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C7CXW01AT6TX5Q27YVZ3SP",
+        "email": "restart-mwxpfdli5@example.test",
+        "email_verified": false,
+        "first_name": null,
+        "last_name": null,
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T15:25:46.750Z",
+        "updated_at": "2026-11-26T15:25:46.750Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "note": "before the restart: pending|2; after: delivered|3"
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/webhook_endpoints/we_01M8C7CXVR2TR7TT2A2M978YK8",
+      "body": null
+    },
+    "response": {
+      "status": 204,
+      "body": ""
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/events?events=user.created&range_start=2026-11-26T15%3A26%3A03.990Z",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "event",
+            "id": "event_01M8C7DFQ7PSM5K7X4GYVDKMPG",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C7DFQ745BSSS8HGTCKV4AJ",
+              "email": "after-mwxpfdli5@example.test",
+              "email_verified": false,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T15:26:05.007Z",
+              "updated_at": "2026-11-26T15:26:05.007Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T15:26:05.032Z",
+            "context": {}
+          }
+        ],
+        "list_metadata": {
+          "after": null
+        }
+      }
+    }
+  }
+]

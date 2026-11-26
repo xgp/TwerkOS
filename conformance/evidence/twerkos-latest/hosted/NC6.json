@@ -1,0 +1,365 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "email": "solo@umbrella.test",
+        "password": "<redacted:28>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M8C574BBZPS12TH0GP7BJNTX",
+          "email": "solo@umbrella.test",
+          "email_verified": true,
+          "first_name": "Solo",
+          "last_name": "Umbrella",
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": "2026-11-26T15:22:56.538Z",
+          "locale": null,
+          "created_at": "2026-11-26T14:47:39.615Z",
+          "updated_at": "2026-11-26T14:47:39.615Z",
+          "external_id": null
+        },
+        "organization_id": "org_01M8C5746TRCEF34BRQPNX5ANE",
+        "access_token": {
+          "<jwt claims>": {
+            "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+            "sub": "user_01M8C574BBZPS12TH0GP7BJNTX",
+            "sid": "session_01M8C77QMTNC1ABKK65F762EB3",
+            "jti": "01M8C77QMW5W1HV14QK7TAPMW9",
+            "org_id": "org_01M8C5746TRCEF34BRQPNX5ANE",
+            "role": "admin",
+            "roles": [
+              "admin"
+            ],
+            "permissions": [
+              "organization:read",
+              "organization:manage",
+              "members:read",
+              "members:manage",
+              "billing:manage"
+            ],
+            "client_id": "client_01TWERK0SENVA0000000000AAA",
+            "aud": "client_01TWERK0SENVA0000000000AAA",
+            "auth_time": 1795706576,
+            "iat": 1795706576,
+            "exp": 1795706636
+          }
+        },
+        "refresh_token": "<redacted:43:fp=a40e7b68>",
+        "authentication_method": "Password"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/users?email=dana%40acme.test&order=desc",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "user",
+            "id": "user_01M8C5749C6XA9AQ1W1Z67WRTW",
+            "email": "dana@acme.test",
+            "email_verified": true,
+            "first_name": "Dana",
+            "last_name": "Acme",
+            "name": null,
+            "profile_picture_url": null,
+            "metadata": {},
+            "last_sign_in_at": "2026-11-26T15:21:53.221Z",
+            "locale": null,
+            "created_at": "2026-11-26T14:47:39.552Z",
+            "updated_at": "2026-11-26T14:47:39.552Z",
+            "external_id": null
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships?user_id=user_01M8C5749C6XA9AQ1W1Z67WRTW&order=desc",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "organization_membership",
+            "id": "om_01M8C574AK521XAXN45KXQQ87X",
+            "organization_id": "org_01M8C5747PA5H3WGE4W41AKM6A",
+            "organization_name": "Globex",
+            "user_id": "user_01M8C5749C6XA9AQ1W1Z67WRTW",
+            "status": "active",
+            "directory_managed": false,
+            "role": {
+              "slug": "member"
+            },
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "custom_attributes": {},
+            "created_at": "2026-11-26T14:47:39.602Z",
+            "updated_at": "2026-11-26T14:47:39.609112669Z",
+            "user": {
+              "object": "user",
+              "id": "user_01M8C5749C6XA9AQ1W1Z67WRTW",
+              "email": "dana@acme.test",
+              "email_verified": true,
+              "first_name": "Dana",
+              "last_name": "Acme",
+              "name": null,
+              "profile_picture_url": null,
+              "last_sign_in_at": "2026-11-26T15:21:53.221Z",
+              "locale": null,
+              "created_at": "2026-11-26T14:47:39.552Z",
+              "updated_at": "2026-11-26T14:47:39.552Z",
+              "external_id": null
+            }
+          },
+          {
+            "object": "organization_membership",
+            "id": "om_01M8C574A7QYNTMZAG26R195ZC",
+            "organization_id": "org_01M8C5746TRCEF34BRQPNX5ANE",
+            "organization_name": "Umbrella",
+            "user_id": "user_01M8C5749C6XA9AQ1W1Z67WRTW",
+            "status": "active",
+            "directory_managed": false,
+            "role": {
+              "slug": "member"
+            },
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "custom_attributes": {},
+            "created_at": "2026-11-26T14:47:39.590Z",
+            "updated_at": "2026-11-26T14:47:39.597698836Z",
+            "user": {
+              "object": "user",
+              "id": "user_01M8C5749C6XA9AQ1W1Z67WRTW",
+              "email": "dana@acme.test",
+              "email_verified": true,
+              "first_name": "Dana",
+              "last_name": "Acme",
+              "name": null,
+              "profile_picture_url": null,
+              "last_sign_in_at": "2026-11-26T15:21:53.221Z",
+              "locale": null,
+              "created_at": "2026-11-26T14:47:39.552Z",
+              "updated_at": "2026-11-26T14:47:39.552Z",
+              "external_id": null
+            }
+          },
+          {
+            "object": "organization_membership",
+            "id": "om_01M8C5749NB9HNV0JNC7K3KQPC",
+            "organization_id": "org_01M8C5745NJCSPKP5WWRZQBM3B",
+            "organization_name": "Acme",
+            "user_id": "user_01M8C5749C6XA9AQ1W1Z67WRTW",
+            "status": "active",
+            "directory_managed": false,
+            "role": {
+              "slug": "admin"
+            },
+            "roles": [
+              {
+                "slug": "admin"
+              }
+            ],
+            "custom_attributes": {},
+            "created_at": "2026-11-26T14:47:39.570Z",
+            "updated_at": "2026-11-26T14:47:39.584286544Z",
+            "user": {
+              "object": "user",
+              "id": "user_01M8C5749C6XA9AQ1W1Z67WRTW",
+              "email": "dana@acme.test",
+              "email_verified": true,
+              "first_name": "Dana",
+              "last_name": "Acme",
+              "name": null,
+              "profile_picture_url": null,
+              "last_sign_in_at": "2026-11-26T15:21:53.221Z",
+              "locale": null,
+              "created_at": "2026-11-26T14:47:39.552Z",
+              "updated_at": "2026-11-26T14:47:39.552Z",
+              "external_id": null
+            }
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "refresh_token",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "refresh_token": "<redacted:43:fp=a40e7b68>",
+        "organization_id": "org_01M8C5745NJCSPKP5WWRZQBM3B"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "organization_membership_not_found",
+        "error_description": "User is not a member of the organization."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "refresh_token",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "refresh_token": "<redacted:43:fp=a40e7b68>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M8C574BBZPS12TH0GP7BJNTX",
+          "email": "solo@umbrella.test",
+          "email_verified": true,
+          "first_name": "Solo",
+          "last_name": "Umbrella",
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": "2026-11-26T15:22:56.538Z",
+          "locale": null,
+          "created_at": "2026-11-26T14:47:39.615Z",
+          "updated_at": "2026-11-26T14:47:39.615Z",
+          "external_id": null
+        },
+        "organization_id": "org_01M8C5746TRCEF34BRQPNX5ANE",
+        "access_token": {
+          "<jwt claims>": {
+            "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+            "sub": "user_01M8C574BBZPS12TH0GP7BJNTX",
+            "sid": "session_01M8C77QMTNC1ABKK65F762EB3",
+            "jti": "01M8C77QNPPZKWDEFM0Z6JKZJE",
+            "org_id": "org_01M8C5746TRCEF34BRQPNX5ANE",
+            "role": "admin",
+            "roles": [
+              "admin"
+            ],
+            "permissions": [
+              "organization:read",
+              "organization:manage",
+              "members:read",
+              "members:manage",
+              "billing:manage"
+            ],
+            "client_id": "client_01TWERK0SENVA0000000000AAA",
+            "aud": "client_01TWERK0SENVA0000000000AAA",
+            "auth_time": 1795706576,
+            "iat": 1795706576,
+            "exp": 1795706636
+          }
+        },
+        "refresh_token": "<redacted:43:fp=e7e4f901>",
+        "authentication_method": "Password"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "refresh_token",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "refresh_token": "<redacted:43:fp=e7e4f901>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M8C574BBZPS12TH0GP7BJNTX",
+          "email": "solo@umbrella.test",
+          "email_verified": true,
+          "first_name": "Solo",
+          "last_name": "Umbrella",
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": "2026-11-26T15:22:56.538Z",
+          "locale": null,
+          "created_at": "2026-11-26T14:47:39.615Z",
+          "updated_at": "2026-11-26T14:47:39.615Z",
+          "external_id": null
+        },
+        "organization_id": "org_01M8C5746TRCEF34BRQPNX5ANE",
+        "access_token": {
+          "<jwt claims>": {
+            "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+            "sub": "user_01M8C574BBZPS12TH0GP7BJNTX",
+            "sid": "session_01M8C77QMTNC1ABKK65F762EB3",
+            "jti": "01M8C77QNWH6XN6SJQX8Y4CXJ9",
+            "org_id": "org_01M8C5746TRCEF34BRQPNX5ANE",
+            "role": "admin",
+            "roles": [
+              "admin"
+            ],
+            "permissions": [
+              "organization:read",
+              "organization:manage",
+              "members:read",
+              "members:manage",
+              "billing:manage"
+            ],
+            "client_id": "client_01TWERK0SENVA0000000000AAA",
+            "aud": "client_01TWERK0SENVA0000000000AAA",
+            "auth_time": 1795706576,
+            "iat": 1795706576,
+            "exp": 1795706636
+          }
+        },
+        "refresh_token": "<redacted:43:fp=bf7604b6>",
+        "authentication_method": "Password"
+      }
+    }
+  }
+]

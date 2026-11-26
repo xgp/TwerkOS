@@ -4,10 +4,10 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/organizations",
       "body": {
-        "name": "Org a mwxocdcg8",
+        "name": "Org a mwxpqgal8",
         "domain_data": [
           {
-            "domain": "clash-mwxocdcg8.example.test",
+            "domain": "clash-mwxpqgal8.example.test",
             "state": "verified"
           }
         ]
@@ -17,21 +17,21 @@
       "status": 201,
       "body": {
         "object": "organization",
-        "id": "org_01M8C5N2MMT8GQPPR6ZKTTQ30K",
-        "name": "Org a mwxocdcg8",
+        "id": "org_01M8C7WCG3AB50W6NESC95QBE6",
+        "name": "Org a mwxpqgal8",
         "allow_profiles_outside_organization": false,
-        "created_at": "2026-11-26T14:55:16.628Z",
-        "updated_at": "2026-11-26T14:55:16.628Z",
+        "created_at": "2026-11-26T15:34:13.251Z",
+        "updated_at": "2026-11-26T15:34:13.251Z",
         "domains": [
           {
             "object": "organization_domain",
-            "id": "org_domain_01M8C5N2MN9M4X5RWHK4WPGZA9",
-            "organization_id": "org_01M8C5N2MMT8GQPPR6ZKTTQ30K",
-            "domain": "clash-mwxocdcg8.example.test",
+            "id": "org_domain_01M8C7WCG5FZY1VJSPEKRYM8YX",
+            "organization_id": "org_01M8C7WCG3AB50W6NESC95QBE6",
+            "domain": "clash-mwxpqgal8.example.test",
             "state": "verified",
             "verification_strategy": "manual",
-            "created_at": "2026-11-26T14:55:16.628Z",
-            "updated_at": "2026-11-26T14:55:16.628Z"
+            "created_at": "2026-11-26T15:34:13.251Z",
+            "updated_at": "2026-11-26T15:34:13.251Z"
           }
         ],
         "metadata": {},
@@ -44,7 +44,7 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/user_management/users",
       "body": {
-        "email": "someone@clash-mwxocdcg8.example.test",
+        "email": "someone@clash-mwxpqgal8.example.test",
         "password": "<redacted:28>",
         "email_verified": true
       }
@@ -53,8 +53,8 @@
       "status": 201,
       "body": {
         "object": "user",
-        "id": "user_01M8C5N2NHXYE9A849NDHTVJYB",
-        "email": "someone@clash-mwxocdcg8.example.test",
+        "id": "user_01M8C7WCH3A89E098SQR4G5P8V",
+        "email": "someone@clash-mwxpqgal8.example.test",
         "email_verified": true,
         "first_name": null,
         "last_name": null,
@@ -63,8 +63,8 @@
         "metadata": {},
         "last_sign_in_at": null,
         "locale": null,
-        "created_at": "2026-11-26T14:55:16.643Z",
-        "updated_at": "2026-11-26T14:55:16.643Z",
+        "created_at": "2026-11-26T15:34:13.269Z",
+        "updated_at": "2026-11-26T15:34:13.269Z",
         "external_id": null
       }
     }
@@ -77,7 +77,7 @@
         "grant_type": "password",
         "client_id": "client_01TWERK0SENVA0000000000AAA",
         "client_secret": "<redacted:56>",
-        "email": "someone@clash-mwxocdcg8.example.test",
+        "email": "someone@clash-mwxpqgal8.example.test",
         "password": "<redacted:28>"
       }
     },
@@ -87,9 +87,9 @@
         "error": "sso_required",
         "error_description": "User must authenticate using one of the matching connections.",
         "connection_ids": [
-          "conn_01M8C5N2P4BRKSJF2DP8VVM6BM"
+          "conn_01M8C7WCHNCW6761KYS41VAY4X"
         ],
-        "email": "someone@clash-mwxocdcg8.example.test"
+        "email": "someone@clash-mwxpqgal8.example.test"
       }
     }
   },
@@ -101,7 +101,7 @@
         "grant_type": "password",
         "client_id": "client_01TWERK0SENVA0000000000AAA",
         "client_secret": "<redacted:56>",
-        "email": "someone@clash-mwxocdcg8.example.test",
+        "email": "someone@clash-mwxpqgal8.example.test",
         "password": "<redacted:28>"
       }
     },
@@ -110,40 +110,40 @@
       "body": {
         "user": {
           "object": "user",
-          "id": "user_01M8C5N2NHXYE9A849NDHTVJYB",
-          "email": "someone@clash-mwxocdcg8.example.test",
+          "id": "user_01M8C7WCH3A89E098SQR4G5P8V",
+          "email": "someone@clash-mwxpqgal8.example.test",
           "email_verified": true,
           "first_name": null,
           "last_name": null,
           "name": null,
           "profile_picture_url": null,
           "metadata": {},
-          "last_sign_in_at": "2026-11-26T14:55:16.707Z",
+          "last_sign_in_at": "2026-11-26T15:34:13.331Z",
           "locale": null,
-          "created_at": "2026-11-26T14:55:16.643Z",
-          "updated_at": "2026-11-26T14:55:16.643Z",
+          "created_at": "2026-11-26T15:34:13.269Z",
+          "updated_at": "2026-11-26T15:34:13.269Z",
           "external_id": null
         },
         "organization_id": null,
         "access_token": {
           "<jwt claims>": {
             "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
-            "sub": "user_01M8C5N2NHXYE9A849NDHTVJYB",
-            "sid": "session_01M8C5N2Q3JWRK6ZY5YTWJXB6B",
-            "jti": "01M8C5N2Q35WE87RGEKP1SQ242",
+            "sub": "user_01M8C7WCH3A89E098SQR4G5P8V",
+            "sid": "session_01M8C7WCJKGT0P5F4KACPX9GVW",
+            "jti": "01M8C7WCJKKYFXF6K7233YXQEQ",
             "client_id": "client_01TWERK0SENVA0000000000AAA",
             "aud": "client_01TWERK0SENVA0000000000AAA",
-            "auth_time": 1795704916,
-            "iat": 1795704916,
-            "exp": 1795704976
+            "auth_time": 1795707253,
+            "iat": 1795707253,
+            "exp": 1795707313
           }
         },
-        "refresh_token": "<redacted:43:fp=6e14ffe1>",
+        "refresh_token": "<redacted:43:fp=5e62246f>",
         "authentication_method": "Password"
       }
     }
   },
   {
-    "note": "Keycloak log: WARN  [io.phasetwo.twerkos.core.Directory] (executor-thread-38) Domain clash-mwxocdcg8.example.test is verified by more than one organization in env-a (ff375391-bee1-4cc1-9d94-e2efa95613e9, d24b0e62-b14b-41cf-a076-d4a0538c1958); domain routing uses neither"
+    "note": "Keycloak log: WARN  [io.phasetwo.twerkos.core.Directory] (executor-thread-32) Domain clash-mwxpqgal8.example.test is verified by more than one organization in env-a (43ed0e3b-df0f-45a3-b5aa-8b04a2ca9fc7, 27f5c9da-95d5-4d8c-bf54-e3b60c363d07); domain routing uses neither"
   }
 ]

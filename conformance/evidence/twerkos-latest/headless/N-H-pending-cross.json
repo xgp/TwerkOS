@@ -1,0 +1,163 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "email": "h-mwxp78cop@example.test",
+        "password": "<redacted:28>"
+      }
+    },
+    "response": {
+      "status": 403,
+      "body": {
+        "code": "email_verification_required",
+        "message": "Email ownership must be verified before authentication.",
+        "pending_authentication_token": "<redacted:43>",
+        "email_verification_id": "email_verification_01M8C710VNZ8D89TTZ9WZZTT35",
+        "email": "h-mwxp78cop@example.test"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/email_verification/email_verification_01M8C710VNZ8D89TTZ9WZZTT35",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "email_verification",
+        "id": "email_verification_01M8C710VNZ8D89TTZ9WZZTT35",
+        "user_id": "user_01M8C710SX0PEGEXM5AYYJMCJD",
+        "email": "h-mwxp78cop@example.test",
+        "expires_at": "2026-11-26T15:29:16.597Z",
+        "code": "<redacted:6>",
+        "created_at": "2026-11-26T15:19:16.597Z",
+        "updated_at": "2026-11-26T15:19:16.597Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "urn:workos:oauth:grant-type:email-verification:code",
+        "client_id": "client_01TWERK0SENVB0000000000BBB",
+        "client_secret": "<redacted:56>",
+        "pending_authentication_token": "<redacted:43>",
+        "code": "<redacted:6>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "invalid_client",
+        "error_description": "Invalid client ID."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "urn:workos:oauth:grant-type:email-verification:code",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "pending_authentication_token": "<redacted:43>",
+        "code": "<redacted:6>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "invalid_client",
+        "error_description": "Invalid client secret."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-b.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "urn:workos:oauth:grant-type:email-verification:code",
+        "client_id": "client_01TWERK0SENVB0000000000BBB",
+        "client_secret": "<redacted:56>",
+        "pending_authentication_token": "<redacted:43>",
+        "code": "<redacted:6>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "message": "The pending_authentication_token is not valid for this request."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "urn:workos:oauth:grant-type:email-verification:code",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "pending_authentication_token": "<redacted:43>",
+        "code": "<redacted:6>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M8C710SX0PEGEXM5AYYJMCJD",
+          "email": "h-mwxp78cop@example.test",
+          "email_verified": true,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": "2026-11-26T15:19:16.622Z",
+          "locale": null,
+          "created_at": "2026-11-26T15:19:16.525Z",
+          "updated_at": "2026-11-26T15:19:16.525Z",
+          "external_id": null
+        },
+        "organization_id": "org_01M8C710TA7YY58S3E4RSEYZW6",
+        "access_token": {
+          "<jwt claims>": {
+            "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+            "sub": "user_01M8C710SX0PEGEXM5AYYJMCJD",
+            "sid": "session_01M8C710WEJG43FRYPH3T32FAG",
+            "jti": "01M8C710WF0GC75M0DVQFPPE9H",
+            "org_id": "org_01M8C710TA7YY58S3E4RSEYZW6",
+            "role": "member",
+            "roles": [
+              "member"
+            ],
+            "permissions": [
+              "organization:read",
+              "members:read"
+            ],
+            "client_id": "client_01TWERK0SENVA0000000000AAA",
+            "aud": "client_01TWERK0SENVA0000000000AAA",
+            "auth_time": 1795706356,
+            "iat": 1795706356,
+            "exp": 1795706416
+          }
+        },
+        "refresh_token": "<redacted:43:fp=64750e6b>",
+        "authentication_method": "Password"
+      }
+    }
+  }
+]

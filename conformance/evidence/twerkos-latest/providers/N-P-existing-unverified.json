@@ -1,0 +1,15 @@
+{
+  "page": "ENV-A\nAccount already exists\nUser with email existing-mwxpcpx72@initech.test already exists. How do you want to continue?\nReview profile\nAdd to existing account",
+  "navigations": [
+    "GET https://env-a.localhost:8443/user_management/authorize",
+    "GET https://env-a.localhost:8443/realms/env-a/workos/fresh",
+    "GET https://env-a.localhost:8443/realms/env-a/protocol/openid-connect/auth",
+    "GET https://env-a.localhost:8443/realms/env-a/broker/initech-saml/login",
+    "POST https://idp.localhost:8443/realms/corp/protocol/saml",
+    "GET https://idp.localhost:8443/realms/corp/login-actions/authenticate",
+    "POST https://idp.localhost:8443/realms/corp/login-actions/authenticate",
+    "POST https://env-a.localhost:8443/realms/env-a/broker/initech-saml/endpoint",
+    "GET https://env-a.localhost:8443/realms/env-a/login-actions/first-broker-login"
+  ],
+  "federatedIdentities": []
+}

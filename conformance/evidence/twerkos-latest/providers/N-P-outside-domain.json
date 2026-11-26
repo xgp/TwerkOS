@@ -1,0 +1,14 @@
+{
+  "callback": "http://localhost:3999/callback?error=access_denied&error_description=profile_not_allowed_outside_organization",
+  "navigations": [
+    "GET https://env-a.localhost:8443/user_management/authorize",
+    "GET https://env-a.localhost:8443/realms/env-a/workos/fresh",
+    "GET https://env-a.localhost:8443/realms/env-a/protocol/openid-connect/auth",
+    "GET https://env-a.localhost:8443/realms/env-a/broker/globex-oidc/login",
+    "GET https://idp.localhost:8443/realms/corp/protocol/openid-connect/auth",
+    "POST https://idp.localhost:8443/realms/corp/login-actions/authenticate",
+    "GET https://env-a.localhost:8443/realms/env-a/broker/globex-oidc/endpoint",
+    "GET https://env-a.localhost:8443/realms/env-a/workos/callback",
+    "GET http://localhost:3999/callback"
+  ]
+}
