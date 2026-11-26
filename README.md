@@ -7,7 +7,8 @@ operations on top of the same Keycloak and Phase Two data.
 
 Unchanged SDKs it is checked with: `@workos-inc/node` 12.4.0 and `@workos-inc/authkit-nextjs` 4.6.3
 (latest), `workos` (Python) 10.9.0, and `@workos-inc/node` 12.3.0 as a regression pin. The claim is
-limited to the operations in [docs/supported-operations.md](docs/supported-operations.md).
+limited to the operations in [docs/supported-operations.md](docs/supported-operations.md). What is
+missing is in [docs/not-implemented.md](docs/not-implemented.md).
 
 | Read | For |
 |---|---|

@@ -12,7 +12,8 @@ SDKs.** It is not general WorkOS compatibility.
 | `@workos-inc/node` | 12.3.0 | Regression pin (NS-05): every suite keeps passing on it |
 
 Results are in [progress.md](progress.md); the criteria in
-[next-scope-criteria.md](next-scope-criteria.md).
+[next-scope-criteria.md](next-scope-criteria.md). What is not implemented, product by product and
+route by route, is in [not-implemented.md](not-implemented.md).
 
 Any other path under a WorkOS API root (`/user_management`, `/sso`, `/organizations`,
 `/organization_domains`, `/connections`, `/auth`, `/api_keys`, `/portal`, `/directories`,
