@@ -14,6 +14,7 @@ the operations in [docs/supported-operations.md](docs/supported-operations.md).
 | [docs/needs-owner.md](docs/needs-owner.md) | What only the owner can do |
 | [conformance/evidence/RESULTS.md](conformance/evidence/RESULTS.md) | The last recorded run, this stack next to the WorkOS emulator |
 | [docs/implementation-plan.md](docs/implementation-plan.md), `research-output/` | The plan and research this was built from |
+| [docs/next-scope-analysis.md](docs/next-scope-analysis.md), [docs/next-scope-decisions.md](docs/next-scope-decisions.md), [docs/next-scope-agent-prompt.md](docs/next-scope-agent-prompt.md) | The next scope (toward a fuller WorkOS clone): analysis, the owner's decisions, and the implementing agent's brief |
 
 ## Layout
 
