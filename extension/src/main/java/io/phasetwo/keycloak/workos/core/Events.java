@@ -5,6 +5,7 @@ import io.phasetwo.keycloak.workos.model.jpa.entity.WosWebhookDeliveryEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosWebhookEndpointEntity;
 import io.phasetwo.keycloak.workos.util.Ids;
 import io.phasetwo.keycloak.workos.util.Json;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -88,14 +89,15 @@ public final class Events {
   /** @param orgInternalId the Phase Two organization the event concerns, for the organization_id filter; may be null */
   public void emit(String name, Map<String, Object> data, String orgInternalId, String clientId) {
     WosEventEntity e = new WosEventEntity();
-    e.id = Ids.id("event");
-    e.realmId = ctx.realm.getId();
-    e.event = name;
-    e.orgId = orgInternalId;
-    e.data = Json.write(data);
-    e.context = Json.write(clientId == null ? Map.of() : Map.of("client_id", clientId));
-    e.createdAt = ctx.now();
+    e.setId(Ids.id("event"));
+    e.setRealmId(ctx.realm.getId());
+    e.setEvent(name);
+    e.setOrgId(orgInternalId);
+    e.setData(Json.write(data));
+    e.setContext(Json.write(clientId == null ? Map.of() : Map.of("client_id", clientId)));
+    e.setCreatedAt(ctx.now());
     ctx.em.persist(e);
+    ctx.em.flush();
     for (WosWebhookEndpointEntity ep :
         ctx.em
             .createQuery(
@@ -105,15 +107,16 @@ public final class Events {
             .getResultList()) {
       if (!subscribed(ep, name)) continue;
       WosWebhookDeliveryEntity d = new WosWebhookDeliveryEntity();
-      d.id = Ids.id("whd");
-      d.realmId = ctx.realm.getId();
-      d.endpointId = ep.id;
-      d.eventId = e.id;
-      d.status = "pending";
-      d.attempts = 0;
-      d.nextAttemptAt = ctx.now();
-      d.createdAt = ctx.now();
+      d.setId(Ids.id("whd"));
+      d.setRealmId(ctx.realm.getId());
+      d.setEndpointId(ep.getId());
+      d.setEventId(e.getId());
+      d.setStatus("pending");
+      d.setAttempts(0);
+      d.setNextAttemptAt(ctx.now());
+      d.setCreatedAt(ctx.now());
       ctx.em.persist(d);
+      ctx.em.flush();
     }
   }
 
@@ -121,7 +124,7 @@ public final class Events {
   static boolean subscribed(WosWebhookEndpointEntity ep, String name) {
     try {
       return ((List<Object>)
-              Json.MAPPER.readValue(ep.events == null ? "[]" : ep.events, List.class))
+              Json.MAPPER.readValue(ep.getEvents() == null ? "[]" : ep.getEvents(), List.class))
           .contains(name);
     } catch (Exception x) {
       return false;
@@ -131,11 +134,11 @@ public final class Events {
   public static Map<String, Object> eventJson(WosEventEntity e) {
     return Json.obj()
         .with("object", "event")
-        .with("id", e.id)
-        .with("event", e.event)
-        .with("data", Json.read(e.data))
-        .with("created_at", Json.iso(e.createdAt))
-        .with("context", Json.read(e.context));
+        .with("id", e.getId())
+        .with("event", e.getEvent())
+        .with("data", Json.read(e.getData()))
+        .with("created_at", Json.iso(e.getCreatedAt()))
+        .with("context", Json.read(e.getContext()));
   }
 
   /** A copy of a WorkOS object without the keys an event payload does not carry. */
@@ -143,5 +146,41 @@ public final class Events {
     Map<String, Object> c = new LinkedHashMap<>(m);
     for (String k : keys) c.remove(k);
     return c;
+  }
+
+  /** One page of the event log, oldest first. */
+  public record Page(List<Map<String, Object>> data, boolean more) {}
+
+  /**
+   * Events matching {@code where} (JPQL over alias {@code e}, with {@code params}), after the event
+   * with ID {@code after}, at most {@code limit}. Null when {@code after} is not an event of this
+   * environment.
+   */
+  public Page page(String where, Map<String, Object> params, String after, int limit) {
+    Long bt = null;
+    String bid = null;
+    if (after != null) {
+      WosEventEntity c = ctx.em.find(WosEventEntity.class, after);
+      if (c == null || !ctx.realm.getId().equals(c.getRealmId())) return null;
+      bt = c.getCreatedAt();
+      bid = c.getId();
+    }
+    List<Object[]> rows =
+        Keyset.query(
+            ctx.em,
+            "select e from WosEventEntity e",
+            where,
+            "e.createdAt",
+            "e.id",
+            params,
+            bt,
+            bid,
+            true,
+            limit + 1);
+    boolean more = rows.size() > limit;
+    List<Map<String, Object>> data = new ArrayList<>();
+    for (Object[] r : more ? rows.subList(0, limit) : rows)
+      data.add(eventJson((WosEventEntity) r[0]));
+    return new Page(data, more);
   }
 }

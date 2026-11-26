@@ -2,7 +2,7 @@ package io.phasetwo.keycloak.workos.resource;
 
 import io.phasetwo.keycloak.workos.core.Directory;
 import io.phasetwo.keycloak.workos.core.Events;
-import io.phasetwo.keycloak.workos.model.jpa.entity.WosEventEntity;
+import io.phasetwo.keycloak.workos.core.Keyset;
 import io.phasetwo.keycloak.workos.util.Json;
 import io.phasetwo.keycloak.workos.util.WorkOSException;
 import io.phasetwo.service.model.OrganizationModel;
@@ -37,7 +37,7 @@ public class EventsResource {
     try {
       t = Instant.parse(v).toEpochMilli();
     } catch (Exception e) {
-      throw Api.validation(field, field + " must be an ISO 8601 date string");
+      throw WorkOSException.validation(field, field + " must be an ISO 8601 date string");
     }
     if ("range_start".equals(field) && t > api.ctx.now())
       throw new WorkOSException(
@@ -95,31 +95,10 @@ public class EventsResource {
             where += " and e.createdAt <= :to";
             p.put("to", to);
           }
-          Long bt = null;
-          String bid = null;
-          if (after != null) {
-            WosEventEntity c = api.ctx.em.find(WosEventEntity.class, after);
-            if (c == null || !api.ctx.realm.getId().equals(c.realmId))
-              return envelope(List.of(), null);
-            bt = c.createdAt;
-            bid = c.id;
-          }
-          List<Object[]> rows =
-              Keyset.query(
-                  api.ctx.em,
-                  "select e from WosEventEntity e",
-                  where,
-                  "e.createdAt",
-                  "e.id",
-                  p,
-                  bt,
-                  bid,
-                  true,
-                  limit + 1);
-          boolean more = rows.size() > limit;
-          List<Map<String, Object>> data = new ArrayList<>();
-          for (Object[] r : more ? rows.subList(0, limit) : rows)
-            data.add(Events.eventJson((WosEventEntity) r[0]));
+          Events.Page page = new Events(api.ctx).page(where, p, after, limit);
+          if (page == null) return envelope(List.of(), null);
+          List<Map<String, Object>> data = page.data();
+          boolean more = page.more();
           return envelope(data, more ? (String) data.get(data.size() - 1).get("id") : null);
         });
   }

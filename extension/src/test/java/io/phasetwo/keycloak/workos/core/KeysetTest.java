@@ -1,4 +1,4 @@
-package io.phasetwo.keycloak.workos.resource;
+package io.phasetwo.keycloak.workos.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

@@ -342,6 +342,7 @@ public final class Headless {
     p.setCreatedAt(ctx.now());
     p.setExpiresAt(ctx.now() + PENDING_LIFETIME_MS);
     ctx.em.persist(p);
+    ctx.em.flush();
     return token;
   }
 

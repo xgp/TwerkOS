@@ -1,6 +1,6 @@
 # Acceptance results
 
-Generated 2026-11-26T15:36:30.254Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
+Generated 2026-11-26T18:53:13.510Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
 
 | Run | Passed | Failed | Skipped |
 |---|---|---|---|

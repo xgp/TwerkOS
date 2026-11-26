@@ -9,7 +9,7 @@ import org.keycloak.models.KeycloakSessionFactory;
 
 @AutoService(JpaEntityProviderFactory.class)
 public class WorkOSEntityProviderFactory implements JpaEntityProviderFactory {
-  public static final String ID = "workos-entities";
+  public static final String ID = "workos-entity-provider";
 
   @Override
   public JpaEntityProvider create(KeycloakSession session) {

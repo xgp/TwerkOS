@@ -11,7 +11,7 @@ const O = `/realms/${realm}/orgs`;
 let org = (await kc('GET', `${O}?search=${encodeURIComponent(orgName)}`)).find((o) => o.name === orgName);
 const orgId = org?.id ?? await idFromLocation('POST', O, { name: orgName, displayName: orgName, domains: [domain], attributes: {} });
 for (const r of ['admin', 'member']) await kc('POST', `${O}/${orgId}/roles`, { name: r }, { ok: [201, 409] });
-await kc('PUT', `/realms/${realm}/workos/admin/organizations/${orgId}/domains/${domain}/verified`);
+await kc('PUT', `/admin/realms/${realm}/workos/organizations/${orgId}/domains/${domain}/verified`);
 const imported = await kc('POST', `/admin/realms/${realm}/identity-provider/import-config`, { providerId: 'saml', fromUrl: metadataUrl });
 await kc('DELETE', `/admin/realms/${realm}/identity-provider/instances/${alias}`, undefined, { ok: [204, 404] });
 await kc('POST', `/admin/realms/${realm}/identity-provider/instances`, {

@@ -1,45 +1,62 @@
 package io.phasetwo.keycloak.workos.model.jpa.entity;
 
+import jakarta.persistence.Access;
+import jakarta.persistence.AccessType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
 
 /** table WOS_WEBHOOK_DELIVERY. Webhook outbox: one row per event and endpoint, retried until delivered or given up. */
+@Getter
+@Setter
 @Entity
 @Table(name = "WOS_WEBHOOK_DELIVERY")
 public class WosWebhookDeliveryEntity {
   @Id
   @Column(name = "ID", length = 64)
-  public String id;
+  @Access(AccessType.PROPERTY)
+  protected String id;
 
-  @Column(name = "REALM_ID", length = 36)
-  public String realmId;
+  @Column(name = "REALM_ID", length = 36, nullable = false)
+  protected String realmId;
 
   @Column(name = "ENDPOINT_ID", length = 64)
-  public String endpointId;
+  protected String endpointId;
 
   @Column(name = "EVENT_ID", length = 64)
-  public String eventId;
+  protected String eventId;
 
   @Column(name = "STATUS", length = 16)
-  public String status;
+  protected String status;
 
   @Column(name = "ATTEMPTS")
-  public Integer attempts;
+  protected Integer attempts;
 
   @Column(name = "NEXT_ATTEMPT_AT")
-  public Long nextAttemptAt;
+  protected Long nextAttemptAt;
 
   @Column(name = "LAST_STATUS")
-  public Integer lastStatus;
+  protected Integer lastStatus;
 
   @Column(name = "LAST_ERROR", length = 512)
-  public String lastError;
+  protected String lastError;
 
   @Column(name = "CREATED_AT")
-  public Long createdAt;
+  protected Long createdAt;
 
   @Column(name = "DELIVERED_AT")
-  public Long deliveredAt;
+  protected Long deliveredAt;
+
+  @Override
+  public boolean equals(Object o) {
+    return this == o || (o instanceof WosWebhookDeliveryEntity e && id != null && id.equals(e.id));
+  }
+
+  @Override
+  public int hashCode() {
+    return id == null ? 0 : id.hashCode();
+  }
 }

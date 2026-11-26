@@ -14,7 +14,7 @@ export function twerkosFixtures(e) {
     async org(name, { domains = [], requireSso = false } = {}) {
       const id = await idFromLocation('POST', O, { name, displayName: name, domains, attributes: requireSso ? { 'workos.require_sso': ['true'] } : {} });
       for (const r of ['admin', 'member']) await kc('POST', `${O}/${id}/roles`, { name: r }, { ok: [201, 409] });
-      for (const d of domains) await kc('PUT', `/realms/${realm}/workos/admin/organizations/${id}/domains/${d}/verified`);
+      for (const d of domains) await kc('PUT', `/admin/realms/${realm}/workos/organizations/${id}/domains/${d}/verified`);
       return { kcId: id, name };
     },
     async member(org, user, role = 'member') {

@@ -1,0 +1,82 @@
+package io.phasetwo.keycloak.workos;
+
+import java.util.List;
+
+/**
+ * Constants of the WorkOS compatibility extension: provider ids and the per-realm configuration
+ * keys. An environment's settings are realm attributes under {@code _providerConfig.workos.}; they
+ * are read and written through {@code /admin/realms/{realm}/workos/config}.
+ *
+ * <p>Attributes named {@code workos.*} on users, organizations, roles, clients and identity
+ * providers are not configuration: they are the WorkOS data this extension keeps on those objects
+ * (IDs, timestamps, metadata), documented in docs/data-model.md.
+ */
+public final class WorkOS {
+  private WorkOS() {}
+
+  /** Realm resource id: {@code /realms/{realm}/workos} and {@code /admin/realms/{realm}/workos}. */
+  public static final String PROVIDER_ID = "workos";
+
+  /** Realm event listener id. */
+  public static final String EVENT_LISTENER_ID = "ext-event-workos";
+
+  /**
+   * Session attribute marking a request's model changes as made through the WorkOS API, so the
+   * event listener does not report them a second time.
+   */
+  public static final String API_WRITE_ATTR = "workos.api-origin";
+
+  public static final String CONFIG_PREFIX = "_providerConfig.workos";
+
+  /** Hostname the environment answers on. Set by {@code PUT .../workos/environment}. */
+  public static final String CONFIG_HOSTNAME = CONFIG_PREFIX + ".hostname";
+
+  /** Slug of the role a new membership receives when none is given. Default {@code member}. */
+  public static final String CONFIG_DEFAULT_ROLE = CONFIG_PREFIX + ".default-role";
+
+  /** {@code false} limits a membership to one role. Default {@code true}. */
+  public static final String CONFIG_MULTIPLE_ROLES = CONFIG_PREFIX + ".multiple-roles";
+
+  /** {@code off} lets several organizations verify one domain, as WorkOS does. Default on. */
+  public static final String CONFIG_DOMAIN_UNIQUENESS = CONFIG_PREFIX + ".domain-uniqueness";
+
+  /** DNS resolver for domain verification, e.g. {@code dns://10.0.0.2:53}. Default: the system's. */
+  public static final String CONFIG_DNS_RESOLVER = CONFIG_PREFIX + ".dns-resolver";
+
+  /** Application URL an invitation link points at. Default: the hosted sign-in. */
+  public static final String CONFIG_INVITATION_URL = CONFIG_PREFIX + ".invitation-url";
+
+  /** Client ID used for links that name no application. Default: the first application. */
+  public static final String CONFIG_DEFAULT_CLIENT_ID = CONFIG_PREFIX + ".default-client-id";
+
+  /** {@code true} accepts {@code http://} webhook endpoints (local development). Default false. */
+  public static final String CONFIG_WEBHOOKS_ALLOW_HTTP = CONFIG_PREFIX + ".webhooks.allow-http";
+
+  /** Comma-separated seconds before webhook retry 1, 2, 3...; the last value repeats. */
+  public static final String CONFIG_WEBHOOKS_RETRY_SECONDS =
+      CONFIG_PREFIX + ".webhooks.retry-seconds";
+
+  /** Lifetime of a session access token in seconds. Default 300. */
+  public static final String CONFIG_ACCESS_TOKEN_SECONDS = CONFIG_PREFIX + ".access-token-seconds";
+
+  /** Maximum lifetime of a session in seconds. */
+  public static final String CONFIG_SESSION_MAX_SECONDS = CONFIG_PREFIX + ".session-max-seconds";
+
+  /** Application URL a password reset link points at; the token is appended. */
+  public static final String CONFIG_PASSWORD_RESET_URL = CONFIG_PREFIX + ".password-reset-url";
+
+  /** Keys an operator may set through the config endpoint (the hostname has its own call). */
+  public static final List<String> CONFIG_KEYS =
+      List.of(
+          "default-role",
+          "multiple-roles",
+          "domain-uniqueness",
+          "dns-resolver",
+          "invitation-url",
+          "default-client-id",
+          "webhooks.allow-http",
+          "webhooks.retry-seconds",
+          "access-token-seconds",
+          "session-max-seconds",
+          "password-reset-url");
+}

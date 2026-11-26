@@ -1,33 +1,50 @@
 package io.phasetwo.keycloak.workos.model.jpa.entity;
 
+import jakarta.persistence.Access;
+import jakarta.persistence.AccessType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
 
 /** table WOS_EVENT. Durable, ordered event log of an environment (NS-13). */
+@Getter
+@Setter
 @Entity
 @Table(name = "WOS_EVENT")
 public class WosEventEntity {
   @Id
   @Column(name = "ID", length = 64)
-  public String id;
+  @Access(AccessType.PROPERTY)
+  protected String id;
 
-  @Column(name = "REALM_ID", length = 36)
-  public String realmId;
+  @Column(name = "REALM_ID", length = 36, nullable = false)
+  protected String realmId;
 
   @Column(name = "EVENT", length = 64)
-  public String event;
+  protected String event;
 
   @Column(name = "ORG_ID", length = 36)
-  public String orgId;
+  protected String orgId;
 
   @Column(name = "DATA", length = 1000000)
-  public String data;
+  protected String data;
 
   @Column(name = "CONTEXT", length = 1000000)
-  public String context;
+  protected String context;
 
   @Column(name = "CREATED_AT")
-  public Long createdAt;
+  protected Long createdAt;
+
+  @Override
+  public boolean equals(Object o) {
+    return this == o || (o instanceof WosEventEntity e && id != null && id.equals(e.id));
+  }
+
+  @Override
+  public int hashCode() {
+    return id == null ? 0 : id.hashCode();
+  }
 }

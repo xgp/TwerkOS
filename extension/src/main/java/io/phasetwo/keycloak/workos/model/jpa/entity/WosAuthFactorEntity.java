@@ -1,133 +1,62 @@
 package io.phasetwo.keycloak.workos.model.jpa.entity;
 
+import jakarta.persistence.Access;
+import jakarta.persistence.AccessType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
 
 /** table WOS_AUTH_FACTOR. */
+@Getter
+@Setter
 @Entity
 @Table(name = "WOS_AUTH_FACTOR")
 public class WosAuthFactorEntity {
   @Id
   @Column(name = "ID", length = 64)
-  private String id;
+  @Access(AccessType.PROPERTY)
+  protected String id;
 
-  @Column(name = "REALM_ID", length = 36)
-  private String realmId;
+  @Column(name = "REALM_ID", length = 36, nullable = false)
+  protected String realmId;
 
   @Column(name = "USER_ID", length = 36)
-  private String userId;
+  protected String userId;
 
   @Column(name = "TYPE", length = 16)
-  private String type;
+  protected String type;
 
   @Column(name = "SECRET", length = 128)
-  private String secret;
+  protected String secret;
 
   @Column(name = "CREDENTIAL_ID", length = 36)
-  private String credentialId;
+  protected String credentialId;
 
   @Column(name = "ISSUER", length = 255)
-  private String issuer;
+  protected String issuer;
 
   @Column(name = "USER_LABEL", length = 255)
-  private String userLabel;
+  protected String userLabel;
 
   @Column(name = "CREATED_AT")
-  private Long createdAt;
+  protected Long createdAt;
 
   @Column(name = "UPDATED_AT")
-  private Long updatedAt;
+  protected Long updatedAt;
 
   @Column(name = "VERIFIED")
-  private Boolean verified;
+  protected Boolean verified;
 
-  public String getId() {
-    return id;
+  @Override
+  public boolean equals(Object o) {
+    return this == o || (o instanceof WosAuthFactorEntity e && id != null && id.equals(e.id));
   }
 
-  public void setId(String v) {
-    this.id = v;
-  }
-
-  public String getRealmId() {
-    return realmId;
-  }
-
-  public void setRealmId(String v) {
-    this.realmId = v;
-  }
-
-  public String getUserId() {
-    return userId;
-  }
-
-  public void setUserId(String v) {
-    this.userId = v;
-  }
-
-  public String getType() {
-    return type;
-  }
-
-  public void setType(String v) {
-    this.type = v;
-  }
-
-  public String getSecret() {
-    return secret;
-  }
-
-  public void setSecret(String v) {
-    this.secret = v;
-  }
-
-  public String getCredentialId() {
-    return credentialId;
-  }
-
-  public void setCredentialId(String v) {
-    this.credentialId = v;
-  }
-
-  public String getIssuer() {
-    return issuer;
-  }
-
-  public void setIssuer(String v) {
-    this.issuer = v;
-  }
-
-  public String getUserLabel() {
-    return userLabel;
-  }
-
-  public void setUserLabel(String v) {
-    this.userLabel = v;
-  }
-
-  public Long getCreatedAt() {
-    return createdAt;
-  }
-
-  public void setCreatedAt(Long v) {
-    this.createdAt = v;
-  }
-
-  public Long getUpdatedAt() {
-    return updatedAt;
-  }
-
-  public void setUpdatedAt(Long v) {
-    this.updatedAt = v;
-  }
-
-  public Boolean getVerified() {
-    return verified;
-  }
-
-  public void setVerified(Boolean v) {
-    this.verified = v;
+  @Override
+  public int hashCode() {
+    return id == null ? 0 : id.hashCode();
   }
 }

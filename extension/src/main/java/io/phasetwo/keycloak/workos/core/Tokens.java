@@ -1,5 +1,6 @@
 package io.phasetwo.keycloak.workos.core;
 
+import io.phasetwo.keycloak.workos.WorkOS;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosSessionEntity;
 import io.phasetwo.keycloak.workos.util.Ids;
 import io.phasetwo.keycloak.workos.util.Json;
@@ -66,7 +67,7 @@ public final class Tokens {
 
   /** The environment's access-token duration (WorkOS dashboard setting); default 300 s. */
   public long lifetimeSeconds() {
-    String v = ctx.realm.getAttribute("workos.access_token_seconds");
+    String v = ctx.realm.getAttribute(WorkOS.CONFIG_ACCESS_TOKEN_SECONDS);
     return v == null ? ACCESS_TOKEN_SECONDS : Long.parseLong(v);
   }
 

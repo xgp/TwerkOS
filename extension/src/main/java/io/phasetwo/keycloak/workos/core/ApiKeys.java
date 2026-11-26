@@ -1,6 +1,7 @@
 package io.phasetwo.keycloak.workos.core;
 
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosApiKeyEntity;
+import io.phasetwo.keycloak.workos.representation.ApiKeyRepresentation;
 import io.phasetwo.keycloak.workos.util.Ids;
 import java.util.List;
 
@@ -12,8 +13,8 @@ public final class ApiKeys {
     this.ctx = ctx;
   }
 
-  /** Creates a key and returns its value. */
-  public String create(String name) {
+  /** Creates a key. The returned representation is the only place its value appears. */
+  public ApiKeyRepresentation create(String name) {
     String value = "sk_test_" + Ids.base62(48);
     WosApiKeyEntity e = new WosApiKeyEntity();
     e.setId(Ids.id("api_key"));
@@ -23,7 +24,8 @@ public final class ApiKeys {
     e.setPrefix(value.substring(0, 12));
     e.setCreatedAt(ctx.now());
     ctx.em.persist(e);
-    return value;
+    ctx.em.flush();
+    return ApiKeyRepresentation.builder().id(e.getId()).name(name).value(value).build();
   }
 
   /** True when the value is a key of this environment. Keys of other environments are not found. */

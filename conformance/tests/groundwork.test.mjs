@@ -170,7 +170,7 @@ test('G5 the purge job removes expired and used rows past their retention, and n
     keptSessions: +sql(`select count(*) from wos_session where user_id = '${keepId}' and status = 'active'`) });
   const before = counts();
   assert.ok(before.codes >= 1 && before.resets >= 1 && before.sessions >= 1 && before.refresh >= 2 && before.portal >= 1 && before.events >= 1);
-  const deleted = await kc('POST', '/realms/env-a/workos/admin/purge');
+  const deleted = await kc('POST', '/admin/realms/env-a/workos/purge');
   note(`purge removed: ${JSON.stringify(deleted)}`);
   const after = counts();
   note(`rows of the aged user before ${JSON.stringify(before)} and after ${JSON.stringify(after)}`);

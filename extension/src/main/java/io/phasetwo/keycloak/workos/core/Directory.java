@@ -25,6 +25,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.extern.jbosslog.JBossLog;
 import org.keycloak.models.IdentityProviderModel;
+import org.keycloak.models.IdentityProviderQuery;
 import org.keycloak.models.UserModel;
 
 /**
@@ -175,14 +176,14 @@ public final class Directory {
         if (e.getValue() == null) out.put(String.valueOf(e.getKey()), null);
         else if (e.getValue() instanceof String s) {
           if (s.length() > 600)
-            throw io.phasetwo.keycloak.workos.resource.Api.invalidParameters(
+            throw WorkOSException.invalidParameters(
                 "metadata_required",
                 "metadata must have no values exceeding 600 characters in length.");
           out.put(String.valueOf(e.getKey()), s);
         } else ok = false;
       }
     if (!ok)
-      throw io.phasetwo.keycloak.workos.resource.Api.validation(
+      throw WorkOSException.validation(
           "metadata", "metadata must be a single-level object with string values");
     return out;
   }
@@ -194,14 +195,14 @@ public final class Directory {
     WosOrgEntity w = ctx.em.find(WosOrgEntity.class, o.getId());
     if (w == null) {
       w = new WosOrgEntity();
-      w.orgId = o.getId();
-      w.realmId = ctx.realm.getId();
+      w.setOrgId(o.getId());
+      w.setRealmId(ctx.realm.getId());
       String id = o.getFirstAttribute(ID_ATTR);
       if (id == null) {
         id = Ids.id("org");
         o.setSingleAttribute(ID_ATTR, id);
       }
-      w.publicId = id;
+      w.setPublicId(id);
       long t = ctx.now();
       String c = o.getFirstAttribute(CREATED_AT_ATTR);
       if (c != null)
@@ -209,8 +210,8 @@ public final class Directory {
           t = Instant.parse(c).toEpochMilli();
         } catch (Exception ignored) {
         }
-      w.createdAt = t;
-      w.updatedAt = t;
+      w.setCreatedAt(t);
+      w.setUpdatedAt(t);
       ctx.em.persist(w);
       ctx.em.flush();
     }
@@ -233,7 +234,7 @@ public final class Directory {
   }
 
   public String orgId(OrganizationModel o) {
-    return shadow(o).publicId;
+    return shadow(o).getPublicId();
   }
 
   public OrganizationModel orgByPublicId(String id) {
@@ -278,7 +279,7 @@ public final class Directory {
   }
 
   public void touchOrg(OrganizationModel o) {
-    shadow(o).updatedAt = ctx.now();
+    shadow(o).setUpdatedAt(ctx.now());
   }
 
   public Map<String, Object> orgJson(OrganizationModel o) {
@@ -287,11 +288,11 @@ public final class Directory {
     for (String d : new TreeSet<>(o.getDomains())) domains.add(domainJson(o, d));
     return Json.obj()
         .with("object", "organization")
-        .with("id", w.publicId)
+        .with("id", w.getPublicId())
         .with("name", orgName(o))
         .with("allow_profiles_outside_organization", false)
-        .with("created_at", Json.iso(w.createdAt))
-        .with("updated_at", Json.iso(w.updatedAt))
+        .with("created_at", Json.iso(w.getCreatedAt()))
+        .with("updated_at", Json.iso(w.getUpdatedAt()))
         .with("domains", domains)
         .with("metadata", metadata(o.getAttributes()))
         .with("external_id", o.getFirstAttribute(EXTERNAL_ID_ATTR));
@@ -325,13 +326,13 @@ public final class Directory {
     if (e == null) {
       DomainModel dm = o.getDomain(domain);
       e = new WosOrgDomainEntity();
-      e.id = Ids.id("org_domain");
-      e.realmId = ctx.realm.getId();
-      e.orgId = o.getId();
-      e.domain = domain;
-      e.strategy = dm != null && dm.isVerified() ? "manual" : null;
-      e.createdAt = ctx.now();
-      e.updatedAt = ctx.now();
+      e.setId(Ids.id("org_domain"));
+      e.setRealmId(ctx.realm.getId());
+      e.setOrgId(o.getId());
+      e.setDomain(domain);
+      e.setStrategy(dm != null && dm.isVerified() ? "manual" : null);
+      e.setCreatedAt(ctx.now());
+      e.setUpdatedAt(ctx.now());
       ctx.em.persist(e);
       ctx.em.flush();
     }
@@ -350,15 +351,16 @@ public final class Directory {
     Json.Obj j =
         Json.obj()
             .with("object", "organization_domain")
-            .with("id", e.id)
+            .with("id", e.getId())
             .with("organization_id", orgId(o))
             .with("domain", domain)
             .with("state", verified ? "verified" : "pending");
-    if ("dns".equals(e.strategy))
+    if ("dns".equals(e.getStrategy()))
       j.with("verification_token", dnsValue(domain, o.getId()))
           .with("verification_strategy", "dns");
     else if (verified) j.with("verification_strategy", "manual");
-    return j.with("created_at", Json.iso(e.createdAt)).with("updated_at", Json.iso(e.updatedAt));
+    return j.with("created_at", Json.iso(e.getCreatedAt()))
+        .with("updated_at", Json.iso(e.getUpdatedAt()));
   }
 
   /**
@@ -516,7 +518,7 @@ public final class Directory {
   // ---------- connections (identity providers) ----------
 
   public Stream<IdentityProviderModel> allIdps() {
-    return ctx.session.identityProviders().getAllStream();
+    return ctx.session.identityProviders().getAllStream(IdentityProviderQuery.any(), null, null);
   }
 
   public Stream<IdentityProviderModel> enterpriseConnections(OrganizationModel o) {

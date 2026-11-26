@@ -1,5 +1,6 @@
 package io.phasetwo.keycloak.workos.core;
 
+import io.phasetwo.keycloak.workos.WorkOS;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosAuthRequestEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosRefreshTokenEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosSessionEntity;
@@ -65,6 +66,7 @@ public final class Sessions {
     s.setUserAgent(
         userAgent == null ? null : userAgent.substring(0, Math.min(512, userAgent.length())));
     ctx.em.persist(s);
+    ctx.em.flush();
     p.user()
         .setSingleAttribute(
             Directory.LAST_SIGN_IN_ATTR, io.phasetwo.keycloak.workos.util.Json.iso(now));
@@ -75,7 +77,7 @@ public final class Sessions {
   }
 
   private long maxSessionMs() {
-    String v = ctx.realm.getAttribute("workos.session_max_seconds");
+    String v = ctx.realm.getAttribute(WorkOS.CONFIG_SESSION_MAX_SECONDS);
     return v != null ? Long.parseLong(v) * 1000 : DEFAULT_MAX_SESSION_MS;
   }
 
@@ -88,6 +90,7 @@ public final class Sessions {
     t.setCreatedAt(ctx.now());
     t.setRevoked(false);
     ctx.em.persist(t);
+    ctx.em.flush();
     return value;
   }
 
@@ -125,7 +128,7 @@ public final class Sessions {
     WosSessionEntity s =
         ctx.em.find(WosSessionEntity.class, rt.getSessionId(), LockModeType.PESSIMISTIC_WRITE);
     ctx.em.refresh(rt);
-    if (s == null || !clientId.equals(s.getClientId()))
+    if (s == null || !ctx.realm.getId().equals(s.getRealmId()) || !clientId.equals(s.getClientId()))
       throw invalidGrant("Invalid refresh token.");
     if (!"active".equals(s.getStatus()) || Boolean.TRUE.equals(rt.getRevoked()))
       throw invalidGrant("Session has already ended.");
@@ -171,6 +174,7 @@ public final class Sessions {
       next.setCreatedAt(ctx.now());
       next.setRevoked(false);
       ctx.em.persist(next);
+      ctx.em.flush();
       rt.setUsedAt(ctx.now());
       rt.setSuccessorHash(next.getTokenHash());
       rt.setSuccessorValue(value);
@@ -217,6 +221,7 @@ public final class Sessions {
     intent.setCreatedAt(ctx.now());
     intent.setExpiresAt(ctx.now() + 300_000);
     ctx.em.persist(intent);
+    ctx.em.flush();
     // 400 like the captured sign-in sso_required; the refresh-time response itself is not captured
     // (D-27)
     throw new WorkOSException(
@@ -235,6 +240,17 @@ public final class Sessions {
   public WosSessionEntity find(String sessionId) {
     WosSessionEntity s = sessionId == null ? null : ctx.em.find(WosSessionEntity.class, sessionId);
     return s != null && s.getRealmId().equals(ctx.realm.getId()) ? s : null;
+  }
+
+  /** What is left of a session that was ended: the application it belonged to. */
+  public record Ended(String clientId) {}
+
+  /** Ends the session with this ID; null when this environment has no such session. */
+  public Ended revokeById(String sessionId) {
+    WosSessionEntity s = find(sessionId);
+    if (s == null) return null;
+    revoke(s);
+    return new Ended(s.getClientId());
   }
 
   /** Ends a session, its refresh family, and the Keycloak user session behind it. */
@@ -259,7 +275,7 @@ public final class Sessions {
               us,
               ctx.session.getContext().getUri(),
               ctx.session.getContext().getConnection(),
-              ctx.session.getContext().getRequestHeaders(),
+              ctx.session.getContext().getHttpRequest().getHttpHeaders(),
               true);
         } catch (Exception e) {
           log.warn("Backchannel logout failed; removing the user session directly", e);
@@ -282,27 +298,26 @@ public final class Sessions {
   }
 
   /** Sessions of a user by creation time (active ones), for listSessions. */
-  public io.phasetwo.keycloak.workos.resource.Keyset.Source<WosSessionEntity> source(
-      UserModel user) {
-    return new io.phasetwo.keycloak.workos.resource.Keyset.Source<>() {
+  public io.phasetwo.keycloak.workos.core.Keyset.Source<WosSessionEntity> source(UserModel user) {
+    return new io.phasetwo.keycloak.workos.core.Keyset.Source<>() {
       @Override
-      public io.phasetwo.keycloak.workos.resource.Keyset.Key cursor(String publicId) {
+      public io.phasetwo.keycloak.workos.core.Keyset.Key cursor(String publicId) {
         WosSessionEntity s = find(publicId);
         return s == null
             ? null
-            : new io.phasetwo.keycloak.workos.resource.Keyset.Key(s.getCreatedAt(), s.getId());
+            : new io.phasetwo.keycloak.workos.core.Keyset.Key(s.getCreatedAt(), s.getId());
       }
 
       @Override
-      public List<io.phasetwo.keycloak.workos.resource.Keyset.Row<WosSessionEntity>> fetch(
-          io.phasetwo.keycloak.workos.resource.Keyset.Key bound, boolean asc, int n) {
+      public List<io.phasetwo.keycloak.workos.core.Keyset.Row<WosSessionEntity>> fetch(
+          io.phasetwo.keycloak.workos.core.Keyset.Key bound, boolean asc, int n) {
         java.util.Map<String, Object> p = new java.util.HashMap<>();
         p.put("r", ctx.realm.getId());
         p.put("u", user.getId());
-        List<io.phasetwo.keycloak.workos.resource.Keyset.Row<WosSessionEntity>> out =
+        List<io.phasetwo.keycloak.workos.core.Keyset.Row<WosSessionEntity>> out =
             new java.util.ArrayList<>();
         for (Object[] r :
-            io.phasetwo.keycloak.workos.resource.Keyset.query(
+            io.phasetwo.keycloak.workos.core.Keyset.query(
                 ctx.em,
                 "select s from WosSessionEntity s",
                 "s.realmId = :r and s.userId = :u and s.status = 'active'",
@@ -315,10 +330,8 @@ public final class Sessions {
                 n)) {
           WosSessionEntity s = (WosSessionEntity) r[0];
           out.add(
-              new io.phasetwo.keycloak.workos.resource.Keyset.Row<>(
-                  s,
-                  new io.phasetwo.keycloak.workos.resource.Keyset.Key(
-                      s.getCreatedAt(), s.getId())));
+              new io.phasetwo.keycloak.workos.core.Keyset.Row<>(
+                  s, new io.phasetwo.keycloak.workos.core.Keyset.Key(s.getCreatedAt(), s.getId())));
         }
         return out;
       }

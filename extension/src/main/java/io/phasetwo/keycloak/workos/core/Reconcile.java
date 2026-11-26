@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 import lombok.extern.jbosslog.JBossLog;
 import org.keycloak.events.admin.OperationType;
+import org.keycloak.models.KeycloakSession;
+import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 
 /**
@@ -108,15 +110,18 @@ public final class Reconcile {
         events.emit(
             "organization_role.deleted",
             Json.obj()
-                .with("name", e.name)
-                .with("slug", e.slug)
+                .with("name", e.getName())
+                .with("slug", e.getSlug())
                 .with("object", "organization_role")
-                .with("created_at", Json.iso(e.createdAt))
+                .with("created_at", Json.iso(e.getCreatedAt()))
                 .with("updated_at", Json.iso(ctx.now()))
-                .with("description", e.description)
+                .with("description", e.getDescription())
                 .with(
                     "permissions",
-                    Json.read("{\"p\":" + (e.permissions == null ? "[]" : e.permissions) + "}")
+                    Json.read(
+                            "{\"p\":"
+                                + (e.getPermissions() == null ? "[]" : e.getPermissions())
+                                + "}")
                         .get("p"))
                 .with("organization_id", dir.orgId(o))
                 .with("resource_type_slug", "organization"),
@@ -200,7 +205,7 @@ public final class Reconcile {
               inviter == null || Directory.isInternal(inviter) ? null : inviter,
               slugs,
               ctx.now() + Invitations.DEFAULT_DAYS * 86_400_000L);
-      i.p2InvitationId = p2.getId();
+      i.setP2InvitationId(p2.getId());
       events.emit(
           "invitation.created",
           Events.without(inv.json(i), "token", "accept_invitation_url"),
@@ -215,23 +220,23 @@ public final class Reconcile {
             .setParameter("r", ctx.realm.getId())
             .setParameter("o", o.getId())
             .getResultList()) {
-      if (o.getInvitation(i.p2InvitationId) != null) continue;
-      i.p2InvitationId = null;
-      UserModel u = dir.userByEmail(i.email);
+      if (o.getInvitation(i.getP2InvitationId()) != null) continue;
+      i.setP2InvitationId(null);
+      UserModel u = dir.userByEmail(i.getEmail());
       if (u != null && o.hasMembership(u)) {
-        if (i.expiresAt < ctx.now()) {
+        if (i.getExpiresAt() < ctx.now()) {
           log.warnf(
               "Invitation %s to %s had expired when it was accepted through Phase Two; the membership of user %s in organization %s is removed",
-              i.id, i.email, u.getId(), o.getId());
+              i.getId(), i.getEmail(), u.getId(), o.getId());
           o.revokeMembership(u);
           new Cleanup(ctx).membershipRemoved(o.getId(), u.getId());
           continue; // it reads as expired
         }
-        dir.assignMembershipId(o, u, i.membershipId);
-        i.state = "accepted";
-        i.acceptedAt = ctx.now();
-        i.acceptedUserId = u.getId();
-        i.updatedAt = ctx.now();
+        dir.assignMembershipId(o, u, i.getMembershipId());
+        i.setState("accepted");
+        i.setAcceptedAt(ctx.now());
+        i.setAcceptedUserId(u.getId());
+        i.setUpdatedAt(ctx.now());
         events.emit(
             "invitation.accepted",
             Events.without(inv.json(i), "token", "accept_invitation_url"),
@@ -242,47 +247,32 @@ public final class Reconcile {
             Events.without(dir.membershipJson(o, u), "organization_name", "user"),
             o.getId(),
             null);
-      } else if (i.expiresAt >= ctx.now()) {
+      } else if (i.getExpiresAt() >= ctx.now()) {
         inv.markRevoked(i);
       }
     }
   }
-
-  private static final java.util.concurrent.ScheduledExecutorService LATER =
-      java.util.concurrent.Executors.newSingleThreadScheduledExecutor(
-          r -> {
-            Thread t = new Thread(r, "workos-reconcile");
-            t.setDaemon(true);
-            return t;
-          });
 
   /**
    * Settles an organization's invitations shortly after the request that is running now has committed.
    * Needed for Phase Two's /orgs/me/invitations: it raises its event from a nested transaction that cannot
    * see the change it reports, so reconciling inside the listener would find nothing to do.
    */
-  public static void invitationsLater(
-      org.keycloak.models.KeycloakSessionFactory factory, String realmId, String orgId) {
+  public static void invitationsLater(KeycloakSession session, String realmId, String orgId) {
+    // timed from the event, not from this session's commit: the listener's session is the nested
+    // one, which says nothing about when the request that matters commits (D-39)
     for (long delay : new long[] {300, 3000})
-      LATER.schedule(
-          () -> {
-            try {
-              org.keycloak.models.utils.KeycloakModelUtils.runJobInTransaction(
-                  factory,
-                  s -> {
-                    org.keycloak.models.RealmModel realm = s.realms().getRealm(realmId);
-                    if (realm == null) return;
-                    s.getContext().setRealm(realm);
-                    Ctx c = new Ctx(s, realm);
-                    OrganizationModel o = new Directory(c).orgs().getOrganizationById(realm, orgId);
-                    if (o != null) new Reconcile(c).invitations(o);
-                  });
-            } catch (Throwable e) {
-              log.warn("Deferred invitation reconciliation failed", e);
-            }
-          },
+      Background.run(
+          session.getKeycloakSessionFactory(),
           delay,
-          java.util.concurrent.TimeUnit.MILLISECONDS);
+          s -> {
+            RealmModel realm = s.realms().getRealm(realmId);
+            if (realm == null) return;
+            s.getContext().setRealm(realm);
+            Ctx c = new Ctx(s, realm);
+            OrganizationModel o = new Directory(c).orgs().getOrganizationById(realm, orgId);
+            if (o != null) new Reconcile(c).invitations(o);
+          });
   }
 
   /** The safety net for Phase Two paths that raise no event: settles every organization that has a mirrored invitation. */

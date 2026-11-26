@@ -1,7 +1,7 @@
 package io.phasetwo.keycloak.workos.resource;
 
+import io.phasetwo.keycloak.workos.core.Keyset;
 import io.phasetwo.keycloak.workos.core.Webhooks;
-import io.phasetwo.keycloak.workos.model.jpa.entity.WosWebhookEndpointEntity;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -71,9 +71,7 @@ public class WebhookEndpointsResource {
         204,
         null,
         () -> {
-          Webhooks w = hooks();
-          WosWebhookEndpointEntity e = w.require(id);
-          w.delete(e);
+          hooks().delete(id);
           return Response.noContent().build();
         });
   }

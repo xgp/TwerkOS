@@ -1,133 +1,65 @@
 package io.phasetwo.keycloak.workos.model.jpa.entity;
 
+import jakarta.persistence.Access;
+import jakarta.persistence.AccessType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
 
 /** table WOS_PENDING_AUTH. */
+@Getter
+@Setter
 @Entity
 @Table(name = "WOS_PENDING_AUTH")
 public class WosPendingAuthEntity {
   @Id
   @Column(name = "TOKEN_HASH", length = 64)
-  private String tokenHash;
+  @Access(AccessType.PROPERTY)
+  protected String tokenHash;
 
-  @Column(name = "REALM_ID", length = 36)
-  private String realmId;
+  @Column(name = "REALM_ID", length = 36, nullable = false)
+  protected String realmId;
 
   @Column(name = "CLIENT_ID", length = 64)
-  private String clientId;
+  protected String clientId;
 
   @Column(name = "USER_ID", length = 36)
-  private String userId;
+  protected String userId;
 
   @Column(name = "STEP", length = 32)
-  private String step;
+  protected String step;
 
   @Column(name = "AUTH_METHOD", length = 32)
-  private String authMethod;
+  protected String authMethod;
 
   @Column(name = "AUTH_TIME")
-  private Long authTime;
+  protected Long authTime;
 
   @Column(name = "DATA", length = 2048)
-  private String data;
+  protected String data;
 
   @Column(name = "CREATED_AT")
-  private Long createdAt;
+  protected Long createdAt;
 
   @Column(name = "EXPIRES_AT")
-  private Long expiresAt;
+  protected Long expiresAt;
 
   @Column(name = "USED_AT")
-  private Long usedAt;
+  protected Long usedAt;
 
-  public String getTokenHash() {
-    return tokenHash;
+  @Override
+  public boolean equals(Object o) {
+    return this == o
+        || (o instanceof WosPendingAuthEntity e
+            && tokenHash != null
+            && tokenHash.equals(e.tokenHash));
   }
 
-  public void setTokenHash(String v) {
-    this.tokenHash = v;
-  }
-
-  public String getRealmId() {
-    return realmId;
-  }
-
-  public void setRealmId(String v) {
-    this.realmId = v;
-  }
-
-  public String getClientId() {
-    return clientId;
-  }
-
-  public void setClientId(String v) {
-    this.clientId = v;
-  }
-
-  public String getUserId() {
-    return userId;
-  }
-
-  public void setUserId(String v) {
-    this.userId = v;
-  }
-
-  public String getStep() {
-    return step;
-  }
-
-  public void setStep(String v) {
-    this.step = v;
-  }
-
-  public String getAuthMethod() {
-    return authMethod;
-  }
-
-  public void setAuthMethod(String v) {
-    this.authMethod = v;
-  }
-
-  public Long getAuthTime() {
-    return authTime;
-  }
-
-  public void setAuthTime(Long v) {
-    this.authTime = v;
-  }
-
-  public String getData() {
-    return data;
-  }
-
-  public void setData(String v) {
-    this.data = v;
-  }
-
-  public Long getCreatedAt() {
-    return createdAt;
-  }
-
-  public void setCreatedAt(Long v) {
-    this.createdAt = v;
-  }
-
-  public Long getExpiresAt() {
-    return expiresAt;
-  }
-
-  public void setExpiresAt(Long v) {
-    this.expiresAt = v;
-  }
-
-  public Long getUsedAt() {
-    return usedAt;
-  }
-
-  public void setUsedAt(Long v) {
-    this.usedAt = v;
+  @Override
+  public int hashCode() {
+    return tokenHash == null ? 0 : tokenHash.hashCode();
   }
 }

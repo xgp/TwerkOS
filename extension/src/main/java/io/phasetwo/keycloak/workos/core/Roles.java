@@ -1,16 +1,18 @@
 package io.phasetwo.keycloak.workos.core;
 
+import io.phasetwo.keycloak.workos.WorkOS;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosOrgRoleEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosPermissionEntity;
-import io.phasetwo.keycloak.workos.resource.Api;
 import io.phasetwo.keycloak.workos.util.Ids;
 import io.phasetwo.keycloak.workos.util.Json;
+import io.phasetwo.keycloak.workos.util.Params;
 import io.phasetwo.keycloak.workos.util.WorkOSException;
 import io.phasetwo.service.model.OrganizationModel;
 import io.phasetwo.service.model.OrganizationRoleModel;
 import io.phasetwo.service.resource.OrganizationAdminAuth;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -41,8 +43,6 @@ public final class Roles {
   public static final String PERMISSIONS = "workos.permissions";
   public static final String CREATED = "workos.created_at";
   public static final String UPDATED = "workos.updated_at";
-  public static final String DEFAULT_ROLE_ATTR = "workos.default_role";
-  public static final String MULTIPLE_ROLES_ATTR = "workos.multiple_roles";
   private static final Set<String> P2_ADMIN_ROLES = Set.of(OrganizationAdminAuth.DEFAULT_ORG_ROLES);
   private static final String SLUG = "[a-z0-9]+(?:[-_][a-z0-9]+)*";
   private static final String PERMISSION_SLUG = "[a-z0-9*]+(?:[-_:.][a-z0-9*]+)*";
@@ -58,12 +58,12 @@ public final class Roles {
   // ------------------------------------------------------------------ environment roles
 
   public String defaultRole() {
-    String v = ctx.realm.getAttribute(DEFAULT_ROLE_ATTR);
+    String v = ctx.realm.getAttribute(WorkOS.CONFIG_DEFAULT_ROLE);
     return v == null || v.isBlank() ? "member" : v;
   }
 
   public boolean multipleRoles() {
-    return !"false".equalsIgnoreCase(ctx.realm.getAttribute(MULTIPLE_ROLES_ATTR));
+    return !"false".equalsIgnoreCase(ctx.realm.getAttribute(WorkOS.CONFIG_MULTIPLE_ROLES));
   }
 
   public static boolean isEnvRole(RoleModel r) {
@@ -115,7 +115,7 @@ public final class Roles {
   }
 
   public Map<String, Object> createEnvRole(Map<String, Object> b) {
-    String slug = Api.strict(b, "slug"), name = Api.strict(b, "name");
+    String slug = Params.strict(b, "slug"), name = Params.strict(b, "name");
     List<String[]> errs = new ArrayList<>();
     if (slug == null || !slug.matches(SLUG))
       errs.add(
@@ -124,14 +124,14 @@ public final class Roles {
             "Slug must contain only lowercase letters, numbers, hyphens and underscores, and cannot have leading, trailing, or consecutive separators."
           });
     if (name == null || name.isBlank()) errs.add(new String[] {"name", "name should not be empty"});
-    if (!errs.isEmpty()) throw Api.validation(errs);
+    if (!errs.isEmpty()) throw WorkOSException.validation(errs);
     if (ctx.realm.getRole(slug) != null)
       throw new WorkOSException(
           409,
           Json.obj()
               .with("code", "role_slug_conflict")
               .with("message", "Role slug already in use"));
-    RoleModel r = newEnvRole(slug, name, Api.str(b, "description"));
+    RoleModel r = newEnvRole(slug, name, Params.str(b, "description"));
     mirrorEverywhere(slug, r.getDescription());
     events.emit("role.created", roleEvent(r));
     return envRoleJson(r);
@@ -146,8 +146,8 @@ public final class Roles {
   public Map<String, Object> updateEnvRole(String slug, Map<String, Object> b) {
     RoleModel r = requireEnvRole(slug);
     if (b.containsKey("name") && b.get("name") != null)
-      r.setSingleAttribute(NAME, Api.strict(b, "name"));
-    if (b.containsKey("description")) r.setDescription(Api.str(b, "description"));
+      r.setSingleAttribute(NAME, Params.strict(b, "name"));
+    if (b.containsKey("description")) r.setDescription(Params.str(b, "description"));
     touch(r);
     events.emit("role.updated", roleEvent(r));
     return envRoleJson(r);
@@ -253,16 +253,17 @@ public final class Roles {
       // a role made in Phase Two (portal, API): adopted with no permissions
       OrganizationRoleModel pr = o.getRoleByName(slug);
       e = new WosOrgRoleEntity();
-      e.id = Ids.id("role");
-      e.realmId = ctx.realm.getId();
-      e.orgId = o.getId();
-      e.slug = slug;
-      e.name = slug;
-      e.description = pr == null ? null : pr.getDescription();
-      e.permissions = "[]";
-      e.createdAt = ctx.now();
-      e.updatedAt = ctx.now();
+      e.setId(Ids.id("role"));
+      e.setRealmId(ctx.realm.getId());
+      e.setOrgId(o.getId());
+      e.setSlug(slug);
+      e.setName(slug);
+      e.setDescription(pr == null ? null : pr.getDescription());
+      e.setPermissions("[]");
+      e.setCreatedAt(ctx.now());
+      e.setUpdatedAt(ctx.now());
       ctx.em.persist(e);
+      ctx.em.flush();
     }
     return e;
   }
@@ -282,15 +283,15 @@ public final class Roles {
     WosOrgRoleEntity e = orgRoleRow(o, slug);
     return Json.obj()
         .with("object", "role")
-        .with("id", e.id)
-        .with("description", e.description)
-        .with("name", e.name)
-        .with("slug", e.slug)
+        .with("id", e.getId())
+        .with("description", e.getDescription())
+        .with("name", e.getName())
+        .with("slug", e.getSlug())
         .with("type", "OrganizationRole")
         .with("resource_type_slug", "organization")
-        .with("permissions", list(e.permissions))
-        .with("created_at", Json.iso(e.createdAt))
-        .with("updated_at", Json.iso(e.updatedAt));
+        .with("permissions", list(e.getPermissions()))
+        .with("created_at", Json.iso(e.getCreatedAt()))
+        .with("updated_at", Json.iso(e.getUpdatedAt()));
   }
 
   private Map<String, Object> orgRoleEvent(OrganizationModel o, String slug) {
@@ -320,7 +321,7 @@ public final class Roles {
   }
 
   public Map<String, Object> createOrgRole(OrganizationModel o, Map<String, Object> b) {
-    String slug = Api.strict(b, "slug"), name = Api.strict(b, "name");
+    String slug = Params.strict(b, "slug"), name = Params.strict(b, "name");
     List<String[]> errs = new ArrayList<>();
     if (slug == null || !slug.startsWith("org-") || !slug.matches(SLUG))
       errs.add(
@@ -329,7 +330,7 @@ public final class Roles {
             "Slug must be prefixed with 'org-', contain only lowercase letters, numbers, hyphens and underscores, and cannot have leading, trailing, or consecutive separators."
           });
     if (name == null || name.isBlank()) errs.add(new String[] {"name", "name should not be empty"});
-    if (!errs.isEmpty()) throw Api.validation(errs);
+    if (!errs.isEmpty()) throw WorkOSException.validation(errs);
     if (o.getRoleByName(slug) != null || ctx.realm.getRole(slug) != null)
       throw new WorkOSException(
           409,
@@ -337,10 +338,10 @@ public final class Roles {
               .with("code", "organization_role_slug_conflict")
               .with("message", "Role slug already in use"));
     OrganizationRoleModel pr = o.addRole(slug);
-    pr.setDescription(Api.str(b, "description"));
+    pr.setDescription(Params.str(b, "description"));
     WosOrgRoleEntity e = orgRoleRow(o, slug);
-    e.name = name;
-    e.description = Api.str(b, "description");
+    e.setName(name);
+    e.setDescription(Params.str(b, "description"));
     events.emit("organization_role.created", orgRoleEvent(o, slug), o.getId(), null);
     return orgRoleJson(o, slug);
   }
@@ -361,12 +362,12 @@ public final class Roles {
       OrganizationModel o, String slug, Map<String, Object> b) {
     requireOrgRole(o, slug);
     WosOrgRoleEntity e = orgRoleRow(o, slug);
-    if (b.get("name") != null) e.name = Api.strict(b, "name");
+    if (b.get("name") != null) e.setName(Params.strict(b, "name"));
     if (b.containsKey("description")) {
-      e.description = Api.str(b, "description");
-      o.getRoleByName(slug).setDescription(e.description);
+      e.setDescription(Params.str(b, "description"));
+      o.getRoleByName(slug).setDescription(e.getDescription());
     }
-    e.updatedAt = ctx.now();
+    e.setUpdatedAt(ctx.now());
     events.emit("organization_role.updated", orgRoleEvent(o, slug), o.getId(), null);
     return orgRoleJson(o, slug);
   }
@@ -377,13 +378,13 @@ public final class Roles {
     requireOrgRole(o, slug);
     WosOrgRoleEntity e = orgRoleRow(o, slug);
     LinkedHashSet<String> next =
-        new LinkedHashSet<>("set".equals(mode) ? List.of() : list(e.permissions));
+        new LinkedHashSet<>("set".equals(mode) ? List.of() : list(e.getPermissions()));
     if ("remove".equals(mode)) next.removeAll(permissions);
     else {
       for (String p : permissions) requirePermissionSlug(p);
       next.addAll(permissions);
     }
-    e.permissions = Json.write(new ArrayList<>(next));
+    e.setPermissions(Json.write(new ArrayList<>(next)));
     events.emit("organization_role.updated", orgRoleEvent(o, slug), o.getId(), null);
     return orgRoleJson(o, slug);
   }
@@ -456,7 +457,7 @@ public final class Roles {
     for (String s : slugs) {
       RoleModel env = envRole(s);
       if (env != null) out.addAll(permissionsOf(env));
-      else if (isOrgRole(o, s)) out.addAll(list(orgRoleRow(o, s).permissions));
+      else if (isOrgRole(o, s)) out.addAll(list(orgRoleRow(o, s).getPermissions()));
     }
     return new ArrayList<>(out);
   }
@@ -495,18 +496,18 @@ public final class Roles {
   public static Map<String, Object> permissionJson(WosPermissionEntity p) {
     return Json.obj()
         .with("object", "permission")
-        .with("id", p.id)
-        .with("slug", p.slug)
-        .with("name", p.name)
-        .with("description", p.description)
+        .with("id", p.getId())
+        .with("slug", p.getSlug())
+        .with("name", p.getName())
+        .with("description", p.getDescription())
         .with("system", false)
         .with("resource_type_slug", "organization")
-        .with("created_at", Json.iso(p.createdAt))
-        .with("updated_at", Json.iso(p.updatedAt));
+        .with("created_at", Json.iso(p.getCreatedAt()))
+        .with("updated_at", Json.iso(p.getUpdatedAt()));
   }
 
   public Map<String, Object> createPermission(Map<String, Object> b) {
-    String slug = Api.strict(b, "slug"), name = Api.strict(b, "name");
+    String slug = Params.strict(b, "slug"), name = Params.strict(b, "name");
     List<String[]> errs = new ArrayList<>();
     if (slug == null || !slug.matches(PERMISSION_SLUG))
       errs.add(
@@ -515,7 +516,7 @@ public final class Roles {
             "Slug must contain only lowercase letters, numbers, hyphens, underscores, colons, periods, and asterisks, and cannot have leading, trailing, or consecutive separators."
           });
     if (name == null || name.isBlank()) errs.add(new String[] {"name", "name should not be empty"});
-    if (!errs.isEmpty()) throw Api.validation(errs);
+    if (!errs.isEmpty()) throw WorkOSException.validation(errs);
     if (permission(slug) != null)
       throw new WorkOSException(
           409,
@@ -523,23 +524,24 @@ public final class Roles {
               .with("code", "permission_slug_conflict")
               .with("message", "Permission slug already in use."));
     WosPermissionEntity p = new WosPermissionEntity();
-    p.id = Ids.id("permission");
-    p.realmId = ctx.realm.getId();
-    p.slug = slug;
-    p.name = name;
-    p.description = Api.str(b, "description");
-    p.createdAt = ctx.now();
-    p.updatedAt = ctx.now();
+    p.setId(Ids.id("permission"));
+    p.setRealmId(ctx.realm.getId());
+    p.setSlug(slug);
+    p.setName(name);
+    p.setDescription(Params.str(b, "description"));
+    p.setCreatedAt(ctx.now());
+    p.setUpdatedAt(ctx.now());
     ctx.em.persist(p);
+    ctx.em.flush();
     events.emit("permission.created", permissionJson(p));
     return permissionJson(p);
   }
 
   public Map<String, Object> updatePermission(String slug, Map<String, Object> b) {
     WosPermissionEntity p = requirePermission(slug);
-    if (b.get("name") != null) p.name = Api.strict(b, "name");
-    if (b.containsKey("description")) p.description = Api.str(b, "description");
-    p.updatedAt = ctx.now();
+    if (b.get("name") != null) p.setName(Params.strict(b, "name"));
+    if (b.containsKey("description")) p.setDescription(Params.str(b, "description"));
+    p.setUpdatedAt(ctx.now());
     events.emit("permission.updated", permissionJson(p));
     return permissionJson(p);
   }
@@ -557,11 +559,53 @@ public final class Roles {
                 "select r from WosOrgRoleEntity r where r.realmId = :r", WosOrgRoleEntity.class)
             .setParameter("r", ctx.realm.getId())
             .getResultList()) {
-      List<String> ps = list(e.permissions);
-      if (ps.remove(slug)) e.permissions = Json.write(ps);
+      List<String> ps = list(e.getPermissions());
+      if (ps.remove(slug)) e.setPermissions(Json.write(ps));
     }
-    p.updatedAt = ctx.now();
+    p.setUpdatedAt(ctx.now());
     events.emit("permission.deleted", permissionJson(p));
     ctx.em.remove(p);
+  }
+
+  /** One page of the environment's permissions, in the WorkOS list envelope. */
+  public Object permissionsPage(String limit, String before, String after, String order) {
+    return Keyset.page(
+        new Keyset.Source<WosPermissionEntity>() {
+          @Override
+          public Keyset.Key cursor(String id) {
+            WosPermissionEntity p = ctx.em.find(WosPermissionEntity.class, id);
+            return p == null || !ctx.realm.getId().equals(p.getRealmId())
+                ? null
+                : new Keyset.Key(p.getCreatedAt(), p.getId());
+          }
+
+          @Override
+          public List<Keyset.Row<WosPermissionEntity>> fetch(Keyset.Key bound, boolean asc, int n) {
+            Map<String, Object> params = new HashMap<>();
+            params.put("r", ctx.realm.getId());
+            List<Keyset.Row<WosPermissionEntity>> out = new ArrayList<>();
+            for (Object[] r :
+                Keyset.query(
+                    ctx.em,
+                    "select p from WosPermissionEntity p",
+                    "p.realmId = :r",
+                    "p.createdAt",
+                    "p.id",
+                    params,
+                    bound == null ? null : bound.t(),
+                    bound == null ? null : bound.id(),
+                    asc,
+                    n)) {
+              WosPermissionEntity p = (WosPermissionEntity) r[0];
+              out.add(new Keyset.Row<>(p, new Keyset.Key(p.getCreatedAt(), p.getId())));
+            }
+            return out;
+          }
+        },
+        Roles::permissionJson,
+        limit,
+        before,
+        after,
+        order);
   }
 }

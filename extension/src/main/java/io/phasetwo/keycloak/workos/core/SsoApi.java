@@ -2,7 +2,6 @@ package io.phasetwo.keycloak.workos.core;
 
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosAuthCodeEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosSsoTokenEntity;
-import io.phasetwo.keycloak.workos.resource.Api;
 import io.phasetwo.keycloak.workos.util.Ids;
 import io.phasetwo.keycloak.workos.util.Json;
 import io.phasetwo.keycloak.workos.util.WorkOSException;
@@ -43,7 +42,7 @@ public final class SsoApi {
       errs.add(new String[] {"code", "code must be a string"});
     if (!(b.get("grant_type") instanceof String))
       errs.add(new String[] {"grant_type", "grant_type must be a string"});
-    if (!errs.isEmpty()) throw Api.validation(errs);
+    if (!errs.isEmpty()) throw WorkOSException.validation(errs);
     String clientId = (String) b.get("client_id"), code = (String) b.get("code");
     if (new Clients(ctx).find(clientId) == null)
       throw WorkOSException.oauth(400, "invalid_client", "Invalid client ID.");
@@ -81,12 +80,13 @@ public final class SsoApi {
     Map<String, Object> profile = profile(user, idp);
     String token = Ids.secret(32);
     WosSsoTokenEntity t = new WosSsoTokenEntity();
-    t.tokenHash = Ids.sha256(token);
-    t.realmId = ctx.realm.getId();
-    t.profile = Json.write(profile);
-    t.createdAt = ctx.now();
-    t.expiresAt = ctx.now() + TOKEN_MS;
+    t.setTokenHash(Ids.sha256(token));
+    t.setRealmId(ctx.realm.getId());
+    t.setProfile(Json.write(profile));
+    t.setCreatedAt(ctx.now());
+    t.setExpiresAt(ctx.now() + TOKEN_MS);
     ctx.em.persist(t);
+    ctx.em.flush();
     return Json.obj()
         .with("token_type", "Bearer")
         .with("access_token", token)
@@ -99,9 +99,9 @@ public final class SsoApi {
         accessToken == null || accessToken.isBlank()
             ? null
             : ctx.em.find(WosSsoTokenEntity.class, Ids.sha256(accessToken));
-    if (t == null || !ctx.realm.getId().equals(t.realmId) || t.expiresAt < ctx.now())
+    if (t == null || !ctx.realm.getId().equals(t.getRealmId()) || t.getExpiresAt() < ctx.now())
       throw WorkOSException.unauthorized();
-    return Json.read(t.profile);
+    return Json.read(t.getProfile());
   }
 
   /**

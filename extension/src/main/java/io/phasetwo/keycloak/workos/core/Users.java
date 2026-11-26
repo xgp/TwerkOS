@@ -1,8 +1,7 @@
 package io.phasetwo.keycloak.workos.core;
 
-import io.phasetwo.keycloak.workos.resource.Api;
-import io.phasetwo.keycloak.workos.resource.Keyset;
 import io.phasetwo.keycloak.workos.util.Json;
+import io.phasetwo.keycloak.workos.util.Params;
 import io.phasetwo.keycloak.workos.util.WorkOSException;
 import io.phasetwo.service.model.OrganizationModel;
 import java.util.ArrayList;
@@ -37,7 +36,8 @@ public final class Users {
     String email =
         b.get("email") == null ? null : String.valueOf(b.get("email")).trim().toLowerCase();
     if (email != null && !validEmail(email))
-      throw Api.invalidParameters("email_required", "Email must be a valid email address.");
+      throw WorkOSException.invalidParameters(
+          "email_required", "Email must be a valid email address.");
     if (email != null && !email.equals(u.getEmail())) {
       UserModel other = ctx.session.users().getUserByEmail(ctx.realm, email);
       if (other == null) other = ctx.session.users().getUserByUsername(ctx.realm, email);
@@ -45,14 +45,14 @@ public final class Users {
         throw WorkOSException.coded(400, "email_not_available", "This email is not available.");
     }
     if (b.containsKey("external_id") && b.get("external_id") != null) {
-      UserModel other = dir.userByExternalId(Api.strict(b, "external_id"));
+      UserModel other = dir.userByExternalId(Params.strict(b, "external_id"));
       if (other != null && !other.getId().equals(u.getId()))
         throw WorkOSException.coded(
             400,
             "external_id_already_used",
             "The external_id provided has already been assigned to another user.");
     }
-    String password = Api.str(b, "password");
+    String password = Params.str(b, "password");
     if (password != null) {
       PolicyError pe =
           ctx.session
@@ -63,7 +63,7 @@ public final class Users {
             "password_strength_error", "Password does not meet strength requirements.", pe);
     }
     if (b.get("password_hash") != null)
-      throw Api.invalidParameters(
+      throw WorkOSException.invalidParameters(
           "password_hash_not_supported", "password_hash is not supported by this server.");
 
     boolean changed = false;
@@ -81,23 +81,23 @@ public final class Users {
       changed = true;
     }
     if (b.containsKey("first_name")) {
-      u.setFirstName(Api.str(b, "first_name"));
+      u.setFirstName(Params.str(b, "first_name"));
       changed = true;
     }
     if (b.containsKey("last_name")) {
-      u.setLastName(Api.str(b, "last_name"));
+      u.setLastName(Params.str(b, "last_name"));
       changed = true;
     }
     if (b.containsKey("name")) {
-      setOrRemove(u, Directory.NAME_ATTR, Api.str(b, "name"));
+      setOrRemove(u, Directory.NAME_ATTR, Params.str(b, "name"));
       changed = true;
     }
     if (b.containsKey("locale")) {
-      setOrRemove(u, "locale", Api.str(b, "locale"));
+      setOrRemove(u, "locale", Params.str(b, "locale"));
       changed = true;
     }
     if (b.containsKey("external_id")) {
-      setOrRemove(u, Directory.EXTERNAL_ID_ATTR, Api.str(b, "external_id"));
+      setOrRemove(u, Directory.EXTERNAL_ID_ATTR, Params.str(b, "external_id"));
       changed = true;
     }
     if (md != null) {

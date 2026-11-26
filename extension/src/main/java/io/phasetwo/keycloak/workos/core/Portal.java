@@ -1,9 +1,9 @@
 package io.phasetwo.keycloak.workos.core;
 
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosPortalLinkEntity;
-import io.phasetwo.keycloak.workos.resource.Api;
 import io.phasetwo.keycloak.workos.util.Ids;
 import io.phasetwo.keycloak.workos.util.Json;
+import io.phasetwo.keycloak.workos.util.Params;
 import io.phasetwo.keycloak.workos.util.WorkOSException;
 import io.phasetwo.service.auth.action.PortalLinkActionToken;
 import io.phasetwo.service.model.OrganizationModel;
@@ -44,7 +44,7 @@ public final class Portal {
 
   public Map<String, Object> generate(Map<String, Object> b) {
     if (!(b.get("organization") instanceof String orgId))
-      throw Api.validation("organization", "organization must be a string");
+      throw WorkOSException.validation("organization", "organization must be a string");
     String intent = b.get("intent") == null ? null : String.valueOf(b.get("intent"));
     if (intent != null && OTHER_INTENTS.contains(intent))
       throw WorkOSException.unsupported(
@@ -62,15 +62,16 @@ public final class Portal {
     OrganizationModel o = dir.requireOrg(orgId);
     String token = Ids.secret(32);
     WosPortalLinkEntity e = new WosPortalLinkEntity();
-    e.tokenHash = Ids.sha256(token);
-    e.realmId = ctx.realm.getId();
-    e.orgId = o.getId();
-    e.intent = intent;
-    e.returnUrl = Api.str(b, "return_url");
-    e.successUrl = Api.str(b, "success_url");
-    e.createdAt = ctx.now();
-    e.expiresAt = ctx.now() + LINK_MS;
+    e.setTokenHash(Ids.sha256(token));
+    e.setRealmId(ctx.realm.getId());
+    e.setOrgId(o.getId());
+    e.setIntent(intent);
+    e.setReturnUrl(Params.str(b, "return_url"));
+    e.setSuccessUrl(Params.str(b, "success_url"));
+    e.setCreatedAt(ctx.now());
+    e.setExpiresAt(ctx.now() + LINK_MS);
     ctx.em.persist(e);
+    ctx.em.flush();
     return Json.obj().with("link", ctx.origin() + "/portal/launch/" + token);
   }
 
@@ -81,21 +82,21 @@ public final class Portal {
             : ctx.em.find(
                 WosPortalLinkEntity.class, Ids.sha256(token), LockModeType.PESSIMISTIC_WRITE);
     if (e == null
-        || !ctx.realm.getId().equals(e.realmId)
-        || e.usedAt != null
-        || e.expiresAt < ctx.now())
+        || !ctx.realm.getId().equals(e.getRealmId())
+        || e.getUsedAt() != null
+        || e.getExpiresAt() < ctx.now())
       return Pages.error(
           400,
           "portal_link_invalid",
           "This link has expired or was already used. Ask for a new one.");
-    OrganizationModel o = dir.orgs().getOrganizationById(ctx.realm, e.orgId);
+    OrganizationModel o = dir.orgs().getOrganizationById(ctx.realm, e.getOrgId());
     if (o == null)
       return Pages.error(
           400,
           "portal_link_invalid",
           "This link has expired or was already used. Ask for a new one.");
-    e.usedAt = ctx.now();
-    boolean sso = "sso".equals(e.intent);
+    e.setUsedAt(ctx.now());
+    boolean sso = "sso".equals(e.getIntent());
     ClientModel client =
         ctx.session.clients().getClientByClientId(ctx.realm, sso ? WIZARD_CLIENT : PORTAL_CLIENT);
     if (client == null)
@@ -114,7 +115,11 @@ public final class Portal {
     // to be followed.
     PortalLinkActionToken t =
         new PortalLinkActionToken(
-            admin.getId(), Time.currentTime() + 60, o.getId(), client.getClientId(), target);
+            admin.getId(),
+            (int) Time.currentTimeSeconds() + 60,
+            o.getId(),
+            client.getClientId(),
+            target);
     URI link =
         UriBuilder.fromUri(ctx.realmUrl() + "/login-actions/action-token")
             .queryParam(

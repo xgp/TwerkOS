@@ -100,9 +100,9 @@ public final class Purge {
                 WosInvitationEntity.class)
             .setParameter("now", now)
             .getResultList()) {
-      RealmModel realm = session.realms().getRealm(i.realmId);
+      RealmModel realm = session.realms().getRealm(i.getRealmId());
       if (realm == null) {
-        i.p2InvitationId = null;
+        i.setP2InvitationId(null);
         continue;
       }
       new Invitations(new Ctx(session, realm)).unmirror(i);

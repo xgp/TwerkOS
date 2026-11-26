@@ -72,10 +72,10 @@ public final class Cleanup {
             .setParameter("r", ctx.realm.getId())
             .setParameter("o", orgId)
             .getResultList()) {
-      i.state = "revoked";
-      i.revokedAt = ctx.now();
-      i.updatedAt = ctx.now();
-      i.p2InvitationId = null;
+      i.setState("revoked");
+      i.setRevokedAt(ctx.now());
+      i.setUpdatedAt(ctx.now());
+      i.setP2InvitationId(null);
     }
     for (String e :
         List.of("WosOrgEntity", "WosOrgDomainEntity", "WosOrgRoleEntity", "WosPortalLinkEntity"))

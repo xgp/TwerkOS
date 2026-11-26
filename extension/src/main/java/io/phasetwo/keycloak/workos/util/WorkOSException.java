@@ -2,6 +2,7 @@ package io.phasetwo.keycloak.workos.util;
 
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -76,5 +77,44 @@ public class WorkOSException extends RuntimeException {
 
   public static WorkOSException invalidRequest(String description) {
     return oauth(400, "invalid_request", description);
+  }
+
+  /** 422 {"message":"Validation failed","errors":[{"field","code"}]}: the shape of WorkOS's field validation. */
+  public static WorkOSException validation(String field, String sentence) {
+    return new WorkOSException(
+        422,
+        Json.obj()
+            .with("message", "Validation failed")
+            .with("errors", List.of(Json.obj().with("field", field).with("code", sentence))));
+  }
+
+  public static WorkOSException validation(List<String[]> fieldAndSentence) {
+    return new WorkOSException(
+        422,
+        Json.obj()
+            .with("message", "Validation failed")
+            .with(
+                "errors",
+                fieldAndSentence.stream()
+                    .map(f -> (Object) Json.obj().with("field", f[0]).with("code", f[1]))
+                    .toList()));
+  }
+
+  /** 422 {"code":"invalid_request_parameters","message":"Validation failed","errors":[{"code","message"}]}: User Management's shape. */
+  public static WorkOSException invalidParameters(List<String[]> codeAndMessage) {
+    return new WorkOSException(
+        422,
+        Json.obj()
+            .with("code", "invalid_request_parameters")
+            .with("message", "Validation failed")
+            .with(
+                "errors",
+                codeAndMessage.stream()
+                    .map(f -> (Object) Json.obj().with("code", f[0]).with("message", f[1]))
+                    .toList()));
+  }
+
+  public static WorkOSException invalidParameters(String code, String message) {
+    return invalidParameters(List.<String[]>of(new String[] {code, message}));
   }
 }

@@ -245,7 +245,7 @@ test('I7 expiry: the state reads expired, the token is refused, the Phase Two ro
   assert.deepEqual((await um.listOrganizationMemberships({ userId: u.id, statuses: ['pending'] })).data, [], 'no pending membership any more');
   const p2 = await p2org(o.name);
   assert.ok((await p2invitations(p2.id)).some((x) => x.email === u.email), 'until the purge runs, Phase Two still shows it');
-  await kc('POST', '/realms/env-a/workos/admin/purge');
+  await kc('POST', '/admin/realms/env-a/workos/purge');
   assert.ok(!(await p2invitations(p2.id)).some((x) => x.email === u.email), 'the purge removed the Phase Two row');
   // an expired invitation does not block a new one
   assert.equal((await um.sendInvitation({ email: u.email, organizationId: o.id })).state, 'pending');

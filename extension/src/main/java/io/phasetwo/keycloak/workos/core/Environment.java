@@ -1,0 +1,171 @@
+package io.phasetwo.keycloak.workos.core;
+
+import io.phasetwo.keycloak.workos.WorkOS;
+import io.phasetwo.keycloak.workos.events.WorkOSEventListenerFactory;
+import io.phasetwo.keycloak.workos.representation.ApplicationRepresentation;
+import io.phasetwo.keycloak.workos.representation.EnvironmentRepresentation;
+import io.phasetwo.keycloak.workos.routing.HostRealmResolver;
+import io.phasetwo.keycloak.workos.util.Ids;
+import io.phasetwo.keycloak.workos.util.Json;
+import java.net.URI;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.keycloak.models.ClientModel;
+import org.keycloak.protocol.oidc.OIDCLoginProtocol;
+import org.keycloak.representations.userprofile.config.UPConfig;
+import org.keycloak.userprofile.UserProfileProvider;
+
+/** Operator-side setup of an environment: its binding, its settings and its applications. */
+public final class Environment {
+  private final Ctx ctx;
+
+  public Environment(Ctx ctx) {
+    this.ctx = ctx;
+  }
+
+  /** The binding, or null when the realm is not an environment. */
+  public EnvironmentRepresentation get() {
+    String host = ctx.realm.getAttribute(WorkOS.CONFIG_HOSTNAME);
+    if (host == null || host.isBlank()) return null;
+    return EnvironmentRepresentation.builder()
+        .realm(ctx.realm.getName())
+        .hostname(host)
+        .origin(ctx.origin())
+        .build();
+  }
+
+  /**
+   * Binds the realm to a hostname and prepares it as an environment. Safe to repeat.
+   *
+   * @throws IllegalArgumentException when the hostname or origin is unusable, or the hostname is
+   *     bound to another realm
+   */
+  public EnvironmentRepresentation bind(String hostname, String origin) {
+    if (hostname == null || hostname.isBlank())
+      throw new IllegalArgumentException("hostname is required");
+    String host = hostname.trim().toLowerCase();
+    URI o;
+    try {
+      o = URI.create(origin == null ? "" : origin.trim());
+    } catch (IllegalArgumentException e) {
+      o = null;
+    }
+    if (o == null
+        || o.getHost() == null
+        || !("https".equals(o.getScheme()) || "http".equals(o.getScheme())))
+      throw new IllegalArgumentException("origin must be an http or https URL");
+    boolean taken =
+        ctx.session
+            .realms()
+            .getRealmsStream()
+            .anyMatch(
+                r ->
+                    !r.getId().equals(ctx.realm.getId())
+                        && host.equalsIgnoreCase(r.getAttribute(WorkOS.CONFIG_HOSTNAME)));
+    if (taken)
+      throw new IllegalArgumentException("hostname " + host + " is bound to another realm");
+    ctx.realm.setAttribute(WorkOS.CONFIG_HOSTNAME, host);
+    ctx.realm.setAttribute("frontendUrl", o.getScheme() + "://" + o.getAuthority());
+    // the listener that reconciles changes made outside the WorkOS API (NS-02)
+    Set<String> listeners = new LinkedHashSet<>(ctx.realm.getEventsListenersStream().toList());
+    if (listeners.add(WorkOSEventListenerFactory.ID)) ctx.realm.setEventsListeners(listeners);
+    // the default role every environment has
+    new Roles(ctx).ensureDefaultRole();
+    // made here, once, rather than by the first createOrganization: several first calls at once
+    // would each try to make it
+    new Directory(ctx).internalUser();
+    relaxNames();
+    HostRealmResolver.reload(ctx.session.getKeycloakSessionFactory());
+    return get();
+  }
+
+  /**
+   * WorkOS users need no name. Without this, Keycloak's default user profile stops a hosted sign-in
+   * of a user created without one at "Update Account Information", and refuses them tokens as "not
+   * fully set up" (D-40).
+   */
+  private void relaxNames() {
+    UserProfileProvider profiles = ctx.session.getProvider(UserProfileProvider.class);
+    UPConfig profile = profiles.getConfiguration();
+    boolean relaxed = false;
+    for (String a : List.of("firstName", "lastName")) {
+      var attr = profile.getAttribute(a);
+      if (attr != null && attr.getRequired() != null) {
+        attr.setRequired(null);
+        relaxed = true;
+      }
+    }
+    if (relaxed) profiles.setConfiguration(profile);
+  }
+
+  /** The settings that are set, keyed without the prefix. */
+  public Map<String, String> config() {
+    Map<String, String> out = new LinkedHashMap<>();
+    for (String k : WorkOS.CONFIG_KEYS) {
+      String v = ctx.realm.getAttribute(WorkOS.CONFIG_PREFIX + "." + k);
+      if (v != null) out.put(k, v);
+    }
+    return out;
+  }
+
+  /**
+   * Sets the given settings; a null value removes a key.
+   *
+   * @throws IllegalArgumentException for a key that is not a setting
+   */
+  public void putConfig(Map<String, String> config) {
+    for (String k : config.keySet())
+      if (!WorkOS.CONFIG_KEYS.contains(k))
+        throw new IllegalArgumentException(
+            "Unknown setting: " + k + ". Settings: " + String.join(", ", WorkOS.CONFIG_KEYS));
+    config.forEach(
+        (k, v) -> {
+          if (v == null) ctx.realm.removeAttribute(WorkOS.CONFIG_PREFIX + "." + k);
+          else ctx.realm.setAttribute(WorkOS.CONFIG_PREFIX + "." + k, v);
+        });
+  }
+
+  public void clearConfig() {
+    for (String k : WorkOS.CONFIG_KEYS) ctx.realm.removeAttribute(WorkOS.CONFIG_PREFIX + "." + k);
+  }
+
+  /** Creates the application, or updates the one with the given client ID. */
+  public ApplicationRepresentation putApplication(ApplicationRepresentation rep) {
+    String clientId =
+        rep.getClientId() != null && !rep.getClientId().isBlank()
+            ? rep.getClientId()
+            : Ids.id("client");
+    ClientModel c = ctx.session.clients().getClientByClientId(ctx.realm, clientId);
+    if (c == null) c = ctx.session.clients().addClient(ctx.realm, clientId);
+    c.setName(rep.getName() != null ? rep.getName() : clientId);
+    c.setEnabled(true);
+    c.setProtocol(OIDCLoginProtocol.LOGIN_PROTOCOL);
+    c.setPublicClient(true); // the bridge redeems Keycloak's code in-process, bound by its own PKCE
+    c.setStandardFlowEnabled(true);
+    c.setDirectAccessGrantsEnabled(false);
+    c.setImplicitFlowEnabled(false);
+    c.setRedirectUris(Set.of(ctx.bridgeCallback()));
+    c.setWebOrigins(Set.of());
+    c.setAttribute("pkce.code.challenge.method", "S256");
+    c.setAttribute(Clients.APP_ATTR, "true");
+    List<String> redirects = rep.getRedirectUris() == null ? List.of() : rep.getRedirectUris();
+    List<String> logouts =
+        rep.getLogoutRedirectUris() == null ? List.of() : rep.getLogoutRedirectUris();
+    c.setAttribute(Clients.REDIRECT_URIS_ATTR, Json.write(redirects));
+    c.setAttribute(Clients.LOGOUT_URIS_ATTR, Json.write(logouts));
+    if (rep.getInitiateLoginUri() != null)
+      c.setAttribute(Clients.INITIATE_LOGIN_ATTR, rep.getInitiateLoginUri());
+    return ApplicationRepresentation.builder()
+        .clientId(clientId)
+        .name(c.getName())
+        .redirectUris(redirects)
+        .logoutRedirectUris(logouts)
+        .initiateLoginUri(c.getAttribute(Clients.INITIATE_LOGIN_ATTR))
+        .issuer(ctx.issuer(clientId))
+        .bridgeCallback(ctx.bridgeCallback())
+        .build();
+  }
+}

@@ -1,4 +1,4 @@
-package io.phasetwo.keycloak.workos.resource;
+package io.phasetwo.keycloak.workos.core;
 
 import io.phasetwo.keycloak.workos.util.Json;
 import io.phasetwo.keycloak.workos.util.WorkOSException;
@@ -76,10 +76,10 @@ public final class Keyset {
     try {
       n = Integer.parseInt(s.trim());
     } catch (NumberFormatException e) {
-      throw Api.validation("limit", "limit must not be less than 1");
+      throw WorkOSException.validation("limit", "limit must not be less than 1");
     }
-    if (n < 1) throw Api.validation("limit", "limit must not be less than 1");
-    if (n > 100) throw Api.validation("limit", "limit must not be greater than 100");
+    if (n < 1) throw WorkOSException.validation("limit", "limit must not be less than 1");
+    if (n > 100) throw WorkOSException.validation("limit", "limit must not be greater than 100");
     return n;
   }
 
@@ -87,7 +87,8 @@ public final class Keyset {
     if (order == null || order.isBlank() || "desc".equals(order) || "normal".equals(order))
       return false;
     if ("asc".equals(order)) return true;
-    throw Api.validation("order", "order must be one of the following values: normal, desc, asc");
+    throw WorkOSException.validation(
+        "order", "order must be one of the following values: normal, desc, asc");
   }
 
   public static <T> Map<String, Object> page(

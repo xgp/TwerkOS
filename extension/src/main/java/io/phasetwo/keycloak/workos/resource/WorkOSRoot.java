@@ -1,5 +1,6 @@
 package io.phasetwo.keycloak.workos.resource;
 
+import io.phasetwo.keycloak.workos.WorkOS;
 import io.phasetwo.keycloak.workos.core.ApiKeys;
 import io.phasetwo.keycloak.workos.core.Clients;
 import io.phasetwo.keycloak.workos.core.Ctx;
@@ -8,22 +9,18 @@ import io.phasetwo.keycloak.workos.core.Events;
 import io.phasetwo.keycloak.workos.core.Factors;
 import io.phasetwo.keycloak.workos.core.Headless;
 import io.phasetwo.keycloak.workos.core.Hosted;
-import io.phasetwo.keycloak.workos.core.Mail;
+import io.phasetwo.keycloak.workos.core.Keyset;
 import io.phasetwo.keycloak.workos.core.Members;
 import io.phasetwo.keycloak.workos.core.OneTimeCodes;
 import io.phasetwo.keycloak.workos.core.Orgs;
 import io.phasetwo.keycloak.workos.core.Pages;
+import io.phasetwo.keycloak.workos.core.PasswordResets;
 import io.phasetwo.keycloak.workos.core.Roles;
 import io.phasetwo.keycloak.workos.core.Sessions;
 import io.phasetwo.keycloak.workos.core.SsoApi;
 import io.phasetwo.keycloak.workos.core.Tokens;
 import io.phasetwo.keycloak.workos.core.Users;
-import io.phasetwo.keycloak.workos.model.jpa.entity.WosChallengeEntity;
-import io.phasetwo.keycloak.workos.model.jpa.entity.WosOneTimeCodeEntity;
-import io.phasetwo.keycloak.workos.model.jpa.entity.WosPasswordResetEntity;
-import io.phasetwo.keycloak.workos.model.jpa.entity.WosSessionEntity;
 import io.phasetwo.keycloak.workos.routing.WorkOSRootPathFilter;
-import io.phasetwo.keycloak.workos.util.Ids;
 import io.phasetwo.keycloak.workos.util.Json;
 import io.phasetwo.keycloak.workos.util.WorkOSException;
 import io.phasetwo.service.model.OrganizationModel;
@@ -74,7 +71,7 @@ public class WorkOSRoot {
     this.ctx = new Ctx(session);
     this.api = new Api(session, ctx);
     // Sub-resources returned by a realm resource provider get no @Context field injection.
-    this.headers = session.getContext().getRequestHeaders();
+    this.headers = session.getContext().getHttpRequest().getHttpHeaders();
     this.uriInfo = session.getContext().getUri();
   }
 
@@ -82,7 +79,7 @@ public class WorkOSRoot {
 
   /** Requests must arrive on the environment's own hostname: no cross-environment access by path. */
   private void requireHost() {
-    String bound = ctx.realm.getAttribute(WorkOSRootPathFilter.HOST_ATTRIBUTE);
+    String bound = ctx.realm.getAttribute(WorkOS.CONFIG_HOSTNAME);
     String host = session.getContext().getUri().getRequestUri().getHost();
     if (bound == null || host == null || !bound.equalsIgnoreCase(host))
       throw new WorkOSException(404, Json.obj().with("message", "Not Found"));
@@ -243,10 +240,9 @@ public class WorkOSRoot {
         () -> {
           requireHost();
           Sessions sessions = new Sessions(ctx);
-          WosSessionEntity s = sessions.find(sessionId);
-          if (s == null) return Response.ok("", MediaType.TEXT_PLAIN_TYPE).build();
-          ClientModel client = new Clients(ctx).find(s.getClientId());
-          sessions.revoke(s);
+          Sessions.Ended ended = sessions.revokeById(sessionId);
+          if (ended == null) return Response.ok("", MediaType.TEXT_PLAIN_TYPE).build();
+          ClientModel client = new Clients(ctx).find(ended.clientId());
           if (returnTo != null) {
             if (client == null || !new Clients(ctx).logoutAllowed(client, returnTo))
               return Pages.error(
@@ -374,9 +370,7 @@ public class WorkOSRoot {
         () -> {
           String id = str(body(raw), "session_id");
           Sessions sessions = new Sessions(ctx);
-          WosSessionEntity s = sessions.find(id);
-          if (s == null) throw WorkOSException.notFound("Session", id);
-          sessions.revoke(s);
+          if (sessions.revokeById(id) == null) throw WorkOSException.notFound("Session", id);
           return Json.obj();
         });
   }
@@ -578,10 +572,7 @@ public class WorkOSRoot {
     return api(
         200,
         () -> {
-          OneTimeCodes c = new OneTimeCodes(ctx);
-          WosOneTimeCodeEntity e = c.find(id, OneTimeCodes.MAGIC_AUTH);
-          return c.magicAuthJson(
-              e, new Directory(ctx), session.users().getUserById(ctx.realm, e.getUserId()));
+          return new OneTimeCodes(ctx).magicAuthJson(id);
         });
   }
 
@@ -591,10 +582,7 @@ public class WorkOSRoot {
     return api(
         200,
         () -> {
-          OneTimeCodes c = new OneTimeCodes(ctx);
-          WosOneTimeCodeEntity e = c.find(id, OneTimeCodes.EMAIL_VERIFICATION);
-          return c.emailVerificationJson(
-              e, new Directory(ctx), session.users().getUserById(ctx.realm, e.getUserId()));
+          return new OneTimeCodes(ctx).emailVerificationJson(id);
         });
   }
 
@@ -637,44 +625,8 @@ public class WorkOSRoot {
     return api(
         201,
         () -> {
-          String email = str(body(raw), "email");
-          Directory d = new Directory(ctx);
-          UserModel u = d.userByEmail(email);
-          if (u == null) throw WorkOSException.notFound("User", email);
-          String token = Ids.secret(32);
-          WosPasswordResetEntity e = new WosPasswordResetEntity();
-          e.setId(Ids.id("password_reset"));
-          e.setRealmId(ctx.realm.getId());
-          e.setUserId(u.getId());
-          e.setEmail(u.getEmail());
-          e.setTokenHash(Ids.sha256(token));
-          e.setCreatedAt(ctx.now());
-          e.setExpiresAt(ctx.now() + 15 * 60_000);
-          ctx.em.persist(e);
-          String base = ctx.realm.getAttribute("workos.password_reset_url");
-          String url =
-              base == null ? null : base + (base.contains("?") ? "&" : "?") + "token=" + token;
-          new Mail(ctx)
-              .send(
-                  u,
-                  "Reset your password",
-                  "Reset your password"
-                      + (url != null ? " at " + url : " with this token: " + token)
-                      + " (valid for 15 minutes).");
-          return passwordResetJson(e, d, u)
-              .with("password_reset_token", token)
-              .with("password_reset_url", url);
+          return new PasswordResets(ctx).create(str(body(raw), "email"));
         });
-  }
-
-  private Json.Obj passwordResetJson(WosPasswordResetEntity e, Directory d, UserModel u) {
-    return Json.obj()
-        .with("object", "password_reset")
-        .with("id", e.getId())
-        .with("user_id", d.userId(u))
-        .with("email", e.getEmail())
-        .with("expires_at", Json.iso(e.getExpiresAt()))
-        .with("created_at", Json.iso(e.getCreatedAt()));
   }
 
   @GET
@@ -683,11 +635,7 @@ public class WorkOSRoot {
     return api(
         200,
         () -> {
-          WosPasswordResetEntity e = ctx.em.find(WosPasswordResetEntity.class, id);
-          if (e == null || !e.getRealmId().equals(ctx.realm.getId()))
-            throw WorkOSException.notFound("PasswordReset", id);
-          return passwordResetJson(
-              e, new Directory(ctx), session.users().getUserById(ctx.realm, e.getUserId()));
+          return new PasswordResets(ctx).get(id);
         });
   }
 
@@ -702,55 +650,7 @@ public class WorkOSRoot {
           String token = str(b, "token"), pw = str(b, "new_password");
           if (token == null || pw == null)
             throw WorkOSException.invalidRequest("token and new_password are required.");
-          List<WosPasswordResetEntity> found =
-              ctx.em
-                  .createQuery(
-                      "select e from WosPasswordResetEntity e where e.tokenHash = :h and e.realmId = :r",
-                      WosPasswordResetEntity.class)
-                  .setParameter("h", Ids.sha256(token))
-                  .setParameter("r", ctx.realm.getId())
-                  .getResultList();
-          if (found.isEmpty())
-            throw new WorkOSException(
-                404,
-                Json.obj()
-                    .with("message", "Password reset token not found.")
-                    .with("code", "password_reset_token_not_found"));
-          WosPasswordResetEntity e = found.get(0);
-          if (e.getUsedAt() != null || e.getExpiresAt() < ctx.now())
-            throw new WorkOSException(
-                400,
-                Json.obj()
-                    .with("code", "password_reset_error")
-                    .with("message", "The password reset token is no longer valid.")
-                    .with(
-                        "errors",
-                        List.of(
-                            Json.obj()
-                                .with("code", "password_reset_token_expired")
-                                .with(
-                                    "message",
-                                    "The password reset token has expired or was already used."))));
-          UserModel u = session.users().getUserById(ctx.realm, e.getUserId());
-          if (u == null) throw WorkOSException.notFound("User", e.getEmail());
-          PolicyError pe =
-              session.getProvider(PasswordPolicyManagerProvider.class).validate(ctx.realm, u, pw);
-          if (pe != null)
-            throw passwordError(
-                "password_reset_error", "Password does not meet strength requirements.", pe);
-          try {
-            u.credentialManager().updateCredential(UserCredentialModel.password(pw, false));
-          } catch (ModelException ex) {
-            throw new WorkOSException(
-                400,
-                Json.obj().with("code", "password_reset_error").with("message", ex.getMessage()));
-          }
-          e.setUsedAt(ctx.now());
-          u.setEmailVerified(true);
-          new Sessions(ctx).revokeAllForUser(u);
-          Directory d = new Directory(ctx);
-          d.touchUser(u);
-          return Json.obj().with("user", d.userJson(u));
+          return new PasswordResets(ctx).confirm(token, pw);
         });
   }
 
@@ -848,10 +748,7 @@ public class WorkOSRoot {
     return api(
         201,
         () -> {
-          Factors f = new Factors(ctx);
-          WosChallengeEntity c = f.findChallenge(id);
-          boolean valid = f.verify(c, str(body(raw), "code"));
-          return Json.obj().with("challenge", f.challengeJson(c)).with("valid", valid);
+          return new Factors(ctx).verifyChallenge(id, str(body(raw), "code"));
         });
   }
 
@@ -1218,12 +1115,5 @@ public class WorkOSRoot {
           requireHost();
           throw WorkOSException.unsupported(method, "/" + path);
         });
-  }
-
-  // ------------------------------------------------------------------ admin (environment setup)
-
-  @Path("admin")
-  public AdminResource admin() {
-    return new AdminResource(session, ctx);
   }
 }

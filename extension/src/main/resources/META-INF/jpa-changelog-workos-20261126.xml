@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.5.xsd">
+  <!-- WHY: the tables of the management surface (docs/data-model.md section 6): organization shadows and
+       domains, permissions and organization roles, invitations, the event log with its webhook endpoints
+       and delivery outbox, idempotency records, Admin Portal links and standalone-SSO profile tokens.
+       Same conventions as jpa-changelog-workos-20261115.xml. -->
+  <changeSet author="phasetwo" id="workos-wos-org-create-table">
+    <createTable tableName="WOS_ORG">
+      <column name="ORG_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="PUBLIC_ID" type="VARCHAR(64)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="UPDATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ORG_ID" constraintName="PK_P2_WOS_ORG" tableName="WOS_ORG"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-org-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_ORG_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_ORG_0" tableName="WOS_ORG"><column name="REALM_ID"/><column name="CREATED_AT"/><column name="PUBLIC_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-org-index-1">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_ORG_1"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_ORG_1" tableName="WOS_ORG"><column name="PUBLIC_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-org-domain-create-table">
+    <createTable tableName="WOS_ORG_DOMAIN">
+      <column name="ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="ORG_ID" type="VARCHAR(36)"/>
+      <column name="DOMAIN" type="VARCHAR(255)"/>
+      <column name="STRATEGY" type="VARCHAR(16)"/>
+      <column name="TOKEN" type="VARCHAR(64)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="UPDATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_ORG_DOMAIN" tableName="WOS_ORG_DOMAIN"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-org-domain-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_ORG_DOMAIN_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_ORG_DOMAIN_0" tableName="WOS_ORG_DOMAIN"><column name="ORG_ID"/><column name="DOMAIN"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-org-domain-index-1">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_ORG_DOMAIN_1"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_ORG_DOMAIN_1" tableName="WOS_ORG_DOMAIN"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-permission-create-table">
+    <createTable tableName="WOS_PERMISSION">
+      <column name="ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="SLUG" type="VARCHAR(128)"/>
+      <column name="NAME" type="VARCHAR(255)"/>
+      <column name="DESCRIPTION" type="VARCHAR(1024)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="UPDATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_PERMISSION" tableName="WOS_PERMISSION"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-permission-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_PERMISSION_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_PERMISSION_0" tableName="WOS_PERMISSION"><column name="REALM_ID"/><column name="SLUG"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-org-role-create-table">
+    <createTable tableName="WOS_ORG_ROLE">
+      <column name="ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="ORG_ID" type="VARCHAR(36)"/>
+      <column name="SLUG" type="VARCHAR(128)"/>
+      <column name="NAME" type="VARCHAR(255)"/>
+      <column name="DESCRIPTION" type="VARCHAR(1024)"/>
+      <column name="PERMISSIONS" type="CLOB"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="UPDATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_ORG_ROLE" tableName="WOS_ORG_ROLE"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-org-role-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_ORG_ROLE_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_ORG_ROLE_0" tableName="WOS_ORG_ROLE"><column name="ORG_ID"/><column name="SLUG"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-org-role-index-1">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_ORG_ROLE_1"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_ORG_ROLE_1" tableName="WOS_ORG_ROLE"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-invitation-create-table">
+    <createTable tableName="WOS_INVITATION">
+      <column name="ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="EMAIL" type="VARCHAR(255)"/>
+      <column name="ORG_ID" type="VARCHAR(36)"/>
+      <column name="STATE" type="VARCHAR(16)"/>
+      <column name="TOKEN_HASH" type="VARCHAR(64)"/>
+      <column name="TOKEN_ENC" type="VARCHAR(512)"/>
+      <column name="EXPIRES_AT" type="BIGINT"/>
+      <column name="INVITER_USER_ID" type="VARCHAR(36)"/>
+      <column name="ROLE_SLUGS" type="CLOB"/>
+      <column name="ACCEPTED_USER_ID" type="VARCHAR(36)"/>
+      <column name="ACCEPTED_AT" type="BIGINT"/>
+      <column name="REVOKED_AT" type="BIGINT"/>
+      <column name="P2_INVITATION_ID" type="VARCHAR(36)"/>
+      <column name="MEMBERSHIP_ID" type="VARCHAR(64)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="UPDATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_INVITATION" tableName="WOS_INVITATION"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-invitation-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_INVITATION_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_INVITATION_0" tableName="WOS_INVITATION"><column name="TOKEN_HASH"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-invitation-index-1">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_INVITATION_1"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_INVITATION_1" tableName="WOS_INVITATION"><column name="REALM_ID"/><column name="EMAIL"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-invitation-index-2">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_INVITATION_2"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_INVITATION_2" tableName="WOS_INVITATION"><column name="REALM_ID"/><column name="ORG_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-invitation-index-3">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_INVITATION_3"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_INVITATION_3" tableName="WOS_INVITATION"><column name="P2_INVITATION_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-event-create-table">
+    <createTable tableName="WOS_EVENT">
+      <column name="ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="EVENT" type="VARCHAR(64)"/>
+      <column name="ORG_ID" type="VARCHAR(36)"/>
+      <column name="DATA" type="CLOB"/>
+      <column name="CONTEXT" type="CLOB"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_EVENT" tableName="WOS_EVENT"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-event-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_EVENT_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_EVENT_0" tableName="WOS_EVENT"><column name="REALM_ID"/><column name="CREATED_AT"/><column name="ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-webhook-endpoint-create-table">
+    <createTable tableName="WOS_WEBHOOK_ENDPOINT">
+      <column name="ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="URL" type="VARCHAR(1024)"/>
+      <column name="SECRET_ENC" type="VARCHAR(512)"/>
+      <column name="EVENTS" type="CLOB"/>
+      <column name="STATUS" type="VARCHAR(16)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="UPDATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_WEBHOOK_ENDPOINT" tableName="WOS_WEBHOOK_ENDPOINT"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-webhook-endpoint-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_WEBHOOK_ENDPOINT_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_WEBHOOK_ENDPOINT_0" tableName="WOS_WEBHOOK_ENDPOINT"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-webhook-delivery-create-table">
+    <createTable tableName="WOS_WEBHOOK_DELIVERY">
+      <column name="ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="ENDPOINT_ID" type="VARCHAR(64)"/>
+      <column name="EVENT_ID" type="VARCHAR(64)"/>
+      <column name="STATUS" type="VARCHAR(16)"/>
+      <column name="ATTEMPTS" type="INT"/>
+      <column name="NEXT_ATTEMPT_AT" type="BIGINT"/>
+      <column name="LAST_STATUS" type="INT"/>
+      <column name="LAST_ERROR" type="VARCHAR(512)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="DELIVERED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_WEBHOOK_DELIVERY" tableName="WOS_WEBHOOK_DELIVERY"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-webhook-delivery-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_WEBHOOK_DELIVERY_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_WEBHOOK_DELIVERY_0" tableName="WOS_WEBHOOK_DELIVERY"><column name="STATUS"/><column name="NEXT_ATTEMPT_AT"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-webhook-delivery-index-1">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_WEBHOOK_DELIVERY_1"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_WEBHOOK_DELIVERY_1" tableName="WOS_WEBHOOK_DELIVERY"><column name="ENDPOINT_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-webhook-delivery-index-2">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_WEBHOOK_DELIVERY_2"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_WEBHOOK_DELIVERY_2" tableName="WOS_WEBHOOK_DELIVERY"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-idempotency-create-table">
+    <createTable tableName="WOS_IDEMPOTENCY">
+      <column name="KEY_HASH" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="REQUEST_HASH" type="VARCHAR(64)"/>
+      <column name="STATUS" type="INT"/>
+      <column name="RESPONSE_ENC" type="CLOB"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="EXPIRES_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="KEY_HASH" constraintName="PK_P2_WOS_IDEMPOTENCY" tableName="WOS_IDEMPOTENCY"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-idempotency-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_IDEMPOTENCY_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_IDEMPOTENCY_0" tableName="WOS_IDEMPOTENCY"><column name="EXPIRES_AT"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-idempotency-index-1">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_IDEMPOTENCY_1"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_IDEMPOTENCY_1" tableName="WOS_IDEMPOTENCY"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-portal-link-create-table">
+    <createTable tableName="WOS_PORTAL_LINK">
+      <column name="TOKEN_HASH" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="ORG_ID" type="VARCHAR(36)"/>
+      <column name="INTENT" type="VARCHAR(32)"/>
+      <column name="RETURN_URL" type="VARCHAR(1024)"/>
+      <column name="SUCCESS_URL" type="VARCHAR(1024)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="EXPIRES_AT" type="BIGINT"/>
+      <column name="USED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="TOKEN_HASH" constraintName="PK_P2_WOS_PORTAL_LINK" tableName="WOS_PORTAL_LINK"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-portal-link-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_PORTAL_LINK_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_PORTAL_LINK_0" tableName="WOS_PORTAL_LINK"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-sso-token-create-table">
+    <createTable tableName="WOS_SSO_TOKEN">
+      <column name="TOKEN_HASH" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="PROFILE" type="CLOB"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="EXPIRES_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="TOKEN_HASH" constraintName="PK_P2_WOS_SSO_TOKEN" tableName="WOS_SSO_TOKEN"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-sso-token-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_SSO_TOKEN_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_SSO_TOKEN_0" tableName="WOS_SSO_TOKEN"><column name="EXPIRES_AT"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-sso-token-index-1">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_SSO_TOKEN_1"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_SSO_TOKEN_1" tableName="WOS_SSO_TOKEN"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-auth-request-flow-columns">
+    <addColumn tableName="WOS_AUTH_REQUEST"><column name="INVITATION_ID" type="VARCHAR(64)"/><column name="FLOW" type="VARCHAR(16)"/></addColumn>
+    <addColumn tableName="WOS_AUTH_CODE"><column name="FLOW" type="VARCHAR(16)"/></addColumn>
+  </changeSet>
+</databaseChangeLog>

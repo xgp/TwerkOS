@@ -150,13 +150,13 @@ test('R7 the default role goes to memberships created without one, and can be ch
   const u = await newUser(um), v = await newUser(um);
   assert.deepEqual((await um.createOrganizationMembership({ organizationId: o.id, userId: u.id })).role, { slug: 'member' });
   await w.authorization.createEnvironmentRole({ slug: `guest-${t}`, name: 'Guest' });
-  await kc('PUT', '/realms/env-b/workos/admin/environment', { hostname: 'env-b.localhost', origin: 'https://env-b.localhost:8443', 'workos.default_role': `guest-${t}` });
+  await kc('PUT', '/admin/realms/env-b/workos/config', { config: { 'default-role': `guest-${t}` } });
   try {
     assert.deepEqual((await um.createOrganizationMembership({ organizationId: o.id, userId: v.id })).role, { slug: `guest-${t}` });
     const inv = await um.sendInvitation({ email: `invitee-${t}@example.test`, organizationId: o.id });
     assert.equal(inv.roleSlug, `guest-${t}`);
   } finally {
-    await kc('PUT', '/realms/env-b/workos/admin/environment', { hostname: 'env-b.localhost', origin: 'https://env-b.localhost:8443', 'workos.default_role': null });
+    await kc('PUT', '/admin/realms/env-b/workos/config', { config: { 'default-role': null } });
   }
   assert.equal(env.name, 'env-b');
   save();
@@ -221,14 +221,14 @@ test('R-N7 with several roles disabled for the environment, role_slugs is refuse
   const { w, um, save } = await S.setup('R-N7', 'env-b');
   const o = await w.organizations.createOrganization({ name: `Org ${tag()}` });
   const u = await newUser(um);
-  await kc('PUT', '/realms/env-b/workos/admin/environment', { hostname: 'env-b.localhost', origin: 'https://env-b.localhost:8443', 'workos.multiple_roles': 'false' });
+  await kc('PUT', '/admin/realms/env-b/workos/config', { config: { 'multiple-roles': 'false' } });
   try {
     const e = await fails(() => um.createOrganizationMembership({ organizationId: o.id, userId: u.id, roleSlugs: ['member', 'admin'] }), 422, 'multiple_roles_not_enabled');
     assert.equal(e.message, 'Multiple roles is not enabled for this environment.');
     const m = await um.createOrganizationMembership({ organizationId: o.id, userId: u.id, roleSlug: 'admin' });
     await fails(() => um.updateOrganizationMembership(m.id, { roleSlugs: ['member', 'admin'] }), 422, 'multiple_roles_not_enabled');
   } finally {
-    await kc('PUT', '/realms/env-b/workos/admin/environment', { hostname: 'env-b.localhost', origin: 'https://env-b.localhost:8443', 'workos.multiple_roles': null });
+    await kc('PUT', '/admin/realms/env-b/workos/config', { config: { 'multiple-roles': null } });
   }
   save();
 });

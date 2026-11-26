@@ -186,7 +186,7 @@ public final class Hosted {
       idpHint = alias;
     }
     String loginHint = q.getFirst("login_hint");
-    if (loginHint == null && invitation != null) loginHint = invitation.email;
+    if (loginHint == null && invitation != null) loginHint = invitation.getEmail();
     if (idpHint == null && loginHint != null) idpHint = ssoHintForEmail(loginHint);
     if (sso && idpHint == null)
       return back(
@@ -211,8 +211,9 @@ public final class Hosted {
     r.setStatus("pending");
     r.setCsrf(Ids.secret(24));
     r.setFlow(flow);
-    if (invitation != null) r.setInvitationId(invitation.id);
+    if (invitation != null) r.setInvitationId(invitation.getId());
     ctx.em.persist(r);
+    ctx.em.flush();
 
     UriBuilder kc =
         UriBuilder.fromUri(ctx.realmUrl() + "/protocol/openid-connect/auth")
@@ -358,7 +359,7 @@ public final class Hosted {
         auth.session(),
         c.getUri(),
         c.getConnection(),
-        c.getRequestHeaders(),
+        c.getHttpRequest().getHttpHeaders(),
         true);
   }
 
@@ -637,6 +638,7 @@ public final class Hosted {
                 ? 2 * CODE_LIFETIME_MS
                 : CODE_LIFETIME_MS)); // SSO API codes: 10 minutes, as documented
     ctx.em.persist(c);
+    ctx.em.flush();
     r.setStatus("used");
     UriBuilder b = UriBuilder.fromUri(r.getRedirectUri()).queryParam("code", code);
     if (r.getState() != null) b.queryParam("state", r.getState());

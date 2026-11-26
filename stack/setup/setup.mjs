@@ -20,7 +20,7 @@ const origin = (h) => h === 'api.workos.com' ? 'https://api.workos.com' : HTTP_H
 const out = { password: PW, envs: {} };
 // Local-only environment settings: webhooks may post to plain http receivers on this machine and retry fast; DNS TXT
 // lookups for domain verification go to the test resolver the conformance suite starts (docs/user-guide.md).
-const LOCAL_SETTINGS = { 'workos.webhooks.allow_http': 'true', 'workos.webhooks.retry_seconds': '2,2,4', 'workos.dns_resolver': 'dns://host.docker.internal:5354' };
+const LOCAL_SETTINGS = { 'webhooks.allow-http': 'true', 'webhooks.retry-seconds': '2,2,4', 'dns-resolver': 'dns://host.docker.internal:5354' };
 // The WorkOS API of an environment, reached on Keycloak's direct port with the environment's host forwarded.
 async function wos(env, key, method, path, body, { ok = [200, 201, 204] } = {}) {
   const u = new URL(origin(env.host));
@@ -64,10 +64,11 @@ for (const env of ENVS) {
   const e = { realm: env.realm, host: env.host, origin: origin(env.host), port: env.http ? 8090 : env.customUi ? 443 : 8443, https: !env.http, clientId: env.clientId, issuer: `${origin(env.host)}/user_management/${env.clientId}` };
   out.envs[env.realm] = e;
   // env-a uses a 60-second access token (a WorkOS dashboard setting) so refresh behaviour can be observed in minutes
-  await recreateRealm(env.realm, { frontendUrl: origin(env.host), 'workos.password_reset_url': `http://localhost:${env.appPort}/reset-password`,
-    ...(env.realm === 'env-a' || env.customUi ? { 'workos.access_token_seconds': '60' } : {}) });
-  const W = `/realms/${env.realm}/workos/admin`;
-  await kc('PUT', `${W}/environment`, { hostname: env.host, origin: origin(env.host), ...LOCAL_SETTINGS });
+  await recreateRealm(env.realm, { frontendUrl: origin(env.host) });
+  const W = `/admin/realms/${env.realm}/workos`;
+  await kc('PUT', `${W}/environment`, { hostname: env.host, origin: origin(env.host) });
+  await kc('PUT', `${W}/config`, { config: { ...LOCAL_SETTINGS, 'password-reset-url': `http://localhost:${env.appPort}/reset-password`,
+    ...(env.realm === 'env-a' || env.customUi ? { 'access-token-seconds': '60' } : {}) } });
   await kc('POST', `${W}/applications`, env.customUi ? {
     client_id: env.clientId, name: `Custom UI example (${env.realm})`,
     redirect_uris: [`http://localhost:${env.appPort}/api/auth/callback`, `http://localhost:3999/callback`],
@@ -79,7 +80,7 @@ for (const env of ENVS) {
     logout_redirect_uris: [`http://localhost:${env.appPort}/`, `http://localhost:${env.harnessPort}/`],
     initiate_login_uri: `http://localhost:${env.harnessPort}/login`,
   });
-  e.apiKey = (await kc('POST', `${W}/api_keys`, { name: 'default' })).value;
+  e.apiKey = (await kc('POST', `${W}/api-keys`, { name: 'default' })).value;
 
   // environment roles and permissions, through the WorkOS API itself; `member` exists from the environment call
   for (const [slug, name] of Object.entries(PERMISSIONS)) await wos(env, e.apiKey, 'POST', '/authorization/permissions', { slug, name });

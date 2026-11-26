@@ -1,8 +1,7 @@
 package io.phasetwo.keycloak.workos.core;
 
+import io.phasetwo.keycloak.workos.WorkOS;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosInvitationEntity;
-import io.phasetwo.keycloak.workos.resource.Api;
-import io.phasetwo.keycloak.workos.resource.Keyset;
 import io.phasetwo.keycloak.workos.util.Crypto;
 import io.phasetwo.keycloak.workos.util.Ids;
 import io.phasetwo.keycloak.workos.util.Json;
@@ -18,10 +17,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.jbosslog.JBossLog;
-import org.keycloak.email.EmailTemplateProvider;
 import org.keycloak.models.ClientModel;
 import org.keycloak.models.UserModel;
-import org.keycloak.storage.adapter.InMemoryUserAdapter;
 
 /**
  * Invitations (NS-09, NS-10). WOS_INVITATION is the record: token (hash for lookup, ciphertext for
@@ -31,7 +28,6 @@ import org.keycloak.storage.adapter.InMemoryUserAdapter;
  */
 @JBossLog
 public final class Invitations {
-  public static final String INVITATION_URL_ATTR = "workos.invitation_url";
   public static final int DEFAULT_DAYS = 7;
 
   private final Ctx ctx;
@@ -47,25 +43,27 @@ public final class Invitations {
   @SuppressWarnings("unchecked")
   public static List<String> roleSlugs(WosInvitationEntity i) {
     try {
-      return i.roleSlugs == null
+      return i.getRoleSlugs() == null
           ? List.of()
-          : (List<String>) Json.MAPPER.readValue(i.roleSlugs, List.class);
+          : (List<String>) Json.MAPPER.readValue(i.getRoleSlugs(), List.class);
     } catch (Exception e) {
       return List.of();
     }
   }
 
   public String state(WosInvitationEntity i) {
-    return "pending".equals(i.state) && i.expiresAt != null && i.expiresAt < ctx.now()
+    return "pending".equals(i.getState())
+            && i.getExpiresAt() != null
+            && i.getExpiresAt() < ctx.now()
         ? "expired"
-        : i.state;
+        : i.getState();
   }
 
   // ------------------------------------------------------------------ lookups
 
   public WosInvitationEntity find(String id) {
     WosInvitationEntity i = id == null ? null : ctx.em.find(WosInvitationEntity.class, id);
-    return i != null && ctx.realm.getId().equals(i.realmId) ? i : null;
+    return i != null && ctx.realm.getId().equals(i.getRealmId()) ? i : null;
   }
 
   public WosInvitationEntity require(String id) {
@@ -120,31 +118,31 @@ public final class Invitations {
 
   public Map<String, Object> json(WosInvitationEntity i) {
     OrganizationModel o =
-        i.orgId == null ? null : dir.orgs().getOrganizationById(ctx.realm, i.orgId);
+        i.getOrgId() == null ? null : dir.orgs().getOrganizationById(ctx.realm, i.getOrgId());
     UserModel inviter =
-        i.inviterUserId == null
+        i.getInviterUserId() == null
             ? null
-            : ctx.session.users().getUserById(ctx.realm, i.inviterUserId);
+            : ctx.session.users().getUserById(ctx.realm, i.getInviterUserId());
     UserModel accepted =
-        i.acceptedUserId == null
+        i.getAcceptedUserId() == null
             ? null
-            : ctx.session.users().getUserById(ctx.realm, i.acceptedUserId);
-    String token = Crypto.decrypt(ctx.session, ctx.realm, i.tokenEnc);
+            : ctx.session.users().getUserById(ctx.realm, i.getAcceptedUserId());
+    String token = Crypto.decrypt(ctx.session, ctx.realm, i.getTokenEnc());
     List<String> slugs = roleSlugs(i);
     return Json.obj()
         .with("object", "invitation")
-        .with("id", i.id)
-        .with("email", i.email)
+        .with("id", i.getId())
+        .with("email", i.getEmail())
         .with("state", state(i))
-        .with("accepted_at", Json.iso(i.acceptedAt))
-        .with("revoked_at", Json.iso(i.revokedAt))
-        .with("expires_at", Json.iso(i.expiresAt))
+        .with("accepted_at", Json.iso(i.getAcceptedAt()))
+        .with("revoked_at", Json.iso(i.getRevokedAt()))
+        .with("expires_at", Json.iso(i.getExpiresAt()))
         .with("organization_id", o == null ? null : dir.orgId(o))
         .with("inviter_user_id", inviter == null ? null : dir.userId(inviter))
         .with("accepted_user_id", accepted == null ? null : dir.userId(accepted))
         .with("role_slug", slugs.isEmpty() ? null : slugs.get(0))
-        .with("created_at", Json.iso(i.createdAt))
-        .with("updated_at", Json.iso(i.updatedAt))
+        .with("created_at", Json.iso(i.getCreatedAt()))
+        .with("updated_at", Json.iso(i.getUpdatedAt()))
         .with("token", token)
         .with("accept_invitation_url", token == null ? null : acceptUrl(token));
   }
@@ -159,7 +157,7 @@ public final class Invitations {
    * which remembers the token and sends the browser to the application's sign-in endpoint.
    */
   public String acceptUrl(String token) {
-    String app = ctx.realm.getAttribute(INVITATION_URL_ATTR);
+    String app = ctx.realm.getAttribute(WorkOS.CONFIG_INVITATION_URL);
     if (app != null && !app.isBlank())
       return app + (app.contains("?") ? "&" : "?") + "invitation_token=" + token;
     ClientModel c = defaultApplication();
@@ -170,7 +168,7 @@ public final class Invitations {
   }
 
   public ClientModel defaultApplication() {
-    String id = ctx.realm.getAttribute("workos.default_client_id");
+    String id = ctx.realm.getAttribute(WorkOS.CONFIG_DEFAULT_CLIENT_ID);
     Clients clients = new Clients(ctx);
     if (id != null && clients.find(id) != null) return clients.find(id);
     return ctx.realm
@@ -186,7 +184,8 @@ public final class Invitations {
     String email =
         b.get("email") == null ? null : String.valueOf(b.get("email")).trim().toLowerCase();
     if (!Users.validEmail(email))
-      throw Api.invalidParameters("email_required", "Email must be a valid email address.");
+      throw WorkOSException.invalidParameters(
+          "email_required", "Email must be a valid email address.");
     OrganizationModel o =
         b.get("organization_id") == null
             ? null
@@ -253,7 +252,7 @@ public final class Invitations {
     WosInvitationEntity i = newRow(email, o, inviter, slugs, ctx.now() + days * 86_400_000L);
     if (o != null) mirror(i, o, inviter, slugs);
     mail(i, o, inviter);
-    events.emit("invitation.created", eventData(i), i.orgId, null);
+    events.emit("invitation.created", eventData(i), i.getOrgId(), null);
     return json(i);
   }
 
@@ -261,20 +260,21 @@ public final class Invitations {
       String email, OrganizationModel o, UserModel inviter, List<String> slugs, long expiresAt) {
     String token = Ids.base62(25);
     WosInvitationEntity i = new WosInvitationEntity();
-    i.id = Ids.id("invitation");
-    i.realmId = ctx.realm.getId();
-    i.email = email;
-    i.orgId = o == null ? null : o.getId();
-    i.state = "pending";
-    i.tokenHash = Ids.sha256(token);
-    i.tokenEnc = Crypto.encrypt(ctx.session, ctx.realm, token);
-    i.expiresAt = expiresAt;
-    i.inviterUserId = inviter == null ? null : inviter.getId();
-    i.roleSlugs = Json.write(slugs);
-    i.membershipId = o == null ? null : Ids.id("om");
-    i.createdAt = ctx.now();
-    i.updatedAt = ctx.now();
+    i.setId(Ids.id("invitation"));
+    i.setRealmId(ctx.realm.getId());
+    i.setEmail(email);
+    i.setOrgId(o == null ? null : o.getId());
+    i.setState("pending");
+    i.setTokenHash(Ids.sha256(token));
+    i.setTokenEnc(Crypto.encrypt(ctx.session, ctx.realm, token));
+    i.setExpiresAt(expiresAt);
+    i.setInviterUserId(inviter == null ? null : inviter.getId());
+    i.setRoleSlugs(Json.write(slugs));
+    i.setMembershipId(o == null ? null : Ids.id("om"));
+    i.setCreatedAt(ctx.now());
+    i.setUpdatedAt(ctx.now());
     ctx.em.persist(i);
+    ctx.em.flush();
     return i;
   }
 
@@ -282,63 +282,55 @@ public final class Invitations {
   private void mirror(
       WosInvitationEntity i, OrganizationModel o, UserModel inviter, List<String> slugs) {
     o.revokeInvitations(
-        i.email); // a leftover Phase Two row for this email would break its unique key
+        i.getEmail()); // a leftover Phase Two row for this email would break its unique key
     ctx.em.flush();
-    InvitationModel m = o.addInvitation(i.email, inviter != null ? inviter : dir.internalUser());
+    InvitationModel m =
+        o.addInvitation(i.getEmail(), inviter != null ? inviter : dir.internalUser());
     m.setRoles(slugs);
-    m.setUrl(acceptUrl(Crypto.decrypt(ctx.session, ctx.realm, i.tokenEnc)));
-    m.setSingleAttribute("workos.id", i.id);
-    i.p2InvitationId = m.getId();
+    m.setUrl(acceptUrl(Crypto.decrypt(ctx.session, ctx.realm, i.getTokenEnc())));
+    m.setSingleAttribute("workos.id", i.getId());
+    i.setP2InvitationId(m.getId());
   }
 
   void unmirror(WosInvitationEntity i) {
-    if (i.p2InvitationId == null || i.orgId == null) return;
-    OrganizationModel o = dir.orgs().getOrganizationById(ctx.realm, i.orgId);
-    if (o != null && o.getInvitation(i.p2InvitationId) != null)
-      o.revokeInvitation(i.p2InvitationId);
-    i.p2InvitationId = null;
+    if (i.getP2InvitationId() == null || i.getOrgId() == null) return;
+    OrganizationModel o = dir.orgs().getOrganizationById(ctx.realm, i.getOrgId());
+    if (o != null && o.getInvitation(i.getP2InvitationId()) != null)
+      o.revokeInvitation(i.getP2InvitationId());
+    i.setP2InvitationId(null);
   }
 
   private void mail(WosInvitationEntity i, OrganizationModel o, UserModel inviter) {
-    if (ctx.realm.getSmtpConfig() == null || ctx.realm.getSmtpConfig().isEmpty()) return;
-    try {
-      UserModel to = dir.userByEmail(i.email);
-      if (to == null) {
-        InMemoryUserAdapter mem =
-            new InMemoryUserAdapter(ctx.session, ctx.realm, "invitee-" + i.id);
-        mem.setEmail(i.email);
-        mem.setUsername(i.email);
-        to = mem;
-      }
-      String target =
-          o != null
-              ? dir.orgName(o)
-              : (ctx.realm.getDisplayName() != null
-                  ? ctx.realm.getDisplayName()
-                  : ctx.realm.getName());
-      Map<String, Object> attrs = new HashMap<>();
-      attrs.put("link", acceptUrl(Crypto.decrypt(ctx.session, ctx.realm, i.tokenEnc)));
-      attrs.put("target", target);
+    UserModel to = dir.userByEmail(i.getEmail());
+    String target =
+        o != null
+            ? dir.orgName(o)
+            : (ctx.realm.getDisplayName() != null
+                ? ctx.realm.getDisplayName()
+                : ctx.realm.getName());
+    Map<String, Object> attrs = new HashMap<>();
+    attrs.put("link", acceptUrl(Crypto.decrypt(ctx.session, ctx.realm, i.getTokenEnc())));
+    attrs.put("target", target);
+    attrs.put(
+        "expires",
+        DateTimeFormatter.ofPattern("d MMMM uuuu")
+            .withZone(ZoneOffset.UTC)
+            .format(Instant.ofEpochMilli(i.getExpiresAt())));
+    if (inviter != null)
       attrs.put(
-          "expires",
-          DateTimeFormatter.ofPattern("d MMMM uuuu")
-              .withZone(ZoneOffset.UTC)
-              .format(Instant.ofEpochMilli(i.expiresAt)));
-      if (inviter != null)
-        attrs.put(
-            "inviterName",
-            inviter.getFirstName() != null
-                ? (inviter.getFirstName()
-                    + (inviter.getLastName() != null ? " " + inviter.getLastName() : ""))
-                : inviter.getEmail());
-      ctx.session
-          .getProvider(EmailTemplateProvider.class)
-          .setRealm(ctx.realm)
-          .setUser(to)
-          .send("workosInvitationSubject", List.of(target), "workos-invitation.ftl", attrs);
-    } catch (Exception e) {
-      log.warnf(e, "Could not send invitation %s", i.id);
-    }
+          "inviterName",
+          inviter.getFirstName() != null
+              ? (inviter.getFirstName()
+                  + (inviter.getLastName() != null ? " " + inviter.getLastName() : ""))
+              : inviter.getEmail());
+    Emails.send(
+        ctx,
+        to == null ? null : to.getId(),
+        i.getEmail(),
+        "workos-invitation.ftl",
+        "workosInvitationSubject",
+        List.of(target),
+        attrs);
   }
 
   public Map<String, Object> resend(String id) {
@@ -362,14 +354,14 @@ public final class Invitations {
               Json.obj().with("message", "Invite has expired.").with("code", "invite_expired"));
       default -> {}
     }
-    i.updatedAt = ctx.now();
+    i.setUpdatedAt(ctx.now());
     mail(
         i,
-        i.orgId == null ? null : dir.orgs().getOrganizationById(ctx.realm, i.orgId),
-        i.inviterUserId == null
+        i.getOrgId() == null ? null : dir.orgs().getOrganizationById(ctx.realm, i.getOrgId()),
+        i.getInviterUserId() == null
             ? null
-            : ctx.session.users().getUserById(ctx.realm, i.inviterUserId));
-    events.emit("invitation.resent", eventData(i), i.orgId, null);
+            : ctx.session.users().getUserById(ctx.realm, i.getInviterUserId()));
+    events.emit("invitation.resent", eventData(i), i.getOrgId(), null);
     return json(i);
   }
 
@@ -385,10 +377,10 @@ public final class Invitations {
 
   void markRevoked(WosInvitationEntity i) {
     unmirror(i);
-    i.state = "revoked";
-    i.revokedAt = ctx.now();
-    i.updatedAt = ctx.now();
-    events.emit("invitation.revoked", eventData(i), i.orgId, null);
+    i.setState("revoked");
+    i.setRevokedAt(ctx.now());
+    i.setUpdatedAt(ctx.now());
+    events.emit("invitation.revoked", eventData(i), i.getOrgId(), null);
   }
 
   // ------------------------------------------------------------------ acceptance
@@ -411,10 +403,10 @@ public final class Invitations {
               400,
               Json.obj().with("message", "Invite is not valid.").with("code", "invalid_invite"));
     }
-    UserModel u = dir.userByEmail(i.email);
+    UserModel u = dir.userByEmail(i.getEmail());
     if (u == null) {
-      u = ctx.session.users().addUser(ctx.realm, i.email);
-      u.setEmail(i.email);
+      u = ctx.session.users().addUser(ctx.realm, i.getEmail());
+      u.setEmail(i.getEmail());
       u.setEnabled(true);
       u.setEmailVerified(false);
       dir.userId(u);
@@ -427,21 +419,21 @@ public final class Invitations {
   /** Marks the invitation accepted by this user and, for an organization invitation, creates the membership with its roles. */
   public OrganizationModel acceptFor(WosInvitationEntity i, UserModel u) {
     OrganizationModel o =
-        i.orgId == null ? null : dir.orgs().getOrganizationById(ctx.realm, i.orgId);
+        i.getOrgId() == null ? null : dir.orgs().getOrganizationById(ctx.realm, i.getOrgId());
     unmirror(i);
     ctx.em.flush();
     if (o != null) {
       List<String> slugs = roleSlugs(i);
       if (slugs.isEmpty()) slugs = List.of(new Roles(ctx).defaultRole());
-      if (!o.hasMembership(u)) new Members(ctx).add(o, u, slugs, i.membershipId);
+      if (!o.hasMembership(u)) new Members(ctx).add(o, u, slugs, i.getMembershipId());
       else if ("inactive".equals(dir.status(o, u)))
         o.getMembershipDetails(u).removeAttribute(Directory.STATUS_ATTR);
     }
-    i.state = "accepted";
-    i.acceptedAt = ctx.now();
-    i.acceptedUserId = u.getId();
-    i.updatedAt = ctx.now();
-    events.emit("invitation.accepted", eventData(i), i.orgId, null);
+    i.setState("accepted");
+    i.setAcceptedAt(ctx.now());
+    i.setAcceptedUserId(u.getId());
+    i.setUpdatedAt(ctx.now());
+    events.emit("invitation.accepted", eventData(i), i.getOrgId(), null);
     return o;
   }
 
@@ -471,7 +463,7 @@ public final class Invitations {
   public OrganizationModel redeem(WosInvitationEntity i, UserModel u) {
     if (i == null
         || u.getEmail() == null
-        || !u.getEmail().equalsIgnoreCase(i.email)
+        || !u.getEmail().equalsIgnoreCase(i.getEmail())
         || !"pending".equals(state(i))) return null;
     if (!u.isEmailVerified()) u.setEmailVerified(true);
     return acceptFor(i, u);
@@ -484,7 +476,7 @@ public final class Invitations {
       @Override
       public Keyset.Key cursor(String publicId) {
         WosInvitationEntity i = find(publicId);
-        return i == null ? null : new Keyset.Key(i.createdAt, i.id);
+        return i == null ? null : new Keyset.Key(i.getCreatedAt(), i.getId());
       }
 
       @Override
@@ -514,10 +506,16 @@ public final class Invitations {
                 asc,
                 n)) {
           WosInvitationEntity i = (WosInvitationEntity) r[0];
-          out.add(new Keyset.Row<>(i, new Keyset.Key(i.createdAt, i.id)));
+          out.add(new Keyset.Row<>(i, new Keyset.Key(i.getCreatedAt(), i.getId())));
         }
         return out;
       }
     };
+  }
+
+  /** The invitation a token belongs to, or null. */
+  public Map<String, Object> jsonByToken(String token) {
+    WosInvitationEntity e = byToken(token);
+    return e == null ? null : json(e);
   }
 }

@@ -2,7 +2,7 @@ package io.phasetwo.keycloak.workos.resource;
 
 import io.phasetwo.keycloak.workos.core.Directory;
 import io.phasetwo.keycloak.workos.core.Invitations;
-import io.phasetwo.keycloak.workos.model.jpa.entity.WosInvitationEntity;
+import io.phasetwo.keycloak.workos.core.Keyset;
 import io.phasetwo.keycloak.workos.util.WorkOSException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -15,6 +15,7 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import java.util.Map;
 
 /** /user_management/invitations (NS-09). */
 public class InvitationsResource {
@@ -51,7 +52,8 @@ public class InvitationsResource {
             try {
               if (Integer.parseInt(limit.trim()) < 1) throw new NumberFormatException();
             } catch (NumberFormatException e) {
-              throw Api.invalidParameters("limit_required", "limit must not be less than 1");
+              throw WorkOSException.invalidParameters(
+                  "limit_required", "limit must not be less than 1");
             }
           Invitations i = inv();
           var org = orgId == null ? null : new Directory(api.ctx).requireOrg(orgId);
@@ -77,10 +79,9 @@ public class InvitationsResource {
   public Response byToken(@PathParam("token") String token) {
     return api.read(
         () -> {
-          Invitations i = inv();
-          WosInvitationEntity e = i.byToken(token);
-          if (e == null) throw WorkOSException.notFound("Invite", token);
-          return i.json(e);
+          Map<String, Object> invitation = inv().jsonByToken(token);
+          if (invitation == null) throw WorkOSException.notFound("Invite", token);
+          return invitation;
         });
   }
 

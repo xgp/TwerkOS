@@ -1,11 +1,11 @@
 package io.phasetwo.keycloak.workos.core;
 
+import io.phasetwo.keycloak.workos.WorkOS;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosOrgDomainEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosOrgEntity;
-import io.phasetwo.keycloak.workos.resource.Api;
-import io.phasetwo.keycloak.workos.resource.Keyset;
 import io.phasetwo.keycloak.workos.util.Ids;
 import io.phasetwo.keycloak.workos.util.Json;
+import io.phasetwo.keycloak.workos.util.Params;
 import io.phasetwo.keycloak.workos.util.WorkOSException;
 import io.phasetwo.service.model.DomainModel;
 import io.phasetwo.service.model.OrganizationModel;
@@ -26,10 +26,6 @@ import lombok.extern.jbosslog.JBossLog;
  */
 @JBossLog
 public final class Orgs {
-  /** Environment setting for NS-14: "enforce" (default) or "off" (real WorkOS's observed behaviour). */
-  public static final String DOMAIN_UNIQUENESS_ATTR = "workos.domain_uniqueness";
-
-  public static final String DNS_RESOLVER_ATTR = "workos.dns_resolver";
   public static final String P2_DNS_RECORD_KEY = "_providerConfig.orgs.dnsRecordKey";
   private static final Set<String> CONSUMER =
       Set.of(
@@ -76,7 +72,8 @@ public final class Orgs {
                 ? s.trim().toLowerCase()
                 : null;
         if (d == null || !d.matches(DOMAIN))
-          throw Api.validation("domain_data." + i + ".domain", "domain must be valid domain name");
+          throw WorkOSException.validation(
+              "domain_data." + i + ".domain", "domain must be valid domain name");
         requireNotConsumer(d);
         out.add(new DomainIn(d, "verified".equals(((Map<?, ?>) x).get("state"))));
         i++;
@@ -85,7 +82,8 @@ public final class Orgs {
         instanceof List<?> l) { // deprecated form: plain names, taken as verified
       for (Object x : l) {
         String d = String.valueOf(x).trim().toLowerCase();
-        if (!d.matches(DOMAIN)) throw Api.validation("domains", "domain must be valid domain name");
+        if (!d.matches(DOMAIN))
+          throw WorkOSException.validation("domains", "domain must be valid domain name");
         requireNotConsumer(d);
         out.add(new DomainIn(d, true));
       }
@@ -107,7 +105,7 @@ public final class Orgs {
   }
 
   private boolean enforceUniqueness() {
-    return !"off".equalsIgnoreCase(ctx.realm.getAttribute(DOMAIN_UNIQUENESS_ATTR));
+    return !"off".equalsIgnoreCase(ctx.realm.getAttribute(WorkOS.CONFIG_DOMAIN_UNIQUENESS));
   }
 
   /** NS-14: a domain another organization of this environment has verified cannot be added or verified. */
@@ -150,10 +148,10 @@ public final class Orgs {
 
   public Map<String, Object> create(Map<String, Object> b) {
     if (!(b.get("name") instanceof String name) || name.isBlank())
-      throw Api.validation("name", "name must be a string");
+      throw WorkOSException.validation("name", "name must be a string");
     Map<String, String> md = Directory.metadataIn(b.get("metadata"), false);
     List<DomainIn> domains = domainData(b);
-    String ext = Api.strict(b, "external_id");
+    String ext = Params.strict(b, "external_id");
     requireExternalIdFree(ext, null);
     if (domains != null) for (DomainIn d : domains) requireNotVerifiedElsewhere(d.domain(), null);
 
@@ -166,11 +164,11 @@ public final class Orgs {
         dir.orgs().createOrganization(ctx.realm, technical, dir.internalUser(), false);
     o.setDisplayName(name.trim());
     WosOrgEntity w = dir.shadow(o);
-    o.setSingleAttribute(Directory.CREATED_AT_ATTR, Json.iso(w.createdAt));
+    o.setSingleAttribute(Directory.CREATED_AT_ATTR, Json.iso(w.getCreatedAt()));
     if (ext != null) o.setSingleAttribute(Directory.EXTERNAL_ID_ATTR, ext);
     applyMetadata(o, md);
     new Roles(ctx).mirrorInto(o);
-    if (domains != null) setDomains(o, domains, w.createdAt);
+    if (domains != null) setDomains(o, domains, w.getCreatedAt());
     Map<String, Object> json = dir.orgJson(o);
     events.emit(
         "organization.created",
@@ -183,13 +181,13 @@ public final class Orgs {
   public Map<String, Object> update(OrganizationModel o, Map<String, Object> b) {
     if (b.containsKey("name") && b.get("name") != null) {
       if (!(b.get("name") instanceof String name) || name.isBlank())
-        throw Api.validation("name", "name must be a string");
+        throw WorkOSException.validation("name", "name must be a string");
       o.setDisplayName(name.trim());
     }
     Map<String, String> md = Directory.metadataIn(b.get("metadata"), false);
     List<DomainIn> domains = domainData(b);
     if (b.containsKey("external_id")) {
-      String ext = Api.strict(b, "external_id");
+      String ext = Params.strict(b, "external_id");
       requireExternalIdFree(ext, o);
       if (ext == null) o.removeAttribute(Directory.EXTERNAL_ID_ATTR);
       else o.setSingleAttribute(Directory.EXTERNAL_ID_ATTR, ext);
@@ -215,11 +213,11 @@ public final class Orgs {
                 "select d from WosOrgDomainEntity d where d.orgId = :o", WosOrgDomainEntity.class)
             .setParameter("o", o.getId())
             .getResultList()) {
-      if (o.getDomains().contains(old.domain))
+      if (o.getDomains().contains(old.getDomain()))
         events.emit(
             "organization_domain.deleted",
             Events.without(
-                dir.domainJson(o, old.domain), "verification_token", "verification_strategy"),
+                dir.domainJson(o, old.getDomain()), "verification_token", "verification_strategy"),
             o.getId(),
             null);
       ctx.em.remove(old);
@@ -232,13 +230,13 @@ public final class Orgs {
       DomainModel dm = o.getDomain(d.domain());
       if (dm != null) dm.setVerified(d.verified());
       WosOrgDomainEntity e = new WosOrgDomainEntity();
-      e.id = Ids.id("org_domain");
-      e.realmId = ctx.realm.getId();
-      e.orgId = o.getId();
-      e.domain = d.domain();
-      e.strategy = d.verified() ? "manual" : null;
-      e.createdAt = now;
-      e.updatedAt = now;
+      e.setId(Ids.id("org_domain"));
+      e.setRealmId(ctx.realm.getId());
+      e.setOrgId(o.getId());
+      e.setDomain(d.domain());
+      e.setStrategy(d.verified() ? "manual" : null);
+      e.setCreatedAt(now);
+      e.setUpdatedAt(now);
       ctx.em.persist(e);
       ctx.em.flush();
       events.emit("organization_domain.created", dir.domainJson(o, d.domain()), o.getId(), null);
@@ -268,7 +266,7 @@ public final class Orgs {
             .setParameter("r", ctx.realm.getId())
             .getResultStream()
             .findFirst()
-            .map(w -> new Keyset.Key(w.createdAt, w.publicId))
+            .map(w -> new Keyset.Key(w.getCreatedAt(), w.getPublicId()))
             .orElse(null);
       }
 
@@ -296,8 +294,9 @@ public final class Orgs {
                 asc,
                 n)) {
           WosOrgEntity w = (WosOrgEntity) r[0];
-          OrganizationModel o = dir.orgs().getOrganizationById(ctx.realm, w.orgId);
-          if (o != null) out.add(new Keyset.Row<>(o, new Keyset.Key(w.createdAt, w.publicId)));
+          OrganizationModel o = dir.orgs().getOrganizationById(ctx.realm, w.getOrgId());
+          if (o != null)
+            out.add(new Keyset.Row<>(o, new Keyset.Key(w.getCreatedAt(), w.getPublicId())));
         }
         return out;
       }
@@ -309,10 +308,10 @@ public final class Orgs {
   private Object[] requireDomain(String id) {
     WosOrgDomainEntity e = id == null ? null : ctx.em.find(WosOrgDomainEntity.class, id);
     OrganizationModel o =
-        e == null || !ctx.realm.getId().equals(e.realmId)
+        e == null || !ctx.realm.getId().equals(e.getRealmId())
             ? null
-            : dir.orgs().getOrganizationById(ctx.realm, e.orgId);
-    if (o == null || o.getDomain(e.domain) == null)
+            : dir.orgs().getOrganizationById(ctx.realm, e.getOrgId());
+    if (o == null || o.getDomain(e.getDomain()) == null)
       throw WorkOSException.notFound("Organization Domain", id);
     return new Object[] {o, e};
   }
@@ -324,7 +323,7 @@ public final class Orgs {
       errs.add(new String[] {"domain", "domain must be valid domain name"});
     if (!(b.get("organization_id") instanceof String))
       errs.add(new String[] {"organization_id", "organization_id must be a string"});
-    if (!errs.isEmpty()) throw Api.validation(errs);
+    if (!errs.isEmpty()) throw WorkOSException.validation(errs);
     requireNotConsumer(domain);
     OrganizationModel o = dir.requireOrg((String) b.get("organization_id"));
     if (o.getDomains().contains(domain))
@@ -335,7 +334,7 @@ public final class Orgs {
     names.add(domain);
     o.setDomains(names);
     WosOrgDomainEntity e = dir.domainRow(o, domain);
-    e.strategy = "dns";
+    e.setStrategy("dns");
     Map<String, Object> json = dir.domainJson(o, domain);
     events.emit("organization_domain.created", json, o.getId(), null);
     return json;
@@ -343,40 +342,52 @@ public final class Orgs {
 
   public Map<String, Object> getDomain(String id) {
     Object[] d = requireDomain(id);
-    return dir.domainJson((OrganizationModel) d[0], ((WosOrgDomainEntity) d[1]).domain);
+    return dir.domainJson((OrganizationModel) d[0], ((WosOrgDomainEntity) d[1]).getDomain());
   }
 
   public void deleteDomain(String id) {
     Object[] d = requireDomain(id);
     OrganizationModel o = (OrganizationModel) d[0];
     WosOrgDomainEntity e = (WosOrgDomainEntity) d[1];
-    e.updatedAt = ctx.now();
-    Map<String, Object> json = dir.domainJson(o, e.domain);
+    e.setUpdatedAt(ctx.now());
+    Map<String, Object> json = dir.domainJson(o, e.getDomain());
     Set<String> names = new LinkedHashSet<>(o.getDomains());
-    names.remove(e.domain);
+    names.remove(e.getDomain());
     o.setDomains(names);
     ctx.em.remove(e);
     events.emit("organization_domain.deleted", json, o.getId(), null);
   }
 
   /** Looks the DNS TXT record up now. The domain stays pending when the record is not there. */
+  /**
+   * Marks a domain of a Phase Two organization verified without a DNS check (operators only).
+   *
+   * @return false when the organization or the domain does not exist in this environment
+   */
+  public boolean verifyByHand(String p2OrgId, String domain) {
+    OrganizationModel o = dir.orgs().getOrganizationById(ctx.realm, p2OrgId);
+    if (o == null || o.getDomain(domain) == null) return false;
+    o.getDomain(domain).setVerified(true);
+    return true;
+  }
+
   public Map<String, Object> verifyDomain(String id) {
     Object[] d = requireDomain(id);
     OrganizationModel o = (OrganizationModel) d[0];
     WosOrgDomainEntity e = (WosOrgDomainEntity) d[1];
-    DomainModel dm = o.getDomain(e.domain);
+    DomainModel dm = o.getDomain(e.getDomain());
     if (dm.isVerified())
       throw WorkOSException.coded(400, "domain_already_verified", "Domain is already verified.");
-    requireNotVerifiedElsewhere(e.domain, o);
-    if (e.strategy == null) e.strategy = "dns";
-    e.updatedAt = ctx.now();
+    requireNotVerifiedElsewhere(e.getDomain(), o);
+    if (e.getStrategy() == null) e.setStrategy("dns");
+    e.setUpdatedAt(ctx.now());
     String recordKey =
         Optional.ofNullable(ctx.realm.getAttribute(P2_DNS_RECORD_KEY))
             .orElse("_org-domain-ownership");
     boolean found =
-        txt(recordKey + "." + e.domain).contains(Directory.dnsValue(e.domain, o.getId()));
+        txt(recordKey + "." + e.getDomain()).contains(Directory.dnsValue(e.getDomain(), o.getId()));
     if (found) dm.setVerified(true);
-    Map<String, Object> json = dir.domainJson(o, e.domain);
+    Map<String, Object> json = dir.domainJson(o, e.getDomain());
     // A check that finds no record leaves the domain pending and reports an update, as real WorkOS
     // did when asked to
     // verify a domain with no record (captured). WorkOS's verification_failed marks the end of its
@@ -396,7 +407,7 @@ public final class Orgs {
     try {
       Hashtable<String, String> env = new Hashtable<>();
       env.put("java.naming.factory.initial", "com.sun.jndi.dns.DnsContextFactory");
-      String resolver = ctx.realm.getAttribute(DNS_RESOLVER_ATTR);
+      String resolver = ctx.realm.getAttribute(WorkOS.CONFIG_DNS_RESOLVER);
       if (resolver != null && !resolver.isBlank()) env.put("java.naming.provider.url", resolver);
       env.put("com.sun.jndi.dns.timeout.initial", "2000");
       env.put("com.sun.jndi.dns.timeout.retries", "1");

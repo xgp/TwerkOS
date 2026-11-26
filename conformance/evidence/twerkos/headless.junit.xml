@@ -1,27 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <testsuites>
-	<testcase name="H1 password sign-in: one org, verified, no MFA; session refreshes, switches and signs out like a hosted one" time="0.306725" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="H2 wrong password: invalid_credentials in the code/message shape, no tokens" time="0.075470" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="H3 unverified email: email_verification_required, emailed code completes the sign-in, method Password" time="0.098999" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="H4 TOTP: mfa_challenge lists the factor; challenge + authenticateWithTotp completes" time="31.137101" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="H5 enrolment: factor listed and challenged only after its enrolment challenge is verified" time="0.144829" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="H6 several memberships: organization_selection_required, selection scopes the session with that role" time="0.116777" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="H7 Magic Auth: existing user signs in; unknown email creates an unverified user; a second code retires the first" time="0.091149" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="H8 password reset: new password works, old fails, every session ends, email verified" time="0.126633" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="H9 createUser: can sign in; weak password -> password_strength_error with errors; duplicate refused" time="0.042472" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="H10 SSO-required organization: password sign-in returns sso_required with connection IDs, no tokens" time="0.040113" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="H11 pending token works only on its own grant; misuse leaves it usable" time="31.135653" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="N-H pending token with another client ID or another environment's API key is refused and not advanced" time="0.127156" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="N-H one-time code reused after success: one_time_code_previously_used" time="0.082837" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="N-H three wrong codes then the right one: too_many_attempts until a new code; expired code: one_time_code_expired" time="0.199358" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="N-H TOTP with a challenge of another user: user_mismatch, no session" time="0.118939" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="N-H password, Magic Auth and TOTP grants without the API key are refused" time="0.012058" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="N-H repeated wrong passwords: Keycloak brute-force lock applies even to the right password" time="0.116401" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="N-H organization-selection naming a non-member organization: organization_membership_not_found, no session" time="0.131221" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="N-H disabled user: no tokens and the same answer for right and wrong passwords" time="0.053392" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="N-H Magic Auth code for one email used with another: refused" time="0.097787" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="N-H password reset token reused, or used after 15 minutes: refused" time="0.165981" classname="test" file="conformance/tests/headless.test.mjs"/>
-	<testcase name="N-H a member removed from the session's organization: naming it fails, otherwise the organization is dropped" time="0.082366" classname="test" file="conformance/tests/headless.test.mjs"/>
+	<testcase name="H1 password sign-in: one org, verified, no MFA; session refreshes, switches and signs out like a hosted one" time="0.343902" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="H2 wrong password: invalid_credentials in the code/message shape, no tokens" time="0.119289" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="H3 unverified email: email_verification_required, emailed code completes the sign-in, method Password" time="0.154881" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="H4 TOTP: mfa_challenge lists the factor; challenge + authenticateWithTotp completes" time="31.203442" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="H5 enrolment: factor listed and challenged only after its enrolment challenge is verified" time="0.194550" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="H6 several memberships: organization_selection_required, selection scopes the session with that role" time="0.128028" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="H7 Magic Auth: existing user signs in; unknown email creates an unverified user; a second code retires the first" time="0.096011" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="H8 password reset: new password works, old fails, every session ends, email verified" time="0.170338" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="H9 createUser: can sign in; weak password -> password_strength_error with errors; duplicate refused" time="0.047325" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="H10 SSO-required organization: password sign-in returns sso_required with connection IDs, no tokens" time="0.052992" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="H11 pending token works only on its own grant; misuse leaves it usable" time="31.151006" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="N-H pending token with another client ID or another environment's API key is refused and not advanced" time="0.177083" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="N-H one-time code reused after success: one_time_code_previously_used" time="0.079493" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="N-H three wrong codes then the right one: too_many_attempts until a new code; expired code: one_time_code_expired" time="0.438484" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="N-H TOTP with a challenge of another user: user_mismatch, no session" time="0.139028" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="N-H password, Magic Auth and TOTP grants without the API key are refused" time="0.021593" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="N-H repeated wrong passwords: Keycloak brute-force lock applies even to the right password" time="0.142379" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="N-H organization-selection naming a non-member organization: organization_membership_not_found, no session" time="0.154369" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="N-H disabled user: no tokens and the same answer for right and wrong passwords" time="0.086069" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="N-H Magic Auth code for one email used with another: refused" time="0.106366" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="N-H password reset token reused, or used after 15 minutes: refused" time="0.152135" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
+	<testcase name="N-H a member removed from the session's organization: naming it fails, otherwise the organization is dropped" time="0.093257" classname="test" file="/Users/garth/workspace/saascrud/twerkos/conformance/tests/headless.test.mjs"/>
 	<!-- tests 22 -->
 	<!-- suites 0 -->
 	<!-- pass 22 -->
@@ -29,5 +29,5 @@
 	<!-- cancelled 0 -->
 	<!-- skipped 0 -->
 	<!-- todo 0 -->
-	<!-- duration_ms 64581.938708 -->
+	<!-- duration_ms 65346.469042 -->
 </testsuites>

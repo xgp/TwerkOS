@@ -56,7 +56,6 @@ public class WorkOSRootPathFilter implements ContainerRequestFilter {
           "flag_rules",
           "flag_targets");
 
-  public static final String HOST_ATTRIBUTE = "workos.hostname";
   public static final String ORIGINAL_PATH_PROPERTY = "workos.original-path";
 
   @Override

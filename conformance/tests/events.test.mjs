@@ -197,12 +197,12 @@ test('E4 webhook endpoints: create (secret), list, get, update, delete; E-N3 the
     if (bad.startsWith('http://')) { await w.webhooks.deleteWebhookEndpoint({ id: e.body.id }); continue; } // the local environments allow http receivers (workos.webhooks.allow_http); env-b below, with the setting removed, does not
     assert.deepEqual(e.body, { message: 'The `endpoint_url` must be an HTTPS URL', code: 'invalid_url' });
   }
-  await kc('PUT', '/realms/env-b/workos/admin/environment', { hostname: 'env-b.localhost', origin: 'https://env-b.localhost:8443', 'workos.webhooks.allow_http': null });
+  await kc('PUT', '/admin/realms/env-b/workos/config', { config: { 'webhooks.allow-http': null } });
   try {
     const b = await environment('env-b');
     const e = await fails(() => b.workos.webhooks.createWebhookEndpoint({ endpointUrl: `http://hooks-${t}.example.test/hook`, events: ['user.created'] }), 422, 'invalid_url');
     assert.equal(e.message, 'The `endpoint_url` must be an HTTPS URL');
-  } finally { await kc('PUT', '/realms/env-b/workos/admin/environment', { hostname: 'env-b.localhost', origin: 'https://env-b.localhost:8443', 'workos.webhooks.allow_http': 'true' }); }
+  } finally { await kc('PUT', '/admin/realms/env-b/workos/config', { config: { 'webhooks.allow-http': 'true' } }); }
   const unknown = await raw('POST', '/webhook_endpoints', { body: { endpoint_url: `${url}2`, events: ['nope.nope'] } });
   assert.deepEqual(unknown.body, { code: 'invalid_request_parameters', message: 'Validation failed', errors: [{ code: 'unknown_event_type', message: '`nope.nope` is not a supported event type' }] });
   const none = await raw('POST', '/webhook_endpoints', { body: { endpoint_url: `${url}3`, events: [] } });

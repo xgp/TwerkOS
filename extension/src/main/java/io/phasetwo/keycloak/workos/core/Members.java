@@ -1,8 +1,6 @@
 package io.phasetwo.keycloak.workos.core;
 
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosInvitationEntity;
-import io.phasetwo.keycloak.workos.resource.Api;
-import io.phasetwo.keycloak.workos.resource.Keyset;
 import io.phasetwo.keycloak.workos.util.Json;
 import io.phasetwo.keycloak.workos.util.WorkOSException;
 import io.phasetwo.service.model.OrganizationMemberModel;
@@ -83,7 +81,7 @@ public final class Members {
           new String[] {
             "organization_id_string_required", "Organization Id must be a non-empty string."
           });
-    if (!errs.isEmpty()) throw Api.invalidParameters(errs);
+    if (!errs.isEmpty()) throw WorkOSException.invalidParameters(errs);
     String userId = (String) b.get("user_id"), orgId = (String) b.get("organization_id");
     List<String> given = rolesIn(b);
     OrganizationModel o = dir.requireOrg(orgId);
@@ -132,9 +130,11 @@ public final class Members {
   public Map<String, Object> get(String id) {
     if (dir.membershipInternal(id) == null) {
       WosInvitationEntity i = new Invitations(ctx).pendingByMembershipId(id);
-      UserModel u = i == null ? null : dir.userByEmail(i.email);
+      UserModel u = i == null ? null : dir.userByEmail(i.getEmail());
       OrganizationModel o =
-          u == null || i.orgId == null ? null : dir.orgs().getOrganizationById(ctx.realm, i.orgId);
+          u == null || i.getOrgId() == null
+              ? null
+              : dir.orgs().getOrganizationById(ctx.realm, i.getOrgId());
       if (o != null) return json(new Item(o, u, i));
     }
     Object[] m = dir.requireMembership(id);
@@ -187,13 +187,13 @@ public final class Members {
     WosInvitationEntity i = it.pending();
     List<String> slugs = Invitations.roleSlugs(i);
     return dir.membershipJson(
-        i.membershipId,
+        i.getMembershipId(),
         it.org(),
         it.user(),
         "pending",
         slugs.isEmpty() ? List.of(roles.defaultRole()) : slugs,
-        Json.iso(i.createdAt),
-        Json.iso(i.createdAt));
+        Json.iso(i.getCreatedAt()),
+        Json.iso(i.getCreatedAt()));
   }
 
   public static Set<String> statuses(List<String> raw) {
@@ -202,7 +202,7 @@ public final class Members {
       for (String s : raw) for (String x : s.split(",")) if (!x.isBlank()) out.add(x.trim());
     for (String s : out)
       if (!Set.of("active", "inactive", "pending").contains(s))
-        throw Api.validation(
+        throw WorkOSException.validation(
             "statuses",
             "each value in statuses must be one of the following values: active, inactive, pending");
     if (out.isEmpty()) out.add("active");
@@ -233,7 +233,7 @@ public final class Members {
               : new Keyset.Key(((Date) r.get(0)[0]).getTime(), (String) r.get(0)[1]);
         }
         WosInvitationEntity i = new Invitations(ctx).pendingByMembershipId(publicId);
-        return i == null ? null : new Keyset.Key(i.createdAt, i.membershipId);
+        return i == null ? null : new Keyset.Key(i.getCreatedAt(), i.getMembershipId());
       }
 
       @Override
@@ -309,11 +309,12 @@ public final class Members {
                   asc,
                   n)) {
             WosInvitationEntity i = (WosInvitationEntity) r[0];
-            OrganizationModel o = dir.orgs().getOrganizationById(ctx.realm, i.orgId);
+            OrganizationModel o = dir.orgs().getOrganizationById(ctx.realm, i.getOrgId());
             UserModel u = ctx.session.users().getUserById(ctx.realm, (String) r[1]);
             if (o != null && u != null && !o.hasMembership(u))
               out.add(
-                  new Keyset.Row<>(new Item(o, u, i), new Keyset.Key(i.createdAt, i.membershipId)));
+                  new Keyset.Row<>(
+                      new Item(o, u, i), new Keyset.Key(i.getCreatedAt(), i.getMembershipId())));
           }
           Comparator<Keyset.Row<Item>> c =
               Comparator.<Keyset.Row<Item>>comparingLong(x -> x.key().t())

@@ -76,9 +76,7 @@ public class WorkOSEventListener implements EventListenerProvider {
         // §A10)
         case CUSTOM_REQUIRED_ACTION, CUSTOM_REQUIRED_ACTION_ERROR -> {
           String orgId = e.getDetails() == null ? null : e.getDetails().get("org_id");
-          if (orgId != null)
-            Reconcile.invitationsLater(
-                session.getKeycloakSessionFactory(), ctx.realm.getId(), orgId);
+          if (orgId != null) Reconcile.invitationsLater(session, ctx.realm.getId(), orgId);
         }
         default -> {}
       }
@@ -159,7 +157,7 @@ public class WorkOSEventListener implements EventListenerProvider {
               && domain != null
               && o.getDomain(domain) != null
               && o.getDomain(domain).isVerified()) {
-            dir.domainRow(o, domain).updatedAt = ctx.now();
+            dir.domainRow(o, domain).setUpdatedAt(ctx.now());
             events.emit("organization_domain.verified", dir.domainJson(o, domain), o.getId(), null);
           }
         }

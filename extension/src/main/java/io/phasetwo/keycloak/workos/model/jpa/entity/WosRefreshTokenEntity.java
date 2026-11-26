@@ -1,100 +1,56 @@
 package io.phasetwo.keycloak.workos.model.jpa.entity;
 
+import jakarta.persistence.Access;
+import jakarta.persistence.AccessType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
 
 /** table WOS_REFRESH_TOKEN. */
+@Getter
+@Setter
 @Entity
 @Table(name = "WOS_REFRESH_TOKEN")
 public class WosRefreshTokenEntity {
   @Id
   @Column(name = "TOKEN_HASH", length = 64)
-  private String tokenHash;
+  @Access(AccessType.PROPERTY)
+  protected String tokenHash;
 
-  @Column(name = "REALM_ID", length = 36)
-  private String realmId;
+  @Column(name = "REALM_ID", length = 36, nullable = false)
+  protected String realmId;
 
   @Column(name = "SESSION_ID", length = 64)
-  private String sessionId;
+  protected String sessionId;
 
   @Column(name = "CREATED_AT")
-  private Long createdAt;
+  protected Long createdAt;
 
   @Column(name = "USED_AT")
-  private Long usedAt;
+  protected Long usedAt;
 
   @Column(name = "SUCCESSOR_HASH", length = 64)
-  private String successorHash;
+  protected String successorHash;
 
   @Column(name = "SUCCESSOR_VALUE", length = 128)
-  private String successorValue;
+  protected String successorValue;
 
   @Column(name = "REVOKED")
-  private Boolean revoked;
+  protected Boolean revoked;
 
-  public String getTokenHash() {
-    return tokenHash;
+  @Override
+  public boolean equals(Object o) {
+    return this == o
+        || (o instanceof WosRefreshTokenEntity e
+            && tokenHash != null
+            && tokenHash.equals(e.tokenHash));
   }
 
-  public void setTokenHash(String v) {
-    this.tokenHash = v;
-  }
-
-  public String getRealmId() {
-    return realmId;
-  }
-
-  public void setRealmId(String v) {
-    this.realmId = v;
-  }
-
-  public String getSessionId() {
-    return sessionId;
-  }
-
-  public void setSessionId(String v) {
-    this.sessionId = v;
-  }
-
-  public Long getCreatedAt() {
-    return createdAt;
-  }
-
-  public void setCreatedAt(Long v) {
-    this.createdAt = v;
-  }
-
-  public Long getUsedAt() {
-    return usedAt;
-  }
-
-  public void setUsedAt(Long v) {
-    this.usedAt = v;
-  }
-
-  public String getSuccessorHash() {
-    return successorHash;
-  }
-
-  public void setSuccessorHash(String v) {
-    this.successorHash = v;
-  }
-
-  public String getSuccessorValue() {
-    return successorValue;
-  }
-
-  public void setSuccessorValue(String v) {
-    this.successorValue = v;
-  }
-
-  public Boolean getRevoked() {
-    return revoked;
-  }
-
-  public void setRevoked(Boolean v) {
-    this.revoked = v;
+  @Override
+  public int hashCode() {
+    return tokenHash == null ? 0 : tokenHash.hashCode();
   }
 }

@@ -2,8 +2,8 @@ package io.phasetwo.keycloak.workos.resource;
 
 import io.phasetwo.keycloak.workos.core.Directory;
 import io.phasetwo.keycloak.workos.core.Roles;
-import io.phasetwo.keycloak.workos.model.jpa.entity.WosPermissionEntity;
 import io.phasetwo.keycloak.workos.util.Json;
+import io.phasetwo.keycloak.workos.util.WorkOSException;
 import io.phasetwo.service.model.OrganizationModel;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -16,8 +16,6 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -44,12 +42,13 @@ public class AuthorizationResource {
   @SuppressWarnings("unchecked")
   private static List<String> permissions(Map<String, Object> b) {
     if (!(b.get("permissions") instanceof List<?> l))
-      throw Api.validation("permissions", "permissions must be an array");
+      throw WorkOSException.validation("permissions", "permissions must be an array");
     return ((List<Object>) l).stream().map(String::valueOf).toList();
   }
 
   private static String slugOf(Map<String, Object> b) {
-    if (!(b.get("slug") instanceof String s)) throw Api.validation("slug", "slug must be a string");
+    if (!(b.get("slug") instanceof String s))
+      throw WorkOSException.validation("slug", "slug must be a string");
     return s;
   }
 
@@ -202,47 +201,7 @@ public class AuthorizationResource {
       @QueryParam("before") String before,
       @QueryParam("after") String after,
       @QueryParam("order") String order) {
-    return api.read(
-        () ->
-            Keyset.page(
-                new Keyset.Source<WosPermissionEntity>() {
-                  @Override
-                  public Keyset.Key cursor(String id) {
-                    WosPermissionEntity p = api.ctx.em.find(WosPermissionEntity.class, id);
-                    return p == null || !api.ctx.realm.getId().equals(p.realmId)
-                        ? null
-                        : new Keyset.Key(p.createdAt, p.id);
-                  }
-
-                  @Override
-                  public List<Keyset.Row<WosPermissionEntity>> fetch(
-                      Keyset.Key bound, boolean asc, int n) {
-                    Map<String, Object> params = new HashMap<>();
-                    params.put("r", api.ctx.realm.getId());
-                    List<Keyset.Row<WosPermissionEntity>> out = new ArrayList<>();
-                    for (Object[] r :
-                        Keyset.query(
-                            api.ctx.em,
-                            "select p from WosPermissionEntity p",
-                            "p.realmId = :r",
-                            "p.createdAt",
-                            "p.id",
-                            params,
-                            bound == null ? null : bound.t(),
-                            bound == null ? null : bound.id(),
-                            asc,
-                            n)) {
-                      WosPermissionEntity p = (WosPermissionEntity) r[0];
-                      out.add(new Keyset.Row<>(p, new Keyset.Key(p.createdAt, p.id)));
-                    }
-                    return out;
-                  }
-                },
-                Roles::permissionJson,
-                limit,
-                before,
-                after,
-                order));
+    return api.read(() -> new Roles(api.ctx).permissionsPage(limit, before, after, order));
   }
 
   @GET

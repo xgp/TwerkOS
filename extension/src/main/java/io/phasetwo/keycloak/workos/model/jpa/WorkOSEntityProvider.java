@@ -55,7 +55,7 @@ public class WorkOSEntityProvider implements JpaEntityProvider {
 
   @Override
   public String getChangelogLocation() {
-    return "META-INF/workos-changelog.xml";
+    return "META-INF/jpa-changelog-workos-master.xml";
   }
 
   @Override

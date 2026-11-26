@@ -86,7 +86,11 @@ test('H3 unverified email: email_verification_required, emailed code completes t
   const pending = err.rawData.pending_authentication_token;
   assert.ok(pending);
   const ev1 = await um.getEmailVerification(err.rawData.email_verification_id);
-  if (twerkos) assert.equal(await mailpitCode(user.email), ev1.code, 'the code was emailed');
+  if (twerkos) {
+    // mail leaves after the request commits, so poll for it
+    let mailed; for (let i = 0; i < 40 && mailed !== ev1.code; i++) { mailed = await mailpitCode(user.email).catch(() => null); if (mailed !== ev1.code) await new Promise((r) => setTimeout(r, 250)); }
+    assert.equal(mailed, ev1.code, 'the code was emailed');
+  }
   const r = await um.authenticateWithEmailVerification({ clientId: env.clientId, pendingAuthenticationToken: pending, code: ev1.code });
   assert.equal(r.authenticationMethod, 'Password');
   assert.equal(r.user.emailVerified, true);

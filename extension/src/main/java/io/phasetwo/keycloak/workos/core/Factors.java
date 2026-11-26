@@ -51,6 +51,7 @@ public final class Factors {
         f.setCredentialId(c.getId());
         f.setVerified(true);
         ctx.em.persist(f);
+        ctx.em.flush();
       }
     }
     ctx.em.flush();
@@ -94,6 +95,7 @@ public final class Factors {
     String label = totpUser != null ? totpUser : user.getEmail();
     WosAuthFactorEntity f = newFactor(user, raw, iss, label);
     ctx.em.persist(f);
+    ctx.em.flush();
     WosChallengeEntity ch = challenge(f);
     return Json.obj()
         .with("authentication_factor", factorJson(f, true))
@@ -117,6 +119,7 @@ public final class Factors {
     c.setExpiresAt(ctx.now() + CHALLENGE_LIFETIME_MS);
     c.setAttempts(0);
     ctx.em.persist(c);
+    ctx.em.flush();
     return c;
   }
 
@@ -227,5 +230,12 @@ public final class Factors {
 
   private static String enc(String s) {
     return URLEncoder.encode(s == null ? "" : s, StandardCharsets.UTF_8).replace("+", "%20");
+  }
+
+  /** Checks a code for the challenge with this ID and returns the WorkOS verification response. */
+  public Map<String, Object> verifyChallenge(String id, String code) {
+    WosChallengeEntity c = findChallenge(id);
+    boolean valid = verify(c, code);
+    return Json.obj().with("challenge", challengeJson(c)).with("valid", valid);
   }
 }

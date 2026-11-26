@@ -4,6 +4,7 @@ import io.phasetwo.keycloak.workos.model.jpa.entity.WosOneTimeCodeEntity;
 import io.phasetwo.keycloak.workos.util.Ids;
 import io.phasetwo.keycloak.workos.util.Json;
 import io.phasetwo.keycloak.workos.util.WorkOSException;
+import java.util.List;
 import java.util.Map;
 import org.keycloak.models.UserModel;
 
@@ -45,13 +46,22 @@ public final class OneTimeCodes {
     c.setAttempts(0);
     c.setSuperseded(false);
     ctx.em.persist(c);
-    new Mail(ctx)
-        .send(
-            user,
-            MAGIC_AUTH.equals(kind) ? "Your sign-in code" : "Verify your email address",
-            (MAGIC_AUTH.equals(kind) ? "Your sign-in code is " : "Your email verification code is ")
-                + c.getCode()
-                + ". It expires in 10 minutes.");
+    ctx.em.flush();
+    boolean magic = MAGIC_AUTH.equals(kind);
+    Emails.send(
+        ctx,
+        user.getId(),
+        user.getEmail(),
+        "workos-code.ftl",
+        magic ? "workosMagicAuthSubject" : "workosEmailVerificationSubject",
+        List.of(),
+        Map.of(
+            "bodyKey",
+            magic ? "workosMagicAuthBody" : "workosEmailVerificationBody",
+            "code",
+            c.getCode(),
+            "minutes",
+            LIFETIME_MS / 60_000));
     return c;
   }
 
@@ -132,5 +142,17 @@ public final class OneTimeCodes {
         .with("code", c.getCode())
         .with("created_at", Json.iso(c.getCreatedAt()))
         .with("updated_at", Json.iso(c.getCreatedAt()));
+  }
+
+  public Map<String, Object> magicAuthJson(String id) {
+    WosOneTimeCodeEntity e = find(id, MAGIC_AUTH);
+    return magicAuthJson(
+        e, new Directory(ctx), ctx.session.users().getUserById(ctx.realm, e.getUserId()));
+  }
+
+  public Map<String, Object> emailVerificationJson(String id) {
+    WosOneTimeCodeEntity e = find(id, EMAIL_VERIFICATION);
+    return emailVerificationJson(
+        e, new Directory(ctx), ctx.session.users().getUserById(ctx.realm, e.getUserId()));
   }
 }

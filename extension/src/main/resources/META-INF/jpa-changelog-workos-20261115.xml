@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.5.xsd">
+  <!-- WHY: the tables behind the WorkOS session and sign-in surface (docs/data-model.md sections 1 to 5):
+       sessions and rotating refresh tokens, the hosted-flow bridge (authorization requests and codes),
+       headless sign-in state (pending authentications, one-time codes, password resets, TOTP factors and
+       challenges), API keys, and the map from WorkOS IDs to Keycloak objects.
+       Conventions: names are prefixed P2_ because index and constraint names are schema-global; there are
+       no foreign keys to Keycloak tables, rows are removed on realm, user and organization removal
+       (events/WorkOSEventListenerFactory, core/Cleanup); times are epoch milliseconds (BIGINT), as in
+       Keycloak's own tables. -->
+  <changeSet author="phasetwo" id="workos-wos-session-create-table">
+    <createTable tableName="WOS_SESSION">
+      <column name="ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="USER_ID" type="VARCHAR(36)"/>
+      <column name="CLIENT_ID" type="VARCHAR(64)"/>
+      <column name="KC_USER_SESSION_ID" type="VARCHAR(64)"/>
+      <column name="ORGANIZATION_ID" type="VARCHAR(36)"/>
+      <column name="AUTH_METHOD" type="VARCHAR(32)"/>
+      <column name="IDP_ALIAS" type="VARCHAR(255)"/>
+      <column name="AUTH_TIME" type="BIGINT"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="UPDATED_AT" type="BIGINT"/>
+      <column name="EXPIRES_AT" type="BIGINT"/>
+      <column name="STATUS" type="VARCHAR(16)"/>
+      <column name="IP_ADDRESS" type="VARCHAR(64)"/>
+      <column name="USER_AGENT" type="VARCHAR(512)"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_SESSION" tableName="WOS_SESSION"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-session-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_SESSION_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_SESSION_0" tableName="WOS_SESSION"><column name="USER_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-session-index-1">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_SESSION_1"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_SESSION_1" tableName="WOS_SESSION"><column name="KC_USER_SESSION_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-session-index-2">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_SESSION_2"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_SESSION_2" tableName="WOS_SESSION"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-refresh-token-create-table">
+    <createTable tableName="WOS_REFRESH_TOKEN">
+      <column name="TOKEN_HASH" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="SESSION_ID" type="VARCHAR(64)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="USED_AT" type="BIGINT"/>
+      <column name="SUCCESSOR_HASH" type="VARCHAR(64)"/>
+      <column name="SUCCESSOR_VALUE" type="VARCHAR(128)"/>
+      <column name="REVOKED" type="BOOLEAN"/>
+    </createTable>
+    <addPrimaryKey columnNames="TOKEN_HASH" constraintName="PK_P2_WOS_REFRESH_TOKEN" tableName="WOS_REFRESH_TOKEN"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-refresh-token-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_REFRESH_TOKEN_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_REFRESH_TOKEN_0" tableName="WOS_REFRESH_TOKEN"><column name="SESSION_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-refresh-token-index-1">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_REFRESH_TOKEN_1"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_REFRESH_TOKEN_1" tableName="WOS_REFRESH_TOKEN"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-auth-code-create-table">
+    <createTable tableName="WOS_AUTH_CODE">
+      <column name="CODE_HASH" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="CLIENT_ID" type="VARCHAR(64)"/>
+      <column name="REDIRECT_URI" type="VARCHAR(2048)"/>
+      <column name="CODE_CHALLENGE" type="VARCHAR(128)"/>
+      <column name="USER_ID" type="VARCHAR(36)"/>
+      <column name="ORGANIZATION_ID" type="VARCHAR(36)"/>
+      <column name="AUTH_METHOD" type="VARCHAR(32)"/>
+      <column name="IDP_ALIAS" type="VARCHAR(255)"/>
+      <column name="AUTH_TIME" type="BIGINT"/>
+      <column name="KC_USER_SESSION_ID" type="VARCHAR(64)"/>
+      <column name="EXPIRES_AT" type="BIGINT"/>
+      <column name="USED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="CODE_HASH" constraintName="PK_P2_WOS_AUTH_CODE" tableName="WOS_AUTH_CODE"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-auth-code-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_AUTH_CODE_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_AUTH_CODE_0" tableName="WOS_AUTH_CODE"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-auth-request-create-table">
+    <createTable tableName="WOS_AUTH_REQUEST">
+      <column name="ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="CLIENT_ID" type="VARCHAR(64)"/>
+      <column name="REDIRECT_URI" type="VARCHAR(2048)"/>
+      <column name="STATE" type="VARCHAR(4000)"/>
+      <column name="CODE_CHALLENGE" type="VARCHAR(128)"/>
+      <column name="ORGANIZATION_ID" type="VARCHAR(36)"/>
+      <column name="CONNECTION_ALIAS" type="VARCHAR(255)"/>
+      <column name="PROVIDER" type="VARCHAR(64)"/>
+      <column name="KC_VERIFIER" type="VARCHAR(128)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="EXPIRES_AT" type="BIGINT"/>
+      <column name="STATUS" type="VARCHAR(16)"/>
+      <column name="USER_ID" type="VARCHAR(36)"/>
+      <column name="KC_USER_SESSION_ID" type="VARCHAR(64)"/>
+      <column name="AUTH_METHOD" type="VARCHAR(32)"/>
+      <column name="IDP_ALIAS" type="VARCHAR(255)"/>
+      <column name="AUTH_TIME" type="BIGINT"/>
+      <column name="CSRF" type="VARCHAR(64)"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_AUTH_REQUEST" tableName="WOS_AUTH_REQUEST"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-auth-request-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_AUTH_REQUEST_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_AUTH_REQUEST_0" tableName="WOS_AUTH_REQUEST"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-pending-auth-create-table">
+    <createTable tableName="WOS_PENDING_AUTH">
+      <column name="TOKEN_HASH" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="CLIENT_ID" type="VARCHAR(64)"/>
+      <column name="USER_ID" type="VARCHAR(36)"/>
+      <column name="STEP" type="VARCHAR(32)"/>
+      <column name="AUTH_METHOD" type="VARCHAR(32)"/>
+      <column name="AUTH_TIME" type="BIGINT"/>
+      <column name="DATA" type="VARCHAR(2048)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="EXPIRES_AT" type="BIGINT"/>
+      <column name="USED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="TOKEN_HASH" constraintName="PK_P2_WOS_PENDING_AUTH" tableName="WOS_PENDING_AUTH"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-pending-auth-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_PENDING_AUTH_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_PENDING_AUTH_0" tableName="WOS_PENDING_AUTH"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-one-time-code-create-table">
+    <createTable tableName="WOS_ONE_TIME_CODE">
+      <column name="ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="USER_ID" type="VARCHAR(36)"/>
+      <column name="EMAIL" type="VARCHAR(255)"/>
+      <column name="KIND" type="VARCHAR(32)"/>
+      <column name="CODE" type="VARCHAR(16)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="EXPIRES_AT" type="BIGINT"/>
+      <column name="ATTEMPTS" type="INT"/>
+      <column name="USED_AT" type="BIGINT"/>
+      <column name="SUPERSEDED" type="BOOLEAN"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_ONE_TIME_CODE" tableName="WOS_ONE_TIME_CODE"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-one-time-code-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_ONE_TIME_CODE_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_ONE_TIME_CODE_0" tableName="WOS_ONE_TIME_CODE"><column name="REALM_ID"/><column name="USER_ID"/><column name="KIND"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-password-reset-create-table">
+    <createTable tableName="WOS_PASSWORD_RESET">
+      <column name="ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="USER_ID" type="VARCHAR(36)"/>
+      <column name="EMAIL" type="VARCHAR(255)"/>
+      <column name="TOKEN_HASH" type="VARCHAR(64)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="EXPIRES_AT" type="BIGINT"/>
+      <column name="USED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_PASSWORD_RESET" tableName="WOS_PASSWORD_RESET"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-password-reset-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_PASSWORD_RESET_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_PASSWORD_RESET_0" tableName="WOS_PASSWORD_RESET"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-auth-factor-create-table">
+    <createTable tableName="WOS_AUTH_FACTOR">
+      <column name="ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="USER_ID" type="VARCHAR(36)"/>
+      <column name="TYPE" type="VARCHAR(16)"/>
+      <column name="SECRET" type="VARCHAR(128)"/>
+      <column name="CREDENTIAL_ID" type="VARCHAR(36)"/>
+      <column name="ISSUER" type="VARCHAR(255)"/>
+      <column name="USER_LABEL" type="VARCHAR(255)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="UPDATED_AT" type="BIGINT"/>
+      <column name="VERIFIED" type="BOOLEAN"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_AUTH_FACTOR" tableName="WOS_AUTH_FACTOR"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-auth-factor-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_AUTH_FACTOR_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_AUTH_FACTOR_0" tableName="WOS_AUTH_FACTOR"><column name="USER_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-auth-factor-index-1">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_AUTH_FACTOR_1"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_AUTH_FACTOR_1" tableName="WOS_AUTH_FACTOR"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-challenge-create-table">
+    <createTable tableName="WOS_CHALLENGE">
+      <column name="ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="FACTOR_ID" type="VARCHAR(64)"/>
+      <column name="USER_ID" type="VARCHAR(36)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="EXPIRES_AT" type="BIGINT"/>
+      <column name="ATTEMPTS" type="INT"/>
+      <column name="VERIFIED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_CHALLENGE" tableName="WOS_CHALLENGE"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-challenge-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_CHALLENGE_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_CHALLENGE_0" tableName="WOS_CHALLENGE"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-api-key-create-table">
+    <createTable tableName="WOS_API_KEY">
+      <column name="ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="NAME" type="VARCHAR(255)"/>
+      <column name="KEY_HASH" type="VARCHAR(64)"/>
+      <column name="PREFIX" type="VARCHAR(32)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_API_KEY" tableName="WOS_API_KEY"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-api-key-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_API_KEY_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_API_KEY_0" tableName="WOS_API_KEY"><column name="KEY_HASH"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-api-key-index-1">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_API_KEY_1"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_API_KEY_1" tableName="WOS_API_KEY"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-id-map-create-table">
+    <createTable tableName="WOS_ID_MAP">
+      <column name="PUBLIC_ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="KIND" type="VARCHAR(32)"/>
+      <column name="INTERNAL_ID" type="VARCHAR(255)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="PUBLIC_ID" constraintName="PK_P2_WOS_ID_MAP" tableName="WOS_ID_MAP"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-id-map-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_ID_MAP_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_ID_MAP_0" tableName="WOS_ID_MAP"><column name="REALM_ID"/><column name="KIND"/><column name="INTERNAL_ID"/></createIndex>
+  </changeSet>
+</databaseChangeLog>

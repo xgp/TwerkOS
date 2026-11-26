@@ -1,39 +1,56 @@
 package io.phasetwo.keycloak.workos.model.jpa.entity;
 
+import jakarta.persistence.Access;
+import jakarta.persistence.AccessType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
 
 /** table WOS_ORG_ROLE. Organization-specific role: name, description and permissions of a Phase Two organization role that mirrors no environment role (NS-07). */
+@Getter
+@Setter
 @Entity
 @Table(name = "WOS_ORG_ROLE")
 public class WosOrgRoleEntity {
   @Id
   @Column(name = "ID", length = 64)
-  public String id;
+  @Access(AccessType.PROPERTY)
+  protected String id;
 
-  @Column(name = "REALM_ID", length = 36)
-  public String realmId;
+  @Column(name = "REALM_ID", length = 36, nullable = false)
+  protected String realmId;
 
   @Column(name = "ORG_ID", length = 36)
-  public String orgId;
+  protected String orgId;
 
   @Column(name = "SLUG", length = 128)
-  public String slug;
+  protected String slug;
 
   @Column(name = "NAME", length = 255)
-  public String name;
+  protected String name;
 
   @Column(name = "DESCRIPTION", length = 1024)
-  public String description;
+  protected String description;
 
   @Column(name = "PERMISSIONS", length = 1000000)
-  public String permissions;
+  protected String permissions;
 
   @Column(name = "CREATED_AT")
-  public Long createdAt;
+  protected Long createdAt;
 
   @Column(name = "UPDATED_AT")
-  public Long updatedAt;
+  protected Long updatedAt;
+
+  @Override
+  public boolean equals(Object o) {
+    return this == o || (o instanceof WosOrgRoleEntity e && id != null && id.equals(e.id));
+  }
+
+  @Override
+  public int hashCode() {
+    return id == null ? 0 : id.hashCode();
+  }
 }

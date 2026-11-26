@@ -196,7 +196,7 @@ test('W8 NS-14: a domain another organization has verified cannot be added or ve
     await fails(() => w.organizationDomains.verifyOrganizationDomain(p2.id), 409, 'domain_verified_by_another_organization');
   } finally { await dns.close(); }
   // the environment setting that reproduces real WorkOS (captures/workos-real/next-scope/domains.json): the add is accepted, pending
-  await kc('PUT', '/realms/env-b/workos/admin/environment', { hostname: 'env-b.localhost', origin: 'https://env-b.localhost:8443', 'workos.domain_uniqueness': 'off' });
+  await kc('PUT', '/admin/realms/env-b/workos/config', { config: { 'domain-uniqueness': 'off' } });
   try {
     const eb = await environment('env-b', { wire: env.wire });
     const x = await eb.workos.organizations.createOrganization({ name: `Org x ${t}`, domainData: [{ domain: `off-${t}.example.test`, state: 'verified' }] });
@@ -205,7 +205,7 @@ test('W8 NS-14: a domain another organization has verified cannot be added or ve
     assert.equal(d.state, 'pending');
     note(`with workos.domain_uniqueness=off (env-b), organization ${y.id} was given the domain organization ${x.id} has verified, as real WorkOS allows`);
   } finally {
-    await kc('PUT', '/realms/env-b/workos/admin/environment', { hostname: 'env-b.localhost', origin: 'https://env-b.localhost:8443', 'workos.domain_uniqueness': null });
+    await kc('PUT', '/admin/realms/env-b/workos/config', { config: { 'domain-uniqueness': null } });
   }
   save();
 });
@@ -224,7 +224,7 @@ test('W9 a conflict made out of band in Phase Two is logged, and domain routing 
   // out of band: Phase Two lets a second organization hold and verify the same domain
   const pb = await kc('POST', '/realms/env-a/orgs', { name: `Org b ${t}`, domains: [domain] }, { raw: true });
   const pbId = pb.headers.get('location').split('/').pop();
-  await kc('PUT', `/realms/env-a/workos/admin/organizations/${pbId}/domains/${domain}/verified`);
+  await kc('PUT', `/admin/realms/env-a/workos/organizations/${pbId}/domains/${domain}/verified`);
   const since = new Date(Date.now() - 1000).toISOString();
   const s = await um.authenticateWithPassword({ clientId: env.clientId, email: u.email, password: PASSWORD });
   assert.ok(s.organizationId == null, 'neither organization claims the user by domain');

@@ -1,15 +1,54 @@
 package io.phasetwo.keycloak.workos.resource;
 
 import com.google.auto.service.AutoService;
+import com.google.common.util.concurrent.MoreExecutors;
+import io.phasetwo.keycloak.workos.WorkOS;
+import io.phasetwo.keycloak.workos.core.Ctx;
+import io.phasetwo.keycloak.workos.core.Purge;
+import io.phasetwo.keycloak.workos.core.Reconcile;
+import io.phasetwo.keycloak.workos.core.Webhooks;
+import io.phasetwo.keycloak.workos.routing.HostRealmResolver;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import lombok.extern.jbosslog.JBossLog;
 import org.keycloak.Config;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.KeycloakSessionFactory;
+import org.keycloak.models.utils.KeycloakModelUtils;
+import org.keycloak.models.utils.PostMigrationEvent;
 import org.keycloak.services.resource.RealmResourceProvider;
 import org.keycloak.services.resource.RealmResourceProviderFactory;
 
+/**
+ * Mounts the WorkOS API at {@code /realms/{realm}/workos} and owns the extension's background work:
+ * the host-binding reload, the webhook outbox and the purge.
+ *
+ * <p>Server settings ({@code --spi-realm-restapi-extension-workos-<key>}, environment
+ * {@code KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_<KEY>}):
+ *
+ * <ul>
+ *   <li>{@code threads}: size of the background pool, default 4;
+ *   <li>{@code host-reload-seconds}: how often host bindings are re-read, default 15;
+ *   <li>{@code outbox-interval-millis}: pause between webhook outbox runs, default 1000;
+ *   <li>{@code purge-interval-seconds}: pause between purge runs, default 3600.
+ * </ul>
+ */
+@JBossLog
 @AutoService(RealmResourceProviderFactory.class)
 public class WorkOSResourceProviderFactory implements RealmResourceProviderFactory {
-  public static final String ID = "workos";
+  public static final String ID = WorkOS.PROVIDER_ID;
+
+  private ScheduledExecutorService executor;
+  private int threads;
+  private long hostReloadSeconds;
+  private long outboxIntervalMillis;
+  private long purgeIntervalSeconds;
+
+  @Override
+  public String getId() {
+    return ID;
+  }
 
   @Override
   public RealmResourceProvider create(KeycloakSession session) {
@@ -17,86 +56,77 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
   }
 
   @Override
-  public void init(Config.Scope config) {}
+  public void init(Config.Scope config) {
+    threads = positive(config, "threads", 4);
+    hostReloadSeconds = positive(config, "hostReloadSeconds", 15);
+    outboxIntervalMillis = positive(config, "outboxIntervalMillis", 1000);
+    purgeIntervalSeconds = positive(config, "purgeIntervalSeconds", 3600);
+    executor =
+        MoreExecutors.getExitingScheduledExecutorService(new ScheduledThreadPoolExecutor(threads));
+  }
 
-  @Override
-  public void postInit(KeycloakSessionFactory factory) {
-    io.phasetwo.keycloak.workos.routing.HostRealmResolver.reload(factory);
-    java.util.concurrent.Executors.newSingleThreadScheduledExecutor(
-            r -> {
-              Thread t = new Thread(r, "workos-host-bindings");
-              t.setDaemon(true);
-              return t;
-            })
-        .scheduleWithFixedDelay(
-            () -> io.phasetwo.keycloak.workos.routing.HostRealmResolver.reload(factory),
-            15,
-            15,
-            java.util.concurrent.TimeUnit.SECONDS);
-    org.jboss.logging.Logger log =
-        org.jboss.logging.Logger.getLogger(WorkOSResourceProviderFactory.class);
-    // webhook outbox: every second, each run in its own transaction (rows are locked, so several
-    // nodes do not double-post)
-    java.util.concurrent.Executors.newSingleThreadScheduledExecutor(
-            r -> {
-              Thread t = new Thread(r, "workos-webhook-outbox");
-              t.setDaemon(true);
-              return t;
-            })
-        .scheduleWithFixedDelay(
-            () -> {
-              try {
-                org.keycloak.models.utils.KeycloakModelUtils.runJobInTransaction(
-                    factory, io.phasetwo.keycloak.workos.core.Webhooks::deliverDue);
-              } catch (Throwable e) {
-                log.debug("webhook outbox run failed", e);
-              }
-            },
-            10,
-            1,
-            java.util.concurrent.TimeUnit.SECONDS);
-    // purge and invitation reconciliation: shortly after start, then hourly
-    java.util.concurrent.Executors.newSingleThreadScheduledExecutor(
-            r -> {
-              Thread t = new Thread(r, "workos-purge");
-              t.setDaemon(true);
-              return t;
-            })
-        .scheduleWithFixedDelay(
-            () -> {
-              try {
-                org.keycloak.models.utils.KeycloakModelUtils.runJobInTransaction(
-                    factory,
-                    s -> {
-                      log.infof("WorkOS purge: %s", io.phasetwo.keycloak.workos.core.Purge.run(s));
-                      s.realms()
-                          .getRealmsStream()
-                          .filter(
-                              r ->
-                                  r.getAttribute(
-                                          io.phasetwo.keycloak.workos.routing.WorkOSRootPathFilter
-                                              .HOST_ATTRIBUTE)
-                                      != null)
-                          .forEach(
-                              r ->
-                                  new io.phasetwo.keycloak.workos.core.Reconcile(
-                                          new io.phasetwo.keycloak.workos.core.Ctx(s, r))
-                                      .allInvitations());
-                    });
-              } catch (Throwable e) {
-                log.warn("WorkOS purge failed", e);
-              }
-            },
-            60,
-            3600,
-            java.util.concurrent.TimeUnit.SECONDS);
+  private static int positive(Config.Scope config, String key, int def) {
+    int v = config.getInt(key, def);
+    if (v < 1)
+      throw new IllegalStateException(
+          "workos: '" + key + "' must be at least 1, but is " + v + ".");
+    return v;
+  }
+
+  /** The extension's background pool. See {@link io.phasetwo.keycloak.workos.core.Background}. */
+  public ScheduledExecutorService executor() {
+    return executor;
   }
 
   @Override
-  public void close() {}
+  public void postInit(KeycloakSessionFactory factory) {
+    // the first load waits for the database: in postInit the JPA provider is not ready yet
+    factory.register(
+        event -> {
+          if (event instanceof PostMigrationEvent) HostRealmResolver.reload(factory);
+        });
+    executor.scheduleWithFixedDelay(
+        () -> HostRealmResolver.reload(factory),
+        hostReloadSeconds,
+        hostReloadSeconds,
+        TimeUnit.SECONDS);
+    // webhook outbox: each run in its own transaction; rows are locked, so several nodes do not
+    // double-post
+    executor.scheduleWithFixedDelay(
+        () -> {
+          try {
+            KeycloakModelUtils.runJobInTransaction(factory, Webhooks::deliverDue);
+          } catch (Throwable e) {
+            log.debug("Webhook outbox run failed", e);
+          }
+        },
+        10_000,
+        outboxIntervalMillis,
+        TimeUnit.MILLISECONDS);
+    // purge and invitation reconciliation: shortly after start, then at the configured interval
+    executor.scheduleWithFixedDelay(
+        () -> {
+          try {
+            KeycloakModelUtils.runJobInTransaction(
+                factory,
+                s -> {
+                  log.infof("WorkOS purge: %s", Purge.run(s));
+                  s.realms()
+                      .getRealmsStream()
+                      .filter(r -> r.getAttribute(WorkOS.CONFIG_HOSTNAME) != null)
+                      .forEach(r -> new Reconcile(new Ctx(s, r)).allInvitations());
+                });
+          } catch (Throwable e) {
+            log.warn("WorkOS purge failed", e);
+          }
+        },
+        60,
+        purgeIntervalSeconds,
+        TimeUnit.SECONDS);
+  }
 
   @Override
-  public String getId() {
-    return ID;
+  public void close() {
+    if (executor != null) executor.shutdown();
   }
 }

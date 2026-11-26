@@ -1,12 +1,11 @@
 package io.phasetwo.keycloak.workos.events;
 
 import com.google.auto.service.AutoService;
+import io.phasetwo.keycloak.workos.WorkOS;
 import io.phasetwo.keycloak.workos.core.Cleanup;
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.Directory;
 import io.phasetwo.keycloak.workos.core.Events;
-import io.phasetwo.keycloak.workos.resource.Api;
-import io.phasetwo.keycloak.workos.routing.WorkOSRootPathFilter;
 import io.phasetwo.service.model.OrganizationModel;
 import lombok.extern.jbosslog.JBossLog;
 import org.keycloak.Config;
@@ -25,14 +24,14 @@ import org.keycloak.models.UserModel;
  * <ul>
  *   <li>Keycloak and Phase Two <b>model events</b> (user removed, organization removed) fire for every
  *       deletion whatever caused it, so cleanup hangs on them and needs no realm configuration.
- *   <li>The realm <b>event listener</b> {@code workos} (enabled by the environment setup call) sees
+ *   <li>The realm <b>event listener</b> {@code ext-event-workos} (enabled by the environment setup call) sees
  *       admin and user events, from which out-of-band creations and changes are adopted and reported.
  * </ul>
  */
 @AutoService(EventListenerProviderFactory.class)
 @JBossLog
 public class WorkOSEventListenerFactory implements EventListenerProviderFactory {
-  public static final String ID = "workos";
+  public static final String ID = WorkOS.EVENT_LISTENER_ID;
 
   @Override
   public EventListenerProvider create(KeycloakSession session) {
@@ -51,13 +50,13 @@ public class WorkOSEventListenerFactory implements EventListenerProviderFactory 
   }
 
   static boolean isEnvironment(RealmModel realm) {
-    String h = realm == null ? null : realm.getAttribute(WorkOSRootPathFilter.HOST_ATTRIBUTE);
+    String h = realm == null ? null : realm.getAttribute(WorkOS.CONFIG_HOSTNAME);
     return h != null && !h.isBlank();
   }
 
   /** True when the change in progress is this extension's own API call, which reports its own events. */
   static boolean viaApi(KeycloakSession session) {
-    return session.getAttribute(Api.API_WRITE_ATTR) != null;
+    return session.getAttribute(WorkOS.API_WRITE_ATTR) != null;
   }
 
   @Override

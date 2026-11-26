@@ -1,5 +1,6 @@
 package io.phasetwo.keycloak.workos.routing;
 
+import io.phasetwo.keycloak.workos.WorkOS;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.jbosslog.JBossLog;
@@ -34,7 +35,7 @@ public final class HostRealmResolver {
                   .getRealmsStream()
                   .forEach(
                       r -> {
-                        String h = r.getAttribute(WorkOSRootPathFilter.HOST_ATTRIBUTE);
+                        String h = r.getAttribute(WorkOS.CONFIG_HOSTNAME);
                         if (h != null && !h.isBlank()) {
                           String prev = m.putIfAbsent(h.toLowerCase(), r.getName());
                           if (prev != null && !prev.equals(r.getName()))

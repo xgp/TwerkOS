@@ -1,67 +1,45 @@
 package io.phasetwo.keycloak.workos.model.jpa.entity;
 
+import jakarta.persistence.Access;
+import jakarta.persistence.AccessType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
 
 /** table WOS_ID_MAP. */
+@Getter
+@Setter
 @Entity
 @Table(name = "WOS_ID_MAP")
 public class WosIdMapEntity {
   @Id
   @Column(name = "PUBLIC_ID", length = 64)
-  private String publicId;
+  @Access(AccessType.PROPERTY)
+  protected String publicId;
 
-  @Column(name = "REALM_ID", length = 36)
-  private String realmId;
+  @Column(name = "REALM_ID", length = 36, nullable = false)
+  protected String realmId;
 
   @Column(name = "KIND", length = 32)
-  private String kind;
+  protected String kind;
 
   @Column(name = "INTERNAL_ID", length = 255)
-  private String internalId;
+  protected String internalId;
 
   @Column(name = "CREATED_AT")
-  private Long createdAt;
+  protected Long createdAt;
 
-  public String getPublicId() {
-    return publicId;
+  @Override
+  public boolean equals(Object o) {
+    return this == o
+        || (o instanceof WosIdMapEntity e && publicId != null && publicId.equals(e.publicId));
   }
 
-  public void setPublicId(String v) {
-    this.publicId = v;
-  }
-
-  public String getRealmId() {
-    return realmId;
-  }
-
-  public void setRealmId(String v) {
-    this.realmId = v;
-  }
-
-  public String getKind() {
-    return kind;
-  }
-
-  public void setKind(String v) {
-    this.kind = v;
-  }
-
-  public String getInternalId() {
-    return internalId;
-  }
-
-  public void setInternalId(String v) {
-    this.internalId = v;
-  }
-
-  public Long getCreatedAt() {
-    return createdAt;
-  }
-
-  public void setCreatedAt(Long v) {
-    this.createdAt = v;
+  @Override
+  public int hashCode() {
+    return publicId == null ? 0 : publicId.hashCode();
   }
 }

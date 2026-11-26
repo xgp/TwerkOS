@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# XP-04 routing experiment: two realms bound to two hostnames via the workos.hostname attribute.
+# XP-04 routing experiment: two realms bound to two hostnames via the _providerConfig.workos.hostname attribute.
 K=http://127.0.0.1:28080
 T=$(./admin-token.sh)
 for r in env-a env-b; do
   curl -s -o /dev/null -w "create $r %{http_code}\n" -X POST $K/admin/realms -H "authorization: Bearer $T" \
     -H 'content-type: application/json' \
-    -d "{\"realm\":\"$r\",\"enabled\":true,\"attributes\":{\"workos.hostname\":\"$r.localhost\",\"frontendUrl\":\"https://$r.localhost:8443\"}}"
+    -d "{\"realm\":\"$r\",\"enabled\":true,\"attributes\":{\"_providerConfig.workos.hostname\":\"$r.localhost\",\"frontendUrl\":\"https://$r.localhost:8443\"}}"
 done
 for h in env-a env-b; do
   for p in "/user_management/authorize?client_id=x" "/sso/jwks/client_123" "/user_management/sessions/logout?session_id=s"; do
