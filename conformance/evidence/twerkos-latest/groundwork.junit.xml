@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <testsuites>
-	<testcase name="G1 lists page through the database: 250 organizations, 120 users and memberships, each row exactly once in both orders, one bounded query per page" time="4.315689" classname="test" file="conformance/tests/groundwork.test.mjs"/>
-	<testcase name="G2, G3 cursor semantics as captured from real WorkOS; limit and order validation" time="0.179311" classname="test" file="conformance/tests/groundwork.test.mjs"/>
-	<testcase name="G4 a row added or removed between two pages neither repeats nor hides another row" time="0.176202" classname="test" file="conformance/tests/groundwork.test.mjs"/>
-	<testcase name="G5 the purge job removes expired and used rows past their retention, and nothing still valid" time="1.156940" classname="test" file="conformance/tests/groundwork.test.mjs"/>
-	<testcase name="G6, G7 deleting a user in the Keycloak admin console removes the extension's rows and ends their sessions; the listener is enabled for every environment" time="0.611275" classname="test" file="conformance/tests/groundwork.test.mjs"/>
-	<testcase name="G8 Idempotency-Key: a replay returns the first response and creates nothing; key hashed, response encrypted; G-N1..N3" time="0.303604" classname="test" file="conformance/tests/groundwork.test.mjs"/>
-	<testcase name="G-N4 a cursor of another environment is an empty page" time="0.035415" classname="test" file="conformance/tests/groundwork.test.mjs"/>
-	<testcase name="G9 captures of every new operation exist, without secrets or the environment's other records" time="0.019141" classname="test" file="conformance/tests/groundwork.test.mjs"/>
+	<testcase name="G1 lists page through the database: 250 organizations, 120 users and memberships, each row exactly once in both orders, one bounded query per page" time="4.024862" classname="test" file="conformance/tests/groundwork.test.mjs"/>
+	<testcase name="G2, G3 cursor semantics as captured from real WorkOS; limit and order validation" time="0.166673" classname="test" file="conformance/tests/groundwork.test.mjs"/>
+	<testcase name="G4 a row added or removed between two pages neither repeats nor hides another row" time="0.157652" classname="test" file="conformance/tests/groundwork.test.mjs"/>
+	<testcase name="G5 the purge job removes expired and used rows past their retention, and nothing still valid" time="1.212356" classname="test" file="conformance/tests/groundwork.test.mjs"/>
+	<testcase name="G6, G7 deleting a user in the Keycloak admin console removes the extension's rows and ends their sessions; the listener is enabled for every environment" time="0.592673" classname="test" file="conformance/tests/groundwork.test.mjs"/>
+	<testcase name="G8 Idempotency-Key: a replay returns the first response and creates nothing; key hashed, response encrypted; G-N1..N3" time="0.315404" classname="test" file="conformance/tests/groundwork.test.mjs"/>
+	<testcase name="G-N4 a cursor of another environment is an empty page" time="0.033073" classname="test" file="conformance/tests/groundwork.test.mjs"/>
+	<testcase name="G9 captures of every new operation exist, without secrets or the environment's other records" time="0.016908" classname="test" file="conformance/tests/groundwork.test.mjs"/>
 	<!-- tests 8 -->
 	<!-- suites 0 -->
 	<!-- pass 8 -->
@@ -15,5 +15,5 @@
 	<!-- cancelled 0 -->
 	<!-- skipped 0 -->
 	<!-- todo 0 -->
-	<!-- duration_ms 6880.983208 -->
+	<!-- duration_ms 6589.095583 -->
 </testsuites>

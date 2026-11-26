@@ -11,6 +11,10 @@ The only open item is in `needs-owner.md` §8 (Apple). Last full runs: 127 passe
 skipped on each Node SDK set, and 6 passed on the Python SDK
 ([RESULTS.md](../conformance/evidence/RESULTS.md)).
 
+The extension was then brought into line with the Phase Two extension standards (D-52 to D-55); the
+runs above were repeated afterwards with the same totals. The extension's own tests (`mvn verify
+-Pcypress-tests,integration-tests`: 29, including PostgreSQL, MySQL and MariaDB) pass.
+
 ## Proof of concept
 
 Okta, Entra, Google and real WorkOS captures were completed with the owner on 2026-11-15, and the

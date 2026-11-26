@@ -4,18 +4,18 @@
       "method": "POST",
       "url": "https://env-b.localhost:8443/organizations",
       "body": {
-        "name": "Org mwxpeqtm7"
+        "name": "Org mwxz1y1m7"
       }
     },
     "response": {
       "status": 201,
       "body": {
         "object": "organization",
-        "id": "org_01M8C7BQ2TG8DYXG906PVK52XW",
-        "name": "Org mwxpeqtm7",
+        "id": "org_01M8CPT2D8JPPV6XCJ4NC0KF41",
+        "name": "Org mwxz1y1m7",
         "allow_profiles_outside_organization": false,
-        "created_at": "2026-11-26T15:25:07.034Z",
-        "updated_at": "2026-11-26T15:25:07.034Z",
+        "created_at": "2026-11-26T19:55:06.024Z",
+        "updated_at": "2026-11-26T19:55:06.024Z",
         "domains": [],
         "metadata": {},
         "external_id": null
@@ -27,7 +27,7 @@
       "method": "POST",
       "url": "https://env-b.localhost:8443/user_management/users",
       "body": {
-        "email": "ns-mwxpequ64@example.test",
+        "email": "ns-mwxz1y254@example.test",
         "password": "<redacted:28>",
         "email_verified": true
       }
@@ -36,8 +36,8 @@
       "status": 201,
       "body": {
         "object": "user",
-        "id": "user_01M8C7BQ3CTPHYTY6KJCQQSSEF",
-        "email": "ns-mwxpequ64@example.test",
+        "id": "user_01M8CPT2DVZE23EFKGEZT057EB",
+        "email": "ns-mwxz1y254@example.test",
         "email_verified": true,
         "first_name": null,
         "last_name": null,
@@ -46,8 +46,8 @@
         "metadata": {},
         "last_sign_in_at": null,
         "locale": null,
-        "created_at": "2026-11-26T15:25:07.040Z",
-        "updated_at": "2026-11-26T15:25:07.040Z",
+        "created_at": "2026-11-26T19:55:06.030Z",
+        "updated_at": "2026-11-26T19:55:06.030Z",
         "external_id": null
       }
     }
@@ -57,8 +57,8 @@
       "method": "POST",
       "url": "https://env-b.localhost:8443/user_management/organization_memberships",
       "body": {
-        "organization_id": "org_01M8C7BQ2TG8DYXG906PVK52XW",
-        "user_id": "user_01M8C7BQ3CTPHYTY6KJCQQSSEF",
+        "organization_id": "org_01M8CPT2D8JPPV6XCJ4NC0KF41",
+        "user_id": "user_01M8CPT2DVZE23EFKGEZT057EB",
         "role_slugs": [
           "member",
           "admin"
@@ -78,8 +78,8 @@
       "method": "POST",
       "url": "https://env-b.localhost:8443/user_management/organization_memberships",
       "body": {
-        "organization_id": "org_01M8C7BQ2TG8DYXG906PVK52XW",
-        "user_id": "user_01M8C7BQ3CTPHYTY6KJCQQSSEF",
+        "organization_id": "org_01M8CPT2D8JPPV6XCJ4NC0KF41",
+        "user_id": "user_01M8CPT2DVZE23EFKGEZT057EB",
         "role_slug": "admin"
       }
     },
@@ -87,10 +87,10 @@
       "status": 201,
       "body": {
         "object": "organization_membership",
-        "id": "om_01M8C7BQ3WQFWMJ9VHMFQVVK98",
-        "organization_id": "org_01M8C7BQ2TG8DYXG906PVK52XW",
-        "organization_name": "Org mwxpeqtm7",
-        "user_id": "user_01M8C7BQ3CTPHYTY6KJCQQSSEF",
+        "id": "om_01M8CPT2E966NDVG9NPZX9NYTF",
+        "organization_id": "org_01M8CPT2D8JPPV6XCJ4NC0KF41",
+        "organization_name": "Org mwxz1y1m7",
+        "user_id": "user_01M8CPT2DVZE23EFKGEZT057EB",
         "status": "active",
         "directory_managed": false,
         "role": {
@@ -102,12 +102,12 @@
           }
         ],
         "custom_attributes": {},
-        "created_at": "2026-11-26T15:25:07.067Z",
-        "updated_at": "2026-11-26T15:25:07.067Z",
+        "created_at": "2026-11-26T19:55:06.056Z",
+        "updated_at": "2026-11-26T19:55:06.056Z",
         "user": {
           "object": "user",
-          "id": "user_01M8C7BQ3CTPHYTY6KJCQQSSEF",
-          "email": "ns-mwxpequ64@example.test",
+          "id": "user_01M8CPT2DVZE23EFKGEZT057EB",
+          "email": "ns-mwxz1y254@example.test",
           "email_verified": true,
           "first_name": null,
           "last_name": null,
@@ -115,8 +115,8 @@
           "profile_picture_url": null,
           "last_sign_in_at": null,
           "locale": null,
-          "created_at": "2026-11-26T15:25:07.040Z",
-          "updated_at": "2026-11-26T15:25:07.040Z",
+          "created_at": "2026-11-26T19:55:06.030Z",
+          "updated_at": "2026-11-26T19:55:06.030Z",
           "external_id": null
         }
       }
@@ -125,7 +125,7 @@
   {
     "request": {
       "method": "PUT",
-      "url": "https://env-b.localhost:8443/user_management/organization_memberships/om_01M8C7BQ3WQFWMJ9VHMFQVVK98",
+      "url": "https://env-b.localhost:8443/user_management/organization_memberships/om_01M8CPT2E966NDVG9NPZX9NYTF",
       "body": {
         "role_slugs": [
           "member",
