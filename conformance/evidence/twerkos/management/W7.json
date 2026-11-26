@@ -1,0 +1,180 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "Org mwxmrjc06"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M8C3455FR66XB185Q019932B",
+        "name": "Org mwxmrjc06",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-11-26T14:11:05.007Z",
+        "updated_at": "2026-11-26T14:11:05.007Z",
+        "domains": [],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organization_domains",
+      "body": {
+        "domain": "dns-mwxmrjc06.example.test",
+        "organization_id": "org_01M8C3455FR66XB185Q019932B"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization_domain",
+        "id": "org_domain_01M8C3455SJEVERZ81WP12RXDF",
+        "organization_id": "org_01M8C3455FR66XB185Q019932B",
+        "domain": "dns-mwxmrjc06.example.test",
+        "state": "pending",
+        "verification_token": "<redacted:64>",
+        "verification_strategy": "dns",
+        "created_at": "2026-11-26T14:11:05.017Z",
+        "updated_at": "2026-11-26T14:11:05.017Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organization_domains/org_domain_01M8C3455SJEVERZ81WP12RXDF/verify",
+      "body": {}
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization_domain",
+        "id": "org_domain_01M8C3455SJEVERZ81WP12RXDF",
+        "organization_id": "org_01M8C3455FR66XB185Q019932B",
+        "domain": "dns-mwxmrjc06.example.test",
+        "state": "pending",
+        "verification_token": "<redacted:64>",
+        "verification_strategy": "dns",
+        "created_at": "2026-11-26T14:11:05.017Z",
+        "updated_at": "2026-11-26T14:11:05.024Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organization_domains/org_domain_01M8C3455SJEVERZ81WP12RXDF/verify",
+      "body": {}
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization_domain",
+        "id": "org_domain_01M8C3455SJEVERZ81WP12RXDF",
+        "organization_id": "org_01M8C3455FR66XB185Q019932B",
+        "domain": "dns-mwxmrjc06.example.test",
+        "state": "pending",
+        "verification_token": "<redacted:64>",
+        "verification_strategy": "dns",
+        "created_at": "2026-11-26T14:11:05.017Z",
+        "updated_at": "2026-11-26T14:11:05.032Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organization_domains/org_domain_01M8C3455SJEVERZ81WP12RXDF/verify",
+      "body": {}
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization_domain",
+        "id": "org_domain_01M8C3455SJEVERZ81WP12RXDF",
+        "organization_id": "org_01M8C3455FR66XB185Q019932B",
+        "domain": "dns-mwxmrjc06.example.test",
+        "state": "verified",
+        "verification_token": "<redacted:64>",
+        "verification_strategy": "dns",
+        "created_at": "2026-11-26T14:11:05.017Z",
+        "updated_at": "2026-11-26T14:11:05.040Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "someone@dns-mwxmrjc06.example.test",
+        "password": "<redacted:28>",
+        "email_verified": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C3457PJF2C5BZ69Z6V5J8H",
+        "email": "someone@dns-mwxmrjc06.example.test",
+        "email_verified": true,
+        "first_name": null,
+        "last_name": null,
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T14:11:05.063Z",
+        "updated_at": "2026-11-26T14:11:05.063Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "email": "someone@dns-mwxmrjc06.example.test",
+        "password": "<redacted:28>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "sso_required",
+        "error_description": "User must authenticate using one of the matching connections.",
+        "connection_ids": [
+          "conn_01M8C3458D14V62CG5AEPR4GYR"
+        ],
+        "email": "someone@dns-mwxmrjc06.example.test"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organization_domains/org_domain_01M8C3455SJEVERZ81WP12RXDF/verify",
+      "body": {}
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "code": "domain_already_verified",
+        "message": "Domain is already verified."
+      }
+    }
+  }
+]

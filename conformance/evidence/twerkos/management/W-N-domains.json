@@ -1,0 +1,205 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "Org mwxmrjm29",
+        "domain_data": [
+          {
+            "domain": "v-mwxmrjm29.example.test",
+            "state": "verified"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M8C345GH9JTTDN1RETMY5J0J",
+        "name": "Org mwxmrjm29",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-11-26T14:11:05.361Z",
+        "updated_at": "2026-11-26T14:11:05.361Z",
+        "domains": [
+          {
+            "object": "organization_domain",
+            "id": "org_domain_01M8C345GJNK6BS4MQZJMG85WN",
+            "organization_id": "org_01M8C345GH9JTTDN1RETMY5J0J",
+            "domain": "v-mwxmrjm29.example.test",
+            "state": "verified",
+            "verification_strategy": "manual",
+            "created_at": "2026-11-26T14:11:05.361Z",
+            "updated_at": "2026-11-26T14:11:05.361Z"
+          }
+        ],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organization_domains",
+      "body": {
+        "domain": "d-mwxmrjm29.example.test",
+        "organization_id": "org_01M8C345GH9JTTDN1RETMY5J0J"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization_domain",
+        "id": "org_domain_01M8C345GRZ1HR6DN3HVW6MQTB",
+        "organization_id": "org_01M8C345GH9JTTDN1RETMY5J0J",
+        "domain": "d-mwxmrjm29.example.test",
+        "state": "pending",
+        "verification_token": "<redacted:64>",
+        "verification_strategy": "dns",
+        "created_at": "2026-11-26T14:11:05.368Z",
+        "updated_at": "2026-11-26T14:11:05.368Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organization_domains",
+      "body": {
+        "domain": "d-mwxmrjm29.example.test",
+        "organization_id": "org_01M8C345GH9JTTDN1RETMY5J0J"
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "code": "domain_already_exists",
+        "message": "Domain already exists for this organization."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organization_domains/org_domain_01M8C345GJNK6BS4MQZJMG85WN/verify",
+      "body": {}
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "code": "domain_already_verified",
+        "message": "Domain is already verified."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organization_domains",
+      "body": {
+        "domain": "x-mwxmrjm29.example.test",
+        "organization_id": "org_01XXXXXXXXXXXXXXXXXXXXXXXX"
+      }
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Organization not found: 'org_01XXXXXXXXXXXXXXXXXXXXXXXX'.",
+        "code": "entity_not_found",
+        "entity_id": "org_01XXXXXXXXXXXXXXXXXXXXXXXX"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/organization_domains/org_domain_01XXXXXXXXXXXXXXXXXXXXXXXX",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Organization Domain not found: 'org_domain_01XXXXXXXXXXXXXXXXXXXXXXXX'.",
+        "code": "entity_not_found",
+        "entity_id": "org_domain_01XXXXXXXXXXXXXXXXXXXXXXXX"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organization_domains/org_domain_01XXXXXXXXXXXXXXXXXXXXXXXX/verify",
+      "body": {}
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Organization Domain not found: 'org_domain_01XXXXXXXXXXXXXXXXXXXXXXXX'.",
+        "code": "entity_not_found",
+        "entity_id": "org_domain_01XXXXXXXXXXXXXXXXXXXXXXXX"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/organization_domains/org_domain_01XXXXXXXXXXXXXXXXXXXXXXXX",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Organization Domain not found: 'org_domain_01XXXXXXXXXXXXXXXXXXXXXXXX'.",
+        "code": "entity_not_found",
+        "entity_id": "org_domain_01XXXXXXXXXXXXXXXXXXXXXXXX"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organization_domains",
+      "body": {}
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "message": "Validation failed",
+        "errors": [
+          {
+            "field": "domain",
+            "code": "domain must be valid domain name"
+          },
+          {
+            "field": "organization_id",
+            "code": "organization_id must be a string"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organization_domains",
+      "body": {
+        "organization_id": "org_01M8C345GH9JTTDN1RETMY5J0J",
+        "domain": "nope"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "message": "Validation failed",
+        "errors": [
+          {
+            "field": "domain",
+            "code": "domain must be valid domain name"
+          }
+        ]
+      }
+    }
+  }
+]

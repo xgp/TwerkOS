@@ -1,0 +1,144 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-b.localhost:8443/organizations",
+      "body": {
+        "name": "Org mwxmsxcz7"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M8C364FHBGZHHDVB0DDYW2KS",
+        "name": "Org mwxmsxcz7",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-11-26T14:12:09.841Z",
+        "updated_at": "2026-11-26T14:12:09.841Z",
+        "domains": [],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-b.localhost:8443/user_management/users",
+      "body": {
+        "email": "ns-mwxmsxdj4@example.test",
+        "password": "<redacted:28>",
+        "email_verified": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C364G5HJ4R6TFR5DWF6XBP",
+        "email": "ns-mwxmsxdj4@example.test",
+        "email_verified": true,
+        "first_name": null,
+        "last_name": null,
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T14:12:09.848Z",
+        "updated_at": "2026-11-26T14:12:09.848Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-b.localhost:8443/user_management/organization_memberships",
+      "body": {
+        "organization_id": "org_01M8C364FHBGZHHDVB0DDYW2KS",
+        "user_id": "user_01M8C364G5HJ4R6TFR5DWF6XBP",
+        "role_slugs": [
+          "member",
+          "admin"
+        ]
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "code": "multiple_roles_not_enabled",
+        "message": "Multiple roles is not enabled for this environment."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-b.localhost:8443/user_management/organization_memberships",
+      "body": {
+        "organization_id": "org_01M8C364FHBGZHHDVB0DDYW2KS",
+        "user_id": "user_01M8C364G5HJ4R6TFR5DWF6XBP",
+        "role_slug": "admin"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization_membership",
+        "id": "om_01M8C364GQTGY7A2RT9HR4T9JF",
+        "organization_id": "org_01M8C364FHBGZHHDVB0DDYW2KS",
+        "organization_name": "Org mwxmsxcz7",
+        "user_id": "user_01M8C364G5HJ4R6TFR5DWF6XBP",
+        "status": "active",
+        "directory_managed": false,
+        "role": {
+          "slug": "admin"
+        },
+        "roles": [
+          {
+            "slug": "admin"
+          }
+        ],
+        "custom_attributes": {},
+        "created_at": "2026-11-26T14:12:09.877Z",
+        "updated_at": "2026-11-26T14:12:09.877Z",
+        "user": {
+          "object": "user",
+          "id": "user_01M8C364G5HJ4R6TFR5DWF6XBP",
+          "email": "ns-mwxmsxdj4@example.test",
+          "email_verified": true,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "last_sign_in_at": null,
+          "locale": null,
+          "created_at": "2026-11-26T14:12:09.848Z",
+          "updated_at": "2026-11-26T14:12:09.848Z",
+          "external_id": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PUT",
+      "url": "https://env-b.localhost:8443/user_management/organization_memberships/om_01M8C364GQTGY7A2RT9HR4T9JF",
+      "body": {
+        "role_slugs": [
+          "member",
+          "admin"
+        ]
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "code": "multiple_roles_not_enabled",
+        "message": "Multiple roles is not enabled for this environment."
+      }
+    }
+  }
+]

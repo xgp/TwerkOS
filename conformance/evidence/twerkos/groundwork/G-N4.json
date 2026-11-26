@@ -1,0 +1,140 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "GN4 a mwxmw0xe9"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M8C3AHNRDG83RWZ20WQ6DDEZ",
+        "name": "GN4 a mwxmw0xe9",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-11-26T14:14:34.424Z",
+        "updated_at": "2026-11-26T14:14:34.424Z",
+        "domains": [],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/organizations?limit=5&after=org_01M8C3AHNCV5SEH62X936YTRYX",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        },
+        "listMetadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/organizations?limit=5&before=org_01M8C3AHNCV5SEH62X936YTRYX",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        },
+        "listMetadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/users?limit=5&after=user_01M8C3AHNGEDVZ8W14DMT4RN37",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/users?limit=5&before=user_01M8C3AHNGEDVZ8W14DMT4RN37",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/users?limit=1&order=desc",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "user",
+            "id": "user_01M8C3AHFJ5RWEN21NW27Y2NT6",
+            "email": "ns-mwxmw0ro49@example.test",
+            "email_verified": true,
+            "first_name": null,
+            "last_name": null,
+            "name": null,
+            "profile_picture_url": null,
+            "metadata": {},
+            "last_sign_in_at": "2026-11-26T14:14:34.308Z",
+            "locale": null,
+            "created_at": "2026-11-26T14:14:34.213Z",
+            "updated_at": "2026-11-26T14:14:34.213Z",
+            "external_id": null
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": "user_01M8C3AHFJ5RWEN21NW27Y2NT6"
+        }
+      }
+    }
+  }
+]

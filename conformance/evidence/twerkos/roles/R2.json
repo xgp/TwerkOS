@@ -1,0 +1,249 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/authorization/permissions",
+      "body": {
+        "slug": "reports:read-mwxmswvl1",
+        "name": "Read reports"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "permission",
+        "id": "permission_01M8C363VKH9RCC66WSCHT0EAD",
+        "slug": "reports:read-mwxmswvl1",
+        "name": "Read reports",
+        "description": null,
+        "system": false,
+        "resource_type_slug": "organization",
+        "created_at": "2026-11-26T14:12:09.203Z",
+        "updated_at": "2026-11-26T14:12:09.203Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/authorization/permissions",
+      "body": {
+        "slug": "reports:write-mwxmswvl1",
+        "name": "Write reports"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "permission",
+        "id": "permission_01M8C363VRK9TMGF63Q3FVKM1Y",
+        "slug": "reports:write-mwxmswvl1",
+        "name": "Write reports",
+        "description": null,
+        "system": false,
+        "resource_type_slug": "organization",
+        "created_at": "2026-11-26T14:12:09.208Z",
+        "updated_at": "2026-11-26T14:12:09.208Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/authorization/roles",
+      "body": {
+        "slug": "reporter-mwxmswvl1",
+        "name": "Reporter"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "role",
+        "id": "role_01M8C363VWQ36F85BBX1V7SM6S",
+        "description": null,
+        "name": "Reporter",
+        "slug": "reporter-mwxmswvl1",
+        "type": "EnvironmentRole",
+        "resource_type_slug": "organization",
+        "permissions": [],
+        "created_at": "2026-11-26T14:12:09.212416211Z",
+        "updated_at": "2026-11-26T14:12:09.212416211Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/authorization/roles",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "role",
+            "id": "role_01M8C2SA6EPHWP7X59ZQFPXC81",
+            "description": "Organization administrator",
+            "name": "Admin",
+            "slug": "admin",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "organization:read",
+              "organization:manage",
+              "members:read",
+              "members:manage",
+              "billing:manage"
+            ],
+            "created_at": "2026-11-26T14:05:09.710336752Z",
+            "updated_at": "2026-11-26T14:05:09.710336752Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8C363RC640WAYHZH7HHA0CA",
+            "description": "Reads everything",
+            "name": "Auditor",
+            "slug": "auditor-mwxmswr90",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-11-26T14:12:09.100481919Z",
+            "updated_at": "2026-11-26T14:12:09.100481919Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8C363VWQ36F85BBX1V7SM6S",
+            "description": null,
+            "name": "Reporter",
+            "slug": "reporter-mwxmswvl1",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-11-26T14:12:09.212416211Z",
+            "updated_at": "2026-11-26T14:12:09.212416211Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8C2SA4V8EDVP228XTC65659",
+            "description": "The default user role",
+            "name": "Member",
+            "slug": "member",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "organization:read",
+              "members:read"
+            ],
+            "created_at": "2026-11-26T14:05:09.658800002Z",
+            "updated_at": "2026-11-26T14:05:09.658800002Z"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/authorization/roles/reporter-mwxmswvl1",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "role",
+        "id": "role_01M8C363VWQ36F85BBX1V7SM6S",
+        "description": null,
+        "name": "Reporter",
+        "slug": "reporter-mwxmswvl1",
+        "type": "EnvironmentRole",
+        "resource_type_slug": "organization",
+        "permissions": [],
+        "created_at": "2026-11-26T14:12:09.212416211Z",
+        "updated_at": "2026-11-26T14:12:09.212416211Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PATCH",
+      "url": "https://env-a.localhost:8443/authorization/roles/reporter-mwxmswvl1",
+      "body": {
+        "name": "Reporter (updated)",
+        "description": "updated"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "role",
+        "id": "role_01M8C363VWQ36F85BBX1V7SM6S",
+        "description": "updated",
+        "name": "Reporter (updated)",
+        "slug": "reporter-mwxmswvl1",
+        "type": "EnvironmentRole",
+        "resource_type_slug": "organization",
+        "permissions": [],
+        "created_at": "2026-11-26T14:12:09.212416211Z",
+        "updated_at": "2026-11-26T14:12:09.264028544Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PUT",
+      "url": "https://env-a.localhost:8443/authorization/roles/reporter-mwxmswvl1/permissions",
+      "body": {
+        "permissions": [
+          "reports:read-mwxmswvl1"
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "role",
+        "id": "role_01M8C363VWQ36F85BBX1V7SM6S",
+        "description": "updated",
+        "name": "Reporter (updated)",
+        "slug": "reporter-mwxmswvl1",
+        "type": "EnvironmentRole",
+        "resource_type_slug": "organization",
+        "permissions": [
+          "reports:read-mwxmswvl1"
+        ],
+        "created_at": "2026-11-26T14:12:09.212416211Z",
+        "updated_at": "2026-11-26T14:12:09.264028544Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/authorization/roles/reporter-mwxmswvl1/permissions",
+      "body": {
+        "slug": "reports:write-mwxmswvl1"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "role",
+        "id": "role_01M8C363VWQ36F85BBX1V7SM6S",
+        "description": "updated",
+        "name": "Reporter (updated)",
+        "slug": "reporter-mwxmswvl1",
+        "type": "EnvironmentRole",
+        "resource_type_slug": "organization",
+        "permissions": [
+          "reports:read-mwxmswvl1",
+          "reports:write-mwxmswvl1"
+        ],
+        "created_at": "2026-11-26T14:12:09.212416211Z",
+        "updated_at": "2026-11-26T14:12:09.264028544Z"
+      }
+    }
+  }
+]

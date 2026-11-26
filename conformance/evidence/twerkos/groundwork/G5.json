@@ -1,0 +1,433 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "ns-mwxmvzcx46@example.test",
+        "password": "<redacted:28>",
+        "email_verified": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C3AFPRAHBR90QXFQQVQARD",
+        "email": "ns-mwxmvzcx46@example.test",
+        "email_verified": true,
+        "first_name": null,
+        "last_name": null,
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T14:14:32.396Z",
+        "updated_at": "2026-11-26T14:14:32.396Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "ns-mwxmvzdm47@example.test",
+        "password": "<redacted:28>",
+        "email_verified": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C3AFQ8SNNCQM91K0QGGXK6",
+        "email": "ns-mwxmvzdm47@example.test",
+        "email_verified": true,
+        "first_name": null,
+        "last_name": null,
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T14:14:32.412Z",
+        "updated_at": "2026-11-26T14:14:32.412Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/magic_auth",
+      "body": {
+        "email": "ns-mwxmvzcx46@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "magic_auth",
+        "id": "magic_auth_01M8C3AFRKPZVVFYWDXH215ED3",
+        "user_id": "user_01M8C3AFPRAHBR90QXFQQVQARD",
+        "email": "ns-mwxmvzcx46@example.test",
+        "expires_at": "2026-11-26T14:24:32.467Z",
+        "code": "<redacted:6>",
+        "created_at": "2026-11-26T14:14:32.467Z",
+        "updated_at": "2026-11-26T14:14:32.467Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/magic_auth",
+      "body": {
+        "email": "ns-mwxmvzdm47@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "magic_auth",
+        "id": "magic_auth_01M8C3AFRRNYC6SACWTNP6FAY4",
+        "user_id": "user_01M8C3AFQ8SNNCQM91K0QGGXK6",
+        "email": "ns-mwxmvzdm47@example.test",
+        "expires_at": "2026-11-26T14:24:32.472Z",
+        "code": "<redacted:6>",
+        "created_at": "2026-11-26T14:14:32.472Z",
+        "updated_at": "2026-11-26T14:14:32.472Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/password_reset",
+      "body": {
+        "email": "ns-mwxmvzcx46@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "password_reset",
+        "id": "password_reset_01M8C3AFRW9PX4D9N9X6ERHNT3",
+        "user_id": "user_01M8C3AFPRAHBR90QXFQQVQARD",
+        "email": "ns-mwxmvzcx46@example.test",
+        "expires_at": "2026-11-26T14:29:32.476Z",
+        "created_at": "2026-11-26T14:14:32.476Z",
+        "password_reset_token": "<redacted:43>",
+        "password_reset_url": "<redacted:86>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/password_reset",
+      "body": {
+        "email": "ns-mwxmvzdm47@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "password_reset",
+        "id": "password_reset_01M8C3AFS053PSR3WXP9ZPF9DS",
+        "user_id": "user_01M8C3AFQ8SNNCQM91K0QGGXK6",
+        "email": "ns-mwxmvzdm47@example.test",
+        "expires_at": "2026-11-26T14:29:32.480Z",
+        "created_at": "2026-11-26T14:14:32.480Z",
+        "password_reset_token": "<redacted:43>",
+        "password_reset_url": "<redacted:86>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "email": "ns-mwxmvzcx46@example.test",
+        "password": "<redacted:28>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M8C3AFPRAHBR90QXFQQVQARD",
+          "email": "ns-mwxmvzcx46@example.test",
+          "email_verified": true,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": "2026-11-26T14:14:32.498Z",
+          "locale": null,
+          "created_at": "2026-11-26T14:14:32.396Z",
+          "updated_at": "2026-11-26T14:14:32.396Z",
+          "external_id": null
+        },
+        "organization_id": null,
+        "access_token": {
+          "<jwt claims>": {
+            "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+            "sub": "user_01M8C3AFPRAHBR90QXFQQVQARD",
+            "sid": "session_01M8C3AFSJNHFHN18GN53KF2S4",
+            "jti": "01M8C3AFSJR8AN73WKWTDP3H0X",
+            "client_id": "client_01TWERK0SENVA0000000000AAA",
+            "aud": "client_01TWERK0SENVA0000000000AAA",
+            "auth_time": 1795702472,
+            "iat": 1795702472,
+            "exp": 1795702532
+          }
+        },
+        "refresh_token": "<redacted:43:fp=4fd7fe05>",
+        "authentication_method": "Password"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "refresh_token",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "refresh_token": "<redacted:43:fp=4fd7fe05>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M8C3AFPRAHBR90QXFQQVQARD",
+          "email": "ns-mwxmvzcx46@example.test",
+          "email_verified": true,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": "2026-11-26T14:14:32.498Z",
+          "locale": null,
+          "created_at": "2026-11-26T14:14:32.396Z",
+          "updated_at": "2026-11-26T14:14:32.396Z",
+          "external_id": null
+        },
+        "organization_id": null,
+        "access_token": {
+          "<jwt claims>": {
+            "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+            "sub": "user_01M8C3AFPRAHBR90QXFQQVQARD",
+            "sid": "session_01M8C3AFSJNHFHN18GN53KF2S4",
+            "jti": "01M8C3AFSRZGTNATX0BGTJXP8A",
+            "client_id": "client_01TWERK0SENVA0000000000AAA",
+            "aud": "client_01TWERK0SENVA0000000000AAA",
+            "auth_time": 1795702472,
+            "iat": 1795702472,
+            "exp": 1795702532
+          }
+        },
+        "refresh_token": "<redacted:43:fp=923e861a>",
+        "authentication_method": "Password"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "email": "ns-mwxmvzdm47@example.test",
+        "password": "<redacted:28>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M8C3AFQ8SNNCQM91K0QGGXK6",
+          "email": "ns-mwxmvzdm47@example.test",
+          "email_verified": true,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": "2026-11-26T14:14:32.519Z",
+          "locale": null,
+          "created_at": "2026-11-26T14:14:32.412Z",
+          "updated_at": "2026-11-26T14:14:32.412Z",
+          "external_id": null
+        },
+        "organization_id": null,
+        "access_token": {
+          "<jwt claims>": {
+            "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+            "sub": "user_01M8C3AFQ8SNNCQM91K0QGGXK6",
+            "sid": "session_01M8C3AFT7C688X6N0TYD7GVXK",
+            "jti": "01M8C3AFT7GRYZ46JA6X694VV0",
+            "client_id": "client_01TWERK0SENVA0000000000AAA",
+            "aud": "client_01TWERK0SENVA0000000000AAA",
+            "auth_time": 1795702472,
+            "iat": 1795702472,
+            "exp": 1795702532
+          }
+        },
+        "refresh_token": "<redacted:43:fp=65febc65>",
+        "authentication_method": "Password"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "G5 mwxmvzgq3"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M8C3AFTG4GFFFCMC6CN244ZQ",
+        "name": "G5 mwxmvzgq3",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-11-26T14:14:32.528Z",
+        "updated_at": "2026-11-26T14:14:32.528Z",
+        "domains": [],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organization_domains",
+      "body": {
+        "organization_id": "org_01M8C3AFTG4GFFFCMC6CN244ZQ",
+        "domain": "g5-mwxmvzgy5.example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization_domain",
+        "id": "org_domain_01M8C3AFTMY687JCW9CBY5TCR3",
+        "organization_id": "org_01M8C3AFTG4GFFFCMC6CN244ZQ",
+        "domain": "g5-mwxmvzgy5.example.test",
+        "state": "pending",
+        "verification_token": "<redacted:64>",
+        "verification_strategy": "dns",
+        "created_at": "2026-11-26T14:14:32.532Z",
+        "updated_at": "2026-11-26T14:14:32.532Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/portal/generate_link",
+      "body": {
+        "intent": "sso",
+        "organization": "org_01M8C3AFTG4GFFFCMC6CN244ZQ"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "link": "<redacted:86>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/sessions/revoke",
+      "body": {
+        "session_id": "session_01M8C3AFSJNHFHN18GN53KF2S4"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {}
+    }
+  },
+  {
+    "note": "purge removed: {\"WosAuthCodeEntity\":0,\"WosPendingAuthEntity\":0,\"WosOneTimeCodeEntity\":1,\"WosPasswordResetEntity\":1,\"WosChallengeEntity\":0,\"WosPortalLinkEntity\":1,\"WosAuthRequestEntity\":0,\"WosIdempotencyEntity\":9,\"WosSsoTokenEntity\":0,\"WosAuthFactorEntity\":0,\"WosRefreshTokenEntity\":2,\"WosSessionEntity\":1,\"WosWebhookDeliveryEntity\":0,\"WosEventEntity\":4,\"expired invitations unmirrored\":0}"
+  },
+  {
+    "note": "rows of the aged user before {\"codes\":1,\"resets\":1,\"sessions\":1,\"refresh\":2,\"portal\":1,\"events\":4,\"keptCodes\":1,\"keptResets\":1,\"keptSessions\":1} and after {\"codes\":0,\"resets\":0,\"sessions\":0,\"refresh\":0,\"portal\":0,\"events\":0,\"keptCodes\":1,\"keptResets\":1,\"keptSessions\":1}"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "refresh_token",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "refresh_token": "<redacted:43:fp=65febc65>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M8C3AFQ8SNNCQM91K0QGGXK6",
+          "email": "ns-mwxmvzdm47@example.test",
+          "email_verified": true,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": "2026-11-26T14:14:32.519Z",
+          "locale": null,
+          "created_at": "2026-11-26T14:14:32.412Z",
+          "updated_at": "2026-11-26T14:14:32.412Z",
+          "external_id": null
+        },
+        "organization_id": null,
+        "access_token": {
+          "<jwt claims>": {
+            "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+            "sub": "user_01M8C3AFQ8SNNCQM91K0QGGXK6",
+            "sid": "session_01M8C3AFT7C688X6N0TYD7GVXK",
+            "jti": "01M8C3AGQM1QAW9R0054GV5R82",
+            "client_id": "client_01TWERK0SENVA0000000000AAA",
+            "aud": "client_01TWERK0SENVA0000000000AAA",
+            "auth_time": 1795702472,
+            "iat": 1795702473,
+            "exp": 1795702533
+          }
+        },
+        "refresh_token": "<redacted:43:fp=3b4b3ce1>",
+        "authentication_method": "Password"
+      }
+    }
+  },
+  {
+    "note": "timer: INFO  [io.phasetwo.twerkos.WorkOSResourceProviderFactory] (workos-purge) WorkOS purge: {WosAuthCodeEntity=0, WosPendingAuthEntity=0, WosOneTimeCodeEntity=1, WosPasswordResetEntity=1, WosChallengeEntity=0, WosPortalLinkEntity=0, WosAuthRequestEntity=0, WosIdempotencyEntity=0, WosSsoTokenEntity=0, Wos"
+  }
+]

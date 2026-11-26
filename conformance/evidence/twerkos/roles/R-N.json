@@ -1,0 +1,789 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "Org mwxmsx8u6"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M8C364AN9DQ6QT28ZAPMQYZY",
+        "name": "Org mwxmsx8u6",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-11-26T14:12:09.685Z",
+        "updated_at": "2026-11-26T14:12:09.685Z",
+        "domains": [],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "Other mwxmsx8u6"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M8C364AZE2A5JCYWXT3RNFRS",
+        "name": "Other mwxmsx8u6",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-11-26T14:12:09.695Z",
+        "updated_at": "2026-11-26T14:12:09.695Z",
+        "domains": [],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/authorization/roles",
+      "body": {
+        "slug": "dup-mwxmsx8u6",
+        "name": "Dup"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "role",
+        "id": "role_01M8C364B3YCJYZT9RQBSQCPMQ",
+        "description": null,
+        "name": "Dup",
+        "slug": "dup-mwxmsx8u6",
+        "type": "EnvironmentRole",
+        "resource_type_slug": "organization",
+        "permissions": [],
+        "created_at": "2026-11-26T14:12:09.699728711Z",
+        "updated_at": "2026-11-26T14:12:09.699728711Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8C364AN9DQ6QT28ZAPMQYZY/roles",
+      "body": {
+        "slug": "org-dup-mwxmsx8u6",
+        "name": "Dup"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "role",
+        "id": "role_01M8C364BRH5543XHY6PH60KW3",
+        "description": null,
+        "name": "Dup",
+        "slug": "org-dup-mwxmsx8u6",
+        "type": "OrganizationRole",
+        "resource_type_slug": "organization",
+        "permissions": [],
+        "created_at": "2026-11-26T14:12:09.720Z",
+        "updated_at": "2026-11-26T14:12:09.720Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/authorization/permissions",
+      "body": {
+        "slug": "dup:p-mwxmsx8u6",
+        "name": "Dup"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "permission",
+        "id": "permission_01M8C364BX8NEWANK88RTM91PS",
+        "slug": "dup:p-mwxmsx8u6",
+        "name": "Dup",
+        "description": null,
+        "system": false,
+        "resource_type_slug": "organization",
+        "created_at": "2026-11-26T14:12:09.725Z",
+        "updated_at": "2026-11-26T14:12:09.725Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/authorization/roles",
+      "body": {
+        "slug": "dup-mwxmsx8u6",
+        "name": "Dup"
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "code": "role_slug_conflict",
+        "message": "Role slug already in use"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8C364AN9DQ6QT28ZAPMQYZY/roles",
+      "body": {
+        "slug": "org-dup-mwxmsx8u6",
+        "name": "Dup"
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "code": "organization_role_slug_conflict",
+        "message": "Role slug already in use"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/authorization/permissions",
+      "body": {
+        "slug": "dup:p-mwxmsx8u6",
+        "name": "Dup"
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "code": "permission_slug_conflict",
+        "message": "Permission slug already in use."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/authorization/roles",
+      "body": {
+        "slug": "Bad Slug",
+        "name": "x"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "message": "Validation failed",
+        "errors": [
+          {
+            "field": "slug",
+            "code": "Slug must contain only lowercase letters, numbers, hyphens and underscores, and cannot have leading, trailing, or consecutive separators."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8C364AN9DQ6QT28ZAPMQYZY/roles",
+      "body": {
+        "slug": "capture-mwxmsx8u6",
+        "name": "x"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "message": "Validation failed",
+        "errors": [
+          {
+            "field": "slug",
+            "code": "Slug must be prefixed with 'org-', contain only lowercase letters, numbers, hyphens and underscores, and cannot have leading, trailing, or consecutive separators."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/authorization/permissions",
+      "body": {
+        "slug": "Not A Slug!",
+        "name": "x"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "message": "Validation failed",
+        "errors": [
+          {
+            "field": "slug",
+            "code": "Slug must contain only lowercase letters, numbers, hyphens, underscores, colons, periods, and asterisks, and cannot have leading, trailing, or consecutive separators."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/authorization/roles/dup-mwxmsx8u6/permissions",
+      "body": {
+        "slug": "nope:mwxmsx8u6"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "code": "invalid_permission_slug",
+        "message": "Permission not found: 'nope:mwxmsx8u6'."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PUT",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8C364AN9DQ6QT28ZAPMQYZY/roles/org-dup-mwxmsx8u6/permissions",
+      "body": {
+        "permissions": [
+          "dup:p-mwxmsx8u6",
+          "nope:mwxmsx8u6"
+        ]
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "code": "invalid_permission_slug",
+        "message": "Permission not found: 'nope:mwxmsx8u6'."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8C364AN9DQ6QT28ZAPMQYZY/roles/org-dup-mwxmsx8u6",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "role",
+        "id": "role_01M8C364BRH5543XHY6PH60KW3",
+        "description": null,
+        "name": "Dup",
+        "slug": "org-dup-mwxmsx8u6",
+        "type": "OrganizationRole",
+        "resource_type_slug": "organization",
+        "permissions": [],
+        "created_at": "2026-11-26T14:12:09.720Z",
+        "updated_at": "2026-11-26T14:12:09.720Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8C364AZE2A5JCYWXT3RNFRS/roles/org-dup-mwxmsx8u6",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Organization Role not found: 'org-dup-mwxmsx8u6'.",
+        "code": "entity_not_found",
+        "entity_id": "org-dup-mwxmsx8u6"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "ns-mwxmsxay3@example.test",
+        "password": "<redacted:28>",
+        "email_verified": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C364D7NTMMZK84DG84DKJE",
+        "email": "ns-mwxmsxay3@example.test",
+        "email_verified": true,
+        "first_name": null,
+        "last_name": null,
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T14:12:09.754Z",
+        "updated_at": "2026-11-26T14:12:09.754Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships",
+      "body": {
+        "organization_id": "org_01M8C364AZE2A5JCYWXT3RNFRS",
+        "user_id": "user_01M8C364D7NTMMZK84DG84DKJE",
+        "role_slug": "org-dup-mwxmsx8u6"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "code": "invalid_role",
+        "message": "The role is invalid."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PATCH",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8C364AN9DQ6QT28ZAPMQYZY/roles/dup-mwxmsx8u6",
+      "body": {
+        "name": "nope"
+      }
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Organization Role not found: 'dup-mwxmsx8u6'.",
+        "code": "entity_not_found",
+        "entity_id": "dup-mwxmsx8u6"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8C364AN9DQ6QT28ZAPMQYZY/roles/dup-mwxmsx8u6",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Organization Role not found: 'dup-mwxmsx8u6'.",
+        "code": "entity_not_found",
+        "entity_id": "dup-mwxmsx8u6"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/authorization/roles/nope-mwxmsx8u6",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Role not found: 'nope-mwxmsx8u6'.",
+        "code": "entity_not_found",
+        "entity_id": "nope-mwxmsx8u6"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/authorization/permissions/nope:mwxmsx8u6",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Permission not found: 'nope:mwxmsx8u6'.",
+        "code": "entity_not_found",
+        "entity_id": "nope:mwxmsx8u6"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships",
+      "body": {
+        "organization_id": "org_01M8C364AN9DQ6QT28ZAPMQYZY",
+        "user_id": "user_01M8C364D7NTMMZK84DG84DKJE",
+        "role_slug": "org-dup-mwxmsx8u6"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization_membership",
+        "id": "om_01M8C364DSXB39XK40CKWSVXDS",
+        "organization_id": "org_01M8C364AN9DQ6QT28ZAPMQYZY",
+        "organization_name": "Org mwxmsx8u6",
+        "user_id": "user_01M8C364D7NTMMZK84DG84DKJE",
+        "status": "active",
+        "directory_managed": false,
+        "role": {
+          "slug": "org-dup-mwxmsx8u6"
+        },
+        "roles": [
+          {
+            "slug": "org-dup-mwxmsx8u6"
+          }
+        ],
+        "custom_attributes": {},
+        "created_at": "2026-11-26T14:12:09.783Z",
+        "updated_at": "2026-11-26T14:12:09.783Z",
+        "user": {
+          "object": "user",
+          "id": "user_01M8C364D7NTMMZK84DG84DKJE",
+          "email": "ns-mwxmsxay3@example.test",
+          "email_verified": true,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "last_sign_in_at": null,
+          "locale": null,
+          "created_at": "2026-11-26T14:12:09.754Z",
+          "updated_at": "2026-11-26T14:12:09.754Z",
+          "external_id": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8C364AN9DQ6QT28ZAPMQYZY/roles/org-dup-mwxmsx8u6",
+      "body": null
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "message": "Role 'org-dup-mwxmsx8u6' cannot be deleted because it has user role assignments.",
+        "code": "role_has_assignments"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships/om_01M8C364DSXB39XK40CKWSVXDS",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "organization_membership",
+        "id": "om_01M8C364DSXB39XK40CKWSVXDS",
+        "organization_id": "org_01M8C364AN9DQ6QT28ZAPMQYZY",
+        "organization_name": "Org mwxmsx8u6",
+        "user_id": "user_01M8C364D7NTMMZK84DG84DKJE",
+        "status": "active",
+        "directory_managed": false,
+        "role": {
+          "slug": "org-dup-mwxmsx8u6"
+        },
+        "roles": [
+          {
+            "slug": "org-dup-mwxmsx8u6"
+          }
+        ],
+        "custom_attributes": {},
+        "created_at": "2026-11-26T14:12:09.783Z",
+        "updated_at": "2026-11-26T14:12:09.783Z",
+        "user": {
+          "object": "user",
+          "id": "user_01M8C364D7NTMMZK84DG84DKJE",
+          "email": "ns-mwxmsxay3@example.test",
+          "email_verified": true,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "last_sign_in_at": null,
+          "locale": null,
+          "created_at": "2026-11-26T14:12:09.754Z",
+          "updated_at": "2026-11-26T14:12:09.754Z",
+          "external_id": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships/om_01M8C364DSXB39XK40CKWSVXDS",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "organization_membership",
+        "id": "om_01M8C364DSXB39XK40CKWSVXDS",
+        "organization_id": "org_01M8C364AN9DQ6QT28ZAPMQYZY",
+        "organization_name": "Org mwxmsx8u6",
+        "user_id": "user_01M8C364D7NTMMZK84DG84DKJE",
+        "status": "active",
+        "directory_managed": false,
+        "role": {
+          "slug": "org-dup-mwxmsx8u6"
+        },
+        "roles": [
+          {
+            "slug": "org-dup-mwxmsx8u6"
+          }
+        ],
+        "custom_attributes": {},
+        "created_at": "2026-11-26T14:12:09.783Z",
+        "updated_at": "2026-11-26T14:12:09.805483503Z",
+        "user": {
+          "object": "user",
+          "id": "user_01M8C364D7NTMMZK84DG84DKJE",
+          "email": "ns-mwxmsxay3@example.test",
+          "email_verified": true,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "last_sign_in_at": null,
+          "locale": null,
+          "created_at": "2026-11-26T14:12:09.754Z",
+          "updated_at": "2026-11-26T14:12:09.754Z",
+          "external_id": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8C364AN9DQ6QT28ZAPMQYZY/roles",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "role",
+            "id": "role_01M8C2SA6EPHWP7X59ZQFPXC81",
+            "description": "Organization administrator",
+            "name": "Admin",
+            "slug": "admin",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "organization:read",
+              "organization:manage",
+              "members:read",
+              "members:manage",
+              "billing:manage"
+            ],
+            "created_at": "2026-11-26T14:05:09.710336752Z",
+            "updated_at": "2026-11-26T14:05:09.710336752Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8C363RC640WAYHZH7HHA0CA",
+            "description": "Reads everything",
+            "name": "Auditor",
+            "slug": "auditor-mwxmswr90",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-11-26T14:12:09.100481919Z",
+            "updated_at": "2026-11-26T14:12:09.100481919Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8C363VWQ36F85BBX1V7SM6S",
+            "description": "updated",
+            "name": "Reporter (updated)",
+            "slug": "reporter-mwxmswvl1",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "reports:read-mwxmswvl1",
+              "reports:write-mwxmswvl1"
+            ],
+            "created_at": "2026-11-26T14:12:09.212416211Z",
+            "updated_at": "2026-11-26T14:12:09.264028544Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8C363YWTZRPJDAXQQW9C5RV",
+            "description": null,
+            "name": "Filer",
+            "slug": "filer-mwxmswxu2",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "files:read-mwxmswxu2"
+            ],
+            "created_at": "2026-11-26T14:12:09.308366836Z",
+            "updated_at": "2026-11-26T14:12:09.308366836Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8C3643EVSQTJ5MC6011H3DT",
+            "description": null,
+            "name": "First",
+            "slug": "first-mwxmsx2c4",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "multi:a-mwxmsx2c4",
+              "multi:b-mwxmsx2c4"
+            ],
+            "created_at": "2026-11-26T14:12:09.454966877Z",
+            "updated_at": "2026-11-26T14:12:09.454966877Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8C364B3YCJYZT9RQBSQCPMQ",
+            "description": null,
+            "name": "Dup",
+            "slug": "dup-mwxmsx8u6",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-11-26T14:12:09.699728711Z",
+            "updated_at": "2026-11-26T14:12:09.699728711Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8C2SA4V8EDVP228XTC65659",
+            "description": "The default user role",
+            "name": "Member",
+            "slug": "member",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "organization:read",
+              "members:read"
+            ],
+            "created_at": "2026-11-26T14:05:09.658800002Z",
+            "updated_at": "2026-11-26T14:05:09.658800002Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8C364BRH5543XHY6PH60KW3",
+            "description": null,
+            "name": "Dup",
+            "slug": "org-dup-mwxmsx8u6",
+            "type": "OrganizationRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-11-26T14:12:09.720Z",
+            "updated_at": "2026-11-26T14:12:09.720Z"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PUT",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships/om_01M8C364DSXB39XK40CKWSVXDS",
+      "body": {
+        "role_slug": "manage-members"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "code": "invalid_role",
+        "message": "The role is invalid."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8C364AN9DQ6QT28ZAPMQYZY/roles/manage-members",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Organization Role not found: 'manage-members'.",
+        "code": "entity_not_found",
+        "entity_id": "manage-members"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/authorization/resources",
+      "body": null
+    },
+    "response": {
+      "status": 501,
+      "body": {
+        "code": "unsupported_operation",
+        "message": "GET /authorization/resources is not supported by this server. See docs/supported-operations.md for the published list."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/authorization/organization_memberships/om_01M8C364DSXB39XK40CKWSVXDS/check",
+      "body": {}
+    },
+    "response": {
+      "status": 501,
+      "body": {
+        "code": "unsupported_operation",
+        "message": "POST /authorization/organization_memberships/om_01M8C364DSXB39XK40CKWSVXDS/check is not supported by this server. See docs/supported-operations.md for the published list."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/authorization/organization_memberships/om_01M8C364DSXB39XK40CKWSVXDS/role_assignments",
+      "body": null
+    },
+    "response": {
+      "status": 501,
+      "body": {
+        "code": "unsupported_operation",
+        "message": "GET /authorization/organization_memberships/om_01M8C364DSXB39XK40CKWSVXDS/role_assignments is not supported by this server. See docs/supported-operations.md for the published list."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/authorization/roles/member",
+      "body": null
+    },
+    "response": {
+      "status": 501,
+      "body": {
+        "code": "unsupported_operation",
+        "message": "DELETE /authorization/roles/member is not supported by this server. See docs/supported-operations.md for the published list."
+      }
+    }
+  }
+]

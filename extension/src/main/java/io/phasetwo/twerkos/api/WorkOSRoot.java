@@ -132,6 +132,9 @@ public class WorkOSRoot {
     });
   }
 
+  /** 200 with an empty body, as real WorkOS answers deletes of users and memberships (captured). Keycloak wants a media type on it. */
+  private static Response EMPTY_OK() { return Response.ok("", MediaType.TEXT_PLAIN_TYPE).build(); }
+
   private static WorkOSException appNotFound(String id) {
     return new WorkOSException(404, Json.obj().with("message", "Application not found: '" + id + "'.").with("code", "entity_not_found").with("entity_id", id));
   }
@@ -296,7 +299,7 @@ public class WorkOSRoot {
 
   @DELETE @Path("user_management/users/{id}")
   public Response deleteUser(@PathParam("id") String id) {
-    return api.write(200, null, () -> { new Users(ctx).delete(new Directory(ctx).requireUser(id)); return Response.ok().build(); });
+    return api.write(200, null, () -> { new Users(ctx).delete(new Directory(ctx).requireUser(id)); return EMPTY_OK(); });
   }
 
   @GET @Path("user_management/users/external_id/{externalId}")
@@ -566,7 +569,7 @@ public class WorkOSRoot {
 
   @DELETE @Path("user_management/organization_memberships/{id}")
   public Response deleteMembership(@PathParam("id") String id) {
-    return api.write(200, null, () -> { new Members(ctx).delete(id); return Response.ok().build(); });
+    return api.write(200, null, () -> { new Members(ctx).delete(id); return EMPTY_OK(); });
   }
 
   @PUT @Path("user_management/organization_memberships/{id}/deactivate") @Consumes(MediaType.WILDCARD)
@@ -604,7 +607,7 @@ public class WorkOSRoot {
       session.identityProviders().remove(idp.getAlias());
       d.forgetId("connection", idp.getAlias());
       new Events(ctx).emit("connection.deleted", json, owner == null ? null : owner.getId(), null);
-      return Response.ok().build();
+      return EMPTY_OK();
     });
   }
 
