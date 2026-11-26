@@ -78,3 +78,54 @@ WorkOS has no API to delete an environment role. The next-scope capture
 Everything else it created (users, organizations, invitations, webhook endpoints) was deleted by the
 run. **Needed:** delete the role and the permission in the WorkOS dashboard (Roles & Permissions), if
 you want the environment as it was. Nothing depends on it; a later capture run reuses them.
+
+## 6. Microsoft sign-in: done (2026-11-26)
+
+- App registration "TwerkOS PoC env-c social" in tenant <tenant-id>, single
+  tenant, client `<client-id>`, web redirect URI
+  `http://localhost:8090/realms/env-c/broker/microsoft/endpoint`, one client secret ("twerkos env-c").
+- Credentials are in the untracked `local/microsoft-client.env`; `local/vendor-idps.sh` adds the
+  provider to env-c after every `bin/poc setup` (`stack/setup/add-social-idp.mjs`).
+- The owner's sign-in is recorded in `extras/X4-Microsoft-signin.json`: method `MicrosoftOAuth`.
+
+## 7. GitHub sign-in: done (2026-11-26)
+
+- OAuth app "TwerkOS PoC env-c" under the owner's account, client `<client-id>`, callback
+  `http://localhost:8090/realms/env-c/broker/github/endpoint`. The owner confirmed access so a client
+  secret could be generated, and authorized the app.
+- Credentials are in the untracked `local/github-client.env`, added to env-c the same way.
+- The owner's sign-in is recorded in `extras/X4-GitHub-signin.json`: method `GitHubOAuth`.
+
+To record either again (the sign-in is in your own Chrome):
+
+```
+cd conformance
+NODE_EXTRA_CA_CERTS=../local/caddy-root.crt node enterprise-owner-browser.mjs start GitHub      # or Microsoft
+# open the printed URL in Chrome and sign in
+NODE_EXTRA_CA_CERTS=../local/caddy-root.crt node enterprise-owner-browser.mjs finish GitHub
+```
+
+Both providers return the same email for the owner. The second sign-in then meets Keycloak's
+"Account already exists" page and links only after confirmation (D-14); for the recording, the local
+env-c user made by the first sign-in was deleted before the second.
+
+## 8. Apple sign-in: open (owner chose to skip it for now, 2026-11-26)
+
+**State.** `provider=AppleOAuth` routes to `appleid.apple.com` (`extras/X4.json`, placeholder client
+on env-b). A real sign-in is not recorded.
+
+**Why it is not a click like the others.** Apple accepts only public HTTPS return URLs, never
+`localhost` or `http`. An environment therefore has to be reachable from the internet under a host
+name, and bound to that name. The agent did not expose the local stack on its own.
+
+**What it takes.**
+1. A public HTTPS host for one environment, for example a tunnel to Caddy, and that host set as the
+   environment's hostname (`PUT …/workos/admin/environment`).
+2. In the Apple developer account: an App ID with Sign in with Apple, a Services ID whose domain is
+   that host and whose return URL is `https://<host>/realms/<realm>/broker/apple/endpoint`, and a
+   Sign in with Apple key (`.p8`).
+3. A client secret: a JWT signed with that key (ES256, at most six months), placed with the Services
+   ID in the `apple` identity provider (OpenID Connect, `workos.connection_type=AppleOAuth`, D-47).
+4. `enterprise-owner-browser.mjs` gains `Apple`, and the sign-in is recorded as the others were.
+
+**Unblocks.** The last part of X4.

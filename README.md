@@ -1,18 +1,23 @@
 # TwerkOS
 
 A proof of concept: a Keycloak extension set that lets an application built on WorkOS AuthKit run
-against Keycloak with Phase Two extensions, changing only its configuration. Target SDKs:
-`@workos-inc/authkit-nextjs` 4.6.3 and `@workos-inc/node` 12.3.0, unchanged. The claim is limited to
-the operations in [docs/supported-operations.md](docs/supported-operations.md).
+against Keycloak with Phase Two extensions, changing only its configuration, and that answers the
+WorkOS Organizations, User Management, roles, invitations, Admin Portal link, Events and webhook
+operations on top of the same Keycloak and Phase Two data.
+
+Unchanged SDKs it is checked with: `@workos-inc/node` 12.4.0 and `@workos-inc/authkit-nextjs` 4.6.3
+(latest), `workos` (Python) 10.9.0, and `@workos-inc/node` 12.3.0 as a regression pin. The claim is
+limited to the operations in [docs/supported-operations.md](docs/supported-operations.md).
 
 | Read | For |
 |---|---|
 | [docs/user-guide.md](docs/user-guide.md) | URLs, accounts and walkthroughs for trying it locally |
-| [docs/progress.md](docs/progress.md) | Status and the criterion-by-criterion results |
+| [docs/progress.md](docs/progress.md) | Status and the criterion-by-criterion results, for the proof of concept and the next scope |
+| [docs/next-scope-criteria.md](docs/next-scope-criteria.md) | The next scope's acceptance criteria and what the real captures corrected |
 | [docs/data-model.md](docs/data-model.md) | What the extension stores, why each table exists, and what stays in Keycloak |
 | [docs/decisions.md](docs/decisions.md) | Where the plan was open or wrong, and what was done instead |
 | [docs/needs-owner.md](docs/needs-owner.md) | What only the owner can do |
-| [conformance/evidence/RESULTS.md](conformance/evidence/RESULTS.md) | The last recorded run, this stack next to the WorkOS emulator |
+| [conformance/evidence/RESULTS.md](conformance/evidence/RESULTS.md) | The last recorded runs: regression pins, latest SDK set, Python |
 | [docs/implementation-plan.md](docs/implementation-plan.md), `research-output/` | The plan and research this was built from |
 | [docs/next-scope-analysis.md](docs/next-scope-analysis.md), [docs/next-scope-decisions.md](docs/next-scope-decisions.md), [docs/next-scope-agent-prompt.md](docs/next-scope-agent-prompt.md) | The next scope (toward a fuller WorkOS clone): analysis, the owner's decisions, and the implementing agent's brief |
 
@@ -20,22 +25,24 @@ the operations in [docs/supported-operations.md](docs/supported-operations.md).
 
 | Path | What |
 |---|---|
-| `extension/` | The Keycloak provider JAR (Java 21, Keycloak 26.8.2, keycloak-orgs 0.197). Routing filter, `workos` realm resource, JPA store, token issuer, hosted bridge, headless grants |
+| `extension/` | The Keycloak provider JAR (Java 21, Keycloak 26.8.2, keycloak-orgs 0.197). Routing filter, `workos` realm resource, JPA store, token issuer, hosted bridge, headless grants; management writes, roles, invitations, portal links, event log, webhook outbox, Keycloak event listener, purge job |
 | `stack/` | Docker Compose: Postgres, Keycloak (+ Phase Two providers), Caddy (TLS), Mailpit. `setup/` builds the environments |
 | `apps/` | Scripts to fetch the upstream example app and WorkOS's custom-UI example, each with only its SDK pins changed; the org-switch harness app; the outbound-request observer |
-| `conformance/` | Acceptance suites through the unchanged SDKs (`node:test`, Playwright driving Google Chrome), evidence, report |
-| `captures/` | Ground truth: real WorkOS public responses, emulator shapes, the TLS experiment |
+| `conformance/` | Acceptance suites through the unchanged SDKs (`node:test`, Playwright driving Google Chrome; `sdk-latest/` for the latest Node set, `python/` for the Python SDK), evidence, report |
+| `captures/` | Ground truth: real WorkOS responses (`workos-real/next-scope/` for writes, roles, invitations, events and webhook deliveries), emulator shapes, the TLS experiment |
 | `bin/poc` | One entry point |
 
 ## Run it
 
-Prerequisites: Docker, Java 21+, Maven, Node 22+, Google Chrome.
+Prerequisites: Docker, Java 21+, Maven, Node 22+, Google Chrome; `uv` and Python 3.13 for the Python suite.
 
 ```
 bin/poc up          # build the extension, start the stack (https://env-a.localhost:8443, https://env-b.localhost:8443, http://localhost:8090)
 bin/poc setup       # create environments env-a, env-b, env-c and the stand-in corporate IdP; writes local/stack.json (untracked: API keys)
 bin/poc apps        # example app :3000 (env-a), :3001 (env-b), :3004 (env-c); switch harness :3002; custom UI :5176 (env-d)
-bin/poc test        # all suites against this stack; writes conformance/evidence/
+bin/poc test        # all suites on the regression pins; writes conformance/evidence/twerkos/
+SDK_SET=latest bin/poc apps && SDK_SET=latest bin/poc test   # the same on the latest SDK set; writes conformance/evidence/twerkos-latest/
+bin/poc python      # the Python SDK suite against env-c; writes conformance/evidence/python/
 bin/poc emulator    # the target-agnostic suites against @workos/emulate, for comparison
 bin/poc down
 ```

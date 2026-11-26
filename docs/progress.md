@@ -144,7 +144,7 @@ the latest set (`twerkos-latest/`, 12.4.0) and their table is in
 | 2 Tier 1 writes and the roles model | Done |
 | 3 Invitations, membership status, Admin Portal | Done |
 | 4 Events and webhooks | Done |
-| 5 Tier 1 extras and social providers | Done except the real Microsoft and GitHub sign-ins and Apple, which wait on the owner (`needs-owner.md` §6–8) |
+| 5 Tier 1 extras and social providers | Done except a real Apple sign-in, which waits on the owner (`needs-owner.md` §8) |
 | 6 SDK matrix | Done: latest Node set, Python, and the regression pins |
 
 ## Criteria
@@ -232,7 +232,7 @@ the latest set (`twerkos-latest/`, 12.4.0) and their table is in
 | X1 standalone SSO API | Met (OIDC and SAML connections, by connection and by organization) | `X1.json` |
 | X2 passkey sign-in, `Passkey` | Met (Chrome virtual authenticator, env-c) | `X2.json` |
 | X3 hosted emailed code, `MagicAuth` | Met | `X3.json` |
-| X4 Microsoft, GitHub, Apple | Routing met for all three. Real sign-in: see `needs-owner.md` §6–8 | `X4.json`, `X4-routing.json` |
+| X4 Microsoft, GitHub, Apple | Microsoft and GitHub: met, routing and a real sign-in by the owner (`MicrosoftOAuth`, `GitHubOAuth`). Apple: routing met; **real sign-in not attempted**, it needs a public HTTPS host (`needs-owner.md` §8) | `X4.json`, `X4-routing.json`, `X4-Microsoft-signin.json`, `X4-GitHub-signin.json` |
 | X-N1–N5 | Met | `X-N.json`, `X4.json` |
 
 ### SDK matrix (K)

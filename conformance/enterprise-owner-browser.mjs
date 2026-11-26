@@ -7,7 +7,7 @@
 //   node conformance/enterprise-owner-browser.mjs finish Entra ['<callback URL>']
 // Run with NODE_EXTRA_CA_CERTS=local/caddy-root.crt. Nothing here handles IdP credentials.
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { environment, EVIDENCE } from './lib/env.mjs';
@@ -30,15 +30,17 @@ assert.ok(google || conn, `${vendor} connection configured`);
 if (step === 'start') {
   const { url, codeVerifier } = await env.workos.userManagement.getAuthorizationUrlWithPKCE({ ...(google ? { provider: SOCIAL[vendor] } : { connectionId: conn.id }), redirectUri: CB, clientId: env.clientId });
   writeFileSync(stateFile, JSON.stringify({ codeVerifier, url, startWire: wire.entries }));
-  const cbFile = fileURLToPath(new URL('../local/owner-callback.txt', import.meta.url));
-  rmSync(cbFile, { force: true });
+  // A listener on localhost:3999 that keeps each callback by its `state`, for 30 minutes: several sign-ins can be
+  // pending at once, and a callback of something else on this machine (the test suites use the same URL) is not mistaken for it.
+  const dir = fileURLToPath(new URL('../local/', import.meta.url));
   spawn(process.execPath, ['-e', `require("http").createServer((q,r)=>{if(!q.url.startsWith("/callback")){r.statusCode=404;return r.end()}
-    require("fs").writeFileSync(${JSON.stringify(cbFile)},"http://localhost:3999"+q.url);r.end("callback captured; you can close this tab");
-    setTimeout(()=>process.exit(0),200)}).listen(3999,"127.0.0.1");setTimeout(()=>process.exit(1),900000)`], { detached: true, stdio: 'ignore' }).unref();
+    const s=new URL(q.url,"http://localhost:3999").searchParams.get("state")||"none";
+    require("fs").writeFileSync(${JSON.stringify(dir)}+"owner-callback-"+s.replace(/[^A-Za-z0-9_-]/g,"")+".txt","http://localhost:3999"+q.url);r.end("callback captured; you can close this tab");
+    }).on("error",()=>process.exit(0)).listen(3999,"127.0.0.1");setTimeout(()=>process.exit(0),1800000)`], { detached: true, stdio: 'ignore' }).unref();
   console.log(url);
 } else {
   const st = JSON.parse(readFileSync(stateFile));
-  const landed = new URL(callback ?? readFileSync(new URL('../local/owner-callback.txt', import.meta.url), 'utf8'));
+  const landed = new URL(callback ?? readFileSync(new URL(`../local/owner-callback-${new URL(st.url).searchParams.get('state')}.txt`, import.meta.url), 'utf8'));
   assert.equal(landed.origin + landed.pathname, CB, 'browser returned to the registered redirect URI');
   const res = await env.workos.userManagement.authenticateWithCode({ clientId: env.clientId, code: landed.searchParams.get('code'), codeVerifier: st.codeVerifier });
   assert.equal(res.authenticationMethod, google ? SOCIAL[vendor] : 'SSO');
@@ -58,6 +60,6 @@ if (step === 'start') {
     authorizeUrl: st.url, browser: "owner's Chrome (existing IdP session)", callback: landed.origin + landed.pathname + '?code=<redacted>&state=' + (landed.searchParams.get('state') ?? ''),
     result: { user: '<redacted>@' + res.user.email.split('@')[1], emailVerified: res.user.emailVerified, organizationId: res.organizationId, authenticationMethod: res.authenticationMethod, memberships: m.length },
     wire: [...st.startWire, ...wire.entries],
-  }, null, 2).split(who).join(masked));
+  }, null, 2).split(who).join(masked).replace(/"(first_name|last_name|profile_picture_url)": "[^"]*"/g, '"$1": "<redacted>"'));
   console.log(`${vendor === 'Google' ? 'P2' : google ? 'X4' : 'P1/P3'} ${vendor}: passed; evidence ${out.pathname}`);
 }
