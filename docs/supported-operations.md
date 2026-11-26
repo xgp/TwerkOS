@@ -1,7 +1,18 @@
 # Supported operations
 
-The compatibility claim: **AuthKit sign-in compatible with `@workos-inc/authkit-nextjs` 4.6.3 and
-`@workos-inc/node` 12.3.0, for the operations below.** It is not general WorkOS compatibility.
+The compatibility claim: **AuthKit sign-in, and the Organizations, User Management, roles,
+invitations, Admin Portal link, Events and webhook operations below, compatible with these unchanged
+SDKs.** It is not general WorkOS compatibility.
+
+| SDK | Version | Role |
+|---|---|---|
+| `@workos-inc/node` | 12.4.0 | Latest, certified (NS-04) |
+| `@workos-inc/authkit-nextjs` | 4.6.3 | Latest, certified. No newer release exists, so it is also the pin |
+| `workos` (Python) | 10.9.0 | Certified for the server API (NS-04) |
+| `@workos-inc/node` | 12.3.0 | Regression pin (NS-05): every suite keeps passing on it |
+
+Results are in [progress.md](progress.md); the criteria in
+[next-scope-criteria.md](next-scope-criteria.md).
 
 Any other path under a WorkOS API root (`/user_management`, `/sso`, `/organizations`,
 `/organization_domains`, `/connections`, `/auth`, `/api_keys`, `/portal`, `/directories`,
@@ -9,68 +20,197 @@ Any other path under a WorkOS API root (`/user_management`, `/sso`, `/organizati
 `/authorization`, `/widgets`, `/vault`, `/passwordless`, `/feature-flags`, `/sdk`, `/radar`,
 `/agents`, `/connect`, `/data-integrations`, `/x`, `/oauth2`, `/authkit`, `/flag_rules`,
 `/flag_targets`) answers **501** `{"code":"unsupported_operation","message":"<METHOD> <path> is not supported by this server. …"}`.
-501 is not in the Node SDK's retry list, so the caller sees one clear failure.
+That covers Directory Sync, Audit Logs, Widgets, Fine-Grained Authorization (resources, role
+assignments, `check`, groups), Vault, Radar, feature flags, and Admin Portal intents other than `sso`
+and `domain_verification`. 501 is not in the SDKs' retry lists, so the caller sees one clear failure.
 
 Auth column: **key** = environment API key as `Authorization: Bearer`; **public** = no key;
 **key or public** = `client_id` plus PKCE without a key, or with the key as `client_secret`.
+
+Every POST made with the key honours `Idempotency-Key`: a replay of the same request returns the
+first response (D-29).
 
 ## Sign-in
 
 | Operation (SDK method) | HTTP | Auth | Notes |
 |---|---|---|---|
-| `getAuthorizationUrl` / AuthKit sign-in | `GET /user_management/authorize` | public | `provider=authkit`, `provider=GoogleOAuth` (also Microsoft/GitHub/Apple if configured), `connection_id`, `organization_id`; `login_hint`, `screen_hint=sign-up`, `prompt`, `max_age`, `state`, S256 PKCE. `invitation_token` refused. Unknown client or unregistered `redirect_uri`: 400 page, no redirect. A connection or SSO-organization selector (or `prompt=login`) ends the browser's Keycloak session before the IdP sign-in (D-25) |
-| `authenticateWithCode` | `POST /user_management/authenticate` `authorization_code` | key or public | PKCE-bound codes need the verifier; codes without PKCE need the key. 5-minute, single-use |
+| `getAuthorizationUrl` / AuthKit sign-in | `GET /user_management/authorize` | public | `provider=authkit`, `GoogleOAuth`, `MicrosoftOAuth`, `GitHubOAuth`, `AppleOAuth` (each if configured), `connection_id`, `organization_id`, `invitation_token`; `login_hint`, `screen_hint=sign-up`, `prompt`, `max_age`, `state`, S256 PKCE. Unknown client or unregistered `redirect_uri`: 400 page, no redirect. A connection or SSO-organization selector (or `prompt=login`) ends the browser's Keycloak session first (D-25) |
+| Hosted page | Keycloak's browser flow | | Email, then password, passkey or a code sent by email; TOTP if enrolled; sign-up; organization picker |
+| Invitation link | `GET /user_management/invite?invitation_token&client_id` | public | Where invitation emails point; restarts sign-in in the application with the token (D-39) |
+| `authenticateWithCode` | `POST /user_management/authenticate` `authorization_code` | key or public | PKCE-bound codes need the verifier; codes without PKCE need the key. 5-minute, single-use. `invitation_token` accepted |
 | `authenticateWithRefreshToken` (incl. `switchToOrganization`) | `… refresh_token` | key or public | Rotation, 30 s replay grace (WorkOS's is longer, D-27), `organization_id` switch; 400 `sso_required` with `authkit_redirect_url` for SSO-only organizations |
-| `authenticateWithPassword` | `… password` | key | Keycloak brute-force protection applies |
-| `authenticateWithMagicAuth` | `… urn:workos:oauth:grant-type:magic-auth:code` | key | |
+| `authenticateWithPassword` | `… password` | key | Keycloak brute-force protection applies. `invitation_token` accepted |
+| `authenticateWithMagicAuth` | `… urn:workos:oauth:grant-type:magic-auth:code` | key | `invitation_token` accepted |
 | `authenticateWithEmailVerification` | `… urn:workos:oauth:grant-type:email-verification:code` | key | |
 | `authenticateWithTotp` | `… urn:workos:oauth:grant-type:mfa-totp` | key | |
-| `authenticateWithOrganizationSelection` | `… urn:workos:oauth:grant-type:organization-selection` | key | |
-| JWKS (`getJwksUrl`, used by every verifier) | `GET /sso/jwks/{client_id}` | public | 404 `entity_not_found` for an unknown client |
+| `authenticateWithOrganizationSelection` | `… urn:workos:oauth:grant-type:organization-selection` | key | An inactive membership: 400 `invalid_organization_id` |
+| JWKS (`getJwksUrl`) | `GET /sso/jwks/{client_id}` | public | 404 `entity_not_found` for an unknown client |
 | Discovery | `GET /user_management/{client_id}/.well-known/openid-configuration` | public | The five fields WorkOS returns |
 | `getLogoutUrl` / `signOut` | `GET /user_management/sessions/logout?session_id&return_to` | public | Ends the session, its refresh tokens and the Keycloak browser session; `return_to` must be registered |
 | `revokeSession` | `POST /user_management/sessions/revoke` | key | |
 | `listSessions` | `GET /user_management/users/{id}/sessions` | key | Active sessions |
 
+Access tokens carry `role` (first by priority), `roles` and the union of `permissions` for the
+session's organization. `authentication_method` is `Password`, `MagicAuth`, `Passkey`, `SSO`,
+`GoogleOAuth`, `MicrosoftOAuth`, `GitHubOAuth` or `AppleOAuth`.
+
 Grants refused with `invalid_request` ("not supported by this server"): device code, Radar SMS/email, email completion.
+
+## Standalone SSO API
+
+| SDK method | HTTP | Auth | Notes |
+|---|---|---|---|
+| `sso.getAuthorizationUrl` | `GET /sso/authorize` | public | `connection`, `organization` or `provider`; `state`, `login_hint`, PKCE |
+| `sso.getProfileAndToken` | `POST /sso/token` | key, or PKCE verifier | 10-minute code; returns `access_token`, `expires_in` and `profile` |
+| `sso.getProfile` | `GET /sso/profile` | the SSO access token | Valid 10 minutes |
+| `sso.getConnection`, `listConnections`, `deleteConnection` | `GET /connections/{id}`, `GET /connections`, `DELETE /connections/{id}` | key | Enterprise connections only; filters `organization_id`, `connection_type`, `domain`. Delete removes the Keycloak identity provider |
 
 ## Users, factors, codes
 
 | SDK method | HTTP | Notes |
 |---|---|---|
-| `getUser` | `GET /user_management/users/{id}` | |
-| `listUsers` | `GET /user_management/users` | `email`, `organization_id`, cursors |
-| `createUser` | `POST /user_management/users` | Password checked by Keycloak's policy; 400 `password_strength_error` with `errors` (`password_too_short` with `minimum_length`, …); duplicate 400 `user_creation_error` with `errors[0].code` `email_not_available`, as captured from real WorkOS |
-| `createMagicAuth`, `getMagicAuth` | `POST /user_management/magic_auth`, `GET …/{id}` | Creates an unverified user for an unknown email |
-| `getEmailVerification` | `GET /user_management/email_verification/{id}` | |
-| `sendVerificationEmail`, `verifyEmail` | `POST /user_management/users/{id}/email_verification/send`, `…/confirm` | |
+| `getUser`, `getUserByExternalId` | `GET /user_management/users/{id}`, `…/external_id/{external_id}` | |
+| `listUsers` | `GET /user_management/users` | `email`, `organization_id` (active members), cursors |
+| `createUser` | `POST /user_management/users` | Password checked by Keycloak's policy; 400 `password_strength_error`; duplicate 400 `user_creation_error` |
+| `updateUser` | `PUT /user_management/users/{id}` | Names, `name`, `email` (unverified unless `email_verified` comes with it), `email_verified`, `password`, `external_id`, `locale`, `metadata` (a `null` value removes a key). `password_hash` is refused |
+| `deleteUser` | `DELETE /user_management/users/{id}` | 200, empty. Memberships, sessions and every row of the extension go with it |
+| `createMagicAuth`, `getMagicAuth` | `POST /user_management/magic_auth`, `GET …/{id}` | Creates an unverified user for an unknown email. With `invitation_token`, accepts the invitation |
+| `getEmailVerification`, `sendVerificationEmail`, `verifyEmail` | `GET /user_management/email_verification/{id}`, `POST …/users/{id}/email_verification/send`, `…/confirm` | |
 | `createPasswordReset`, `getPasswordReset`, `resetPassword` | `POST /user_management/password_reset`, `GET …/{id}`, `POST …/confirm` | 15-minute token; reset ends every session |
 | `multiFactorAuth.createUserAuthFactor`, `listUserAuthFactors` | `POST`/`GET /user_management/users/{id}/auth_factors` | TOTP only |
-| `multiFactorAuth.getFactor`, `deleteFactor`, `challengeFactor`, `verifyChallenge` | `/auth/factors/{id}`, `/auth/factors/{id}/challenge`, `/auth/challenges/{id}/verify` | |
+| `multiFactorAuth.getFactor`, `deleteFactor`, `challengeFactor`, `verifyChallenge` | `/auth/factors/{id}`, `…/challenge`, `/auth/challenges/{id}/verify` | |
 
-## Organizations and connections (read-only)
+## Organizations and domains
+
+| SDK method | HTTP | Notes |
+|---|---|---|
+| `organizations.createOrganization` | `POST /organizations` | `name`, `domain_data` (or the older `domains`), `external_id`, `metadata` |
+| `getOrganization`, `getOrganizationByExternalId`, `listOrganizations` | `GET /organizations/{id}`, `…/external_id/{external_id}`, `GET /organizations` | `domains` filter, cursors |
+| `updateOrganization` | `PUT /organizations/{id}` | Name, metadata, `external_id`; `domain_data` replaces the domain set |
+| `deleteOrganization` | `DELETE /organizations/{id}` | 202 `Accepted`; done when it returns (D-37) |
+| `organizationDomains.createOrganizationDomain`, `getOrganizationDomain`, `verifyOrganizationDomain`, `deleteOrganizationDomain` | `POST /organization_domains`, `GET …/{id}`, `POST …/{id}/verify`, `DELETE …/{id}` | DNS TXT at `_org-domain-ownership.<domain>` holding `verification_token` (D-38). NS-14 uniqueness by default (D-30) |
+
+## Memberships
+
+| SDK method | HTTP | Notes |
+|---|---|---|
+| `createOrganizationMembership` | `POST /user_management/organization_memberships` | `role_slug` or `role_slugs`; default role otherwise. An existing membership is returned; an inactive one is reactivated |
+| `getOrganizationMembership`, `listOrganizationMemberships` | `GET …/{id}`, `GET …` | `user_id` and/or `organization_id`; `statuses` of `active`, `inactive`, `pending` (default active) |
+| `updateOrganizationMembership` | `PUT …/{id}` | Roles |
+| `deleteOrganizationMembership` | `DELETE …/{id}` | 200, empty |
+| `deactivateOrganizationMembership`, `reactivateOrganizationMembership` | `PUT …/{id}/deactivate`, `…/reactivate` | Deactivating ends the member's sessions in that organization |
+
+## Roles and permissions
 
 | SDK method | HTTP |
 |---|---|
-| `organizations.getOrganization`, `listOrganizations` | `GET /organizations/{id}`, `GET /organizations` |
-| `getOrganizationMembership`, `listOrganizationMemberships` | `GET /user_management/organization_memberships/{id}`, `GET /user_management/organization_memberships` |
-| `sso.getConnection`, `sso.listConnections` | `GET /connections/{id}`, `GET /connections` (enterprise connections only, as WorkOS; filters `organization_id`, `connection_type`, `domain`) |
+| `authorization.createEnvironmentRole`, `listEnvironmentRoles`, `getEnvironmentRole`, `updateEnvironmentRole` | `POST`/`GET /authorization/roles`, `GET`/`PATCH /authorization/roles/{slug}` |
+| `setEnvironmentRolePermissions`, `addEnvironmentRolePermission` | `PUT`/`POST /authorization/roles/{slug}/permissions` |
+| `createOrganizationRole`, `listOrganizationRoles`, `getOrganizationRole`, `updateOrganizationRole`, `deleteOrganizationRole` | `/authorization/organizations/{id}/roles[/{slug}]` |
+| `setOrganizationRolePermissions`, `addOrganizationRolePermission`, `removeOrganizationRolePermission` | `…/roles/{slug}/permissions[/{permission}]` |
+| `createPermission`, `listPermissions`, `getPermission`, `updatePermission`, `deletePermission` | `/authorization/permissions[/{slug}]` |
+| (older route) | `GET /organizations/{id}/roles` |
 
-Sealed sessions (`loadSealedSession`, `authenticate`, `refresh`, `getLogoutUrl`, and `session: { sealSession }` on every grant) need no extra endpoint: they combine the grants above with JWKS. They are exercised by the custom-UI example (D-28).
+Environment roles cannot be deleted (WorkOS has no such route).
 
-Organizations, memberships, roles and connections are configured in Keycloak / Phase Two by hand
-(PD-08); write operations on them are not supported.
+## Invitations
+
+| SDK method | HTTP | Notes |
+|---|---|---|
+| `sendInvitation` | `POST /user_management/invitations` | `email`, `organization_id`, `role_slug`, `expires_in_days` (1–30, default 7), `inviter_user_id`. Email through a Keycloak template (`workos-invitation.ftl`) |
+| `getInvitation`, `findInvitationByToken`, `listInvitations` | `GET …/{id}`, `…/by_token/{token}`, `GET …` | `email`, `organization_id`, cursors |
+| `acceptInvitation`, `revokeInvitation`, `resendInvitation` | `POST …/{id}/accept`, `…/revoke`, `…/resend` | |
+
+## Admin Portal
+
+| SDK method | HTTP | Notes |
+|---|---|---|
+| `adminPortal.generateLink` | `POST /portal/generate_link` | Intents `sso` (Phase Two idp-wizard) and `domain_verification` (Phase Two admin portal, domains). The link is single use, for 5 minutes |
+
+## Events and webhooks
+
+| SDK method | HTTP | Notes |
+|---|---|---|
+| `events.listEvents` | `GET /events` | `events` (required), `after`, `range_start`, `range_end`, `organization_id`, `limit`. Oldest first. Kept 30 days |
+| `webhooks.createWebhookEndpoint`, `listWebhookEndpoints`, `updateWebhookEndpoint`, `deleteWebhookEndpoint` | `/webhook_endpoints[/{id}]` | HTTPS endpoints; `events`, `status` |
+| `webhooks.constructEvent` (Node), `webhooks.verify_event` (Python) | none: local | Verifies this server's `WorkOS-Signature` |
+
+Events produced: `user.created/updated/deleted`, `organization.created/updated/deleted`,
+`organization_domain.created/updated/deleted/verified`,
+`organization_membership.created/updated/deleted`, `invitation.created/accepted/revoked/resent`,
+`role.created/updated`, `organization_role.created/updated/deleted`,
+`permission.created/updated/deleted`, `session.created/revoked`,
+`authentication.password_succeeded/_failed`, `authentication.magic_auth_succeeded/_failed`,
+`authentication.sso_succeeded`, `authentication.oauth_succeeded`, `authentication.passkey_succeeded`,
+`connection.deleted`.
+
+Sealed sessions (`loadSealedSession`, `authenticate`, `refresh`, `getLogoutUrl`, and
+`session: { sealSession }` on every grant) need no extra endpoint.
 
 ## Stated limits
 
-- Password policy is Keycloak's (here: length 10–72, not the email or username). The error shape is WorkOS's. Real WorkOS also rejects breached passwords (`password_pwned`, with `occurrences`) and weak ones by zxcvbn (`password_too_weak`, with `warning` and `suggestions`); neither check is reproduced.
-- One-time codes: latest code only, three misses lock, 10-minute lifetime (Magic Auth and email verification), single use. TOTP follows the realm OTP policy (SHA-1, 6 digits, 30 s).
-- WorkOS's per-email rate limit on authenticate is not reproduced; Keycloak brute-force protection applies per user. The caller's `ip_address` is used for accounting only on API-key calls.
-- Headless sign-in does not run the Keycloak authentication flow (decisions.md D-08), so flow-level customisations apply to hosted sign-in only.
-- Membership status is `active` or absent (no `inactive`/`pending`). Two fixed roles, `admin` and `member`; static permissions.
-- Refresh replay: a rotated refresh token returns the same successor for 30 s after that successor's first use, then `invalid_grant`. Real WorkOS was observed still returning the successor 300 s later (D-27); this stack is stricter.
-- MFA: a user with a verified TOTP factor is always challenged. In WorkOS that depends on the environment's MFA setting (D-27).
-- Access tokens can be used until they expire (300 s by default; env-a is set to 60 s) after sign-out or revocation, as with WorkOS.
-- Lists are cursor-paginated in memory: fine for hand-configured data sets, not for large directories.
+Differences from real WorkOS that an application can observe.
+
+**Sign-in (unchanged from the proof of concept)**
+- Password policy is Keycloak's (here: length 10–72, not the email or username). Real WorkOS also rejects breached passwords (`password_pwned`) and weak ones by zxcvbn (`password_too_weak`).
+- One-time codes: latest code only, three misses lock, 10-minute lifetime, single use. TOTP follows the realm OTP policy.
+- WorkOS's per-email rate limit on authenticate is not reproduced; Keycloak brute-force protection applies per user.
+- Headless sign-in does not run the Keycloak authentication flow (D-08).
+- Refresh replay: the same successor for 30 s, then `invalid_grant`. Real WorkOS still returned it at 300 s (D-27).
+- A user with a verified TOTP factor is always challenged; in WorkOS that is an environment setting (D-27).
+- Access tokens can be used until they expire after sign-out or revocation, as with WorkOS.
 - `impersonator`, `oauth_tokens`, `entitlements`, `feature_flags` are never returned.
-- Several environments are told apart by hostname; TLS must end at a proxy in front of Keycloak, or each environment needs its own certificate (decisions.md D-20).
+- Several environments are told apart by hostname; TLS must end at a proxy in front of Keycloak, or each environment needs its own certificate (D-20).
+
+**Writes**
+- Deletes are immediate; WorkOS's are asynchronous (D-37).
+- A domain another organization has verified cannot be added or verified (NS-14); real WorkOS allows it. `workos.domain_uniqueness=off` gives WorkOS's behaviour (D-30).
+- `verifyOrganizationDomain` checks DNS once, now. `organization_domain.verification_failed` never fires (D-38).
+- `Idempotency-Key` replays are honoured; real WorkOS ignores the key on these endpoints (D-29).
+- `GET /organizations` without `order` pages as `order=desc`; real WorkOS has a different cursor convention there. The SDKs always send `order` (D-32).
+- Connections and factors are paged in memory; connections are ordered by first sight, since Keycloak keeps no creation time for identity providers (D-32).
+- Users need no name; `name` is its own field (D-40). Names are optional in every environment.
+
+**Roles**
+- Several roles per membership are on by default; in WorkOS it is off until enabled (D-33).
+- Role priority is fixed: environment roles oldest first, then organization roles, the default role last. It cannot be reordered (D-34).
+- Environment roles cannot be deleted through the API (as in WorkOS) and there is no dashboard to do it in; remove the realm role in Keycloak.
+
+**Invitations and status**
+- No user and no pending membership exists for an invited address until it has an account (D-31).
+- An invitation is redeemed only by its exact address; WorkOS also accepts another address of the same corporate domain (D-39).
+- Hosted sign-up for an invited address needs sign-up to be allowed in the realm; a token does not open a closed sign-up.
+- A new person who signs up on the hosted page verifies the address through Keycloak's email, whatever WorkOS's ten-minute rule would have granted.
+- Pending invitations of a deleted organization become `revoked` (D-37).
+
+**Admin Portal**
+- The portal session is a Phase Two session of the organization's synthetic admin user. `return_url` and `success_url` are not used, and `revoke_link` is unsupported (D-44).
+
+**Events and webhooks**
+- Webhook delivery is at least once. Retry timing differs from WorkOS's (D-43).
+- Events for Directory Sync and the other out-of-scope products are accepted as names and never fire.
+- `authentication.*` events carry no IP address or user agent for hosted sign-ins.
+
+**Standalone SSO**
+- `role`, `roles`, `groups` and `custom_attributes` of a profile are empty; `raw_attributes` holds what Keycloak's mappers kept (D-45).
+
+## Leaks: where Phase Two's own surfaces ignore this state (NS-03)
+
+State kept here that Phase Two's token mappers, portal, API, SCIM server or idp-wizard do not know
+about. None was promoted to keycloak-orgs.
+
+| State | Kept in | What ignores it |
+|---|---|---|
+| Membership `inactive` | Member attribute `workos.status` | Phase Two's organization token mappers and `/orgs/me` still list the organization; its portal shows the member as a member; its API lets the member act. Only this extension's sign-in, switch and lists exclude them |
+| Membership `pending` | `WOS_INVITATION` | Phase Two shows the invitation row, never a pending member |
+| Invitation token, expiry, state | `WOS_INVITATION` | Phase Two's invitation has none. Its required action and `/orgs/me/invitations` accept a mirrored invitation without the token, even past expiry; the listener then undoes an expired one (NS-10). Its own invitation email carries no token link |
+| Role permissions | Realm role attribute; `WOS_ORG_ROLE` | Phase Two's role mapper emits role names only. Its portal can edit a role's description but shows no permissions |
+| Environment roles | Realm roles | Phase Two treats the mirrored organization roles as ordinary per-organization roles: its portal can delete one in a single organization, which removes it from members there until it is granted again |
+| Default role | Realm attribute | Members added in Phase Two get no role there; they read as the default role here |
+| Domain uniqueness (NS-14) | Enforced in this API | Phase Two's API and portal let a second organization add and verify the same domain. Logged; routing then picks neither |
+| Domain object ID, strategy, timestamps | `WOS_ORG_DOMAIN` | Phase Two has only the name and the verified flag |
+| Organization `created_at`, `updated_at` | `WOS_ORG` | Phase Two has none; changes made in Phase Two that raise no event do not move `updated_at` |
+| Session organization | `WOS_SESSION` | Phase Two's active-organization attribute and mapper are unrelated and never read |
+| Events for Phase Two changes | `WOS_EVENT`, through the listener | Phase Two paths that raise no Keycloak admin event are not heard (appendix C §A10): member attribute changes, IdP link and unlink, individual domain add or remove, organization config, invitation resend. Invitation acceptance through Phase Two is heard through its user event and settled just after the request |
+| SCIM-provisioned members | Phase Two SCIM | They appear as members with the default role; `directory_managed` is always false; a SCIM `active:false` disables the Keycloak user for every organization |
+| Admin Portal `return_url`, `success_url` | `WOS_PORTAL_LINK` | idp-wizard and the admin portal have no such links |

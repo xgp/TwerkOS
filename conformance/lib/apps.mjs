@@ -1,9 +1,12 @@
 // Helpers around the running Next.js apps (example app :3000/:3001, switch harness :3002).
 import { readFileSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { ROOT } from './env.mjs';
+import { ROOT, SDK_SET } from './env.mjs';
 
-export const APP_DIRS = { 3000: 'example-app', 3001: 'local/example-app-b', 3002: 'apps/switch-harness' };
+// the app directories of the SDK set under test (bin/poc apps starts the same ones)
+export const APP_DIRS = SDK_SET === 'latest'
+  ? { 3000: 'local/latest/example-app', 3001: 'local/latest/example-app-b', 3002: 'local/latest/switch-harness', 3004: 'local/latest/example-app-c', 5176: 'local/latest/custom-ui-app' }
+  : { 3000: 'example-app', 3001: 'local/example-app-b', 3002: 'apps/switch-harness', 3004: 'local/example-app-c', 5176: 'custom-ui-app' };
 
 export function appEnv(port) {
   const text = readFileSync(new URL(`${APP_DIRS[port]}/.env.local`, ROOT), 'utf8');

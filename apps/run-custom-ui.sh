@@ -13,9 +13,9 @@ require("fs").writeFileSync(process.argv[2], [
   `WORKOS_API_KEY=${e.apiKey}`, `WORKOS_CLIENT_ID=${e.clientId}`,
   `WORKOS_COOKIE_PASSWORD=${crypto.randomBytes(32).toString("base64")}`,
   "NODE_ENV=development", "FRONTEND_PORT=5176", "PORT=3007"].join("\n") + "\n");
-' "$ROOT/local/stack.json" "$ROOT/custom-ui-app/.env"
+' "$ROOT/local/stack.json" "$ROOT/${CUSTOM_UI_DIR:-custom-ui-app}/.env"
 mkdir -p "$ROOT/local/outbound" "$ROOT/local/logs"
-cd "$ROOT/custom-ui-app"
+cd "$ROOT/${CUSTOM_UI_DIR:-custom-ui-app}"
 NODE_USE_ENV_PROXY=1 HTTPS_PROXY=http://127.0.0.1:3128 NO_PROXY=localhost,127.0.0.1 \
   NODE_EXTRA_CA_CERTS="$ROOT/local/caddy-root.crt" \
   OUTBOUND_LOG="$ROOT/local/outbound/3007.jsonl" TOKENS_LOG="$ROOT/local/outbound/3007-tokens.jsonl" \

@@ -3,7 +3,8 @@
 #   bin/poc up        build the extension, start Postgres/Keycloak/Caddy/Mailpit, wait until ready
 #   bin/poc setup     (re)create environments env-a, env-b and the corp IdP realm; writes local/stack.json
 #   bin/poc apps      start example app (env-a :3000, env-b :3001) and switch harness (env-a :3002) in the background
-#   bin/poc test [suite...]   run acceptance suites against this stack (default: all)
+#   bin/poc test [suite...]   run acceptance suites against this stack (default: all). SDK_SET=latest for the latest SDK set (apps too)
+#   bin/poc python    run the Python SDK suite against env-c
 #   bin/poc emulator [suite...]   run the target-agnostic suites against @workos/emulate
 #   bin/poc down      stop apps and the stack (keeps volumes)
 set -euo pipefail
@@ -24,22 +25,38 @@ case "$cmd" in
   apps)
     [ -d "$ROOT/example-app/node_modules" ] || "$ROOT/apps/fetch-example-app.sh"
     [ -d "$ROOT/apps/switch-harness/node_modules" ] || (cd "$ROOT/apps/switch-harness" && npm install --silent)
+    [ -d "$ROOT/custom-ui-app/node_modules" ] || "$ROOT/apps/fetch-custom-ui.sh"
     "$0" stop-apps || true
     mkdir -p "$ROOT/local/logs" "$ROOT/local/outbound"; rm -f "$ROOT"/local/outbound/*.jsonl
-    # env-b gets its own copy of the example app so the two .env.local files do not collide
-    [ -d "$ROOT/local/example-app-b" ] || (rsync -a --exclude .next "$ROOT/example-app/" "$ROOT/local/example-app-b/")
-    nohup "$ROOT/apps/run-example-app.sh" env-a 3000 example-app > "$ROOT/local/logs/app-3000.log" 2>&1 &
-    nohup "$ROOT/apps/run-example-app.sh" env-b 3001 local/example-app-b > "$ROOT/local/logs/app-3001.log" 2>&1 &
-    nohup "$ROOT/apps/run-example-app.sh" env-a 3002 apps/switch-harness > "$ROOT/local/logs/app-3002.log" 2>&1 &
-    [ -d "$ROOT/local/example-app-c" ] || (rsync -a --exclude .next "$ROOT/example-app/" "$ROOT/local/example-app-c/")
-    nohup "$ROOT/apps/run-example-app.sh" env-c 3004 local/example-app-c > "$ROOT/local/logs/app-3004.log" 2>&1 &
+    # Which SDK set the apps run on (NS-04, NS-05). pins: the apps as fetched (@workos-inc/node 12.3.0).
+    # latest: copies under local/latest/ whose only difference is @workos-inc/node 12.4.0.
+    if [ "${SDK_SET:-pins}" = latest ]; then
+      L=local/latest; mkdir -p "$ROOT/$L"
+      for pair in "example-app:example-app" "apps/switch-harness:switch-harness" "custom-ui-app:custom-ui-app"; do
+        src=${pair%%:*}; dst=${pair##*:}
+        if [ ! -d "$ROOT/$L/$dst/node_modules/@workos-inc/node" ] || ! grep -q '"version": "12.4.0"' "$ROOT/$L/$dst/node_modules/@workos-inc/node/package.json"; then
+          rsync -a --exclude .next --exclude .env --exclude .env.local "$ROOT/$src/" "$ROOT/$L/$dst/"
+          (cd "$ROOT/$L/$dst" && npm install --silent --save-exact @workos-inc/node@12.4.0)
+        fi
+      done
+      APP=$L/example-app; APPB=$L/example-app-b; APPC=$L/example-app-c; HARNESS=$L/switch-harness; CUSTOM=$L/custom-ui-app
+    else
+      APP=example-app; APPB=local/example-app-b; APPC=local/example-app-c; HARNESS=apps/switch-harness; CUSTOM=custom-ui-app
+    fi
+    # env-b and env-c get their own copies of the example app so the .env.local files do not collide
+    [ -d "$ROOT/$APPB" ] || (rsync -a --exclude .next "$ROOT/$APP/" "$ROOT/$APPB/")
+    [ -d "$ROOT/$APPC" ] || (rsync -a --exclude .next "$ROOT/$APP/" "$ROOT/$APPC/")
+    nohup "$ROOT/apps/run-example-app.sh" env-a 3000 "$APP" > "$ROOT/local/logs/app-3000.log" 2>&1 &
+    nohup "$ROOT/apps/run-example-app.sh" env-b 3001 "$APPB" > "$ROOT/local/logs/app-3001.log" 2>&1 &
+    nohup "$ROOT/apps/run-example-app.sh" env-a 3002 "$HARNESS" > "$ROOT/local/logs/app-3002.log" 2>&1 &
+    nohup "$ROOT/apps/run-example-app.sh" env-c 3004 "$APPC" > "$ROOT/local/logs/app-3004.log" 2>&1 &
     # custom-UI example on env-d (api.workos.com through the local proxy; docs/decisions.md D-28)
-    [ -d "$ROOT/custom-ui-app/node_modules" ] || "$ROOT/apps/fetch-custom-ui.sh"
     nohup node "$ROOT/stack/workos-proxy.mjs" --port 3128 --strict > "$ROOT/local/logs/workos-proxy-3128.out" 2>&1 &
     nohup node "$ROOT/stack/workos-proxy.mjs" --port 3129 > "$ROOT/local/logs/workos-proxy-3129.out" 2>&1 &
-    nohup "$ROOT/apps/run-custom-ui.sh" > "$ROOT/local/logs/custom-ui-vite.log" 2>&1 &
-    for p in 3000 3001 3002 3004 5176; do for i in $(seq 1 60); do curl -s -o /dev/null "http://localhost:$p/" && break; sleep 1; done; done
-    echo "apps up: http://localhost:3000 (env-a), http://localhost:3001 (env-b), http://localhost:3002 (switch harness, env-a), http://localhost:3004 (env-c, plain HTTP), http://localhost:5176 (custom UI, env-d)"
+    CUSTOM_UI_DIR="$CUSTOM" nohup "$ROOT/apps/run-custom-ui.sh" > "$ROOT/local/logs/custom-ui-vite.log" 2>&1 &
+    echo "${SDK_SET:-pins}" > "$ROOT/local/apps-sdk-set"
+    for p in 3000 3001 3002 3004 5176; do for i in $(seq 1 90); do curl -s -o /dev/null "http://localhost:$p/" && break; sleep 1; done; done
+    echo "apps up (SDK set: ${SDK_SET:-pins}): http://localhost:3000 (env-a), http://localhost:3001 (env-b), http://localhost:3002 (switch harness, env-a), http://localhost:3004 (env-c, plain HTTP), http://localhost:5176 (custom UI, env-d)"
     ;;
   stop-apps)
     pkill -f "next dev -p 300[0-5]" || true; pkill -f "next-server" || true
@@ -47,11 +64,19 @@ case "$cmd" in
     ;;
   test)
     cd "$ROOT/conformance"
-    suites=${*:-"environments headless hosted providers enterprise-idps custom-ui groundwork management roles invitations portal events extras"}
+    suites=${*:-"environments headless hosted providers enterprise-idps custom-ui groundwork management roles invitations portal events extras matrix"}
     # SDK_SET=latest runs the same suites through conformance/sdk-latest (@workos-inc/node 12.4.0); default: the regression pins (12.3.0)
     out="$ROOT/conformance/evidence/twerkos"; [ "${SDK_SET:-pins}" = latest ] && out="$out-latest"
     mkdir -p "$out"
     for s in $suites; do [ -f "tests/$s.test.mjs" ] || continue; NODE_EXTRA_CA_CERTS="$ROOT/local/caddy-root.crt" TARGET=twerkos node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$out/$s.junit.xml" "tests/$s.test.mjs" || true; done
+    node "$ROOT/conformance/report.mjs"
+    ;;
+  python)
+    # K3: the unchanged workos Python SDK (10.9.0) against env-c
+    cd "$ROOT/conformance/python"
+    [ -x .venv/bin/python ] || (uv venv -q .venv && uv pip install -q --python .venv/bin/python -r requirements.txt)
+    mkdir -p "$ROOT/conformance/evidence/python"
+    .venv/bin/python -m pytest -q test_python_sdk.py --junitxml="$ROOT/conformance/evidence/python/python-sdk.junit.xml" || true
     node "$ROOT/conformance/report.mjs"
     ;;
   emulator)

@@ -332,15 +332,119 @@ This table covers the rest, and makes lookup by ID a single read:
 
 A production version would encrypt the factor secret at rest. The rest are short-lived by design.
 
-## 6. Known gaps (PoC)
+## 6. Next scope: what was added
 
-- **No purge job.** Expired and used rows stay in the tables. Correctness does not depend on
-  deleting them, because every read checks expiry and use. A scheduled purge by `EXPIRES_AT` and
-  `USED_AT` is needed before real use.
-- **Lists are paginated in memory** (`api/Pagination`). This is fine for the hand-configured data
-  here, but not for large directories.
-- **No foreign keys and no cascade on user deletion.** When a user is removed in Keycloak, the
-  `WOS_*` rows that point at them are orphaned. Reads treat them as gone, but they are not cleaned
-  up. A Keycloak event listener that deletes them is the fix.
-- **Membership status** is "present" or "absent", because Phase Two memberships have no status.
-  WorkOS's `inactive` and `pending` are not modelled.
+The dividing line of §1 still holds. The next scope (D-29 onward in [decisions.md](decisions.md))
+added writes, so the rule became NS-03: new state lives here first, in a table or in an attribute
+slot that already exists, and each place where Phase Two's own surfaces ignore it is listed as a leak
+in [supported-operations.md](supported-operations.md).
+
+### 6.1 Attribute conventions
+
+State that has a natural owner in Keycloak or Phase Two is kept there as an attribute, so Phase
+Two's API and portal carry it along.
+
+| Where | Attribute | Meaning |
+|---|---|---|
+| Realm role | `workos.role=true` | The role is an environment role (NS-06) |
+| Realm role | `workos.id`, `workos.name`, `workos.created_at`, `workos.updated_at` | Its WorkOS ID, display name and timestamps. The description is the realm role's own |
+| Realm role | `workos.permissions` (one value per slug) | The role's permission slugs |
+| Phase Two organization | `workos.id`, `workos.external_id`, `workos.metadata.<key>`, `workos.created_at`, `workos.require_sso` | As before; `external_id` and metadata are now written by the API |
+| Phase Two member | `workos.org_membership_id`, `workos.updated_at` | The membership's ID and last change |
+| Phase Two member | `workos.status=inactive` | Deactivated (NS-11). Absent means active |
+| Phase Two invitation | `workos.id` | The `WOS_INVITATION` row it mirrors |
+| User | `workos.id`, `workos.external_id`, `workos.metadata.<key>`, `workos.name`, `workos.updated_at`, `workos.last_sign_in_at` | `workos.name` is new: WorkOS's `name` is its own field |
+| Identity provider config | `workos.connection_type` | The WorkOS type. A value ending in `OAuth` marks a social provider set up as OIDC (Apple) |
+| Realm (environment) | `workos.default_role`, `workos.multiple_roles`, `workos.domain_uniqueness`, `workos.dns_resolver`, `workos.invitation_url`, `workos.default_client_id`, `workos.webhooks.allow_http`, `workos.webhooks.retry_seconds` | Environment settings, set through `PUT /realms/{realm}/workos/admin/environment` |
+
+Organization-role *mappings* are Phase Two's own: a membership holds a WorkOS role by holding the
+same-named Phase Two organization role.
+
+### 6.2 New tables
+
+Every table has `REALM_ID`; lookups are filtered by it as in §2. Times are epoch milliseconds.
+
+**`WOS_ORG`: organization shadow.** PK `ORG_ID` (the Phase Two ID). `PUBLIC_ID`, `CREATED_AT`,
+`UPDATED_AT`. Phase Two organizations have no timestamps; lists are ordered and paged by
+(`CREATED_AT`, `PUBLIC_ID`) straight from this table. A row is made on first sight of an organization
+that has none (made in Phase Two, or before this scope).
+
+**`WOS_ORG_DOMAIN`: organization-domain object.** PK `ID` (`org_domain_…`). `ORG_ID`, `DOMAIN`,
+`STRATEGY` (`dns`, `manual` or empty), timestamps. The verified flag stays in Phase Two. The
+verification token is not stored: it is computed (D-38).
+
+**`WOS_PERMISSION`: the permission catalogue.** PK `ID` (`permission_…`). `SLUG`, `NAME`,
+`DESCRIPTION`, timestamps. Which role has which permission is on the role, not here.
+
+**`WOS_ORG_ROLE`: organization-specific roles** (NS-07). PK `ID` (`role_…`). `ORG_ID`, `SLUG`,
+`NAME`, `DESCRIPTION`, `PERMISSIONS` (JSON list). The role itself is a Phase Two organization role;
+this row adds what Phase Two has no place for. A role made in Phase Two gets a row on first sight.
+
+**`WOS_INVITATION`** (NS-09). PK `ID` (`invitation_…`).
+
+| Column | Purpose |
+|---|---|
+| `EMAIL`, `ORG_ID` | Who is invited, and to which organization (empty: to the application) |
+| `STATE` | `pending`, `accepted` or `revoked`. `expired` is derived: pending past `EXPIRES_AT` |
+| `TOKEN_HASH`, `TOKEN_ENC` | SHA-256 for lookup; AES-GCM ciphertext for the reads that must show the token |
+| `EXPIRES_AT`, `ACCEPTED_AT`, `REVOKED_AT`, `ACCEPTED_USER_ID`, `INVITER_USER_ID` | |
+| `ROLE_SLUGS` | JSON list given to the membership on acceptance |
+| `P2_INVITATION_ID` | The Phase Two row that mirrors it while pending; emptied on accept, revoke and expiry |
+| `MEMBERSHIP_ID` | The ID the pending membership shows and the real one keeps |
+
+**`WOS_EVENT`: the event log** (NS-13). PK `ID` (`event_…`). `EVENT`, `DATA` and `CONTEXT` (JSON),
+`ORG_ID` (for the organization filter), `CREATED_AT`. Indexed on (`REALM_ID`, `CREATED_AT`, `ID`),
+the order `/events` reads in.
+
+**`WOS_WEBHOOK_ENDPOINT`.** PK `ID` (`we_…`). `URL`, `SECRET_ENC` (the signing secret, encrypted:
+it is needed to sign, and WorkOS shows it on reads), `EVENTS` (JSON), `STATUS`.
+
+**`WOS_WEBHOOK_DELIVERY`: the outbox.** One row per event and subscribed endpoint, written with
+the event. `STATUS` (`pending`, `delivered`, `failed`, `cancelled`), `ATTEMPTS`, `NEXT_ATTEMPT_AT`,
+`LAST_STATUS`, `LAST_ERROR`, `DELIVERED_AT`. The worker locks due rows, so a row is posted by one
+node at a time, and the retry schedule survives a restart because it is in the row.
+
+**`WOS_IDEMPOTENCY`** (NS-16). PK `KEY_HASH` (SHA-256 of realm and key). `REQUEST_HASH` (method,
+path, body), `STATUS`, `RESPONSE_ENC` (the response, encrypted), `EXPIRES_AT` (24 h).
+
+**`WOS_PORTAL_LINK`** (NS-12). PK `TOKEN_HASH`. `ORG_ID`, `INTENT`, `RETURN_URL`, `SUCCESS_URL`,
+`EXPIRES_AT` (5 minutes), `USED_AT`.
+
+**`WOS_SSO_TOKEN`: standalone SSO access tokens.** PK `TOKEN_HASH`. `PROFILE` (the JSON it answers
+with), `EXPIRES_AT` (10 minutes).
+
+**Columns added.** `WOS_AUTH_REQUEST.INVITATION_ID` and `.FLOW`, `WOS_AUTH_CODE.FLOW`: an invitation
+redeemed by a hosted sign-in, and whether the request and its code belong to AuthKit or to the SSO
+API (a code of one is refused by the other). `WOS_ID_MAP` gained the kind `profile` (SSO profile
+IDs, by connection and IdP subject).
+
+### 6.3 Secrets
+
+| Value | Stored as |
+|---|---|
+| Invitation token | SHA-256 and AES-GCM ciphertext (D-39) |
+| Webhook signing secret | AES-GCM ciphertext |
+| Idempotency key | SHA-256; the stored response is AES-GCM ciphertext |
+| Portal-link token, SSO access token | SHA-256 only |
+
+The AES key is derived from the realm's active HS512 secret, and the key ID is stored with each
+ciphertext, so a rotated realm key still reads old values while it is passive. A value whose key is
+gone reads as absent.
+
+### 6.4 Keeping it in step
+
+- **Purge** (`core/Purge`, at start and hourly, or `POST …/workos/admin/purge`): single-use rows a
+  day past expiry, ended sessions and their refresh tokens after 30 days, idempotency records and SSO
+  tokens at expiry, finished deliveries after a week, events after 30 days, and the Phase Two row of
+  an expired invitation.
+- **Cleanup** (`core/Cleanup`): on user removal, organization removal and realm removal, whatever
+  caused them (D-41).
+- **Lists** are one bounded query per page (`api/Keyset`), ordered by creation time and an ID.
+
+## 7. Known gaps
+
+- **No foreign keys.** Unchanged; cleanup now runs on Keycloak's and Phase Two's model events.
+- **Events and the outbox share the request's transaction.** A slow webhook receiver cannot hold up
+  a write, but the worker posts inside a database transaction; a production version would post
+  outside it and record the outcome after.
+- **The factor secret** is still stored plain (§5).

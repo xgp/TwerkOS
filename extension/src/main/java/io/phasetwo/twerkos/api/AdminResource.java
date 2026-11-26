@@ -65,6 +65,8 @@ public class AdminResource {
       java.util.Set<String> listeners = new java.util.LinkedHashSet<>(ctx.realm.getEventsListenersStream().toList());
       if (listeners.add(io.phasetwo.twerkos.events.WorkOSEventListenerFactory.ID)) ctx.realm.setEventsListeners(listeners);
       new io.phasetwo.twerkos.core.Roles(ctx).ensureDefaultRole();
+      // made here, once, rather than by the first createOrganization: several first calls at once would each try to make it
+      new io.phasetwo.twerkos.core.Directory(ctx).internalUser();
       // WorkOS users need no name: without this, Keycloak's default user profile stops a hosted sign-in of a user
       // created without one at "Update Account Information", and refuses them tokens as "not fully set up"
       org.keycloak.userprofile.UserProfileProvider profiles = session.getProvider(org.keycloak.userprofile.UserProfileProvider.class);

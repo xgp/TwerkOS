@@ -62,3 +62,19 @@ The findings and fixes are D-26 and D-27.
 ## Decided: refresh replay window (2026-11-15)
 
 The owner chose to keep the 30 s window (D-27). Real WorkOS is more lenient; this stack stays stricter.
+
+---
+
+# Next scope
+
+## 5. Left in the WorkOS Demo environment by the captures
+
+WorkOS has no API to delete an environment role. The next-scope capture
+(`conformance/sdk-latest/capture-real-next.mjs`) therefore left behind:
+
+- the environment role `twerkos-capture-role`;
+- the permission `twerkos-capture:read`.
+
+Everything else it created (users, organizations, invitations, webhook endpoints) was deleted by the
+run. **Needed:** delete the role and the permission in the WorkOS dashboard (Roles & Permissions), if
+you want the environment as it was. Nothing depends on it; a later capture run reuses them.

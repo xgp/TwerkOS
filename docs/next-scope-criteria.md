@@ -224,4 +224,13 @@ X-N3 `/sso/profile` with a bad or expired token → 401. X-N4 unregistered `redi
 
 ## 9. Corrections made after writing
 
-None yet.
+| Criterion | Before | After | Why |
+|---|---|---|---|
+| G1 | Connections listed among the database-paged lists; evidence "the Keycloak SQL log" | Connections (and a user's factors) page in memory with the same cursor semantics; evidence is the statement log of Postgres | Keycloak keeps no creation time for identity providers and serves them from its own cache; a user has a handful of factors (D-32) |
+| W6 / E1 | A failed verification emits `organization_domain.verification_failed` | A check that finds no record emits `organization_domain.updated`; `verification_failed` never fires | Real WorkOS emitted `organization_domain.updated` for the immediate response (`events.json`); its `verification_failed` ends a retry period this single check does not have, and the SDK expects a different payload for it (D-38) |
+| W10 | (implicit) `name` is first plus last | `name` is its own field | Captured: `name: null` beside both names (D-40) |
+| I6 | "signs up or signs in" with a password on the sign-up form | Sign-up here is email and names, address verification, then a password | That is this Keycloak's sign-up (D-46); the criterion's outcome is unchanged |
+| I8 | A Phase Two acceptance is marked accepted by the listener | Marked accepted just after Phase Two's request commits (0.3 s, 3 s, and on the next list) | Phase Two raises its event from a nested transaction that cannot see the change (D-39) |
+| P2 | Lands on the domains screen | Lands in the portal's domains area; the portal itself moves on to its "add" sub-screen when it likes | Observed |
+| X-N5 | (unspecified) | A missing selector or unconfigured provider returns to the registered redirect URI with `error=invalid_request`; an unknown organization or connection is a 400 page | Real WorkOS could not be captured here: the Demo environment has no registered localhost redirect URI |
+| X2 | Any environment | Checked on env-c | Chrome allows WebAuthn only on a trusted origin (D-46) |

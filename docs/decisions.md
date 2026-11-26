@@ -401,3 +401,265 @@ covers it.
 **Not covered.** Dashboard-initiated impersonation needs the WorkOS dashboard; `impersonator` is never
 returned (a stated limit).
 
+
+---
+
+# Next scope (D-29 onward)
+
+Decisions taken while building [next-scope-decisions.md](next-scope-decisions.md) (NS-01 to NS-20).
+The real WorkOS behaviour cited is in `captures/workos-real/next-scope/`, captured on 26 November 2026
+from the owner's Demo environment with `conformance/sdk-latest/capture-real-next.mjs`.
+
+## D-29 `Idempotency-Key`: replays are honoured; the same key with a different body is a new request
+
+**Captured (`orgs.json`).** Real WorkOS ignores the key on `POST /organizations` and
+`POST /user_management/users`: a replay with the same key and body created a second organization, a
+different body was processed, and a different path was processed. No error exists for a reused key.
+
+**Built.** NS-16 is an owner decision and is kept: a replayed POST with the same key and the same
+request returns the stored response (`Idempotent-Replayed: true`) and creates nothing. NS-16's second
+half says a different body "returns the error that real WorkOS returns"; real WorkOS returns none, so
+the request is processed as new.
+
+- Records are per environment, keyed by SHA-256 of realm and key, with a hash of method, path and
+  body. The response is stored encrypted (it can hold an invitation token or a one-time code). They
+  expire after 24 h.
+- Only successful responses are stored, so a failed request can be retried with the same key.
+- The sign-in endpoint never stores anything: its responses are tokens.
+- `@workos-inc/node` 12.4.0 sends a random key on every POST and repeats it only on its own retries,
+  which is the case this protects.
+
+## D-30 Domain uniqueness: NS-14 stays the default; a setting reproduces real WorkOS
+
+**Captured (`orgs.json`, `domains.json`).** Real WorkOS accepted a domain that another organization
+had verified, both as `pending` (`POST /organization_domains`) and as `verified`
+(`domain_data` on a second organization). What it does when DNS verification of such a domain
+succeeds could not be captured (no DNS zone to prove).
+
+**Built.** NS-14 says adding or verifying such a domain is refused. That is the owner's decision and
+the safer rule (a verified domain decides SSO routing and just-in-time membership), so it is the
+default: 409 `domain_verified_by_another_organization`, a code of this server. A domain that is only
+`pending` in another organization is not a claim and does not block. `workos.domain_uniqueness=off`
+on the environment gives the captured WorkOS behaviour. A conflict made out of band in Phase Two is
+logged and routes to neither organization (`Directory.orgForVerifiedDomain`).
+
+## D-31 Invitations do not create users; `pending` exists for existing users only
+
+**Captured (`invitations.json`).** Real WorkOS creates the user (unverified) and a `pending`
+membership when the invitation is sent, also for an address with no account: `acceptInvitation` for
+such an address returned a user whose `created_at` was the invitation's.
+
+**Built.** NS-11 as decided: `pending` is derived from an open invitation of an existing user, and
+nothing is created at invitation time. The pending membership has the ID it keeps once accepted.
+`acceptInvitation` for an address with no user creates the user then, unverified. Differences, all
+stated limits: an invited address with no account is not in `listUsers` and has no pending
+membership before acceptance; `createUser` for it succeeds here and is `email_not_available` there.
+
+Reason beyond NS-11: a Keycloak user without credentials cannot use Keycloak's own sign-up page, so
+pre-creating invitees would break hosted sign-up for exactly the people invitations are for.
+
+## D-32 Cursors as captured; two quirks
+
+`followup.json` settled the semantics: `after` and `before` are relative to the list's order,
+`list_metadata.after` is the last ID when rows follow, `before` the first when rows precede, an
+unknown cursor is an empty page, both together are 422. This is what the PoC already did in memory;
+it now runs as one bounded query per page (`api/Keyset`).
+
+- `GET /organizations` without `order` behaves differently in real WorkOS (`before` holds the last
+  ID). The SDKs always send `order`, so only the form with `order` is reproduced; without it the
+  list behaves as `order=desc`.
+- That list carries `listMetadata` beside `list_metadata` in real WorkOS. Reproduced.
+- Identity providers have no creation time in Keycloak, and a user has a handful of factors:
+  connections and factors are paged in memory, with the same cursor semantics. Connections are
+  ordered by when this extension first saw them.
+
+## D-33 Several roles per membership are on by default
+
+The Demo environment answers `role_slugs` with 422 `multiple_roles_not_enabled`: in WorkOS it is an
+environment setting, off there. NS-06 says a membership may hold several roles, so the setting
+(`workos.multiple_roles`) defaults to on; `false` reproduces the captured refusal. The shape with
+several roles could therefore not be captured and follows the SDK types: `role` is the first by
+priority, `roles` all of them, the token's `permissions` their union.
+
+## D-34 Roles: priority, the default role, what replaced D-15 and D-21
+
+- **Environment role** = Keycloak realm role with attribute `workos.role=true`. Attributes:
+  `workos.id`, `workos.name`, `workos.permissions` (one value per slug), `workos.created_at`,
+  `workos.updated_at`. The realm role's description is the description. This is the convention the
+  migrator should write (NS-06); permissions in a role description are not read.
+- **Mirroring.** Creating an environment role adds a same-named Phase Two role to every
+  organization. New organizations get them at creation (this API), from the listener (Phase Two's
+  API), or at the latest when a role is first granted there.
+- **Priority.** Environment roles oldest first, then the organization's own roles, the default role
+  last. `role` is the first role held in that order. WorkOS's dashboard lets an admin reorder; there
+  is no API for it and none here.
+- **Default role.** `member`, created by the environment setup call (every WorkOS environment has
+  it). `workos.default_role` names another.
+- **Retired.** The static permission table and the `workos.permissions.<role>` realm attribute of
+  D-15, and the hand-made `admin` and `member` organization roles of D-21. Setup now creates `admin`
+  through the API. A member holding no WorkOS role still reads as the default role.
+- Phase Two's eleven administrative roles (`manage-members` and the like) are never WorkOS roles.
+- An environment role cannot be deleted: WorkOS has no such route (captured: 404 "Cannot DELETE").
+  Here it is 501.
+
+## D-35 Organization roles need the `org-` prefix through this API, not when made in Phase Two
+
+Captured: a slug without `org-` is 422. Reproduced for `createOrganizationRole`. A role made in Phase
+Two's own API or portal is adopted as an organization role whatever its name, with no permissions,
+because refusing it would make Phase Two's portal and this API disagree about what roles exist.
+
+## D-36 Organizations: names, the creator, hidden users
+
+- WorkOS allows duplicate names; Phase Two requires a unique `name` per realm. The WorkOS name is the
+  Phase Two display name; the technical name is the same unless taken, then suffixed.
+- Phase Two needs a creating user. A disabled technical user, `workos-api-internal`, is it.
+- That user and Phase Two's synthetic `org-admin-<id>` users are never WorkOS users or members.
+- `created_at`, `updated_at` and the public ID are in `WOS_ORG` (NS-08); the ID is also the
+  `workos.id` attribute, as before.
+
+## D-37 Deletes are immediate
+
+Real WorkOS answers `DELETE /organizations/{id}` with 202 `Accepted` and removes it shortly after
+(a second delete was still 202, a later read 404). Here the delete has happened when 202 is
+returned, and a second delete is 404. Pending invitations of the organization become `revoked`
+(real WorkOS left one `pending` with a dead organization ID).
+
+## D-38 Domain verification uses Phase Two's DNS scheme
+
+`verification_token` is the value Phase Two expects: SHA-256 of `"<domain> <Phase Two org id>"`, in a
+TXT record at `_org-domain-ownership.<domain>` (Phase Two's `dnsRecordKey` setting). So Phase Two's
+portal screen (the `domain_verification` portal intent) and this API verify the same record.
+
+- `verifyOrganizationDomain` looks the record up once, now. Real WorkOS keeps trying for a period and
+  then emits `organization_domain.verification_failed`; here a miss is `organization_domain.updated`
+  (what real WorkOS emitted for the immediate response) and the failed event never fires.
+- The lookup uses the JDK's DNS client. `workos.dns_resolver` points it elsewhere; the local
+  environments use the test resolver (`conformance/lib/dns-stub.mjs`).
+
+## D-39 Invitations: token storage, the link, hosted acceptance
+
+- **Token.** WorkOS returns the token on every read, so a hash alone is not enough. Stored: SHA-256
+  for lookup, and AES-256-GCM ciphertext for display. The key is derived from the realm's HS512
+  secret; the key ID is stored with the ciphertext (`util/Crypto`). Webhook secrets and stored
+  idempotent responses use the same.
+- **Link.** Real: `https://<authkit domain>/invite?invitation_token=…&client_id=…`. Here:
+  `{origin}/user_management/invite?…`, or the application's own page when `workos.invitation_url` is
+  set. The hosted link cannot go straight to authorize, for the reason in D-12: it sets a ten-minute
+  cookie and sends the browser to the application's sign-in endpoint, whose authorize request then
+  carries the token.
+- **Whose invitation.** A token offered by a signed-in user with another email is ignored and the
+  sign-in continues (captured). Accepting through the invited address marks the email verified
+  (captured). The domain-wide matching WorkOS documents for corporate domains is not reproduced:
+  the address must match exactly.
+- **Magic Auth.** `createMagicAuth` with a token accepts the invitation at once (captured); the
+  grant with the same token is then `invitation_invalid` (captured).
+- **Phase Two.** The mirror row is replaced if Phase Two already holds one for the address. Phase
+  Two reports acceptance through `/orgs/me/invitations` from a nested transaction that cannot see
+  the change, so the listener settles it 0.3 s and 3 s after the request; `listInvitations` for the
+  organization and an hourly job settle it too.
+
+## D-40 Names are optional in an environment
+
+Keycloak's default user profile requires first and last name. A user created through the WorkOS API
+without them was stopped at "Update Account Information" on hosted sign-in and refused tokens as
+"not fully set up". The environment setup call now makes both optional. `name` is its own field, as
+in WorkOS (captured: `null` beside both names), stored as `workos.name`; the PoC had joined first
+and last.
+
+## D-41 Listener: two mechanisms
+
+- **Model events** (`UserRemovedEvent`, Phase Two's `OrganizationRemovedEvent`,
+  `RealmRemovedEvent`) fire for every deletion whatever caused it. Cleanup hangs on them and needs no
+  realm setting.
+- **The realm event listener `workos`** hears admin and user events. The environment setup call
+  enables it. It adopts and reports out-of-band changes.
+- Calls through this API mark the Keycloak session, so the listener does not report them twice.
+- Its coverage is limited by what Phase Two raises (appendix C §A10); the gaps are in
+  `supported-operations.md`.
+
+## D-42 Events
+
+- Written in the transaction of the write. A management call that fails rolls back (`api/Api`), so a
+  refused write leaves no object and no event. The sign-in endpoint keeps the PoC's behaviour: its
+  failures must persist counters.
+- Payloads are the captured shapes; types the capture did not include follow the SDK's
+  deserializers.
+- Filters and subscriptions accept every event name WorkOS documents, including Directory Sync's,
+  so an application written for WorkOS is not refused; those never fire.
+- Kept 30 days, as WorkOS's Events API keeps them.
+
+## D-43 Webhook delivery
+
+- An outbox row per event and endpoint, written with the event. A worker posts due rows every
+  second; rows are locked `SKIP LOCKED`, so several Keycloak nodes do not post one twice.
+- Retries: 5 s, 30 s, 2 min, 10 min, 1 h, 4 h, then every 12 h, 12 attempts in all; the schedule is
+  in the row. `workos.webhooks.retry_seconds` overrides it (the local environments use 2, 2, 4).
+- `WorkOS-Signature: t=<ms>, v1=<hex HMAC-SHA256 of "t.body">`, with the space after the comma that
+  real WorkOS sends: the Python SDK splits on `", "`.
+- HTTPS only, as WorkOS. `workos.webhooks.allow_http=true` allows plain HTTP for local receivers.
+- Delivery is at least once.
+
+## D-44 Admin Portal
+
+- `generate_link` returns this extension's own token (hashed, five minutes, single use, one
+  organization), at `{origin}/portal/launch/{token}`.
+- Redeeming it mints Phase Two's portal-link action token for the organization's `org-admin-<id>`
+  user, valid 60 s, and redirects. `sso` targets the `idp-wizard` client and lands in the wizard;
+  `domain_verification` targets the `admin-portal` client and lands on its domains screen.
+- `return_url` and `success_url` are stored and not used: Phase Two's UIs have no place for them.
+- `revoke_link` is 501: it needs WorkOS's `external_user_id`, which has no counterpart.
+- Other intents are 501.
+
+## D-45 Standalone SSO API
+
+- `/sso/authorize` is the hosted bridge with a flow marker. Its code is good for ten minutes and only
+  at `/sso/token`; an AuthKit code is refused there, and the reverse.
+- No membership is created or needed: the profile is whoever the connection authenticated.
+- The access token is opaque, stored as a hash with the profile it answers, for ten minutes.
+- `raw_attributes` (NS-15): the IdP's subject and username, email and names, and the user attributes
+  Keycloak's identity-provider mappers kept. `role` is null, `roles` and `groups` empty,
+  `custom_attributes` empty: nothing maps them.
+
+## D-46 Hosted first factor: password, passkey or emailed code
+
+- The browser flow's password step became a sub-flow of alternatives: password,
+  `webauthn-authenticator-passwordless`, and Phase Two's `ext-email-otp`. Keycloak shows the first the
+  user can use and the rest under "Try another way".
+- `authentication_method` comes from Keycloak's record of completed executions in the user session:
+  `Passkey`, `MagicAuth`, otherwise `Password`.
+- The passkey check runs on env-c: Chrome allows WebAuthn only on a trusted origin, and
+  `http://localhost` is one; the TLS hosts use a local CA.
+- Found on the way: this Keycloak's sign-up asks for email and names, verifies the address, then
+  asks for a password.
+
+## D-47 Apple is OpenID Connect marked as social
+
+Keycloak has no Apple provider. `provider=AppleOAuth` routes to an `oidc` identity provider with
+alias `apple` and `workos.connection_type=AppleOAuth`; that mark keeps it out of the enterprise
+connection list.
+
+## D-48 Corrections to the PoC found by the captures
+
+- A session's `auth_method` for Magic Auth was `magicauth`; WorkOS spells it `magic_auth`.
+- The not-found label for memberships is `UserOrganizationMembership`, and the missing-filter message
+  is "At least one of organization_id or user_id must be provided."
+- `statuses` arrives comma-separated from the SDK; the PoC compared the whole string.
+- The test of rule 4 asserted that writes answer 501. They are in scope now; it asserts operations
+  that remain out of scope.
+
+## D-49 SDK sets
+
+- Latest: `@workos-inc/node` 12.4.0. `@workos-inc/authkit-nextjs` has no release after 4.6.3, so the
+  latest is the pin. `workos` (Python) 10.9.0.
+- The suites load the SDK by `SDK_SET` (`conformance/lib/env.mjs`); evidence is kept per set.
+- The Python suite runs against env-c over plain HTTP on `localhost`, so Python needs neither the
+  local CA nor a resolver entry for `*.localhost`.
+
+## D-50 Capture practice for this scope
+
+- Real webhook deliveries were received through a `cloudflared` quick tunnel to a listener on this
+  machine, and verified with the SDK before being saved.
+- Records of the environment that the capture did not create are reduced to ID and time before
+  saving, and the AuthKit domain is replaced.
+- WorkOS has no API to delete an environment role, so `twerkos-capture-role` and the permission
+  `twerkos-capture:read` remain in the Demo environment (`needs-owner.md`).

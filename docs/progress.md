@@ -123,3 +123,132 @@ Differences, all on the emulator's side by its own documentation or by the real 
 
 - Unit tests for the pure helpers (`mvn test` in `extension/`): 6 passed.
 - XP-04 routing experiment: `stack/scripts/xp04-routing.sh`; TLS-at-Keycloak experiment: `stack/scripts/xp04-tls-direct.sh` → `captures/xp04-tls-direct.txt`.
+
+---
+
+# Next scope
+
+Scope and decisions: [next-scope-decisions.md](next-scope-decisions.md). Criteria:
+[next-scope-criteria.md](next-scope-criteria.md). What was decided on the way: D-29 to D-50 in
+[decisions.md](decisions.md).
+
+"Met" means a recorded run through the unchanged SDK packages. Evidence paths are under
+`conformance/evidence/twerkos/` (regression pins, `@workos-inc/node` 12.3.0); the same suites run on
+the latest set (`twerkos-latest/`, 12.4.0) and their table is in
+[RESULTS.md](../conformance/evidence/RESULTS.md).
+
+| Milestone | State |
+|---|---|
+| Ground truth | Done. Every new operation captured from the Demo environment (`captures/workos-real/next-scope/`), including real webhook deliveries. Five decisions were overruled or qualified by what was captured (criteria document, top) |
+| 1 Groundwork | Done |
+| 2 Tier 1 writes and the roles model | Done |
+| 3 Invitations, membership status, Admin Portal | Done |
+| 4 Events and webhooks | Done |
+| 5 Tier 1 extras and social providers | Done except the real Microsoft and GitHub sign-ins and Apple, which wait on the owner (`needs-owner.md` §6–8) |
+| 6 SDK matrix | Done: latest Node set, Python, and the regression pins |
+
+## Criteria
+
+### Groundwork (G) — `groundwork/`
+
+| # | Status | Evidence |
+|---|---|---|
+| G1 database paging, one bounded query per page | Met for organizations, users, memberships, invitations (250 / 120 / 120 / 30 rows, both orders), sessions, permissions, events and webhook endpoints. Connections and factors page in memory (D-32): **criterion corrected** | `groundwork/G1.json` (with the SQL Postgres ran) |
+| G2 cursor semantics as captured | Met | `groundwork/G2-G3.json`; unit test `KeysetTest` |
+| G3 `limit` and `order` validation | Met | same |
+| G4 stable while rows are added and removed | Met | `groundwork/G4.json` |
+| G5 purge job | Met | `groundwork/G5.json` |
+| G6 user deleted in the admin console | Met | `groundwork/G6-G7.json` |
+| G7 listener enabled, survives a restart | Met | `groundwork/G6-G7.json`, `events/E6.json` |
+| G8 `Idempotency-Key` | Met | `groundwork/G8.json` |
+| G9 captures exist, clean | Met | `groundwork/G9.json` |
+| G-N1 key unknown in another environment; G-N2 different body is a new request; G-N3 nothing stored for sign-in; G-N4 foreign cursor | Met | `groundwork/G8.json`, `groundwork/G-N4.json` |
+
+### Management writes (W) — `management/`
+
+| # | Status | Evidence |
+|---|---|---|
+| W1–W4 organizations: create, read, update, delete, list by domain | Met | `W1.json` … `W4.json` |
+| W-N1–N7 | Met | `W-N-organizations.json` |
+| W5–W6 domains: create, get, verify, delete | Met | `W5-W6.json` |
+| W7 DNS verification, routing follows | Met (a test resolver answers the TXT query) | `W7.json` |
+| W8 NS-14 uniqueness; the setting for WorkOS's behaviour | Met | `W8.json` |
+| W9 out-of-band conflict logged, routes to neither | Met | `W9.json` |
+| W-N8–N11 | Met | `W-N-domains.json` |
+| W10–W13 users: update, email change, by external ID, delete | Met | `W10-W12.json`, `W11.json`, `W13.json` |
+| W-N12–N16 | Met | `W-N-users.json` |
+| W14–W16 memberships: create, existing and inactive, update, delete | Met | `W14-W15.json`, `W16.json` |
+| W17 `deleteConnection` | Met | `W17.json` |
+| W-N17–N22 | Met | `W-N-memberships.json`, `W17.json` |
+
+### Roles and permissions (R) — `roles/`
+
+| # | Status | Evidence |
+|---|---|---|
+| R1 environment role = marked realm role, mirrored everywhere | Met | `R1.json` |
+| R2 environment role operations | Met | `R2.json` |
+| R3 permissions | Met | `R3.json` |
+| R4 organization roles, legacy route | Met | `R4.json` |
+| R5 several roles; R6 changes show on refresh | Met | `R5-R6.json` |
+| R7 default role | Met | `R7.json` |
+| R-N1–N6, N8, N9 | Met | `R-N.json` |
+| R-N7 several roles disabled | Met | `R-N7.json` |
+
+### Invitations (I), status (S) — `invitations/`; Admin Portal (P) — `portal/`
+
+| # | Status | Evidence |
+|---|---|---|
+| I1 send; I9 token storage | Met | `I1-I9.json` |
+| I2 read, list, resend | Met | `I2.json` |
+| I3 revoke; I4 accept | Met | `I3-I4.json` |
+| I5 headless acceptance (password, Magic Auth) | Met | `I5.json` |
+| I6 hosted acceptance: existing user by authorize URL; new person from the emailed link through sign-up | Met | `I6.json` |
+| I7 expiry | Met | `I7.json` |
+| I8 NS-10 adoption and settlement | Met. Settlement follows Phase Two's request by a fraction of a second (D-39) | `I8.json` |
+| I-N1–N9 | Met | `I-N.json` |
+| S1–S4 deactivate, reactivate | Met | `S1-S4.json` |
+| S5 pending | Met for existing users, as NS-11 decided. Real WorkOS also has pending memberships for addresses with no account (D-31) | `S5.json` |
+| S-N1–N4 | Met | `S-N.json` |
+| P1 `sso` link into the idp-wizard; P3 token hashed, short Phase Two token | Met | `portal/P1-P3.json` |
+| P2 `domain_verification` link into the admin portal's domains area | Met | `portal/P2.json` |
+| P-N1–N5 | Met | `portal/P-N.json` |
+
+### Events and webhooks (E) — `events/`
+
+| # | Status | Evidence |
+|---|---|---|
+| E1 one event per write, captured shapes | Met. Shapes compared key for key with the capture for every type the capture holds | `E1.json` |
+| E2 `listEvents` | Met | `E2.json` |
+| E3 out-of-band changes through the listener | Met for what Phase Two reports (leaks: supported-operations.md) | `E3.json` |
+| E4 webhook endpoints | Met | `E4.json` |
+| E5 delivery verified by `webhooks.constructEvent`; E7 disabled and unsubscribed | Met | `E5-E7.json` |
+| E6 retry with back-off; pending across a restart | Met | `E6.json` |
+| E-N1–N6 | Met | `E-N.json`, `E4.json`, `E5-E7.json` |
+
+### Tier 1 extras (X) — `extras/`
+
+| # | Status | Evidence |
+|---|---|---|
+| X1 standalone SSO API | Met (OIDC and SAML connections, by connection and by organization) | `X1.json` |
+| X2 passkey sign-in, `Passkey` | Met (Chrome virtual authenticator, env-c) | `X2.json` |
+| X3 hosted emailed code, `MagicAuth` | Met | `X3.json` |
+| X4 Microsoft, GitHub, Apple | Routing met for all three. Real sign-in: see `needs-owner.md` §6–8 | `X4.json`, `X4-routing.json` |
+| X-N1–N5 | Met | `X-N.json`, `X4.json` |
+
+### SDK matrix (K)
+
+| # | Status | Evidence |
+|---|---|---|
+| K1 every suite on the latest set | See the summary in `RESULTS.md` | `twerkos-latest/`, `twerkos-latest/matrix/K1.json` |
+| K2 every earlier suite on the regression pins | See the summary in `RESULTS.md` | `twerkos/`, `twerkos/matrix/K2.json` |
+| K3 Python `workos` 10.9.0 | Met: sign-in, writes, roles, invitations, events, webhook verification, portal link, 501s | `python/` |
+
+## Corrections to criteria
+
+Recorded in [next-scope-criteria.md](next-scope-criteria.md) §9.
+
+## Other checks
+
+- Unit tests (`mvn test` in `extension/`): `IdsTest` and `KeysetTest`.
+- The proof of concept's criteria above still pass on the regression pins after every change of this
+  scope; the one test that changed is rule 4's (D-48).

@@ -123,7 +123,7 @@ test('X-N1..N5 SSO API negative cases', async () => {
   }
   // N5 a selector that names nothing here, or a provider that is not configured, comes back to the app as an error
   for (const [label, opts] of [['no selector', {}], ['unknown organization', { organization: 'org_01XXXXXXXXXXXXXXXXXXXXXXXX' }], ['provider not configured', { provider: 'GitHubOAuth' }]]) {
-    const envc = label === 'provider not configured' ? await environment('env-b') : env;
+    const envc = env; // env-a has no GitHub provider
     const u = new URL(`${envc.origin}/sso/authorize`);
     for (const [k, v] of Object.entries({ client_id: envc.clientId, redirect_uri: CB, response_type: 'code', state: 's', ...opts })) u.searchParams.set(k, v);
     const r = await fetch(u, { redirect: 'manual' });
@@ -235,9 +235,9 @@ test('X2 passkeys: a user with a registered passkey signs in on the hosted page 
 });
 
 test('X4 provider=MicrosoftOAuth, GitHubOAuth and AppleOAuth route to the provider; X-N5 a provider that is not configured comes back as an error', async () => {
-  const { um, env, save } = await S.setup('X4');
+  const { um, env, save } = await S.setup('X4', 'env-b');
   const out = {};
-  for (const [provider, host, path] of [['MicrosoftOAuth', 'login.microsoftonline.com', '/oauth2/v2.0/authorize'], ['GitHubOAuth', 'github.com', '/login'], ['AppleOAuth', 'appleid.apple.com', '/auth/authorize'], ['GoogleOAuth', 'accounts.google.com', '/']]) {
+  for (const [provider, host, path] of [['MicrosoftOAuth', 'login.microsoftonline.com', '/oauth2/v2.0/authorize'], ['GitHubOAuth', 'github.com', '/login'], ['AppleOAuth', 'appleid.apple.com', '/auth/authorize']]) {
     const { ctx, record } = await context(browser);
     const page = await ctx.newPage();
     const requests = [];
@@ -252,11 +252,11 @@ test('X4 provider=MicrosoftOAuth, GitHubOAuth and AppleOAuth route to the provid
     assert.ok(!record.navigations.some((n) => n.includes('/login-actions/authenticate')), `${provider}: the hosted page is skipped`);
     const q = hit.searchParams;
     out[provider] = { reached: `${hit.origin}${hit.pathname}`, redirect_uri: q.get('redirect_uri'), client_id: q.get('client_id') };
-    if (q.get('redirect_uri')) assert.match(q.get('redirect_uri'), new RegExp(`^https://env-a\\.localhost:8443/realms/env-a/broker/[a-z]+/endpoint$`));
+    if (q.get('redirect_uri')) assert.match(q.get('redirect_uri'), new RegExp(`^https://env-b\\.localhost:8443/realms/env-b/broker/[a-z]+/endpoint$`));
     await ctx.close();
   }
-  // env-b has none of them
-  const b = await environment('env-b');
+  // env-a has none of them (Google only)
+  const b = await environment('env-a');
   for (const provider of ['MicrosoftOAuth', 'GitHubOAuth', 'AppleOAuth']) {
     const r = await fetch(b.workos.userManagement.getAuthorizationUrl({ provider, redirectUri: CB, clientId: b.clientId, state: 's' }), { redirect: 'manual' });
     const loc = new URL(r.headers.get('location'));

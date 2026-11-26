@@ -253,20 +253,69 @@ docker exec -it twerkos-postgres-1 psql -U keycloak keycloak -c 'select * from w
 ## 7. Tests and evidence
 
 ```
-bin/poc test                      # all suites; ~10 min; writes conformance/evidence/
-bin/poc test headless hosted      # selected suites: environments headless hosted providers enterprise-idps
+bin/poc test                      # all suites on the regression pins (node 12.3.0); ~25 min; writes conformance/evidence/twerkos/
+bin/poc test headless hosted      # selected suites
+SDK_SET=latest bin/poc apps       # the same apps on the latest SDK set (node 12.4.0), in local/latest/
+SDK_SET=latest bin/poc test       # all suites on the latest set; writes conformance/evidence/twerkos-latest/
+bin/poc python                    # the Python suite (workos 10.9.0) against env-c; writes conformance/evidence/python/
 bin/poc emulator                  # the target-agnostic suite against @workos/emulate, for comparison
 ```
 
-- Results go to `conformance/evidence/RESULTS.md`. Per-check JSON evidence goes under
-  `conformance/evidence/twerkos/`.
+Suites:
+
+| Suite | Covers |
+|---|---|
+| `environments`, `headless`, `hosted`, `providers`, `enterprise-idps`, `custom-ui` | The proof of concept (progress.md, first half) |
+| `groundwork` | Database pagination, purge, listener cleanup, `Idempotency-Key`, the captures |
+| `management` | Organization, domain, user, membership and connection writes |
+| `roles` | Environment roles, organization roles, permissions, several roles |
+| `invitations` | Invitations (API, headless, hosted, Phase Two adoption) and membership status |
+| `portal` | Admin Portal links into Phase Two's idp-wizard and admin portal |
+| `events` | The event log, webhook endpoints, signed delivery, retries, restart |
+| `extras` | Standalone SSO API, passkeys, hosted emailed code, social provider routing |
+| `matrix` | Which SDK versions the suites and the apps actually loaded |
+
+- Results go to `conformance/evidence/RESULTS.md`, one column per SDK set. Per-check JSON evidence goes
+  under `conformance/evidence/twerkos/` (pins), `twerkos-latest/` and `python/`.
+- The SDK set is chosen by `SDK_SET` (`pins`, the default, or `latest`). The apps must be started with
+  the same value: `SDK_SET=latest bin/poc apps` copies them to `local/latest/` and installs
+  `@workos-inc/node` 12.4.0 there; nothing else about them changes.
 - `enterprise-idps` skips Okta and Entra unless `OWNER_SIGNIN=1`, because they need you to sign in. Their recorded runs are in `providers/P1-P3-*.json`.
 - The hosted tests drive your installed Chrome through Playwright, using a throwaway profile.
   They do not touch your own Chrome profile.
-- Tests change state: they create sign-ins, factors, JIT memberships, and extra "Org o-…"
-  organizations that then show up in `listOrganizations`. Run `bin/poc setup && bin/poc apps`
-  to return to a clean baseline.
+- `management` starts a small DNS server on UDP 5354 for the domain-verification checks, and `events`
+  starts webhook receivers on this machine and restarts the Keycloak container once (about 30 s).
+- `groundwork` turns Postgres statement logging on for a moment to show that each list page is one
+  bounded query.
+- Tests change state: they create users, organizations, roles, invitations and events. Run
+  `bin/poc setup && bin/poc apps` to return to a clean baseline.
 - Unit tests: `cd extension && mvn test`.
+
+### Trying the new operations by hand
+
+```
+cd conformance && NODE_EXTRA_CA_CERTS=../local/caddy-root.crt node -e '
+const { WorkOS } = require("./sdk-latest/node_modules/@workos-inc/node");
+const e = require("../local/stack.json").envs["env-a"];
+const w = new WorkOS({ apiKey: e.apiKey, clientId: e.clientId, apiHostname: e.host, port: e.port });
+(async () => {
+  const org = await w.organizations.createOrganization({ name: "Hand made" });
+  const inv = await w.userManagement.sendInvitation({ email: "someone@example.test", organizationId: org.id });
+  console.log(org.id, inv.acceptInvitationUrl);            // the email is in Mailpit: http://127.0.0.1:18025
+  console.log((await w.adminPortal.generateLink({ organization: org.id, intent: "sso" })).link);
+  console.log((await w.events.listEvents({ events: ["organization.created", "invitation.created"] })).data.length);
+})();'
+```
+
+Environment settings (default role, several roles, domain uniqueness, DNS resolver, webhook rules,
+invitation URL) are set with the same call that binds the hostname:
+
+```
+curl -X PUT http://127.0.0.1:28080/realms/env-a/workos/admin/environment -H "Authorization: Bearer <master admin token>" \
+  -H 'content-type: application/json' -d '{"hostname":"env-a.localhost","origin":"https://env-a.localhost:8443","workos.multiple_roles":"false"}'
+```
+
+The settings are listed in [data-model.md](data-model.md) §6.1. A value of `null` removes one.
 
 ## 8. Okta and Entra (env-c)
 

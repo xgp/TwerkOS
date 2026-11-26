@@ -8,7 +8,7 @@ import { environment, rejects, PASSWORD, EVIDENCE, ROOT } from '../lib/env.mjs';
 import { Wire } from '../lib/wire.mjs';
 import { verifyAccessToken, assertOauthError } from '../lib/checks.mjs';
 import { launch, context, keycloakPassword, pickOrganization, isWorkosHost } from '../lib/browser.mjs';
-import { outbound, tokens, sealSession } from '../lib/apps.mjs';
+import { outbound, tokens, sealSession, APP_DIRS } from '../lib/apps.mjs';
 import { writeFileSync, mkdirSync } from 'node:fs';
 
 let browser;
@@ -47,11 +47,11 @@ const harnessState = async (page) => ({
   role: await page.textContent('#role').catch(() => null), sid: await page.textContent('#sid').catch(() => null) });
 
 test('C1 example app source differs from upstream only in configuration (SDK pins and .env.local)', () => {
-  const status = execFileSync('git', ['-C', new URL('example-app', ROOT).pathname, 'status', '--porcelain', '--ignored=no'], { encoding: 'utf8' }).split('\n').filter(Boolean).map((l) => l.slice(3));
-  const head = execFileSync('git', ['-C', new URL('example-app', ROOT).pathname, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const status = execFileSync('git', ['-C', new URL(APP_DIRS[3000], ROOT).pathname, 'status', '--porcelain', '--ignored=no'], { encoding: 'utf8' }).split('\n').filter(Boolean).map((l) => l.slice(3));
+  const head = execFileSync('git', ['-C', new URL(APP_DIRS[3000], ROOT).pathname, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   assert.equal(head, 'fe32ebf9830735b53426b22d2d4d5cb19d0547ab');
   assert.deepEqual(status.sort(), ['package-lock.json', 'package.json']);
-  const diff = execFileSync('git', ['-C', new URL('example-app', ROOT).pathname, 'diff', 'package.json'], { encoding: 'utf8' });
+  const diff = execFileSync('git', ['-C', new URL(APP_DIRS[3000], ROOT).pathname, 'diff', 'package.json'], { encoding: 'utf8' });
   save('C1', { head, status, packageJsonDiff: diff, note: '.env.local is ignored by the upstream .gitignore and holds only environment values' });
 });
 

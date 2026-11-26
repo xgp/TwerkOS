@@ -213,9 +213,10 @@ const google = process.env.GOOGLE_CLIENT_ID ? { clientId: process.env.GOOGLE_CLI
 for (const realm of ['env-a', 'env-d'])
   await kc('POST', `/admin/realms/${realm}/identity-provider/instances`, { alias: 'google', providerId: 'google', enabled: true, trustEmail: true, firstBrokerLoginFlowAlias: 'first broker login', config: { ...google, defaultScope: 'openid email profile', syncMode: 'IMPORT' } });
 out.googleConfigured = !!process.env.GOOGLE_CLIENT_ID;
-// Microsoft, GitHub and Apple placeholders in env-a and env-d, for the routing checks (real clients: local/vendor-idps.sh, docs/needs-owner.md).
+// Microsoft, GitHub and Apple placeholders in env-b, for the routing checks (real clients go on env-c: local/vendor-idps.sh, docs/needs-owner.md).
+// env-a keeps Google alone, as the proof of concept's hosted-page checks expect.
 // Keycloak has no Apple provider of its own: Apple is OpenID Connect, marked as a social provider with workos.connection_type.
-for (const realm of ['env-a', 'env-d']) {
+for (const realm of ['env-b']) {
   const I = `/admin/realms/${realm}/identity-provider/instances`;
   await kc('POST', I, { alias: 'microsoft', providerId: 'microsoft', enabled: true, trustEmail: true, firstBrokerLoginFlowAlias: 'first broker login', config: { clientId: 'PLACEHOLDER-microsoft-client-id', clientSecret: 'PLACEHOLDER', syncMode: 'IMPORT' } });
   await kc('POST', I, { alias: 'github', providerId: 'github', enabled: true, trustEmail: true, firstBrokerLoginFlowAlias: 'first broker login', config: { clientId: 'PLACEHOLDER-github-client-id', clientSecret: 'PLACEHOLDER', syncMode: 'IMPORT' } });
