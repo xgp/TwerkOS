@@ -55,4 +55,4 @@ Test users (password `correct horse battery staple`): `dana@acme.test` (Acme adm
 Globex member), `solo@umbrella.test` (Umbrella admin), `nobody@example.test` (no organization);
 at the corporate IdP: `sam@globex.test`, `gina@globex.test`, `ian@initech.test`, `olly@outside.test`.
 
-Licence: Elastic License 2.0 (source-available).
+Licence: Apache License 2.0, see `LICENSE`. The bundled `stack/keycloak-orgs-0.197.jar` is Phase Two's keycloak-orgs and keeps its own licence (Elastic License 2.0).

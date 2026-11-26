@@ -66,7 +66,7 @@ Unsupported operations must return a clear error, never a partial or silent resu
 | `@workos/emulate` | 0.20.0 | Comparison target; generated against an older spec and stale in places |
 | Example application | `workos/next-authkit-example` | Pin a commit; change environment values only |
 
-Licence for new code in this repository: Elastic License 2.0, described as source-available (PD-14).
+Licence for new code in this repository: Elastic License 2.0, described as source-available (PD-14). Superseded on publication (2026-11-26): the repository is under the Apache License 2.0, see `LICENSE`.
 
 ## 5. Proposed design
 
