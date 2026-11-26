@@ -4,24 +4,34 @@
     "exception": "GenericServerException",
     "message": "GET /directories is not supported by this server. See docs/supported-operations.md for the published list."
   },
-  "userManagement.sendInvitation": {
+  "directorySync.listUsers": {
     "status": 501,
     "exception": "GenericServerException",
-    "message": "POST /user_management/invitations is not supported by this server. See docs/supported-operations.md for the published list."
+    "message": "GET /directory_users is not supported by this server. See docs/supported-operations.md for the published list."
   },
-  "userManagement.updateUser": {
+  "auditLogs.createEvent": {
     "status": 501,
     "exception": "GenericServerException",
-    "message": "PUT /user_management/users/user_x is not supported by this server. See docs/supported-operations.md for the published list."
+    "message": "POST /audit_logs/events is not supported by this server. See docs/supported-operations.md for the published list."
   },
-  "adminPortal.generateLink": {
+  "Widgets: POST /widgets/token": {
     "status": 501,
     "exception": "GenericServerException",
-    "message": "POST /portal/generate_link is not supported by this server. See docs/supported-operations.md for the published list."
+    "message": "POST /widgets/token is not supported by this server. See docs/supported-operations.md for the published list."
   },
-  "organizations.createOrganization": {
+  "adminPortal.generateLink (dsync)": {
     "status": 501,
     "exception": "GenericServerException",
-    "message": "POST /organizations is not supported by this server. See docs/supported-operations.md for the published list."
+    "message": "POST /portal/generate_link with intent 'dsync' is not supported by this server. See docs/supported-operations.md for the published list."
+  },
+  "FGA: GET /authorization/resources": {
+    "status": 501,
+    "exception": "GenericServerException",
+    "message": "GET /authorization/resources is not supported by this server. See docs/supported-operations.md for the published list."
+  },
+  "passwordless.createSession": {
+    "status": 501,
+    "exception": "GenericServerException",
+    "message": "POST /passwordless/sessions is not supported by this server. See docs/supported-operations.md for the published list."
   }
 }

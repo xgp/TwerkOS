@@ -4,18 +4,18 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/organizations",
       "body": {
-        "name": "Inv mwxn8l5a0"
+        "name": "Inv mwxocf550"
       }
     },
     "response": {
       "status": 201,
       "body": {
         "object": "organization",
-        "id": "org_01M8C3WE26F7DW18QEBJM3KSD7",
-        "name": "Inv mwxn8l5a0",
+        "id": "org_01M8C5N4YG5G9JGS1Z8PAZ5P2F",
+        "name": "Inv mwxocf550",
         "allow_profiles_outside_organization": false,
-        "created_at": "2026-11-26T14:24:20.550Z",
-        "updated_at": "2026-11-26T14:24:20.550Z",
+        "created_at": "2026-11-26T14:55:18.992Z",
+        "updated_at": "2026-11-26T14:55:18.992Z",
         "domains": [],
         "metadata": {},
         "external_id": null
@@ -27,7 +27,7 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/user_management/users",
       "body": {
-        "email": "ns-mwxn8l720@example.test",
+        "email": "ns-mwxocf6g0@example.test",
         "password": "<redacted:28>",
         "first_name": "Ina",
         "last_name": "Viter",
@@ -38,8 +38,8 @@
       "status": 201,
       "body": {
         "object": "user",
-        "id": "user_01M8C3WE30JXV77V9EDTH6E76C",
-        "email": "ns-mwxn8l720@example.test",
+        "id": "user_01M8C5N4Z57D2YK1NPJD5PCNG3",
+        "email": "ns-mwxocf6g0@example.test",
         "email_verified": true,
         "first_name": "Ina",
         "last_name": "Viter",
@@ -48,8 +48,8 @@
         "metadata": {},
         "last_sign_in_at": null,
         "locale": null,
-        "created_at": "2026-11-26T14:24:20.559Z",
-        "updated_at": "2026-11-26T14:24:20.559Z",
+        "created_at": "2026-11-26T14:55:18.999Z",
+        "updated_at": "2026-11-26T14:55:18.999Z",
         "external_id": null
       }
     }
@@ -59,8 +59,8 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/user_management/organization_memberships",
       "body": {
-        "organization_id": "org_01M8C3WE26F7DW18QEBJM3KSD7",
-        "user_id": "user_01M8C3WE30JXV77V9EDTH6E76C",
+        "organization_id": "org_01M8C5N4YG5G9JGS1Z8PAZ5P2F",
+        "user_id": "user_01M8C5N4Z57D2YK1NPJD5PCNG3",
         "role_slug": "admin"
       }
     },
@@ -68,10 +68,10 @@
       "status": 201,
       "body": {
         "object": "organization_membership",
-        "id": "om_01M8C3WE3AMXZ43599YBDDPHKG",
-        "organization_id": "org_01M8C3WE26F7DW18QEBJM3KSD7",
-        "organization_name": "Inv mwxn8l5a0",
-        "user_id": "user_01M8C3WE30JXV77V9EDTH6E76C",
+        "id": "om_01M8C5N4ZB0R194P3RPVNJW7N0",
+        "organization_id": "org_01M8C5N4YG5G9JGS1Z8PAZ5P2F",
+        "organization_name": "Inv mwxocf550",
+        "user_id": "user_01M8C5N4Z57D2YK1NPJD5PCNG3",
         "status": "active",
         "directory_managed": false,
         "role": {
@@ -83,12 +83,12 @@
           }
         ],
         "custom_attributes": {},
-        "created_at": "2026-11-26T14:24:20.584Z",
-        "updated_at": "2026-11-26T14:24:20.584Z",
+        "created_at": "2026-11-26T14:55:19.018Z",
+        "updated_at": "2026-11-26T14:55:19.018Z",
         "user": {
           "object": "user",
-          "id": "user_01M8C3WE30JXV77V9EDTH6E76C",
-          "email": "ns-mwxn8l720@example.test",
+          "id": "user_01M8C5N4Z57D2YK1NPJD5PCNG3",
+          "email": "ns-mwxocf6g0@example.test",
           "email_verified": true,
           "first_name": "Ina",
           "last_name": "Viter",
@@ -96,8 +96,8 @@
           "profile_picture_url": null,
           "last_sign_in_at": null,
           "locale": null,
-          "created_at": "2026-11-26T14:24:20.559Z",
-          "updated_at": "2026-11-26T14:24:20.559Z",
+          "created_at": "2026-11-26T14:55:18.999Z",
+          "updated_at": "2026-11-26T14:55:18.999Z",
           "external_id": null
         }
       }
@@ -108,27 +108,27 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/user_management/invitations",
       "body": {
-        "email": "invitee-mwxn8l811@example.test",
-        "organization_id": "org_01M8C3WE26F7DW18QEBJM3KSD7",
-        "inviter_user_id": "user_01M8C3WE30JXV77V9EDTH6E76C"
+        "email": "invitee-mwxocf761@example.test",
+        "organization_id": "org_01M8C5N4YG5G9JGS1Z8PAZ5P2F",
+        "inviter_user_id": "user_01M8C5N4Z57D2YK1NPJD5PCNG3"
       }
     },
     "response": {
       "status": 201,
       "body": {
         "object": "invitation",
-        "id": "invitation_01M8C3WE3K69H7MA0NQZBQ1R65",
-        "email": "invitee-mwxn8l811@example.test",
+        "id": "invitation_01M8C5N4ZJ1ENA2J9ASVAHRYNT",
+        "email": "invitee-mwxocf761@example.test",
         "state": "pending",
         "accepted_at": null,
         "revoked_at": null,
-        "expires_at": "2026-12-03T14:24:20.595Z",
-        "organization_id": "org_01M8C3WE26F7DW18QEBJM3KSD7",
-        "inviter_user_id": "user_01M8C3WE30JXV77V9EDTH6E76C",
+        "expires_at": "2026-12-03T14:55:19.026Z",
+        "organization_id": "org_01M8C5N4YG5G9JGS1Z8PAZ5P2F",
+        "inviter_user_id": "user_01M8C5N4Z57D2YK1NPJD5PCNG3",
         "accepted_user_id": null,
         "role_slug": "member",
-        "created_at": "2026-11-26T14:24:20.595Z",
-        "updated_at": "2026-11-26T14:24:20.595Z",
+        "created_at": "2026-11-26T14:55:19.026Z",
+        "updated_at": "2026-11-26T14:55:19.026Z",
         "token": "<redacted:25>",
         "accept_invitation_url": "<redacted:138>"
       }
@@ -139,8 +139,8 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/user_management/invitations",
       "body": {
-        "email": "invitee3-mwxn8l8f2@example.test",
-        "organization_id": "org_01M8C3WE26F7DW18QEBJM3KSD7",
+        "email": "invitee3-mwxocf7n2@example.test",
+        "organization_id": "org_01M8C5N4YG5G9JGS1Z8PAZ5P2F",
         "expires_in_days": 3,
         "role_slug": "admin"
       }
@@ -149,18 +149,18 @@
       "status": 201,
       "body": {
         "object": "invitation",
-        "id": "invitation_01M8C3WE41GMRVS96Q2JRHMW5Z",
-        "email": "invitee3-mwxn8l8f2@example.test",
+        "id": "invitation_01M8C5N502HMRZWW2ZXFX2P8EH",
+        "email": "invitee3-mwxocf7n2@example.test",
         "state": "pending",
         "accepted_at": null,
         "revoked_at": null,
-        "expires_at": "2026-11-29T14:24:20.609Z",
-        "organization_id": "org_01M8C3WE26F7DW18QEBJM3KSD7",
+        "expires_at": "2026-11-29T14:55:19.042Z",
+        "organization_id": "org_01M8C5N4YG5G9JGS1Z8PAZ5P2F",
         "inviter_user_id": null,
         "accepted_user_id": null,
         "role_slug": "admin",
-        "created_at": "2026-11-26T14:24:20.609Z",
-        "updated_at": "2026-11-26T14:24:20.609Z",
+        "created_at": "2026-11-26T14:55:19.042Z",
+        "updated_at": "2026-11-26T14:55:19.042Z",
         "token": "<redacted:25>",
         "accept_invitation_url": "<redacted:138>"
       }
@@ -171,25 +171,25 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/user_management/invitations",
       "body": {
-        "email": "appwide-mwxn8l9x3@example.test"
+        "email": "appwide-mwxocf8x3@example.test"
       }
     },
     "response": {
       "status": 201,
       "body": {
         "object": "invitation",
-        "id": "invitation_01M8C3WE5Q0F28RD8QSYAE6CHJ",
-        "email": "appwide-mwxn8l9x3@example.test",
+        "id": "invitation_01M8C5N51GTM25Y2B36ECW2H01",
+        "email": "appwide-mwxocf8x3@example.test",
         "state": "pending",
         "accepted_at": null,
         "revoked_at": null,
-        "expires_at": "2026-12-03T14:24:20.663Z",
+        "expires_at": "2026-12-03T14:55:19.088Z",
         "organization_id": null,
         "inviter_user_id": null,
         "accepted_user_id": null,
         "role_slug": null,
-        "created_at": "2026-11-26T14:24:20.663Z",
-        "updated_at": "2026-11-26T14:24:20.663Z",
+        "created_at": "2026-11-26T14:55:19.088Z",
+        "updated_at": "2026-11-26T14:55:19.088Z",
         "token": "<redacted:25>",
         "accept_invitation_url": "<redacted:138>"
       }

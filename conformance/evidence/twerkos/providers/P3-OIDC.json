@@ -12,8 +12,8 @@
         "data": [
           {
             "object": "connection",
-            "id": "conn_01M7GNH5Y4E4Y25PS8K7P4AJ22",
-            "organization_id": "org_01M7GN8BR0MEJ7SP21BR7DBTMC",
+            "id": "conn_01M8C5H7RDT4BCRXFJWKTD5E0C",
+            "organization_id": "org_01M8C5748FGV8NB6KWAPR3BVEP",
             "connection_type": "GenericSAML",
             "name": "Initech SSO",
             "state": "active",
@@ -25,13 +25,13 @@
                 "domain": "initech.test"
               }
             ],
-            "created_at": "2026-11-15T22:29:13.088563049Z",
-            "updated_at": "2026-11-15T22:29:13.088563049Z"
+            "created_at": "2026-11-26T14:53:10.797Z",
+            "updated_at": "2026-11-26T14:53:10.797Z"
           },
           {
             "object": "connection",
-            "id": "conn_01M7GN9EFDB4ZMCYGK0B2ACJYT",
-            "organization_id": "org_01M7GN8BR0GVYA763PCKWZDMGQ",
+            "id": "conn_01M8C59HJMKS2T8ASBXGXVE654",
+            "organization_id": "org_01M8C5747PA5H3WGE4W41AKM6A",
             "connection_type": "GenericOIDC",
             "name": "Globex SSO",
             "state": "active",
@@ -43,8 +43,8 @@
                 "domain": "globex.test"
               }
             ],
-            "created_at": "2026-11-15T22:29:13.088243674Z",
-            "updated_at": "2026-11-15T22:29:13.088243674Z"
+            "created_at": "2026-11-26T14:48:58.709Z",
+            "updated_at": "2026-11-26T14:48:58.709Z"
           }
         ],
         "list_metadata": {
@@ -57,7 +57,7 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/user_management/users?email=first-mwiewp880%40globex.test&order=desc",
+      "url": "https://env-a.localhost:8443/user_management/users?email=first-mwxoacn20%40globex.test&order=desc",
       "body": null
     },
     "response": {
@@ -89,28 +89,28 @@
       "body": {
         "user": {
           "object": "user",
-          "id": "user_01M7GNJ7T83XFKQDHF0G18GWAM",
-          "email": "first-mwiewp880@globex.test",
+          "id": "user_01M8C5J6WQ38PTZBWK19Z4JHQC",
+          "email": "first-mwxoacn20@globex.test",
           "email_verified": true,
-          "name": "First Login",
           "first_name": "First",
           "last_name": "Login",
+          "name": null,
           "profile_picture_url": null,
-          "last_sign_in_at": "2026-11-15T22:34:36.742Z",
-          "locale": null,
-          "external_id": null,
           "metadata": {},
-          "created_at": "2026-11-15T22:34:36.692Z",
-          "updated_at": "2026-11-15T22:34:36.692Z"
+          "last_sign_in_at": "2026-11-26T14:53:42.713Z",
+          "locale": null,
+          "created_at": "2026-11-26T14:53:42.673Z",
+          "updated_at": "2026-11-26T14:53:42.673Z",
+          "external_id": null
         },
-        "organization_id": "org_01M7GN8BR0GVYA763PCKWZDMGQ",
+        "organization_id": "org_01M8C5747PA5H3WGE4W41AKM6A",
         "access_token": {
           "<jwt claims>": {
             "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
-            "sub": "user_01M7GNJ7T83XFKQDHF0G18GWAM",
-            "sid": "session_01M7GNJ7T68XMHYTYB57Q7R81V",
-            "jti": "01M7GNJ7T8M2K5R6MB6RWGT90G",
-            "org_id": "org_01M7GN8BR0GVYA763PCKWZDMGQ",
+            "sub": "user_01M8C5J6WQ38PTZBWK19Z4JHQC",
+            "sid": "session_01M8C5J6XS2Q3YS3R60QGRMGB9",
+            "jti": "01M8C5J6XT5Q4C2ZKGM0F6T4SE",
+            "org_id": "org_01M8C5747PA5H3WGE4W41AKM6A",
             "role": "member",
             "roles": [
               "member"
@@ -121,12 +121,12 @@
             ],
             "client_id": "client_01TWERK0SENVA0000000000AAA",
             "aud": "client_01TWERK0SENVA0000000000AAA",
-            "auth_time": 1794782076,
-            "iat": 1794782076,
-            "exp": 1794782136
+            "auth_time": 1795704822,
+            "iat": 1795704822,
+            "exp": 1795704882
           }
         },
-        "refresh_token": "<redacted:43:fp=e4edda88>",
+        "refresh_token": "<redacted:43:fp=e459cc0b>",
         "authentication_method": "SSO"
       }
     }
@@ -134,7 +134,7 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/user_management/organization_memberships?user_id=user_01M7GNJ7T83XFKQDHF0G18GWAM&order=desc",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships?user_id=user_01M8C5J6WQ38PTZBWK19Z4JHQC&order=desc",
       "body": null
     },
     "response": {
@@ -144,11 +144,12 @@
         "data": [
           {
             "object": "organization_membership",
-            "id": "om_01M7GNJ7TVGBHFM6SF7WVA8P2Z",
-            "user_id": "user_01M7GNJ7T83XFKQDHF0G18GWAM",
-            "organization_id": "org_01M7GN8BR0GVYA763PCKWZDMGQ",
+            "id": "om_01M8C5J6X2SKYPH9YW8YA6X650",
+            "organization_id": "org_01M8C5747PA5H3WGE4W41AKM6A",
             "organization_name": "Globex",
+            "user_id": "user_01M8C5J6WQ38PTZBWK19Z4JHQC",
             "status": "active",
+            "directory_managed": false,
             "role": {
               "slug": "member"
             },
@@ -157,10 +158,24 @@
                 "slug": "member"
               }
             ],
-            "directory_managed": false,
             "custom_attributes": {},
-            "created_at": "2026-11-15T22:29:13.088243674Z",
-            "updated_at": "2026-11-15T22:29:13.088243674Z"
+            "created_at": "2026-11-26T14:53:42.688Z",
+            "updated_at": "2026-11-26T14:53:42.688Z",
+            "user": {
+              "object": "user",
+              "id": "user_01M8C5J6WQ38PTZBWK19Z4JHQC",
+              "email": "first-mwxoacn20@globex.test",
+              "email_verified": true,
+              "first_name": "First",
+              "last_name": "Login",
+              "name": null,
+              "profile_picture_url": null,
+              "last_sign_in_at": "2026-11-26T14:53:42.713Z",
+              "locale": null,
+              "created_at": "2026-11-26T14:53:42.673Z",
+              "updated_at": "2026-11-26T14:53:42.673Z",
+              "external_id": null
+            }
           }
         ],
         "list_metadata": {
