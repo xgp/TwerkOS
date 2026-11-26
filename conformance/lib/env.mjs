@@ -1,11 +1,17 @@
 // Targets: 'twerkos' (this stack, env-a / env-b) or 'emulator' (@workos/emulate, in-process).
 import { readFileSync } from 'node:fs';
-import { WorkOS } from '@workos-inc/node';
+import { createRequire } from 'node:module';
 import { Wire } from './wire.mjs';
 
 export const ROOT = new URL('../../', import.meta.url);
 export const TARGET = process.env.TARGET ?? 'twerkos';
-export const EVIDENCE = new URL(`../evidence/${TARGET}/`, import.meta.url);
+// Which unchanged SDK set the suites run through (NS-04, NS-05): the regression pins in this package
+// (@workos-inc/node 12.3.0), or the latest set in sdk-latest/ (12.4.0). Evidence is kept per set.
+export const SDK_SET = process.env.SDK_SET ?? 'pins';
+const sdkRequire = createRequire(new URL(SDK_SET === 'latest' ? '../sdk-latest/package.json' : '../package.json', import.meta.url));
+export const { WorkOS } = sdkRequire('@workos-inc/node');
+export const SDK_VERSION = sdkRequire('@workos-inc/node/package.json').version;
+export const EVIDENCE = new URL(`../evidence/${TARGET}${SDK_SET === 'latest' ? '-latest' : ''}/`, import.meta.url);
 
 export function stack() { return JSON.parse(readFileSync(new URL('local/stack.json', ROOT))); }
 

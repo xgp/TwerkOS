@@ -3,6 +3,7 @@ package io.phasetwo.twerkos.core;
 import io.phasetwo.service.model.OrganizationModel;
 import io.phasetwo.twerkos.store.WosAuthCodeEntity;
 import io.phasetwo.twerkos.store.WosAuthRequestEntity;
+import io.phasetwo.twerkos.store.WosInvitationEntity;
 import io.phasetwo.twerkos.util.Ids;
 import io.phasetwo.twerkos.util.WorkOSException;
 import jakarta.ws.rs.core.MultivaluedMap;
@@ -39,6 +40,9 @@ public final class Hosted {
   public static final long REQUEST_LIFETIME_MS = 15 * 60_000;
   public static final long CODE_LIFETIME_MS = 5 * 60_000;
   public static final String INTENT_COOKIE = "workos_org_intent";
+  public static final String INVITATION_COOKIE = "workos_invitation";
+  /** WOS_AUTH_REQUEST.FLOW / WOS_AUTH_CODE.FLOW: null for AuthKit (User Management), "sso" for the standalone SSO API. */
+  public static final String FLOW_SSO = "sso";
 
   private final Ctx ctx;
   private final Directory dir;
@@ -52,7 +56,13 @@ public final class Hosted {
 
   // ------------------------------------------------------------------ authorize
 
-  public Response authorize(MultivaluedMap<String, String> q, String intentCookie) {
+  public Response authorize(MultivaluedMap<String, String> q, String intentCookie) { return authorize(q, intentCookie, null, null); }
+
+  /** GET /sso/authorize: the standalone SSO API. Same bridge; selectors are `connection`, `organization`, `provider`. */
+  public Response ssoAuthorize(MultivaluedMap<String, String> q) { return authorize(q, null, null, FLOW_SSO); }
+
+  public Response authorize(MultivaluedMap<String, String> q, String intentCookie, String invitationCookie, String flow) {
+    boolean sso = FLOW_SSO.equals(flow);
     String clientId = q.getFirst("client_id");
     ClientModel client = clients.find(clientId);
     if (client == null) return Pages.error(400, "client_id_invalid", "The client_id is not a registered application in this environment.");
@@ -67,11 +77,20 @@ public final class Hosted {
     if (method != null && !"S256".equals(method)) return back(redirectUri, state, "invalid_request", "code_challenge_method must be S256.");
     if (challenge != null && method == null) return back(redirectUri, state, "invalid_request", "code_challenge_method is required with code_challenge.");
     if ("S256".equals(method) && (challenge == null || challenge.isBlank())) return back(redirectUri, state, "invalid_request", "code_challenge is required.");
-    if (q.getFirst("invitation_token") != null) return back(redirectUri, state, "invalid_request", "invitation_token is not supported by this server.");
+    // An invitation token from the authorize URL, or left by the invitation link (see invite()).
+    String invitationToken = sso ? null : q.getFirst("invitation_token") != null ? q.getFirst("invitation_token") : invitationCookie;
+    WosInvitationEntity invitation = null;
+    if (invitationToken != null && !invitationToken.isBlank()) {
+      Invitations invitations = new Invitations(ctx);
+      invitation = invitations.byToken(invitationToken);
+      if (invitation == null || !"pending".equals(invitations.state(invitation)))
+        return clearInvitation(back(redirectUri, state, "invitation_invalid", "The invitation is not found, expired, or has already been used."), invitationCookie);
+    }
 
     String provider = q.getFirst("provider");
-    String connectionId = q.getFirst("connection_id");
-    String organizationId = q.getFirst("organization_id");
+    String connectionId = q.getFirst(sso ? "connection" : "connection_id");
+    String organizationId = q.getFirst(sso ? "organization" : "organization_id");
+    if (sso && "authkit".equals(provider)) return back(redirectUri, state, "invalid_request", "provider 'authkit' is not valid for the SSO API.");
 
     // An organization intent left by a refused switch into an SSO-only organization (see Sessions).
     WosAuthRequestEntity intent = consumeIntent(intentCookie, clientId);
@@ -107,7 +126,9 @@ public final class Hosted {
       idpHint = alias;
     }
     String loginHint = q.getFirst("login_hint");
+    if (loginHint == null && invitation != null) loginHint = invitation.email;
     if (idpHint == null && loginHint != null) idpHint = ssoHintForEmail(loginHint);
+    if (sso && idpHint == null) return back(redirectUri, state, "invalid_request", "One of connection, organization or provider is required, and must name a connection of this environment.");
 
     WosAuthRequestEntity r = new WosAuthRequestEntity();
     r.setId(Ids.secret(24));
@@ -124,6 +145,8 @@ public final class Hosted {
     r.setExpiresAt(ctx.now() + REQUEST_LIFETIME_MS);
     r.setStatus("pending");
     r.setCsrf(Ids.secret(24));
+    r.setFlow(flow);
+    if (invitation != null) r.setInvitationId(invitation.id);
     ctx.em.persist(r);
 
     UriBuilder kc = UriBuilder.fromUri(ctx.realmUrl() + "/protocol/openid-connect/auth")
@@ -137,7 +160,8 @@ public final class Hosted {
     if (idpHint != null) kc.queryParam("kc_idp_hint", idpHint);
     if (loginHint != null) kc.queryParam("login_hint", loginHint);
     String prompt = q.getFirst("prompt");
-    if ("sign-up".equals(q.getFirst("screen_hint"))) prompt = "create";
+    // an invited person without an account lands on sign-up
+    if ("sign-up".equals(q.getFirst("screen_hint")) || (invitation != null && idpHint == null && dir.userByEmail(invitation.email) == null)) prompt = "create";
     else if (idpHint != null && prompt == null) prompt = "login"; // an SSO selector must reach the IdP even over an existing session
     if (prompt != null) kc.queryParam("prompt", prompt);
     if (q.getFirst("max_age") != null) kc.queryParam("max_age", q.getFirst("max_age"));
@@ -147,18 +171,40 @@ public final class Hosted {
     if ("login".equals(prompt)) next = UriBuilder.fromUri(ctx.realmUrl() + "/workos/fresh").queryParam("r", r.getId()).queryParam("next", next.toString()).build();
     Response.ResponseBuilder rb = Response.status(302).location(next);
     if (intent != null) rb.header("Set-Cookie", INTENT_COOKIE + "=; Path=/user_management; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
-    return rb.build();
+    return clearInvitation(rb.build(), invitationCookie);
+  }
+
+  private static Response clearInvitation(Response r, String cookie) {
+    if (cookie == null) return r;
+    return Response.fromResponse(r).header("Set-Cookie", INVITATION_COOKIE + "=; Path=/user_management; Max-Age=0; HttpOnly; Secure; SameSite=Lax").build();
+  }
+
+  /**
+   * Landing point of an invitation email (accept_invitation_url): remembers the token in a short-lived
+   * cookie and restarts sign-in in the application, whose authorize request then carries it. A bare
+   * authorize URL cannot be used, for the same reason as in organizationIntent: the application's
+   * callback needs the state and PKCE cookie only the application creates.
+   */
+  public Response invite(String token, String clientId) {
+    Invitations invitations = new Invitations(ctx);
+    WosInvitationEntity i = invitations.byToken(token);
+    if (i == null || !"pending".equals(invitations.state(i)))
+      return Pages.error(400, "invitation_invalid", "This invitation is not valid any more. Ask for a new one.");
+    ClientModel client = clientId != null ? clients.find(clientId) : invitations.defaultApplication();
+    String start = client == null ? null : clients.initiateLoginUri(client);
+    if (start == null) return Pages.error(400, "initiate_login_uri_missing", "The application has no sign-in endpoint registered; open the application and sign in with the invited address.");
+    return Response.status(302).location(URI.create(start))
+        .header("Set-Cookie", INVITATION_COOKIE + "=" + token + "; Path=/user_management; Max-Age=600; HttpOnly; Secure; SameSite=Lax")
+        .build();
   }
 
   /** The alias of the IdP of an organization whose verified domain matches the email and that requires SSO. */
   private String ssoHintForEmail(String email) {
     if (!email.contains("@")) return null;
     String domain = email.substring(email.indexOf('@') + 1).toLowerCase();
-    return dir.orgs().getOrganizationsStreamForDomain(ctx.realm, domain, true)
-        .filter(dir::requiresSso)
-        .flatMap(dir::enterpriseConnections)
-        .map(IdentityProviderModel::getAlias)
-        .findFirst().orElse(null);
+    OrganizationModel o = dir.orgForVerifiedDomain(domain); // none when several organizations verified it (NS-14)
+    if (o == null || !dir.requiresSso(o)) return null;
+    return dir.enterpriseConnections(o).map(IdentityProviderModel::getAlias).findFirst().orElse(null);
   }
 
   /**
@@ -244,9 +290,32 @@ public final class Hosted {
     r.setAuthMethod(dir.authMethodFor(idp));
     r.setAuthTime((long) us.getStarted());
 
+    new Events(ctx).emit("authentication." + authEventType(r.getAuthMethod()) + "_succeeded", io.phasetwo.twerkos.util.Json.obj().with("type", authEventType(r.getAuthMethod())).with("email", user.getEmail())
+        .with("status", "succeeded").with("user_id", dir.userId(user)).with("ip_address", null).with("user_agent", null), null, r.getClientId());
+
+    if (FLOW_SSO.equals(r.getFlow())) {
+      // Standalone SSO: the profile of whoever the connection authenticated. No membership is made or needed.
+      if (idp == null) { r.setStatus("used"); return back(r.getRedirectUri(), r.getState(), "access_denied", "The sign-in did not go through a connection."); }
+      OrganizationModel owner = dir.ownerOrg(idp);
+      r.setOrganizationId(owner == null ? null : owner.getId());
+      return issue(r, owner);
+    }
+
+    // An invitation redeemed by the person it was sent to decides the organization.
+    if (r.getInvitationId() != null) {
+      Invitations invitations = new Invitations(ctx);
+      OrganizationModel invited = invitations.redeem(invitations.find(r.getInvitationId()), user);
+      if (invited != null) return complete(r, invited);
+    }
+
     OrganizationModel org;
     if (idp != null && Directory.isEnterprise(idp) && dir.ownerOrg(idp) != null) {
       org = dir.ownerOrg(idp);
+      if (dir.isMember(org, user) && !dir.isActiveMember(org, user)) {
+        // a deactivated member does not get back in through the organization's connection
+        r.setStatus("used");
+        return back(r.getRedirectUri(), r.getState(), "access_denied", "organization_membership_inactive");
+      }
       if (!dir.isActiveMember(org, user)) {
         // Just-in-time membership for the connection's organization, only for its verified domains.
         String email = user.getEmail();
@@ -256,8 +325,7 @@ public final class Hosted {
           r.setStatus("used");
           return back(r.getRedirectUri(), r.getState(), "access_denied", "profile_not_allowed_outside_organization");
         }
-        org.grantMembership(user);
-        if (org.getRoleByName("member") != null) org.getRoleByName("member").grantRole(user);
+        new Members(ctx).add(org, user, List.of(new Roles(ctx).defaultRole()), null);
       }
     } else {
       OrganizationModel requested = r.getOrganizationId() == null ? null : dir.orgs().getOrganizationById(ctx.realm, r.getOrganizationId());
@@ -305,6 +373,22 @@ public final class Hosted {
         return Response.status(302).location(kc).build();
       }
     }
+    return issue(r, org);
+  }
+
+  private static String authEventType(String method) {
+    if (method == null) return "password";
+    return switch (method) {
+      case "SSO" -> "sso";
+      case "Password" -> "password";
+      case "MagicAuth" -> "magic_auth";
+      case "Passkey" -> "passkey";
+      default -> "oauth";
+    };
+  }
+
+  /** Issues the one-time code to the application and ends the request. */
+  private Response issue(WosAuthRequestEntity r, OrganizationModel org) {
     String code = Ids.secret(32);
     WosAuthCodeEntity c = new WosAuthCodeEntity();
     c.setCodeHash(Ids.sha256(code));
@@ -318,7 +402,8 @@ public final class Hosted {
     c.setIdpAlias(r.getIdpAlias());
     c.setAuthTime(r.getAuthTime());
     c.setKcUserSessionId(r.getKcUserSessionId());
-    c.setExpiresAt(ctx.now() + CODE_LIFETIME_MS);
+    c.setFlow(r.getFlow());
+    c.setExpiresAt(ctx.now() + (FLOW_SSO.equals(r.getFlow()) ? 2 * CODE_LIFETIME_MS : CODE_LIFETIME_MS)); // SSO API codes: 10 minutes, as documented
     ctx.em.persist(c);
     r.setStatus("used");
     UriBuilder b = UriBuilder.fromUri(r.getRedirectUri()).queryParam("code", code);
@@ -343,10 +428,12 @@ public final class Hosted {
   // ------------------------------------------------------------------ code exchange
 
   /** The authorization_code grant. {@code confidential} is true when a valid API key was presented. */
-  public Map<String, Object> exchange(String clientId, boolean confidential, String code, String verifier, String ip, String ua) {
+  public Map<String, Object> exchange(String clientId, boolean confidential, String code, String verifier, String ip, String ua, String invitationToken) {
     if (code == null || code.isBlank()) throw WorkOSException.invalidRequest("Missing code.");
+    WosInvitationEntity invitation = invitationToken == null ? null : new Invitations(ctx).redeemable(invitationToken);
     WosAuthCodeEntity c = ctx.em.find(WosAuthCodeEntity.class, Ids.sha256(code), jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
-    if (c == null || !c.getRealmId().equals(ctx.realm.getId()) || !c.getClientId().equals(clientId))
+    // a code of the SSO API is not an AuthKit code (and the other way round, in SsoApi)
+    if (c == null || !c.getRealmId().equals(ctx.realm.getId()) || !c.getClientId().equals(clientId) || c.getFlow() != null)
       throw WorkOSException.oauth(400, "invalid_grant", "Invalid authorization code.");
     if (c.getUsedAt() != null) throw WorkOSException.oauth(400, "invalid_grant", "The authorization code has already been used.");
     if (c.getExpiresAt() < ctx.now()) throw WorkOSException.oauth(400, "invalid_grant", "The authorization code has expired.");
@@ -361,6 +448,9 @@ public final class Hosted {
     if (user == null || !user.isEnabled()) throw WorkOSException.oauth(400, "invalid_grant", "Invalid authorization code.");
     c.setUsedAt(ctx.now());
     OrganizationModel org = c.getOrganizationId() == null ? null : dir.orgs().getOrganizationById(ctx.realm, c.getOrganizationId());
+    OrganizationModel invited = new Invitations(ctx).redeem(invitation, user);
+    if (invited != null && !dir.requiresSso(invited)) org = invited;
+    if (org != null && !dir.isActiveMember(org, user)) org = null; // membership ended or was deactivated since the code was issued
     return new Sessions(ctx).start(clientId, new Sessions.Principal(user, org, c.getAuthMethod(), c.getAuthTime() == null ? ctx.now() / 1000 : c.getAuthTime(), c.getKcUserSessionId(), c.getIdpAlias()), ip, ua);
   }
 }

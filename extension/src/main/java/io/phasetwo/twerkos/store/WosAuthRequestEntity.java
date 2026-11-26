@@ -84,4 +84,12 @@ public class WosAuthRequestEntity {
   public void setAuthTime(Long v) { this.authTime = v; }
   public String getCsrf() { return csrf; }
   public void setCsrf(String v) { this.csrf = v; }
+  @Column(name = "INVITATION_ID", length = 64)
+  private String invitationId;
+  public String getInvitationId() { return invitationId; }
+  public void setInvitationId(String x) { this.invitationId = x; }
+  @Column(name = "FLOW", length = 16)
+  private String flow;
+  public String getFlow() { return flow; }
+  public void setFlow(String x) { this.flow = x; }
 }

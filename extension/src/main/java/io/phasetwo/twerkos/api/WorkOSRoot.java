@@ -30,10 +30,12 @@ public class WorkOSRoot {
   private final Ctx ctx;
   private final HttpHeaders headers;
   private final UriInfo uriInfo;
+  private final Api api;
 
   public WorkOSRoot(KeycloakSession session) {
     this.session = session;
     this.ctx = new Ctx(session);
+    this.api = new Api(session, ctx);
     // Sub-resources returned by a realm resource provider get no @Context field injection.
     this.headers = session.getContext().getRequestHeaders();
     this.uriInfo = session.getContext().getUri();
@@ -84,8 +86,14 @@ public class WorkOSRoot {
   // ------------------------------------------------------------------ hosted sign-in
 
   @GET @Path("user_management/authorize")
-  public Response authorize(@CookieParam(Hosted.INTENT_COOKIE) String intent) {
-    return Respond.ok(() -> { requireHost(); return new Hosted(ctx).authorize(uriInfo.getQueryParameters(), intent); });
+  public Response authorize(@CookieParam(Hosted.INTENT_COOKIE) String intent, @CookieParam(Hosted.INVITATION_COOKIE) String invitation) {
+    return Respond.ok(() -> { requireHost(); return new Hosted(ctx).authorize(uriInfo.getQueryParameters(), intent, invitation, null); });
+  }
+
+  /** Where invitation emails point (accept_invitation_url): remembers the token, then restarts sign-in in the application. */
+  @GET @Path("user_management/invite")
+  public Response invite(@QueryParam("invitation_token") String token, @QueryParam("client_id") String clientId) {
+    return Respond.ok(() -> { requireHost(); return new Hosted(ctx).invite(token, clientId); });
   }
 
   @GET @Path("user_management/organization_intent/{id}")
@@ -176,16 +184,16 @@ public class WorkOSRoot {
         confidential = true;
       }
       if (!PUBLIC_GRANTS.contains(grant) && !confidential) throw WorkOSException.oauth(400, "invalid_client", "Invalid client secret.");
-      if (b.get("invitation_token") != null) throw WorkOSException.invalidRequest("invitation_token is not supported by this server.");
+      String invitation = str(b, "invitation_token");
       String ip = confidential ? str(b, "ip_address") : null;
       String ua = confidential ? str(b, "user_agent") : headers.getHeaderString(HttpHeaders.USER_AGENT);
       Headless.Caller caller = new Headless.Caller(clientId, ip, ua, new CallerConnection(session.getContext().getConnection(), ip));
       if (grant == null) throw WorkOSException.invalidRequest("Missing grant_type.");
       return switch (grant) {
-        case "authorization_code" -> new Hosted(ctx).exchange(clientId, confidential, str(b, "code"), str(b, "code_verifier"), ip, ua);
+        case "authorization_code" -> new Hosted(ctx).exchange(clientId, confidential, str(b, "code"), str(b, "code_verifier"), ip, ua, invitation);
         case "refresh_token" -> new Sessions(ctx).refresh(clientId, str(b, "refresh_token"), str(b, "organization_id"));
-        case "password" -> new Headless(ctx).password(caller, str(b, "email"), str(b, "password"));
-        case "urn:workos:oauth:grant-type:magic-auth:code" -> new Headless(ctx).magicAuth(caller, str(b, "email"), str(b, "code"));
+        case "password" -> new Headless(ctx).password(caller, str(b, "email"), str(b, "password"), invitation);
+        case "urn:workos:oauth:grant-type:magic-auth:code" -> new Headless(ctx).magicAuth(caller, str(b, "email"), str(b, "code"), invitation);
         case "urn:workos:oauth:grant-type:email-verification:code" -> new Headless(ctx).emailVerification(caller, str(b, "pending_authentication_token"), str(b, "code"));
         case "urn:workos:oauth:grant-type:mfa-totp" -> new Headless(ctx).totp(caller, str(b, "pending_authentication_token"), str(b, "authentication_challenge_id"), str(b, "code"));
         case "urn:workos:oauth:grant-type:organization-selection" -> new Headless(ctx).organizationSelection(caller, str(b, "pending_authentication_token"), str(b, "organization_id"));
@@ -217,7 +225,7 @@ public class WorkOSRoot {
     return api(200, () -> {
       UserModel u = new Directory(ctx).requireUser(id);
       Sessions sessions = new Sessions(ctx);
-      return Pagination.page(sessions.activeForUser(u).stream().map(s -> sessions.sessionJson(s, u)).collect(Collectors.toList()), limit, before, after, order);
+      return Keyset.page(sessions.source(u), s -> sessions.sessionJson(s, u), limit, before, after, order);
     });
   }
 
@@ -233,11 +241,7 @@ public class WorkOSRoot {
                             @QueryParam("before") String before, @QueryParam("after") String after, @QueryParam("order") String order) {
     return api(200, () -> {
       Directory d = new Directory(ctx);
-      List<UserModel> users;
-      if (orgId != null) users = d.requireOrg(orgId).getMembersStream().toList();
-      else users = session.users().searchForUserStream(ctx.realm, Map.of(UserModel.INCLUDE_SERVICE_ACCOUNT, "false")).toList();
-      if (email != null) users = users.stream().filter(u -> email.trim().equalsIgnoreCase(u.getEmail())).toList();
-      return Pagination.page(users.stream().filter(u -> u.getServiceAccountClientLink() == null).map(d::userJson).collect(Collectors.toList()), limit, before, after, order);
+      return Keyset.page(new Users(ctx).source(email, orgId == null ? null : d.requireOrg(orgId)), d::userJson, limit, before, after, order);
     });
   }
 
@@ -260,6 +264,9 @@ public class WorkOSRoot {
         PolicyError pe = session.getProvider(PasswordPolicyManagerProvider.class).validate(email, password);
         if (pe != null) throw passwordError("password_strength_error", "Password does not meet strength requirements.", pe);
       }
+      Map<String, String> metadata = Directory.metadataIn(b.get("metadata"), true);
+      if (str(b, "external_id") != null && d.userByExternalId(str(b, "external_id")) != null)
+        throw WorkOSException.coded(400, "external_id_already_used", "The external_id provided has already been assigned to another user.");
       UserModel u = session.users().addUser(ctx.realm, email);
       u.setEmail(email);
       u.setEnabled(true);
@@ -267,7 +274,7 @@ public class WorkOSRoot {
       if (str(b, "first_name") != null) u.setFirstName(str(b, "first_name"));
       if (str(b, "last_name") != null) u.setLastName(str(b, "last_name"));
       if (str(b, "external_id") != null) u.setSingleAttribute(Directory.EXTERNAL_ID_ATTR, str(b, "external_id"));
-      if (b.get("metadata") instanceof Map<?, ?> md) md.forEach((k, v) -> u.setSingleAttribute(Directory.METADATA_PREFIX + k, String.valueOf(v)));
+      if (metadata != null) metadata.forEach((k, v) -> { if (v != null) u.setSingleAttribute(Directory.METADATA_PREFIX + k, v); });
       if (password != null) {
         try {
           u.credentialManager().updateCredential(UserCredentialModel.password(password, false));
@@ -276,30 +283,33 @@ public class WorkOSRoot {
               .with("errors", List.of(Json.obj().with("code", "password_too_weak").with("message", e.getMessage()))));
         }
       }
-      d.touchUser(u);
+      d.userId(u);
+      new Events(ctx).emit("user.created", d.userJson(u));
       return d.userJson(u);
     });
   }
 
-  private static WorkOSException passwordError(String code, String message, PolicyError pe) {
-    String detail = switch (pe.getMessage()) {
-      case "invalidPasswordMinLengthMessage" -> "password_too_short";
-      case "invalidPasswordMaxLengthMessage" -> "password_too_long";
-      case "invalidPasswordNotEmailMessage", "invalidPasswordNotUsernameMessage" -> "password_contains_email";
-      default -> "password_too_weak";
-    };
-    Object param = pe.getParameters() != null && pe.getParameters().length > 0 ? pe.getParameters()[0] : null;
-    // messages as real WorkOS words them where captured (password_too_short); readable text otherwise
-    String text = switch (detail) {
-      case "password_too_short" -> "The provided password does not meet the minimum length requirements. Please try a password with " + param + " or more characters.";
-      case "password_too_long" -> "The provided password exceeds the maximum length of " + param + " characters.";
-      case "password_contains_email" -> "The provided password must not contain the email address.";
-      default -> "The provided password is not strong enough.";
-    };
-    Json.Obj err = Json.obj().with("code", detail).with("message", text);
-    if ("password_too_short".equals(detail) && param != null) err.with("minimum_length", param instanceof Number n ? n : Integer.valueOf(String.valueOf(param)));
-    return new WorkOSException(400, Json.obj().with("code", code).with("message", message).with("errors", List.of(err)));
+  @PUT @Path("user_management/users/{id}") @Consumes(MediaType.WILDCARD)
+  public Response updateUser(@PathParam("id") String id, String raw) {
+    return api.write(200, raw, () -> new Users(ctx).update(new Directory(ctx).requireUser(id), api.body(raw)));
   }
+
+  @DELETE @Path("user_management/users/{id}")
+  public Response deleteUser(@PathParam("id") String id) {
+    return api.write(200, null, () -> { new Users(ctx).delete(new Directory(ctx).requireUser(id)); return Response.ok().build(); });
+  }
+
+  @GET @Path("user_management/users/external_id/{externalId}")
+  public Response getUserByExternalId(@PathParam("externalId") String externalId) {
+    return api.read(() -> {
+      Directory d = new Directory(ctx);
+      UserModel u = d.userByExternalId(externalId);
+      if (u == null) throw WorkOSException.notFound("User", externalId);
+      return d.userJson(u);
+    });
+  }
+
+  private static WorkOSException passwordError(String code, String message, PolicyError pe) { return Users.passwordError(code, message, pe); }
 
   // ------------------------------------------------------------------ magic auth, email verification, password reset
 
@@ -307,8 +317,7 @@ public class WorkOSRoot {
   public Response createMagicAuth(String raw) {
     return api(201, () -> {
       Map<String, Object> b = body(raw);
-      if (b.get("invitation_token") != null) throw WorkOSException.invalidRequest("invitation_token is not supported by this server.");
-      return new Headless(ctx).createMagicAuth(str(b, "email"));
+      return new Headless(ctx).createMagicAuth(str(b, "email"), str(b, "invitation_token"));
     });
   }
 
@@ -438,7 +447,7 @@ public class WorkOSRoot {
     return api(200, () -> {
       UserModel u = new Directory(ctx).requireUser(id);
       Factors f = new Factors(ctx);
-      return Pagination.page(f.verified(u).stream().map(x -> f.factorJson(x, false)).collect(Collectors.toList()), limit, before, after, order);
+      return Keyset.page(Keyset.of(f.verified(u).stream().map(x -> new Keyset.Row<>(x, new Keyset.Key(x.getCreatedAt() == null ? 0 : x.getCreatedAt(), x.getId()))).toList()), x -> f.factorJson(x, false), limit, before, after, order);
     });
   }
 
@@ -467,57 +476,114 @@ public class WorkOSRoot {
     });
   }
 
-  // ------------------------------------------------------------------ organizations, memberships, connections
+  // ------------------------------------------------------------------ organizations
 
   @GET @Path("organizations/{id}")
   public Response getOrganization(@PathParam("id") String id) {
-    return api(200, () -> { Directory d = new Directory(ctx); return d.orgJson(d.requireOrg(id)); });
+    return api.read(() -> { Directory d = new Directory(ctx); return d.orgJson(d.requireOrg(id)); });
+  }
+
+  @GET @Path("organizations/external_id/{externalId}")
+  public Response getOrganizationByExternalId(@PathParam("externalId") String externalId) {
+    return api.read(() -> {
+      Directory d = new Directory(ctx);
+      OrganizationModel o = d.orgByExternalId(externalId);
+      if (o == null) throw WorkOSException.notFound("Organization", externalId);
+      return d.orgJson(o);
+    });
   }
 
   @GET @Path("organizations")
   public Response listOrganizations(@QueryParam("domains") List<String> domains, @QueryParam("limit") String limit, @QueryParam("before") String before, @QueryParam("after") String after, @QueryParam("order") String order) {
-    return api(200, () -> {
+    return api.read(() -> {
       Directory d = new Directory(ctx);
-      List<OrganizationModel> all = d.orgs().searchForOrganizationStream(ctx.realm, Map.of(), null, null, Optional.empty(), false).toList();
-      if (domains != null && !domains.isEmpty()) all = all.stream().filter(o -> o.getDomains().stream().anyMatch(domains::contains)).toList();
-      return Pagination.page(all.stream().map(d::orgJson).collect(Collectors.toList()), limit, before, after, order);
+      List<String> wanted = new ArrayList<>();
+      if (domains != null) for (String x : domains) for (String y : x.split(",")) if (!y.isBlank()) wanted.add(y.trim());
+      Map<String, Object> page = Keyset.page(new Orgs(ctx).source(wanted), d::orgJson, limit, before, after, order);
+      page.put("listMetadata", page.get("list_metadata")); // real WorkOS sends both spellings on this list (captured)
+      return page;
     });
   }
 
+  @POST @Path("organizations") @Consumes(MediaType.WILDCARD)
+  public Response createOrganization(String raw) {
+    return api.write(201, raw, () -> new Orgs(ctx).create(api.body(raw)));
+  }
+
+  @PUT @Path("organizations/{id}") @Consumes(MediaType.WILDCARD)
+  public Response updateOrganization(@PathParam("id") String id, String raw) {
+    return api.write(200, raw, () -> new Orgs(ctx).update(new Directory(ctx).requireOrg(id), api.body(raw)));
+  }
+
+  @DELETE @Path("organizations/{id}")
+  public Response deleteOrganization(@PathParam("id") String id) {
+    return api.write(202, null, () -> {
+      new Orgs(ctx).delete(new Directory(ctx).requireOrg(id));
+      return Response.status(202).type(MediaType.TEXT_PLAIN_TYPE).entity("Accepted").build(); // as real WorkOS (captured)
+    });
+  }
+
+  /** The older route for an organization's roles; same list as /authorization/organizations/{id}/roles without resource_type_slug. */
+  @GET @Path("organizations/{id}/roles")
+  public Response listOrganizationRolesLegacy(@PathParam("id") String id) {
+    return api.read(() -> {
+      List<Map<String, Object>> roles = new Roles(ctx).rolesOf(new Directory(ctx).requireOrg(id));
+      roles.forEach(r -> r.remove("resource_type_slug"));
+      return Json.obj().with("object", "list").with("data", roles);
+    });
+  }
+
+  // ------------------------------------------------------------------ memberships
+
   @GET @Path("user_management/organization_memberships/{id}")
   public Response getMembership(@PathParam("id") String id) {
-    return api(200, () -> {
-      Directory d = new Directory(ctx);
-      Object[] m = d.requireMembership(id);
-      return d.membershipJson((OrganizationModel) m[0], (UserModel) m[1]);
-    });
+    return api.read(() -> new Members(ctx).get(id));
   }
 
   @GET @Path("user_management/organization_memberships")
   public Response listMemberships(@QueryParam("user_id") String userId, @QueryParam("organization_id") String orgId, @QueryParam("statuses") List<String> statuses,
                                   @QueryParam("limit") String limit, @QueryParam("before") String before, @QueryParam("after") String after, @QueryParam("order") String order) {
-    return api(200, () -> {
+    return api.read(() -> {
       if (userId == null && orgId == null)
-        throw WorkOSException.coded(400, "missing_user_id_or_organization_id", "Either user_id or organization_id must be provided.");
+        throw new WorkOSException(400, Json.obj().with("message", "At least one of organization_id or user_id must be provided.").with("code", "missing_user_id_or_organization_id"));
       Directory d = new Directory(ctx);
-      List<Map<String, Object>> out = new ArrayList<>();
-      boolean activeWanted = statuses == null || statuses.isEmpty() || statuses.contains("active");
-      if (activeWanted) {
-        if (userId != null) {
-          UserModel u = d.requireUser(userId);
-          for (OrganizationModel o : d.activeOrgs(u)) if (orgId == null || orgId.equals(d.orgId(o))) out.add(d.membershipJson(o, u));
-        } else {
-          OrganizationModel o = d.requireOrg(orgId);
-          o.getMembersStream().forEach(u -> out.add(d.membershipJson(o, u)));
-        }
-      }
-      return Pagination.page(out, limit, before, after, order);
+      Members m = new Members(ctx);
+      List<String> all = new ArrayList<>(statuses == null ? List.of() : statuses);
+      all.addAll(uriInfo.getQueryParameters().getOrDefault("statuses[]", List.of()));
+      return Keyset.page(m.source(userId == null ? null : d.requireUser(userId), orgId == null ? null : d.requireOrg(orgId), Members.statuses(all)), m::json, limit, before, after, order);
     });
   }
 
+  @POST @Path("user_management/organization_memberships") @Consumes(MediaType.WILDCARD)
+  public Response createMembership(String raw) {
+    return api.write(201, raw, () -> new Members(ctx).create(api.body(raw)));
+  }
+
+  @PUT @Path("user_management/organization_memberships/{id}") @Consumes(MediaType.WILDCARD)
+  public Response updateMembership(@PathParam("id") String id, String raw) {
+    return api.write(200, raw, () -> new Members(ctx).update(id, api.body(raw)));
+  }
+
+  @DELETE @Path("user_management/organization_memberships/{id}")
+  public Response deleteMembership(@PathParam("id") String id) {
+    return api.write(200, null, () -> { new Members(ctx).delete(id); return Response.ok().build(); });
+  }
+
+  @PUT @Path("user_management/organization_memberships/{id}/deactivate") @Consumes(MediaType.WILDCARD)
+  public Response deactivateMembership(@PathParam("id") String id) {
+    return api.write(200, null, () -> new Members(ctx).setStatus(id, false));
+  }
+
+  @PUT @Path("user_management/organization_memberships/{id}/reactivate") @Consumes(MediaType.WILDCARD)
+  public Response reactivateMembership(@PathParam("id") String id) {
+    return api.write(200, null, () -> new Members(ctx).setStatus(id, true));
+  }
+
+  // ------------------------------------------------------------------ connections
+
   @GET @Path("connections/{id}")
   public Response getConnection(@PathParam("id") String id) {
-    return api(200, () -> {
+    return api.read(() -> {
       Directory d = new Directory(ctx);
       var idp = d.idpByConnectionId(id);
       if (idp == null || !Directory.isEnterprise(idp)) throw WorkOSException.notFound("Connection", id);
@@ -525,21 +591,66 @@ public class WorkOSRoot {
     });
   }
 
+  @DELETE @Path("connections/{id}")
+  public Response deleteConnection(@PathParam("id") String id) {
+    return api.write(200, null, () -> {
+      Directory d = new Directory(ctx);
+      var idp = d.idpByConnectionId(id);
+      if (idp == null || !Directory.isEnterprise(idp)) throw WorkOSException.notFound("Connection", id);
+      Map<String, Object> json = d.connectionJson(idp);
+      OrganizationModel owner = d.ownerOrg(idp);
+      // as Keycloak's own admin removal: federated links first, then the provider and its mappers
+      session.users().preRemove(ctx.realm, idp);
+      session.identityProviders().remove(idp.getAlias());
+      d.forgetId("connection", idp.getAlias());
+      new Events(ctx).emit("connection.deleted", json, owner == null ? null : owner.getId(), null);
+      return Response.ok().build();
+    });
+  }
+
   @GET @Path("connections")
   public Response listConnections(@QueryParam("organization_id") String orgId, @QueryParam("connection_type") String type, @QueryParam("domain") String domain,
                                   @QueryParam("limit") String limit, @QueryParam("before") String before, @QueryParam("after") String after, @QueryParam("order") String order) {
-    return api(200, () -> {
+    return api.read(() -> {
       Directory d = new Directory(ctx);
       String dom = domain == null ? null : domain.trim().toLowerCase();
-      List<Map<String, Object>> out = d.allIdps().filter(Directory::isEnterprise).map(d::connectionJson)
-          .filter(m -> orgId == null || orgId.equals(m.get("organization_id")))
-          .filter(m -> type == null || type.equals(m.get("connection_type")))
+      // identity providers come from Keycloak's own (cached) store, which keeps no creation time: paged in memory by first-seen time
+      List<Keyset.Row<Map<String, Object>>> rows = d.allIdps().filter(Directory::isEnterprise)
+          .map(idp -> new Keyset.Row<>(d.connectionJson(idp), new Keyset.Key(d.connectionCreated(idp), d.connectionId(idp))))
+          .filter(r -> orgId == null || orgId.equals(r.item().get("organization_id")))
+          .filter(r -> type == null || type.equals(r.item().get("connection_type")))
           // `domain`: connections whose domains include it (the custom-UI example's email-first SSO detection)
-          .filter(m -> dom == null || (m.get("domains") instanceof List<?> ds && ds.stream().anyMatch(x -> x instanceof Map<?, ?> dm && dom.equalsIgnoreCase(String.valueOf(dm.get("domain"))))))
+          .filter(r -> dom == null || (r.item().get("domains") instanceof List<?> ds && ds.stream().anyMatch(x -> x instanceof Map<?, ?> dm && dom.equalsIgnoreCase(String.valueOf(dm.get("domain"))))))
           .collect(Collectors.toList());
-      return Pagination.page(out, limit, before, after, order);
+      return Keyset.page(Keyset.of(rows), m -> m, limit, before, after, order);
     });
   }
+
+  // ------------------------------------------------------------------ standalone SSO API
+
+  @GET @Path("sso/authorize")
+  public Response ssoAuthorize() {
+    return Respond.ok(() -> { requireHost(); return new Hosted(ctx).ssoAuthorize(uriInfo.getQueryParameters()); });
+  }
+
+  @POST @Path("sso/token") @Consumes(MediaType.WILDCARD)
+  public Response ssoToken(String raw) {
+    return Respond.ok(() -> { requireHost(); return new SsoApi(ctx).token(body(raw), ApiKeys.bearer(headers.getHeaderString(HttpHeaders.AUTHORIZATION))); });
+  }
+
+  @GET @Path("sso/profile")
+  public Response ssoProfile() {
+    return Respond.ok(() -> { requireHost(); return new SsoApi(ctx).profile(ApiKeys.bearer(headers.getHeaderString(HttpHeaders.AUTHORIZATION))); });
+  }
+
+  // ------------------------------------------------------------------ further areas, each in its own resource
+
+  @Path("authorization") public AuthorizationResource authorization() { return new AuthorizationResource(api); }
+  @Path("organization_domains") public DomainsResource organizationDomains() { return new DomainsResource(api); }
+  @Path("user_management/invitations") public InvitationsResource invitations() { return new InvitationsResource(api); }
+  @Path("portal") public PortalResource portal() { return new PortalResource(api); }
+  @Path("events") public EventsResource events() { return new EventsResource(api); }
+  @Path("webhook_endpoints") public WebhookEndpointsResource webhookEndpoints() { return new WebhookEndpointsResource(api); }
 
   // ------------------------------------------------------------------ everything else
 

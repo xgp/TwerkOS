@@ -1,0 +1,131 @@
+package io.phasetwo.twerkos.events;
+
+import io.phasetwo.service.model.OrganizationModel;
+import io.phasetwo.twerkos.core.*;
+import io.phasetwo.twerkos.util.Json;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.jboss.logging.Logger;
+import org.keycloak.events.Event;
+import org.keycloak.events.EventListenerProvider;
+import org.keycloak.events.admin.AdminEvent;
+import org.keycloak.events.admin.OperationType;
+import org.keycloak.models.KeycloakSession;
+import org.keycloak.models.RealmModel;
+import org.keycloak.models.UserModel;
+
+/**
+ * Adopts and reports changes made outside the WorkOS API. It runs inside the transaction of the
+ * change it hears about, so what it writes commits or rolls back with that change.
+ *
+ * <p>What it cannot hear is listed in docs/supported-operations.md ("coverage leaks"): Phase Two
+ * paths that raise no Keycloak event (research appendix C §A10).
+ */
+public class WorkOSEventListener implements EventListenerProvider {
+  private static final Logger log = Logger.getLogger(WorkOSEventListener.class);
+  private final KeycloakSession session;
+
+  public WorkOSEventListener(KeycloakSession session) { this.session = session; }
+
+  @Override public void close() {}
+
+  private Ctx ctx(String realmId) {
+    RealmModel realm = realmId == null ? null : session.realms().getRealm(realmId);
+    return WorkOSEventListenerFactory.isEnvironment(realm) ? new Ctx(session, realm) : null;
+  }
+
+  private static String seg(String path, String name) {
+    if (path == null) return null;
+    Matcher m = Pattern.compile("(?:^|/)" + name + "/([^/?]+)").matcher(path);
+    return m.find() ? m.group(1) : null;
+  }
+
+  // ------------------------------------------------------------------ user events (self-service, sign-up, Phase Two)
+
+  @Override
+  public void onEvent(Event e) {
+    try {
+      if (WorkOSEventListenerFactory.viaApi(session)) return;
+      Ctx ctx = ctx(e.getRealmId());
+      if (ctx == null || e.getError() != null && e.getType() != org.keycloak.events.EventType.CUSTOM_REQUIRED_ACTION_ERROR) return;
+      Directory dir = new Directory(ctx);
+      UserModel u = e.getUserId() == null ? null : session.users().getUserById(ctx.realm, e.getUserId());
+      switch (e.getType()) {
+        case REGISTER -> { if (u != null && !Directory.isInternal(u)) { dir.userId(u); new Events(ctx).emit("user.created", dir.userJson(u)); } }
+        case UPDATE_PROFILE, UPDATE_EMAIL, VERIFY_EMAIL -> { if (u != null && !Directory.isInternal(u)) { dir.touchUser(u); new Events(ctx).emit("user.updated", dir.userJson(u)); } }
+        // Phase Two's /orgs/me/invitations accept and reject raise only this user event (appendix C §A10)
+        case CUSTOM_REQUIRED_ACTION, CUSTOM_REQUIRED_ACTION_ERROR -> {
+          String orgId = e.getDetails() == null ? null : e.getDetails().get("org_id");
+          OrganizationModel o = orgId == null ? null : dir.orgs().getOrganizationById(ctx.realm, orgId);
+          if (o != null) new Reconcile(ctx).invitations(o);
+        }
+        default -> { }
+      }
+    } catch (Exception x) {
+      log.warnf(x, "WorkOS listener: user event %s", e.getType());
+    }
+  }
+
+  // ------------------------------------------------------------------ admin events (admin console, Phase Two API and portal)
+
+  @Override
+  public void onEvent(AdminEvent e, boolean includeRepresentation) {
+    try {
+      if (WorkOSEventListenerFactory.viaApi(session)) return;
+      Ctx ctx = ctx(e.getRealmId());
+      if (ctx == null || e.getError() != null) return;
+      String type = e.getResourceTypeAsString(), path = e.getResourcePath();
+      OperationType op = e.getOperationType();
+      Directory dir = new Directory(ctx);
+      Events events = new Events(ctx);
+      Reconcile rec = new Reconcile(ctx);
+      String orgId = seg(path, "orgs");
+      OrganizationModel o = orgId == null ? null : dir.orgs().getOrganizationById(ctx.realm, orgId);
+      switch (type == null ? "" : type) {
+        case "USER" -> {
+          if (path == null || !path.matches("users/[^/]+")) return;
+          UserModel u = session.users().getUserById(ctx.realm, seg(path, "users"));
+          if (u == null || Directory.isInternal(u)) return;
+          if (op == OperationType.CREATE) { dir.userId(u); events.emit("user.created", dir.userJson(u)); }
+          else if (op == OperationType.UPDATE) { dir.touchUser(u); events.emit("user.updated", dir.userJson(u)); }
+        }
+        case "ORGANIZATION" -> {
+          if (op == OperationType.CREATE) rec.newOrganizations();
+          else if (op == OperationType.UPDATE && o != null) { dir.touchOrg(o); events.emit("organization.updated", Events.without(dir.orgJson(o), "allow_profiles_outside_organization"), o.getId(), null); }
+        }
+        case "ORGANIZATION_MEMBERSHIP" -> {
+          String userId = seg(path, "members");
+          if (o == null || userId == null) return;
+          if (op == OperationType.CREATE) rec.memberAdded(o, userId);
+          else if (op == OperationType.DELETE) rec.memberRemoved(o, userId);
+        }
+        case "ORGANIZATION_ROLE_MAPPING" -> {
+          String userId = seg(path, "users");
+          UserModel u = o == null || userId == null ? null : session.users().getUserById(ctx.realm, userId);
+          if (u != null && !Directory.isInternal(u) && o.hasMembership(u)) {
+            dir.touchMembership(o, u);
+            events.emit("organization_membership.updated", Events.without(dir.membershipJson(o, u), "organization_name", "user"), o.getId(), null);
+          }
+        }
+        case "ORGANIZATION_ROLE" -> { if (o != null) rec.role(o, seg(path, "roles"), op); }
+        case "INVITATION" -> { if (o != null) rec.invitations(o); }
+        case "DOMAIN" -> {
+          String domain = seg(path, "domains");
+          if (o != null && domain != null && o.getDomain(domain) != null && o.getDomain(domain).isVerified()) {
+            dir.domainRow(o, domain).updatedAt = ctx.now();
+            events.emit("organization_domain.verified", dir.domainJson(o, domain), o.getId(), null);
+          }
+        }
+        case "IDENTITY_PROVIDER" -> {
+          String alias = seg(path, "instances");
+          if (op == OperationType.DELETE && alias != null && path.matches(".*instances/[^/]+")) rec.connectionRemoved(alias);
+        }
+        default -> { }
+      }
+    } catch (Exception x) {
+      log.warnf(x, "WorkOS listener: admin event %s %s", e.getResourceTypeAsString(), e.getOperationType());
+    }
+  }
+}

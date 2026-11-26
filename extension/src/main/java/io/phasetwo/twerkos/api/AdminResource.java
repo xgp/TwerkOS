@@ -61,6 +61,12 @@ public class AdminResource {
       String origin = String.valueOf(b.get("origin"));
       ctx.realm.setAttribute(WorkOSRootPathFilter.HOST_ATTRIBUTE, host);
       ctx.realm.setAttribute("frontendUrl", origin);
+      // the listener that reconciles changes made outside the WorkOS API (NS-02), and the default role every environment has
+      java.util.Set<String> listeners = new java.util.LinkedHashSet<>(ctx.realm.getEventsListenersStream().toList());
+      if (listeners.add(io.phasetwo.twerkos.events.WorkOSEventListenerFactory.ID)) ctx.realm.setEventsListeners(listeners);
+      new io.phasetwo.twerkos.core.Roles(ctx).ensureDefaultRole();
+      for (String k : List.of("workos.default_role", "workos.multiple_roles", "workos.domain_uniqueness", "workos.dns_resolver", "workos.webhooks.allow_http", "workos.webhooks.retry_seconds", "workos.invitation_url", "workos.default_client_id"))
+        if (b.containsKey(k)) { if (b.get(k) == null) ctx.realm.removeAttribute(k); else ctx.realm.setAttribute(k, String.valueOf(b.get(k))); }
       HostRealmResolver.reload(session.getKeycloakSessionFactory());
       return Json.obj().with("realm", ctx.realm.getName()).with("hostname", host).with("origin", origin);
     });
@@ -103,6 +109,18 @@ public class AdminResource {
       org.getDomain(domain).setVerified(true);
       return Json.obj().with("organization", orgId).with("domain", domain).with("verified", true);
     });
+  }
+
+  /** Runs the purge job now and returns what it deleted (operators, and the acceptance tests). */
+  @POST @Path("purge")
+  public Response purge() {
+    return Respond.ok(() -> { requireAdmin(); return io.phasetwo.twerkos.core.Purge.run(session); });
+  }
+
+  /** Settles invitations against Phase Two now (the hourly safety net of NS-10). */
+  @POST @Path("reconcile")
+  public Response reconcile() {
+    return Respond.ok(() -> { requireAdmin(); new io.phasetwo.twerkos.core.Reconcile(ctx).allInvitations(); new io.phasetwo.twerkos.core.Reconcile(ctx).newOrganizations(); return Json.obj().with("ok", true); });
   }
 
   @POST @Path("api_keys") @Consumes(MediaType.APPLICATION_JSON)

@@ -26,7 +26,7 @@ public final class Tokens {
 
   public Tokens(Ctx ctx) { this.ctx = ctx; }
 
-  public record Claims(String sub, String sid, String orgId, String role, List<String> permissions, long authTime) {}
+  public record Claims(String sub, String sid, String orgId, List<String> roles, List<String> permissions, long authTime) {}
 
   public String mint(String clientId, Claims c) {
     long iat = ctx.now() / 1000;
@@ -36,7 +36,8 @@ public final class Tokens {
         .with("sid", c.sid())
         .with("jti", Ids.ulid());
     if (c.orgId() != null) {
-      claims.with("org_id", c.orgId()).with("role", c.role()).with("roles", List.of(c.role())).with("permissions", c.permissions());
+      // `role` is the first role by priority, `roles` all of them, `permissions` their union (as captured from real WorkOS)
+      claims.with("org_id", c.orgId()).with("role", c.roles().get(0)).with("roles", c.roles()).with("permissions", c.permissions());
     }
     claims.with("client_id", clientId).with("aud", clientId)
         .with("auth_time", c.authTime())
@@ -79,7 +80,7 @@ public final class Tokens {
         .with("jwks_uri", ctx.origin() + "/sso/jwks/" + clientId);
   }
 
-  public static Claims claimsFor(WosSessionEntity s, String userPublicId, String orgPublicId, String role, List<String> perms) {
-    return new Claims(userPublicId, s.getId(), orgPublicId, role, perms, s.getAuthTime());
+  public static Claims claimsFor(WosSessionEntity s, String userPublicId, String orgPublicId, List<String> roles, List<String> perms) {
+    return new Claims(userPublicId, s.getId(), orgPublicId, roles, perms, s.getAuthTime());
   }
 }

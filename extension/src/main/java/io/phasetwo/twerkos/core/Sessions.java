@@ -61,6 +61,7 @@ public final class Sessions {
     ctx.em.persist(s);
     p.user().setSingleAttribute(Directory.LAST_SIGN_IN_ATTR, Instant.ofEpochMilli(now).toString());
     String refresh = newRefreshToken(s);
+    new Events(ctx).emit("session.created", sessionEvent(s, p.user()), s.getOrganizationId(), clientId);
     return response(s, p.user(), refresh);
   }
 
@@ -83,14 +84,14 @@ public final class Sessions {
 
   Map<String, Object> response(WosSessionEntity s, UserModel user, String refresh) {
     OrganizationModel org = s.getOrganizationId() == null ? null : dir.orgs().getOrganizationById(ctx.realm, s.getOrganizationId());
-    String orgPublic = null, role = null;
-    List<String> perms = null;
+    String orgPublic = null;
+    List<String> roles = null, perms = null;
     if (org != null) {
       orgPublic = dir.orgId(org);
-      role = dir.role(org, user);
-      perms = dir.permissions(role);
+      roles = dir.roles(org, user);
+      perms = dir.permissions(org, roles);
     }
-    String access = new Tokens(ctx).mint(s.getClientId(), Tokens.claimsFor(s, dir.userId(user), orgPublic, role, perms));
+    String access = new Tokens(ctx).mint(s.getClientId(), Tokens.claimsFor(s, dir.userId(user), orgPublic, roles, perms));
     return Json.obj()
         .with("user", dir.userJson(user))
         .with("organization_id", orgPublic)
@@ -205,6 +206,7 @@ public final class Sessions {
   /** Ends a session, its refresh family, and the Keycloak user session behind it. */
   public void revoke(WosSessionEntity s) {
     if (s == null) return;
+    boolean wasActive = "active".equals(s.getStatus());
     s.setStatus("revoked");
     s.setUpdatedAt(ctx.now());
     ctx.em.createQuery("update WosRefreshTokenEntity t set t.revoked = true, t.successorValue = null where t.sessionId = :s")
@@ -220,6 +222,38 @@ public final class Sessions {
         }
       }
     }
+    if (wasActive) {
+      UserModel user = ctx.session.users().getUserById(ctx.realm, s.getUserId());
+      if (user != null) new Events(ctx).emit("session.revoked", sessionEvent(s, user), s.getOrganizationId(), s.getClientId());
+    }
+  }
+
+  private Map<String, Object> sessionEvent(WosSessionEntity s, UserModel user) {
+    Map<String, Object> j = sessionJson(s, user);
+    if (j.get("organization_id") == null) j.remove("organization_id");
+    return j;
+  }
+
+  /** Sessions of a user by creation time (active ones), for listSessions. */
+  public io.phasetwo.twerkos.api.Keyset.Source<WosSessionEntity> source(UserModel user) {
+    return new io.phasetwo.twerkos.api.Keyset.Source<>() {
+      @Override public io.phasetwo.twerkos.api.Keyset.Key cursor(String publicId) {
+        WosSessionEntity s = find(publicId);
+        return s == null ? null : new io.phasetwo.twerkos.api.Keyset.Key(s.getCreatedAt(), s.getId());
+      }
+      @Override public List<io.phasetwo.twerkos.api.Keyset.Row<WosSessionEntity>> fetch(io.phasetwo.twerkos.api.Keyset.Key bound, boolean asc, int n) {
+        java.util.Map<String, Object> p = new java.util.HashMap<>();
+        p.put("r", ctx.realm.getId());
+        p.put("u", user.getId());
+        List<io.phasetwo.twerkos.api.Keyset.Row<WosSessionEntity>> out = new java.util.ArrayList<>();
+        for (Object[] r : io.phasetwo.twerkos.api.Keyset.query(ctx.em, "select s from WosSessionEntity s", "s.realmId = :r and s.userId = :u and s.status = 'active'", "s.createdAt", "s.id", p,
+            bound == null ? null : bound.t(), bound == null ? null : bound.id(), asc, n)) {
+          WosSessionEntity s = (WosSessionEntity) r[0];
+          out.add(new io.phasetwo.twerkos.api.Keyset.Row<>(s, new io.phasetwo.twerkos.api.Keyset.Key(s.getCreatedAt(), s.getId())));
+        }
+        return out;
+      }
+    };
   }
 
   /** Ends every active session of a user (password reset). */

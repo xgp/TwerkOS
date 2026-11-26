@@ -1,10 +1,12 @@
 package io.phasetwo.twerkos.core;
 
+import io.phasetwo.service.model.DomainModel;
 import io.phasetwo.service.model.OrganizationMemberModel;
 import io.phasetwo.service.model.OrganizationModel;
 import io.phasetwo.service.model.OrganizationProvider;
-import io.phasetwo.service.model.OrganizationRoleModel;
 import io.phasetwo.twerkos.store.WosIdMapEntity;
+import io.phasetwo.twerkos.store.WosOrgDomainEntity;
+import io.phasetwo.twerkos.store.WosOrgEntity;
 import io.phasetwo.twerkos.util.Ids;
 import io.phasetwo.twerkos.util.Json;
 import io.phasetwo.twerkos.util.WorkOSException;
@@ -22,7 +24,8 @@ import org.keycloak.models.UserModel;
  * <p>ID convention (shared with p2-inc/workos-keycloak-migrator): {@code workos.id} on users and
  * organizations, {@code workos.org_membership_id} on memberships, metadata under
  * {@code workos.metadata.<key>}. Entities without one get a generated WorkOS-shaped ID. Memberships
- * and connections are also indexed in WOS_ID_MAP so they can be looked up by public ID.
+ * and connections are also indexed in WOS_ID_MAP so they can be looked up by public ID; organizations
+ * have a shadow row in WOS_ORG that carries the ID and the timestamps Phase Two does not keep.
  */
 public final class Directory {
   public static final String ID_ATTR = "workos.id";
@@ -32,18 +35,15 @@ public final class Directory {
   public static final String CREATED_AT_ATTR = "workos.created_at";
   public static final String UPDATED_AT_ATTR = "workos.updated_at";
   public static final String LAST_SIGN_IN_ATTR = "workos.last_sign_in_at";
+  public static final String NAME_ATTR = "workos.name";
   public static final String REQUIRE_SSO_ATTR = "workos.require_sso";
   public static final String CONNECTION_TYPE_KEY = "workos.connection_type";
   public static final String ORG_OWNER_CONFIG_KEY = "home.idp.discovery.org";
-
-  /** The two fixed roles, highest priority first. */
-  public static final List<String> ROLES = List.of("admin", "member");
-
-  /** Static role → permission table (PD-07). Overridable per realm with attribute workos.permissions.<role> (CSV). */
-  public static final Map<String, List<String>> DEFAULT_PERMISSIONS =
-      Map.of(
-          "admin", List.of("organization:read", "organization:manage", "members:read", "members:manage", "billing:manage"),
-          "member", List.of("organization:read", "members:read"));
+  /** Membership status (NS-11): a Phase Two member attribute; absent means active. */
+  public static final String STATUS_ATTR = "workos.status";
+  /** The technical user Phase Two needs as "creator" of organizations made through this API. Never listed. */
+  public static final String INTERNAL_USER = "workos-api-internal";
+  public static final String P2_ADMIN_PREFIX = "org-admin-";
 
   private final Ctx ctx;
 
@@ -52,6 +52,21 @@ public final class Directory {
   public OrganizationProvider orgs() { return ctx.session.getProvider(OrganizationProvider.class); }
 
   // ---------- users ----------
+
+  /** Phase Two's synthetic organization admins and this extension's technical user are not WorkOS users. */
+  public static boolean isInternal(UserModel u) {
+    String n = u.getUsername();
+    return u.getServiceAccountClientLink() != null || n == null || n.startsWith(P2_ADMIN_PREFIX) || n.equals(INTERNAL_USER);
+  }
+
+  public UserModel internalUser() {
+    UserModel u = ctx.session.users().getUserByUsername(ctx.realm, INTERNAL_USER);
+    if (u == null) {
+      u = ctx.session.users().addUser(ctx.realm, INTERNAL_USER);
+      u.setEnabled(false);
+    }
+    return u;
+  }
 
   public String userId(UserModel u) {
     String id = u.getFirstAttribute(ID_ATTR);
@@ -64,7 +79,12 @@ public final class Directory {
 
   public UserModel userByPublicId(String id) {
     if (id == null) return null;
-    return ctx.session.users().searchForUserByUserAttributeStream(ctx.realm, ID_ATTR, id).findFirst().orElse(null);
+    return ctx.session.users().searchForUserByUserAttributeStream(ctx.realm, ID_ATTR, id).filter(u -> !isInternal(u)).findFirst().orElse(null);
+  }
+
+  public UserModel userByExternalId(String externalId) {
+    if (externalId == null) return null;
+    return ctx.session.users().searchForUserByUserAttributeStream(ctx.realm, EXTERNAL_ID_ATTR, externalId).filter(u -> !isInternal(u)).findFirst().orElse(null);
   }
 
   public UserModel requireUser(String id) {
@@ -75,12 +95,11 @@ public final class Directory {
 
   public UserModel userByEmail(String email) {
     if (email == null) return null;
-    return ctx.session.users().getUserByEmail(ctx.realm, email.trim().toLowerCase());
+    UserModel u = ctx.session.users().getUserByEmail(ctx.realm, email.trim().toLowerCase());
+    return u == null || isInternal(u) ? null : u;
   }
 
   public Map<String, Object> userJson(UserModel u) {
-    String first = u.getFirstName(), last = u.getLastName();
-    String name = (first == null && last == null) ? null : String.join(" ", Stream.of(first, last).filter(Objects::nonNull).toList());
     Long created = u.getCreatedTimestamp();
     String updated = u.getFirstAttribute(UPDATED_AT_ATTR);
     return Json.obj()
@@ -88,41 +107,90 @@ public final class Directory {
         .with("id", userId(u))
         .with("email", u.getEmail())
         .with("email_verified", u.isEmailVerified())
-        .with("name", name)
-        .with("first_name", first)
-        .with("last_name", last)
+        .with("first_name", u.getFirstName())
+        .with("last_name", u.getLastName())
+        // `name` is its own field in WorkOS, not first + last (captured: null beside both names)
+        .with("name", u.getFirstAttribute(NAME_ATTR))
         .with("profile_picture_url", u.getFirstAttribute("picture"))
+        .with("metadata", metadata(u.getAttributes()))
         .with("last_sign_in_at", u.getFirstAttribute(LAST_SIGN_IN_ATTR))
         .with("locale", u.getFirstAttribute("locale"))
-        .with("external_id", u.getFirstAttribute(EXTERNAL_ID_ATTR))
-        .with("metadata", metadata(u.getAttributes()))
         .with("created_at", Json.iso(created))
-        .with("updated_at", updated != null ? updated : Json.iso(created));
+        .with("updated_at", updated != null ? updated : Json.iso(created))
+        .with("external_id", u.getFirstAttribute(EXTERNAL_ID_ATTR));
   }
 
   public void touchUser(UserModel u) { u.setSingleAttribute(UPDATED_AT_ATTR, Instant.now().toString()); }
 
-  private static Map<String, Object> metadata(Map<String, List<String>> attrs) {
+  static Map<String, Object> metadata(Map<String, List<String>> attrs) {
     Map<String, Object> m = new LinkedHashMap<>();
     attrs.forEach((k, v) -> { if (k.startsWith(METADATA_PREFIX) && !v.isEmpty()) m.put(k.substring(METADATA_PREFIX.length()), v.get(0)); });
     return m;
   }
 
+  /** Validates a metadata object as WorkOS does: one level, string values, at most 600 characters each. */
+  public static Map<String, String> metadataIn(Object o, boolean userShape) {
+    if (o == null) return null;
+    Map<String, String> out = new LinkedHashMap<>();
+    boolean ok = o instanceof Map<?, ?>;
+    if (ok) for (Map.Entry<?, ?> e : ((Map<?, ?>) o).entrySet()) {
+      if (e.getValue() == null) out.put(String.valueOf(e.getKey()), null);
+      else if (e.getValue() instanceof String s) {
+        if (s.length() > 600) throw io.phasetwo.twerkos.api.Api.invalidParameters("metadata_required", "metadata must have no values exceeding 600 characters in length.");
+        out.put(String.valueOf(e.getKey()), s);
+      } else ok = false;
+    }
+    if (!ok) throw io.phasetwo.twerkos.api.Api.validation("metadata", "metadata must be a single-level object with string values");
+    return out;
+  }
+
   // ---------- organizations ----------
 
-  public String orgId(OrganizationModel o) {
-    String id = o.getFirstAttribute(ID_ATTR);
-    if (id == null) {
-      id = Ids.id("org");
-      o.setSingleAttribute(ID_ATTR, id);
-      if (o.getFirstAttribute(CREATED_AT_ATTR) == null) o.setSingleAttribute(CREATED_AT_ATTR, Instant.now().toString());
+  /** The organization's shadow row, created on first sight (organizations made in Phase Two have none yet). */
+  public WosOrgEntity shadow(OrganizationModel o) {
+    WosOrgEntity w = ctx.em.find(WosOrgEntity.class, o.getId());
+    if (w == null) {
+      w = new WosOrgEntity();
+      w.orgId = o.getId();
+      w.realmId = ctx.realm.getId();
+      String id = o.getFirstAttribute(ID_ATTR);
+      if (id == null) { id = Ids.id("org"); o.setSingleAttribute(ID_ATTR, id); }
+      w.publicId = id;
+      long t = ctx.now();
+      String c = o.getFirstAttribute(CREATED_AT_ATTR);
+      if (c != null) try { t = Instant.parse(c).toEpochMilli(); } catch (Exception ignored) {}
+      w.createdAt = t;
+      w.updatedAt = t;
+      ctx.em.persist(w);
+      ctx.em.flush();
     }
-    return id;
+    return w;
   }
+
+  /** Gives every organization of the environment a shadow row; cheap when none is missing. */
+  public void syncOrgShadows() {
+    List<String> missing = ctx.em.createQuery("select o.id from ExtOrganizationEntity o where o.realmId = :r and not exists (select 1 from WosOrgEntity w where w.orgId = o.id)", String.class)
+        .setParameter("r", ctx.realm.getId()).getResultList();
+    for (String id : missing) { OrganizationModel o = orgs().getOrganizationById(ctx.realm, id); if (o != null) shadow(o); }
+  }
+
+  public String orgId(OrganizationModel o) { return shadow(o).publicId; }
 
   public OrganizationModel orgByPublicId(String id) {
     if (id == null) return null;
-    return orgs().searchForOrganizationStream(ctx.realm, Map.of(ID_ATTR, id), 0, 2, Optional.empty(), true).findFirst().orElse(null);
+    String internal = ctx.em.createQuery("select w.orgId from WosOrgEntity w where w.publicId = :p and w.realmId = :r", String.class)
+        .setParameter("p", id).setParameter("r", ctx.realm.getId()).getResultStream().findFirst().orElse(null);
+    if (internal != null) return orgs().getOrganizationById(ctx.realm, internal);
+    // not seen before: an organization that carries the ID as an attribute (migrated, or made in Phase Two)
+    OrganizationModel o = orgs().searchForOrganizationStream(ctx.realm, Map.of(ID_ATTR, id), 0, 2, Optional.empty(), true).findFirst().orElse(null);
+    if (o != null) shadow(o);
+    return o;
+  }
+
+  public OrganizationModel orgByExternalId(String externalId) {
+    if (externalId == null) return null;
+    return orgs().searchForOrganizationStream(ctx.realm, Map.of(EXTERNAL_ID_ATTR, externalId), 0, 2, Optional.empty(), true)
+        .filter(o -> externalId.equals(o.getFirstAttribute(EXTERNAL_ID_ATTR))).findFirst().orElse(null);
   }
 
   public OrganizationModel requireOrg(String id) {
@@ -131,33 +199,22 @@ public final class Directory {
     return o;
   }
 
+  public void touchOrg(OrganizationModel o) { shadow(o).updatedAt = ctx.now(); }
+
   public Map<String, Object> orgJson(OrganizationModel o) {
-    String id = orgId(o);
-    String created = o.getFirstAttribute(CREATED_AT_ATTR);
+    WosOrgEntity w = shadow(o);
     List<Map<String, Object>> domains = new ArrayList<>();
-    for (String d : o.getDomains()) {
-      var dm = o.getDomain(d);
-      domains.add(Json.obj()
-          .with("object", "organization_domain")
-          .with("id", "org_domain_" + Ids.sha256(id + d).substring(0, 26).toUpperCase())
-          .with("organization_id", id)
-          .with("domain", d)
-          .with("state", dm != null && dm.isVerified() ? "verified" : "pending")
-          .with("verification_strategy", "dns")
-          .with("verification_token", null)
-          .with("created_at", created)
-          .with("updated_at", created));
-    }
+    for (String d : new TreeSet<>(o.getDomains())) domains.add(domainJson(o, d));
     return Json.obj()
         .with("object", "organization")
-        .with("id", id)
-        .with("name", o.getDisplayName() != null && !o.getDisplayName().isBlank() ? o.getDisplayName() : o.getName())
+        .with("id", w.publicId)
+        .with("name", orgName(o))
         .with("allow_profiles_outside_organization", false)
+        .with("created_at", Json.iso(w.createdAt))
+        .with("updated_at", Json.iso(w.updatedAt))
         .with("domains", domains)
-        .with("external_id", o.getFirstAttribute(EXTERNAL_ID_ATTR))
         .with("metadata", metadata(o.getAttributes()))
-        .with("created_at", created)
-        .with("updated_at", created);
+        .with("external_id", o.getFirstAttribute(EXTERNAL_ID_ATTR));
   }
 
   public String orgName(OrganizationModel o) {
@@ -168,27 +225,76 @@ public final class Directory {
     return "true".equalsIgnoreCase(o.getFirstAttribute(REQUIRE_SSO_ATTR)) && enterpriseConnections(o).findAny().isPresent();
   }
 
+  // ---------- organization domains ----------
+
+  /** The domain's row: public ID, strategy and timestamps. Made on first sight for domains set in Phase Two. */
+  public WosOrgDomainEntity domainRow(OrganizationModel o, String domain) {
+    WosOrgDomainEntity e = ctx.em.createQuery("select d from WosOrgDomainEntity d where d.orgId = :o and d.domain = :d", WosOrgDomainEntity.class)
+        .setParameter("o", o.getId()).setParameter("d", domain).getResultStream().findFirst().orElse(null);
+    if (e == null) {
+      DomainModel dm = o.getDomain(domain);
+      e = new WosOrgDomainEntity();
+      e.id = Ids.id("org_domain"); e.realmId = ctx.realm.getId(); e.orgId = o.getId(); e.domain = domain;
+      e.strategy = dm != null && dm.isVerified() ? "manual" : null;
+      e.createdAt = ctx.now(); e.updatedAt = ctx.now();
+      ctx.em.persist(e);
+      ctx.em.flush();
+    }
+    return e;
+  }
+
+  /** The value Phase Two expects in the domain's DNS TXT record, so its own verify screen and this API agree. */
+  public static String dnsValue(String domain, String orgInternalId) { return Ids.sha256(domain + " " + orgInternalId); }
+
+  public Map<String, Object> domainJson(OrganizationModel o, String domain) {
+    WosOrgDomainEntity e = domainRow(o, domain);
+    DomainModel dm = o.getDomain(domain);
+    boolean verified = dm != null && dm.isVerified();
+    Json.Obj j = Json.obj().with("object", "organization_domain").with("id", e.id).with("organization_id", orgId(o)).with("domain", domain)
+        .with("state", verified ? "verified" : "pending");
+    if ("dns".equals(e.strategy)) j.with("verification_token", dnsValue(domain, o.getId())).with("verification_strategy", "dns");
+    else if (verified) j.with("verification_strategy", "manual");
+    return j.with("created_at", Json.iso(e.createdAt)).with("updated_at", Json.iso(e.updatedAt));
+  }
+
+  /**
+   * The single organization that has verified this domain, or null. When several have (possible only
+   * out of band in Phase Two, NS-14), the conflict is logged and none is returned: routing picks neither.
+   */
+  public OrganizationModel orgForVerifiedDomain(String domain) {
+    if (domain == null) return null;
+    List<OrganizationModel> l = orgs().getOrganizationsStreamForDomain(ctx.realm, domain.toLowerCase(), true).limit(2).toList();
+    if (l.size() > 1) {
+      org.jboss.logging.Logger.getLogger(Directory.class).warnf("Domain %s is verified by more than one organization in %s (%s, %s); domain routing uses neither", domain, ctx.realm.getName(), l.get(0).getId(), l.get(1).getId());
+      return null;
+    }
+    return l.isEmpty() ? null : l.get(0);
+  }
+
   // ---------- memberships ----------
 
-  /** Active memberships. Phase Two memberships have no status: present means active (PD-06). */
+  /** "active" or "inactive" for a member (NS-11). */
+  public String status(OrganizationModel o, UserModel u) {
+    OrganizationMemberModel m = o.getMembershipDetails(u);
+    return m != null && "inactive".equals(m.getFirstAttribute(STATUS_ATTR)) ? "inactive" : "active";
+  }
+
+  /** Organizations the user is an active member of. An inactive member is not a member here. */
   public List<OrganizationModel> activeOrgs(UserModel u) {
-    return orgs().getUserOrganizationsStream(ctx.realm, u).sorted(Comparator.comparing(OrganizationModel::getName)).collect(Collectors.toList());
+    return orgs().getUserOrganizationsStream(ctx.realm, u).filter(o -> "active".equals(status(o, u)))
+        .sorted(Comparator.comparing(OrganizationModel::getName)).collect(Collectors.toList());
   }
 
-  public boolean isActiveMember(OrganizationModel o, UserModel u) { return o != null && u != null && o.hasMembership(u); }
+  public boolean isMember(OrganizationModel o, UserModel u) { return o != null && u != null && o.hasMembership(u); }
 
-  /** The member's role: admin if they hold the Phase Two organization role "admin", else member. */
-  public String role(OrganizationModel o, UserModel u) {
-    OrganizationRoleModel admin = o.getRoleByName("admin");
-    if (admin != null && admin.hasRole(u)) return "admin";
-    return "member";
-  }
+  public boolean isActiveMember(OrganizationModel o, UserModel u) { return isMember(o, u) && "active".equals(status(o, u)); }
 
-  public List<String> permissions(String role) {
-    String override = ctx.realm.getAttribute("workos.permissions." + role);
-    if (override != null) return Arrays.stream(override.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
-    return DEFAULT_PERMISSIONS.getOrDefault(role, List.of());
-  }
+  public List<String> roles(OrganizationModel o, UserModel u) { return new Roles(ctx).rolesOf(o, u); }
+
+  /** The member's first role by priority. */
+  public String role(OrganizationModel o, UserModel u) { return roles(o, u).get(0); }
+
+  public List<String> permissions(OrganizationModel o, List<String> roles) { return new Roles(ctx).permissions(o, roles); }
 
   public String membershipId(OrganizationModel o, UserModel u) {
     OrganizationMemberModel m = o.getMembershipDetails(u);
@@ -203,25 +309,47 @@ public final class Directory {
     return id;
   }
 
-  public Map<String, Object> membershipJson(OrganizationModel o, UserModel u) {
-    String role = role(o, u);
-    String created = o.getFirstAttribute(CREATED_AT_ATTR);
-    return Json.obj()
-        .with("object", "organization_membership")
-        .with("id", membershipId(o, u))
-        .with("user_id", userId(u))
-        .with("organization_id", orgId(o))
-        .with("organization_name", orgName(o))
-        .with("status", "active")
-        .with("role", Json.obj().with("slug", role))
-        .with("roles", List.of(Json.obj().with("slug", role)))
-        .with("directory_managed", false)
-        .with("custom_attributes", Map.of())
-        .with("created_at", created)
-        .with("updated_at", created);
+  /** Gives a new membership a chosen ID (the one its pending invitation showed). */
+  public void assignMembershipId(OrganizationModel o, UserModel u, String id) {
+    OrganizationMemberModel m = o.getMembershipDetails(u);
+    if (m == null || id == null || m.getFirstAttribute(MEMBERSHIP_ID_ATTR) != null) return;
+    m.setSingleAttribute(MEMBERSHIP_ID_ATTR, id);
+    indexId("membership", o.getId() + ":" + u.getId(), id);
   }
 
-  /** Resolves a membership public ID to {organization, user}, or throws 404. */
+  public void touchMembership(OrganizationModel o, UserModel u) {
+    OrganizationMemberModel m = o.getMembershipDetails(u);
+    if (m != null) m.setSingleAttribute(UPDATED_AT_ATTR, Instant.now().toString());
+  }
+
+  public Map<String, Object> membershipJson(OrganizationModel o, UserModel u) {
+    OrganizationMemberModel m = o.getMembershipDetails(u);
+    Date c = m == null ? null : ctx.em.createQuery("select m.createdAt from OrganizationMemberEntity m where m.id = :id", Date.class).setParameter("id", m.getId()).getResultStream().findFirst().orElse(null);
+    String created = c == null ? null : Json.iso(c.getTime());
+    String updated = m == null ? null : m.getFirstAttribute(UPDATED_AT_ATTR);
+    return membershipJson(membershipId(o, u), o, u, status(o, u), roles(o, u), created, updated != null ? updated : created);
+  }
+
+  public Map<String, Object> membershipJson(String id, OrganizationModel o, UserModel u, String status, List<String> roles, String created, String updated) {
+    Map<String, Object> user = userJson(u);
+    user.remove("metadata"); // the embedded user carries none (captured)
+    return Json.obj()
+        .with("object", "organization_membership")
+        .with("id", id)
+        .with("organization_id", orgId(o))
+        .with("organization_name", orgName(o))
+        .with("user_id", userId(u))
+        .with("status", status)
+        .with("directory_managed", false)
+        .with("role", Json.obj().with("slug", roles.get(0)))
+        .with("roles", roles.stream().map(r -> (Object) Json.obj().with("slug", r)).toList())
+        .with("custom_attributes", Map.of())
+        .with("created_at", created)
+        .with("updated_at", updated)
+        .with("user", user);
+  }
+
+  /** Resolves a membership public ID to {organization, user}, or throws 404. Inactive memberships resolve too. */
   public Object[] requireMembership(String id) {
     String internal = internalId("membership", id);
     if (internal != null) {
@@ -230,8 +358,10 @@ public final class Directory {
       UserModel u = o == null ? null : ctx.session.users().getUserById(ctx.realm, p[1]);
       if (o != null && u != null && o.hasMembership(u)) return new Object[] {o, u};
     }
-    throw WorkOSException.notFound("OrganizationMembership", id);
+    throw WorkOSException.notFound("UserOrganizationMembership", id);
   }
+
+  public String membershipInternal(String publicId) { return internalId("membership", publicId); }
 
   // ---------- connections (identity providers) ----------
 
@@ -267,6 +397,13 @@ public final class Directory {
     return id;
   }
 
+  /** When the connection was first seen here: Keycloak keeps no creation time for identity providers. */
+  public long connectionCreated(IdentityProviderModel idp) {
+    String id = connectionId(idp);
+    WosIdMapEntity e = ctx.em.find(WosIdMapEntity.class, id);
+    return e == null || e.getCreatedAt() == null ? 0 : e.getCreatedAt();
+  }
+
   public IdentityProviderModel idpByConnectionId(String id) {
     String alias = internalId("connection", id);
     if (alias == null) {
@@ -291,9 +428,9 @@ public final class Directory {
 
   public Map<String, Object> connectionJson(IdentityProviderModel idp) {
     OrganizationModel o = ownerOrg(idp);
-    String created = o != null ? o.getFirstAttribute(CREATED_AT_ATTR) : null;
+    String created = Json.iso(connectionCreated(idp));
     List<Map<String, Object>> domains = new ArrayList<>();
-    if (o != null) for (String d : o.getDomains()) domains.add(Json.obj().with("object", "connection_domain").with("id", "conn_domain_" + Ids.sha256(d).substring(0, 26).toUpperCase()).with("domain", d));
+    if (o != null) for (String d : new TreeSet<>(o.getDomains())) domains.add(Json.obj().with("object", "connection_domain").with("id", "conn_domain_" + Ids.sha256(d).substring(0, 26).toUpperCase()).with("domain", d));
     return Json.obj()
         .with("object", "connection")
         .with("id", connectionId(idp))
@@ -321,7 +458,7 @@ public final class Directory {
 
   // ---------- id map ----------
 
-  private String idFor(String kind, String internal, String prefix) {
+  String idFor(String kind, String internal, String prefix) {
     String existing = publicIdFor(kind, internal);
     if (existing != null) return existing;
     String id = Ids.id(prefix);
@@ -329,7 +466,7 @@ public final class Directory {
     return id;
   }
 
-  private void indexId(String kind, String internal, String publicId) {
+  void indexId(String kind, String internal, String publicId) {
     if (ctx.em.find(WosIdMapEntity.class, publicId) != null) return;
     WosIdMapEntity e = new WosIdMapEntity();
     e.setPublicId(publicId);
@@ -347,8 +484,13 @@ public final class Directory {
         .getResultStream().findFirst().orElse(null);
   }
 
-  private String internalId(String kind, String publicId) {
+  String internalId(String kind, String publicId) {
     WosIdMapEntity e = publicId == null ? null : ctx.em.find(WosIdMapEntity.class, publicId);
     return e != null && e.getRealmId().equals(ctx.realm.getId()) && e.getKind().equals(kind) ? e.getInternalId() : null;
+  }
+
+  public void forgetId(String kind, String internal) {
+    ctx.em.createQuery("delete from WosIdMapEntity e where e.realmId = :r and e.kind = :k and e.internalId = :i")
+        .setParameter("r", ctx.realm.getId()).setParameter("k", kind).setParameter("i", internal).executeUpdate();
   }
 }

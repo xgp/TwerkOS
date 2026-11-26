@@ -12,9 +12,12 @@ public final class Ctx {
   public final RealmModel realm;
   public final EntityManager em;
 
-  public Ctx(KeycloakSession session) {
+  public Ctx(KeycloakSession session) { this(session, session.getContext().getRealm()); }
+
+  /** For work outside a request to this environment (the listener, the timers). */
+  public Ctx(KeycloakSession session, RealmModel realm) {
     this.session = session;
-    this.realm = session.getContext().getRealm();
+    this.realm = realm;
     this.em = session.getProvider(JpaConnectionProvider.class).getEntityManager();
   }
 

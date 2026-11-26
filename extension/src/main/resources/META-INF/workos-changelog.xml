@@ -186,4 +186,160 @@
       <column name="INTERNAL_ID"/>
     </createIndex>
   </changeSet>
+  <changeSet author="twerkos" id="twerkos-2-WOS_ORG">
+    <createTable tableName="WOS_ORG">
+      <column name="ORG_ID" type="VARCHAR(36)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="PUBLIC_ID" type="VARCHAR(64)"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+      <column name="UPDATED_AT" type="BIGINT"></column>
+    </createTable>
+    <createIndex tableName="WOS_ORG" indexName="IDX_WOS_ORG_0"><column name="REALM_ID"/><column name="CREATED_AT"/><column name="PUBLIC_ID"/></createIndex>
+    <createIndex tableName="WOS_ORG" indexName="IDX_WOS_ORG_1"><column name="PUBLIC_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-2-WOS_ORG_DOMAIN">
+    <createTable tableName="WOS_ORG_DOMAIN">
+      <column name="ID" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="ORG_ID" type="VARCHAR(36)"></column>
+      <column name="DOMAIN" type="VARCHAR(255)"></column>
+      <column name="STRATEGY" type="VARCHAR(16)"></column>
+      <column name="TOKEN" type="VARCHAR(64)"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+      <column name="UPDATED_AT" type="BIGINT"></column>
+    </createTable>
+    <createIndex tableName="WOS_ORG_DOMAIN" indexName="IDX_WOS_ORG_DOMAIN_0"><column name="ORG_ID"/><column name="DOMAIN"/></createIndex>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-2-WOS_PERMISSION">
+    <createTable tableName="WOS_PERMISSION">
+      <column name="ID" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="SLUG" type="VARCHAR(128)"></column>
+      <column name="NAME" type="VARCHAR(255)"></column>
+      <column name="DESCRIPTION" type="VARCHAR(1024)"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+      <column name="UPDATED_AT" type="BIGINT"></column>
+    </createTable>
+    <createIndex tableName="WOS_PERMISSION" indexName="IDX_WOS_PERMISSION_0"><column name="REALM_ID"/><column name="SLUG"/></createIndex>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-2-WOS_ORG_ROLE">
+    <createTable tableName="WOS_ORG_ROLE">
+      <column name="ID" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="ORG_ID" type="VARCHAR(36)"></column>
+      <column name="SLUG" type="VARCHAR(128)"></column>
+      <column name="NAME" type="VARCHAR(255)"></column>
+      <column name="DESCRIPTION" type="VARCHAR(1024)"></column>
+      <column name="PERMISSIONS" type="CLOB"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+      <column name="UPDATED_AT" type="BIGINT"></column>
+    </createTable>
+    <createIndex tableName="WOS_ORG_ROLE" indexName="IDX_WOS_ORG_ROLE_0"><column name="ORG_ID"/><column name="SLUG"/></createIndex>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-2-WOS_INVITATION">
+    <createTable tableName="WOS_INVITATION">
+      <column name="ID" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="EMAIL" type="VARCHAR(255)"></column>
+      <column name="ORG_ID" type="VARCHAR(36)"></column>
+      <column name="STATE" type="VARCHAR(16)"></column>
+      <column name="TOKEN_HASH" type="VARCHAR(64)"></column>
+      <column name="TOKEN_ENC" type="VARCHAR(512)"></column>
+      <column name="EXPIRES_AT" type="BIGINT"></column>
+      <column name="INVITER_USER_ID" type="VARCHAR(36)"></column>
+      <column name="ROLE_SLUGS" type="CLOB"></column>
+      <column name="ACCEPTED_USER_ID" type="VARCHAR(36)"></column>
+      <column name="ACCEPTED_AT" type="BIGINT"></column>
+      <column name="REVOKED_AT" type="BIGINT"></column>
+      <column name="P2_INVITATION_ID" type="VARCHAR(36)"></column>
+      <column name="MEMBERSHIP_ID" type="VARCHAR(64)"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+      <column name="UPDATED_AT" type="BIGINT"></column>
+    </createTable>
+    <createIndex tableName="WOS_INVITATION" indexName="IDX_WOS_INVITATION_0"><column name="TOKEN_HASH"/></createIndex>
+    <createIndex tableName="WOS_INVITATION" indexName="IDX_WOS_INVITATION_1"><column name="REALM_ID"/><column name="EMAIL"/></createIndex>
+    <createIndex tableName="WOS_INVITATION" indexName="IDX_WOS_INVITATION_2"><column name="REALM_ID"/><column name="ORG_ID"/></createIndex>
+    <createIndex tableName="WOS_INVITATION" indexName="IDX_WOS_INVITATION_3"><column name="P2_INVITATION_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-2-WOS_EVENT">
+    <createTable tableName="WOS_EVENT">
+      <column name="ID" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="EVENT" type="VARCHAR(64)"></column>
+      <column name="ORG_ID" type="VARCHAR(36)"></column>
+      <column name="DATA" type="CLOB"></column>
+      <column name="CONTEXT" type="CLOB"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+    </createTable>
+    <createIndex tableName="WOS_EVENT" indexName="IDX_WOS_EVENT_0"><column name="REALM_ID"/><column name="CREATED_AT"/><column name="ID"/></createIndex>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-2-WOS_WEBHOOK_ENDPOINT">
+    <createTable tableName="WOS_WEBHOOK_ENDPOINT">
+      <column name="ID" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="URL" type="VARCHAR(1024)"></column>
+      <column name="SECRET_ENC" type="VARCHAR(512)"></column>
+      <column name="EVENTS" type="CLOB"></column>
+      <column name="STATUS" type="VARCHAR(16)"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+      <column name="UPDATED_AT" type="BIGINT"></column>
+    </createTable>
+    <createIndex tableName="WOS_WEBHOOK_ENDPOINT" indexName="IDX_WOS_WEBHOOK_ENDPOINT_0"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-2-WOS_WEBHOOK_DELIVERY">
+    <createTable tableName="WOS_WEBHOOK_DELIVERY">
+      <column name="ID" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="ENDPOINT_ID" type="VARCHAR(64)"></column>
+      <column name="EVENT_ID" type="VARCHAR(64)"></column>
+      <column name="STATUS" type="VARCHAR(16)"></column>
+      <column name="ATTEMPTS" type="INT"></column>
+      <column name="NEXT_ATTEMPT_AT" type="BIGINT"></column>
+      <column name="LAST_STATUS" type="INT"></column>
+      <column name="LAST_ERROR" type="VARCHAR(512)"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+      <column name="DELIVERED_AT" type="BIGINT"></column>
+    </createTable>
+    <createIndex tableName="WOS_WEBHOOK_DELIVERY" indexName="IDX_WOS_WEBHOOK_DELIVERY_0"><column name="STATUS"/><column name="NEXT_ATTEMPT_AT"/></createIndex>
+    <createIndex tableName="WOS_WEBHOOK_DELIVERY" indexName="IDX_WOS_WEBHOOK_DELIVERY_1"><column name="ENDPOINT_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-2-WOS_IDEMPOTENCY">
+    <createTable tableName="WOS_IDEMPOTENCY">
+      <column name="KEY_HASH" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="REQUEST_HASH" type="VARCHAR(64)"></column>
+      <column name="STATUS" type="INT"></column>
+      <column name="RESPONSE_ENC" type="CLOB"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+      <column name="EXPIRES_AT" type="BIGINT"></column>
+    </createTable>
+    <createIndex tableName="WOS_IDEMPOTENCY" indexName="IDX_WOS_IDEMPOTENCY_0"><column name="EXPIRES_AT"/></createIndex>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-2-WOS_PORTAL_LINK">
+    <createTable tableName="WOS_PORTAL_LINK">
+      <column name="TOKEN_HASH" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="ORG_ID" type="VARCHAR(36)"></column>
+      <column name="INTENT" type="VARCHAR(32)"></column>
+      <column name="RETURN_URL" type="VARCHAR(1024)"></column>
+      <column name="SUCCESS_URL" type="VARCHAR(1024)"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+      <column name="EXPIRES_AT" type="BIGINT"></column>
+      <column name="USED_AT" type="BIGINT"></column>
+    </createTable>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-2-WOS_SSO_TOKEN">
+    <createTable tableName="WOS_SSO_TOKEN">
+      <column name="TOKEN_HASH" type="VARCHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"></column>
+      <column name="PROFILE" type="CLOB"></column>
+      <column name="CREATED_AT" type="BIGINT"></column>
+      <column name="EXPIRES_AT" type="BIGINT"></column>
+    </createTable>
+    <createIndex tableName="WOS_SSO_TOKEN" indexName="IDX_WOS_SSO_TOKEN_0"><column name="EXPIRES_AT"/></createIndex>
+  </changeSet>
+  <changeSet author="twerkos" id="twerkos-2-auth-request-columns">
+    <addColumn tableName="WOS_AUTH_REQUEST"><column name="INVITATION_ID" type="VARCHAR(64)"/><column name="FLOW" type="VARCHAR(16)"/></addColumn>
+    <addColumn tableName="WOS_AUTH_CODE"><column name="FLOW" type="VARCHAR(16)"/></addColumn>
+  </changeSet>
 </databaseChangeLog>

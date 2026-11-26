@@ -60,4 +60,8 @@ public class WosAuthCodeEntity {
   public void setExpiresAt(Long v) { this.expiresAt = v; }
   public Long getUsedAt() { return usedAt; }
   public void setUsedAt(Long v) { this.usedAt = v; }
+  @Column(name = "FLOW", length = 16)
+  private String flow;
+  public String getFlow() { return flow; }
+  public void setFlow(String x) { this.flow = x; }
 }
