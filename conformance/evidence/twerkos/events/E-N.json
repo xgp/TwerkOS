@@ -1,0 +1,387 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/events?limit=1",
+      "body": null
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "message": "One or more event names (e.g. dsync.user.created) must be provided using the events parameter.",
+        "code": "invalid_events_request"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/events?events=nope.nope&limit=1",
+      "body": null
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "message": "Invalid name parameter, received: 'nope.nope'. You must pass in valid event names",
+        "code": "invalid_events_request"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/events?events=user.created&range_start=2026-11-26T14:30:24.972Z&after=event_01XXXXXXXXXXXXXXXXXXXXXXXX",
+      "body": null
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "message": "Only one of range_start and after may be provided.",
+        "code": "invalid_events_request"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/events?events=user.created&range_start=nope",
+      "body": null
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "message": "Validation failed",
+        "errors": [
+          {
+            "field": "range_start",
+            "code": "range_start must be an ISO 8601 date string"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/events?events=user.created&range_start=2026-11-27T14:30:25.986Z",
+      "body": null
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "message": "Invalid range. Date ranges cannot be in the future.",
+        "code": "invalid_date_range_exception"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/events?events=user.created&limit=1000",
+      "body": null
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "message": "Validation failed",
+        "errors": [
+          {
+            "field": "limit",
+            "code": "limit must not be greater than 100"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/events?events=user.created",
+      "body": null
+    },
+    "response": {
+      "status": 401,
+      "body": {
+        "message": "Unauthorized"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/webhook_endpoints",
+      "body": {
+        "endpoint_url": "http://host.docker.internal:53293/env-a",
+        "events": [
+          "user.created"
+        ]
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "webhook_endpoint",
+        "id": "we_01M8C47JZ2CR4CZPGSF3471TF3",
+        "endpoint_url": "http://host.docker.internal:53293/env-a",
+        "secret": "<redacted:25>",
+        "status": "enabled",
+        "events": [
+          "user.created"
+        ],
+        "created_at": "2026-11-26T14:30:26.019Z",
+        "updated_at": "2026-11-26T14:30:26.019Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "iso-mwxngf5g6@example.test"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C47JZA6H9D3Z8T6HGR6TJG",
+        "email": "iso-mwxngf5g6@example.test",
+        "email_verified": false,
+        "first_name": null,
+        "last_name": null,
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T14:30:26.024Z",
+        "updated_at": "2026-11-26T14:30:26.024Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/events?events=user.created&range_start=2026-11-26T14%3A30%3A24.972Z",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "event",
+            "id": "event_01M8C47JX2ES7X2FG91GEB1ERC",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C47JX1226P97W7DEK4XRBJ",
+              "email": "after-mwxnft405@example.test",
+              "email_verified": false,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:30:25.931Z",
+              "updated_at": "2026-11-26T14:30:25.931Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:30:25.954Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C47JZA9M6VCCFW996MQFQX",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C47JZA6H9D3Z8T6HGR6TJG",
+              "email": "iso-mwxngf5g6@example.test",
+              "email_verified": false,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:30:26.024Z",
+              "updated_at": "2026-11-26T14:30:26.024Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:30:26.026Z",
+            "context": {}
+          }
+        ],
+        "list_metadata": {
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/webhook_endpoints/we_01M8C47JZ2CR4CZPGSF3471TF3",
+      "body": null
+    },
+    "response": {
+      "status": 204,
+      "body": ""
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "EN6 mwxngf5g6",
+        "external_id": "en6-mwxngf5g6"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M8C47P3RM51P226YR8Q59B4B",
+        "name": "EN6 mwxngf5g6",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-11-26T14:30:29.240Z",
+        "updated_at": "2026-11-26T14:30:29.240Z",
+        "domains": [],
+        "metadata": {},
+        "external_id": "en6-mwxngf5g6"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "EN6 dup mwxngf5g6",
+        "domain_data": [
+          {
+            "domain": "en6-mwxngf5g6.example.test",
+            "state": "pending"
+          }
+        ],
+        "external_id": "en6-mwxngf5g6"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "code": "external_id_already_used",
+        "message": "The external_id provided has already been assigned to another organization."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "ns-mwxnghou7@example.test",
+        "password": "<redacted:28>",
+        "email_verified": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C47P54TESXV6W6YSKW8MNH",
+        "email": "ns-mwxnghou7@example.test",
+        "email_verified": true,
+        "first_name": null,
+        "last_name": null,
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T14:30:29.265Z",
+        "updated_at": "2026-11-26T14:30:29.265Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships",
+      "body": {
+        "organization_id": "org_01M8C47P3RM51P226YR8Q59B4B",
+        "user_id": "user_01M8C47P54TESXV6W6YSKW8MNH",
+        "role_slug": "no-such-role"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "code": "invalid_role",
+        "message": "The role is invalid."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/invitations",
+      "body": {
+        "email": "ns-mwxnghou7@example.test",
+        "organization_id": "org_01M8C47P3RM51P226YR8Q59B4B",
+        "role_slug": "no-such-role"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "code": "invalid_role",
+        "message": "The role is invalid."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/events?events=organization.created%2Corganization_domain.created%2Corganization_membership.created%2Cinvitation.created&range_start=2026-11-26T14%3A30%3A24.972Z&limit=100",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "event",
+            "id": "event_01M8C47P41Y2NH50TCC2NMMCDW",
+            "event": "organization.created",
+            "data": {
+              "object": "organization",
+              "id": "org_01M8C47P3RM51P226YR8Q59B4B",
+              "name": "EN6 mwxngf5g6",
+              "created_at": "2026-11-26T14:30:29.240Z",
+              "updated_at": "2026-11-26T14:30:29.240Z",
+              "domains": [],
+              "metadata": {},
+              "external_id": "en6-mwxngf5g6"
+            },
+            "created_at": "2026-11-26T14:30:29.249Z",
+            "context": {}
+          }
+        ],
+        "list_metadata": {
+          "after": null
+        }
+      }
+    }
+  }
+]

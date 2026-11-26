@@ -77,6 +77,7 @@ public class WorkOSEventListener implements EventListenerProvider {
       if (ctx == null || e.getError() != null) return;
       String type = e.getResourceTypeAsString(), path = e.getResourcePath();
       OperationType op = e.getOperationType();
+      log.debugf("admin event %s %s %s", type, op, path);
       Directory dir = new Directory(ctx);
       Events events = new Events(ctx);
       Reconcile rec = new Reconcile(ctx);

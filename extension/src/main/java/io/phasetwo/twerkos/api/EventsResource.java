@@ -47,7 +47,7 @@ public class EventsResource {
       if (orgId != null) {
         OrganizationModel o = new Directory(api.ctx).orgByPublicId(orgId);
         where += " and e.orgId = :o";
-        p.put("o", o == null ? "\u0000none" : o.getId());
+        p.put("o", o == null ? "-no-such-organization-" : o.getId());
       }
       if (from != null) { where += " and e.createdAt >= :from"; p.put("from", from); }
       if (to != null) { where += " and e.createdAt <= :to"; p.put("to", to); }

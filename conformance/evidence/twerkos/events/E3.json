@@ -1,0 +1,245 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/events?events=user.created%2Cuser.updated%2Cuser.deleted%2Corganization.created%2Corganization.updated%2Corganization.deleted%2Corganization_domain.created%2Corganization_domain.updated%2Corganization_domain.deleted%2Corganization_domain.verified%2Corganization_membership.created%2Corganization_membership.updated%2Corganization_membership.deleted%2Cinvitation.created%2Cinvitation.accepted%2Cinvitation.revoked%2Cinvitation.resent%2Crole.created%2Crole.updated%2Corganization_role.created%2Corganization_role.updated%2Corganization_role.deleted%2Cpermission.created%2Cpermission.updated%2Cpermission.deleted%2Csession.created%2Csession.revoked%2Cauthentication.password_succeeded%2Cauthentication.password_failed%2Cauthentication.magic_auth_succeeded%2Cmagic_auth.created%2Cconnection.deleted&range_start=2026-11-26T14%3A30%3A34.284Z&limit=100",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "event",
+            "id": "event_01M8C47W251X3CQH5QFZXTGYEE",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C47W25DHCTJBPW0EMJWE6T",
+              "email": "console-mwxngmc40@example.test",
+              "email_verified": true,
+              "first_name": "Con",
+              "last_name": "Sole",
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:30:35.330Z",
+              "updated_at": "2026-11-26T14:30:35.330Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:30:35.333Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C47W2GVAMXK79DK4JFFVS7",
+            "event": "user.updated",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C47W25DHCTJBPW0EMJWE6T",
+              "email": "console-mwxngmc40@example.test",
+              "email_verified": true,
+              "first_name": "Changed",
+              "last_name": "Sole",
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:30:35.330Z",
+              "updated_at": "2026-11-26T14:30:35.344353167Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:30:35.344Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C47W5A641TEZG9EZTTDZ1Z",
+            "event": "organization.created",
+            "data": {
+              "object": "organization",
+              "id": "org_01M8C47W50YBJH890KH0P52V4M",
+              "name": "P2 mwxngmc40",
+              "created_at": "2026-11-26T14:30:35.424Z",
+              "updated_at": "2026-11-26T14:30:35.424Z",
+              "domains": [
+                {
+                  "object": "organization_domain",
+                  "id": "org_domain_01M8C47W57D5VSPH5ZJ2N1PEDF",
+                  "organization_id": "org_01M8C47W50YBJH890KH0P52V4M",
+                  "domain": "p2-mwxngmc40.example.test",
+                  "state": "pending",
+                  "created_at": "2026-11-26T14:30:35.431Z",
+                  "updated_at": "2026-11-26T14:30:35.431Z"
+                }
+              ],
+              "metadata": {},
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:30:35.434Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C47W5JV5CMT4FRAMFK2T8S",
+            "event": "organization.updated",
+            "data": {
+              "object": "organization",
+              "id": "org_01M8C47W50YBJH890KH0P52V4M",
+              "name": "P2 renamed mwxngmc40",
+              "created_at": "2026-11-26T14:30:35.424Z",
+              "updated_at": "2026-11-26T14:30:35.442Z",
+              "domains": [],
+              "metadata": {},
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:30:35.442Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C47W5ZSH7ATHPV7Y5CZYGN",
+            "event": "organization_membership.created",
+            "data": {
+              "object": "organization_membership",
+              "id": "om_01M8C47W5W2Z7WM1KS4J453HWX",
+              "organization_id": "org_01M8C47W50YBJH890KH0P52V4M",
+              "user_id": "user_01M8C47W25DHCTJBPW0EMJWE6T",
+              "status": "active",
+              "directory_managed": false,
+              "role": {
+                "slug": "member"
+              },
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "custom_attributes": {},
+              "created_at": "2026-11-26T14:30:35.448Z",
+              "updated_at": "2026-11-26T14:30:35.448Z"
+            },
+            "created_at": "2026-11-26T14:30:35.455Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C47W690KQ0HSCVG7EKH5K7",
+            "event": "organization_role.created",
+            "data": {
+              "name": "org-p2-mwxngmc40",
+              "slug": "org-p2-mwxngmc40",
+              "object": "organization_role",
+              "created_at": "2026-11-26T14:30:35.464Z",
+              "updated_at": "2026-11-26T14:30:35.464Z",
+              "description": null,
+              "permissions": [],
+              "organization_id": "org_01M8C47W50YBJH890KH0P52V4M",
+              "resource_type_slug": "organization"
+            },
+            "created_at": "2026-11-26T14:30:35.465Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C47W6MM3ZGH6K6NAJHNXMB",
+            "event": "organization_membership.updated",
+            "data": {
+              "object": "organization_membership",
+              "id": "om_01M8C47W5W2Z7WM1KS4J453HWX",
+              "organization_id": "org_01M8C47W50YBJH890KH0P52V4M",
+              "user_id": "user_01M8C47W25DHCTJBPW0EMJWE6T",
+              "status": "active",
+              "directory_managed": false,
+              "role": {
+                "slug": "admin"
+              },
+              "roles": [
+                {
+                  "slug": "admin"
+                }
+              ],
+              "custom_attributes": {},
+              "created_at": "2026-11-26T14:30:35.448Z",
+              "updated_at": "2026-11-26T14:30:35.473515709Z"
+            },
+            "created_at": "2026-11-26T14:30:35.477Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C47W77N6M3TXJV4Q5AFM1K",
+            "event": "organization_membership.deleted",
+            "data": {
+              "object": "organization_membership",
+              "id": "om_01M8C47W5W2Z7WM1KS4J453HWX",
+              "organization_id": "org_01M8C47W50YBJH890KH0P52V4M",
+              "user_id": "user_01M8C47W25DHCTJBPW0EMJWE6T",
+              "status": "active",
+              "directory_managed": false,
+              "role": {
+                "slug": "member"
+              },
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "custom_attributes": {},
+              "created_at": "2026-11-26T14:30:35.495Z",
+              "updated_at": "2026-11-26T14:30:35.495Z"
+            },
+            "created_at": "2026-11-26T14:30:35.495Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C47W7HH8F6F21MMF36KDDF",
+            "event": "organization.deleted",
+            "data": {
+              "object": "organization",
+              "id": "org_01M8C47W50YBJH890KH0P52V4M",
+              "name": "P2 renamed mwxngmc40",
+              "created_at": "2026-11-26T14:30:35.424Z",
+              "updated_at": "2026-11-26T14:30:35.442Z",
+              "domains": [],
+              "metadata": {},
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:30:35.506Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C47W9W2XYC4TR6SV8DPA6J",
+            "event": "user.deleted",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C47W25DHCTJBPW0EMJWE6T",
+              "email": "console-mwxngmc40@example.test",
+              "email_verified": true,
+              "first_name": "Changed",
+              "last_name": "Sole",
+              "name": null,
+              "profile_picture_url": null,
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:30:35.330Z",
+              "updated_at": "2026-11-26T14:30:35.344353167Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:30:35.580Z",
+            "context": {}
+          }
+        ],
+        "list_metadata": {
+          "after": null
+        }
+      }
+    }
+  }
+]

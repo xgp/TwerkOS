@@ -47,9 +47,11 @@ case "$cmd" in
     ;;
   test)
     cd "$ROOT/conformance"
-    suites=${*:-"environments headless hosted providers enterprise-idps custom-ui"}
-    mkdir -p "$ROOT/conformance/evidence/twerkos"
-    for s in $suites; do NODE_EXTRA_CA_CERTS="$ROOT/local/caddy-root.crt" TARGET=twerkos node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$ROOT/conformance/evidence/twerkos/$s.junit.xml" "tests/$s.test.mjs" || true; done
+    suites=${*:-"environments headless hosted providers enterprise-idps custom-ui groundwork management roles invitations portal events extras"}
+    # SDK_SET=latest runs the same suites through conformance/sdk-latest (@workos-inc/node 12.4.0); default: the regression pins (12.3.0)
+    out="$ROOT/conformance/evidence/twerkos"; [ "${SDK_SET:-pins}" = latest ] && out="$out-latest"
+    mkdir -p "$out"
+    for s in $suites; do [ -f "tests/$s.test.mjs" ] || continue; NODE_EXTRA_CA_CERTS="$ROOT/local/caddy-root.crt" TARGET=twerkos node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$out/$s.junit.xml" "tests/$s.test.mjs" || true; done
     node "$ROOT/conformance/report.mjs"
     ;;
   emulator)

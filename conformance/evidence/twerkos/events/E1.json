@@ -1,0 +1,1857 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/authorization/permissions",
+      "body": {
+        "slug": "ev:p-mwxnfnno0",
+        "name": "P"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "permission",
+        "id": "permission_01M8C46G4Y9H4J6GTEC0BV21KF",
+        "slug": "ev:p-mwxnfnno0",
+        "name": "P",
+        "description": null,
+        "system": false,
+        "resource_type_slug": "organization",
+        "created_at": "2026-11-26T14:29:50.366Z",
+        "updated_at": "2026-11-26T14:29:50.366Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PATCH",
+      "url": "https://env-a.localhost:8443/authorization/permissions/ev:p-mwxnfnno0",
+      "body": {
+        "name": "P2"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "permission",
+        "id": "permission_01M8C46G4Y9H4J6GTEC0BV21KF",
+        "slug": "ev:p-mwxnfnno0",
+        "name": "P2",
+        "description": null,
+        "system": false,
+        "resource_type_slug": "organization",
+        "created_at": "2026-11-26T14:29:50.366Z",
+        "updated_at": "2026-11-26T14:29:50.377Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/authorization/roles",
+      "body": {
+        "slug": "ev-role-mwxnfnno0",
+        "name": "Ev"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "role",
+        "id": "role_01M8C46G5HDDD7KQTRPXMTFAQ6",
+        "description": null,
+        "name": "Ev",
+        "slug": "ev-role-mwxnfnno0",
+        "type": "EnvironmentRole",
+        "resource_type_slug": "organization",
+        "permissions": [],
+        "created_at": "2026-11-26T14:29:50.385808924Z",
+        "updated_at": "2026-11-26T14:29:50.385808924Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PUT",
+      "url": "https://env-a.localhost:8443/authorization/roles/ev-role-mwxnfnno0/permissions",
+      "body": {
+        "permissions": [
+          "ev:p-mwxnfnno0"
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "role",
+        "id": "role_01M8C46G5HDDD7KQTRPXMTFAQ6",
+        "description": null,
+        "name": "Ev",
+        "slug": "ev-role-mwxnfnno0",
+        "type": "EnvironmentRole",
+        "resource_type_slug": "organization",
+        "permissions": [
+          "ev:p-mwxnfnno0"
+        ],
+        "created_at": "2026-11-26T14:29:50.385808924Z",
+        "updated_at": "2026-11-26T14:29:50.385808924Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "Ev mwxnfnno0"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+        "name": "Ev mwxnfnno0",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-11-26T14:29:50.426Z",
+        "updated_at": "2026-11-26T14:29:50.426Z",
+        "domains": [],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PUT",
+      "url": "https://env-a.localhost:8443/organizations/org_01M8C46G6T998M0N1EBDBQ2Y4C",
+      "body": {
+        "name": "Ev2 mwxnfnno0"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "organization",
+        "id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+        "name": "Ev2 mwxnfnno0",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-11-26T14:29:50.426Z",
+        "updated_at": "2026-11-26T14:29:50.436Z",
+        "domains": [],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organization_domains",
+      "body": {
+        "domain": "ev-mwxnfnno0.example.test",
+        "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization_domain",
+        "id": "org_domain_01M8C46G7BZKZNBC50JG0FCSR1",
+        "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+        "domain": "ev-mwxnfnno0.example.test",
+        "state": "pending",
+        "verification_token": "<redacted:64>",
+        "verification_strategy": "dns",
+        "created_at": "2026-11-26T14:29:50.443Z",
+        "updated_at": "2026-11-26T14:29:50.443Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organization_domains/org_domain_01M8C46G7BZKZNBC50JG0FCSR1/verify",
+      "body": {}
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization_domain",
+        "id": "org_domain_01M8C46G7BZKZNBC50JG0FCSR1",
+        "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+        "domain": "ev-mwxnfnno0.example.test",
+        "state": "pending",
+        "verification_token": "<redacted:64>",
+        "verification_strategy": "dns",
+        "created_at": "2026-11-26T14:29:50.443Z",
+        "updated_at": "2026-11-26T14:29:50.449Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/organization_domains/org_domain_01M8C46G7BZKZNBC50JG0FCSR1",
+      "body": null
+    },
+    "response": {
+      "status": 204,
+      "body": ""
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8C46G6T998M0N1EBDBQ2Y4C/roles",
+      "body": {
+        "slug": "org-ev-mwxnfnno0",
+        "name": "Org ev"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "role",
+        "id": "role_01M8C46J7GNM4EV8XHQR0XCBQ9",
+        "description": null,
+        "name": "Org ev",
+        "slug": "org-ev-mwxnfnno0",
+        "type": "OrganizationRole",
+        "resource_type_slug": "organization",
+        "permissions": [],
+        "created_at": "2026-11-26T14:29:52.496Z",
+        "updated_at": "2026-11-26T14:29:52.496Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PATCH",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8C46G6T998M0N1EBDBQ2Y4C/roles/org-ev-mwxnfnno0",
+      "body": {
+        "name": "Org ev 2"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "role",
+        "id": "role_01M8C46J7GNM4EV8XHQR0XCBQ9",
+        "description": null,
+        "name": "Org ev 2",
+        "slug": "org-ev-mwxnfnno0",
+        "type": "OrganizationRole",
+        "resource_type_slug": "organization",
+        "permissions": [],
+        "created_at": "2026-11-26T14:29:52.496Z",
+        "updated_at": "2026-11-26T14:29:52.507Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8C46G6T998M0N1EBDBQ2Y4C/roles/org-ev-mwxnfnno0",
+      "body": null
+    },
+    "response": {
+      "status": 204,
+      "body": ""
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "ev-mwxnfpc40@example.test",
+        "password": "<redacted:28>",
+        "email_verified": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+        "email": "ev-mwxnfpc40@example.test",
+        "email_verified": true,
+        "first_name": null,
+        "last_name": null,
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T14:29:52.519Z",
+        "updated_at": "2026-11-26T14:29:52.519Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PUT",
+      "url": "https://env-a.localhost:8443/user_management/users/user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+      "body": {
+        "first_name": "Ev"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+        "email": "ev-mwxnfpc40@example.test",
+        "email_verified": true,
+        "first_name": "Ev",
+        "last_name": null,
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T14:29:52.519Z",
+        "updated_at": "2026-11-26T14:29:52.544117175Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships",
+      "body": {
+        "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+        "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization_membership",
+        "id": "om_01M8C46J98E6ZKDQ6G0ATW4YTZ",
+        "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+        "organization_name": "Ev2 mwxnfnno0",
+        "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+        "status": "active",
+        "directory_managed": false,
+        "role": {
+          "slug": "member"
+        },
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "custom_attributes": {},
+        "created_at": "2026-11-26T14:29:52.550Z",
+        "updated_at": "2026-11-26T14:29:52.550Z",
+        "user": {
+          "object": "user",
+          "id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+          "email": "ev-mwxnfpc40@example.test",
+          "email_verified": true,
+          "first_name": "Ev",
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "last_sign_in_at": null,
+          "locale": null,
+          "created_at": "2026-11-26T14:29:52.519Z",
+          "updated_at": "2026-11-26T14:29:52.544117175Z",
+          "external_id": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PUT",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships/om_01M8C46J98E6ZKDQ6G0ATW4YTZ",
+      "body": {
+        "role_slug": "ev-role-mwxnfnno0"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "organization_membership",
+        "id": "om_01M8C46J98E6ZKDQ6G0ATW4YTZ",
+        "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+        "organization_name": "Ev2 mwxnfnno0",
+        "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+        "status": "active",
+        "directory_managed": false,
+        "role": {
+          "slug": "ev-role-mwxnfnno0"
+        },
+        "roles": [
+          {
+            "slug": "ev-role-mwxnfnno0"
+          }
+        ],
+        "custom_attributes": {},
+        "created_at": "2026-11-26T14:29:52.550Z",
+        "updated_at": "2026-11-26T14:29:52.562711008Z",
+        "user": {
+          "object": "user",
+          "id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+          "email": "ev-mwxnfpc40@example.test",
+          "email_verified": true,
+          "first_name": "Ev",
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "last_sign_in_at": null,
+          "locale": null,
+          "created_at": "2026-11-26T14:29:52.519Z",
+          "updated_at": "2026-11-26T14:29:52.544117175Z",
+          "external_id": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/invitations",
+      "body": {
+        "email": "evinv-mwxnfpdk1@example.test",
+        "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "invitation",
+        "id": "invitation_01M8C46J9V52MDZAW0BGAJN3AW",
+        "email": "evinv-mwxnfpdk1@example.test",
+        "state": "pending",
+        "accepted_at": null,
+        "revoked_at": null,
+        "expires_at": "2026-12-03T14:29:52.571Z",
+        "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+        "inviter_user_id": null,
+        "accepted_user_id": null,
+        "role_slug": "member",
+        "created_at": "2026-11-26T14:29:52.571Z",
+        "updated_at": "2026-11-26T14:29:52.571Z",
+        "token": "<redacted:25>",
+        "accept_invitation_url": "<redacted:138>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/invitations/invitation_01M8C46J9V52MDZAW0BGAJN3AW/resend",
+      "body": {}
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "invitation",
+        "id": "invitation_01M8C46J9V52MDZAW0BGAJN3AW",
+        "email": "evinv-mwxnfpdk1@example.test",
+        "state": "pending",
+        "accepted_at": null,
+        "revoked_at": null,
+        "expires_at": "2026-12-03T14:29:52.571Z",
+        "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+        "inviter_user_id": null,
+        "accepted_user_id": null,
+        "role_slug": "member",
+        "created_at": "2026-11-26T14:29:52.571Z",
+        "updated_at": "2026-11-26T14:29:52.585Z",
+        "token": "<redacted:25>",
+        "accept_invitation_url": "<redacted:138>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/invitations/invitation_01M8C46J9V52MDZAW0BGAJN3AW/revoke",
+      "body": ""
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "invitation",
+        "id": "invitation_01M8C46J9V52MDZAW0BGAJN3AW",
+        "email": "evinv-mwxnfpdk1@example.test",
+        "state": "revoked",
+        "accepted_at": null,
+        "revoked_at": "2026-11-26T14:29:52.595Z",
+        "expires_at": "2026-12-03T14:29:52.571Z",
+        "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+        "inviter_user_id": null,
+        "accepted_user_id": null,
+        "role_slug": "member",
+        "created_at": "2026-11-26T14:29:52.571Z",
+        "updated_at": "2026-11-26T14:29:52.595Z",
+        "token": "<redacted:25>",
+        "accept_invitation_url": "<redacted:138>"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "email": "ev-mwxnfpc40@example.test",
+        "password": "<redacted:16>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "code": "invalid_credentials",
+        "message": "Invalid credentials for 'ev-mwxnfpc40@example.test'."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/authenticate",
+      "body": {
+        "grant_type": "password",
+        "client_id": "client_01TWERK0SENVA0000000000AAA",
+        "client_secret": "<redacted:56>",
+        "email": "ev-mwxnfpc40@example.test",
+        "password": "<redacted:28>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user": {
+          "object": "user",
+          "id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+          "email": "ev-mwxnfpc40@example.test",
+          "email_verified": true,
+          "first_name": "Ev",
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": "2026-11-26T14:29:52.634Z",
+          "locale": null,
+          "created_at": "2026-11-26T14:29:52.519Z",
+          "updated_at": "2026-11-26T14:29:52.544117175Z",
+          "external_id": null
+        },
+        "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+        "access_token": {
+          "<jwt claims>": {
+            "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
+            "sub": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+            "sid": "session_01M8C46JBT6X2087WPPWNG0CY0",
+            "jti": "01M8C46JBVYDPTVWW0CVQKF8CC",
+            "org_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+            "role": "ev-role-mwxnfnno0",
+            "roles": [
+              "ev-role-mwxnfnno0"
+            ],
+            "permissions": [
+              "ev:p-mwxnfnno0"
+            ],
+            "client_id": "client_01TWERK0SENVA0000000000AAA",
+            "aud": "client_01TWERK0SENVA0000000000AAA",
+            "auth_time": 1795703392,
+            "iat": 1795703392,
+            "exp": 1795703452
+          }
+        },
+        "refresh_token": "<redacted:43:fp=63c21765>",
+        "authentication_method": "Password"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/sessions/revoke",
+      "body": {
+        "session_id": "session_01M8C46JBT6X2087WPPWNG0CY0"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {}
+    }
+  },
+  {
+    "request": {
+      "method": "PUT",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships/om_01M8C46J98E6ZKDQ6G0ATW4YTZ/deactivate",
+      "body": {}
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "organization_membership",
+        "id": "om_01M8C46J98E6ZKDQ6G0ATW4YTZ",
+        "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+        "organization_name": "Ev2 mwxnfnno0",
+        "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+        "status": "inactive",
+        "directory_managed": false,
+        "role": {
+          "slug": "ev-role-mwxnfnno0"
+        },
+        "roles": [
+          {
+            "slug": "ev-role-mwxnfnno0"
+          }
+        ],
+        "custom_attributes": {},
+        "created_at": "2026-11-26T14:29:52.550Z",
+        "updated_at": "2026-11-26T14:29:52.649424425Z",
+        "user": {
+          "object": "user",
+          "id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+          "email": "ev-mwxnfpc40@example.test",
+          "email_verified": true,
+          "first_name": "Ev",
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "last_sign_in_at": "2026-11-26T14:29:52.634Z",
+          "locale": null,
+          "created_at": "2026-11-26T14:29:52.519Z",
+          "updated_at": "2026-11-26T14:29:52.544117175Z",
+          "external_id": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships/om_01M8C46J98E6ZKDQ6G0ATW4YTZ",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": ""
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/user_management/users/user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": ""
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/organizations/org_01M8C46G6T998M0N1EBDBQ2Y4C",
+      "body": null
+    },
+    "response": {
+      "status": 202,
+      "body": "Accepted"
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/authorization/permissions/ev:p-mwxnfnno0",
+      "body": null
+    },
+    "response": {
+      "status": 204,
+      "body": ""
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/events?events=user.created%2Cuser.updated%2Cuser.deleted%2Corganization.created%2Corganization.updated%2Corganization.deleted%2Corganization_domain.created%2Corganization_domain.updated%2Corganization_domain.deleted%2Corganization_domain.verified%2Corganization_membership.created%2Corganization_membership.updated%2Corganization_membership.deleted%2Cinvitation.created%2Cinvitation.accepted%2Cinvitation.revoked%2Cinvitation.resent%2Crole.created%2Crole.updated%2Corganization_role.created%2Corganization_role.updated%2Corganization_role.deleted%2Cpermission.created%2Cpermission.updated%2Cpermission.deleted%2Csession.created%2Csession.revoked%2Cauthentication.password_succeeded%2Cauthentication.password_failed%2Cauthentication.magic_auth_succeeded%2Cmagic_auth.created%2Cconnection.deleted&range_start=2026-11-26T14%3A29%3A49.340Z&limit=100",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "event",
+            "id": "event_01M8C46G4YQH13F38FW9PP6SZX",
+            "event": "permission.created",
+            "data": {
+              "object": "permission",
+              "id": "permission_01M8C46G4Y9H4J6GTEC0BV21KF",
+              "slug": "ev:p-mwxnfnno0",
+              "name": "P",
+              "description": null,
+              "system": false,
+              "resource_type_slug": "organization",
+              "created_at": "2026-11-26T14:29:50.366Z",
+              "updated_at": "2026-11-26T14:29:50.366Z"
+            },
+            "created_at": "2026-11-26T14:29:50.366Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46G596K0SASW35MGH74AC",
+            "event": "permission.updated",
+            "data": {
+              "object": "permission",
+              "id": "permission_01M8C46G4Y9H4J6GTEC0BV21KF",
+              "slug": "ev:p-mwxnfnno0",
+              "name": "P2",
+              "description": null,
+              "system": false,
+              "resource_type_slug": "organization",
+              "created_at": "2026-11-26T14:29:50.366Z",
+              "updated_at": "2026-11-26T14:29:50.377Z"
+            },
+            "created_at": "2026-11-26T14:29:50.377Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46G5V6CWV4841VXYJERFH",
+            "event": "role.created",
+            "data": {
+              "slug": "ev-role-mwxnfnno0",
+              "object": "role",
+              "created_at": "2026-11-26T14:29:50.385808924Z",
+              "updated_at": "2026-11-26T14:29:50.385808924Z",
+              "permissions": [],
+              "resource_type_slug": "organization"
+            },
+            "created_at": "2026-11-26T14:29:50.395Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46G6AXCJBQGP0AMKRR0BA",
+            "event": "role.updated",
+            "data": {
+              "slug": "ev-role-mwxnfnno0",
+              "object": "role",
+              "created_at": "2026-11-26T14:29:50.385808924Z",
+              "updated_at": "2026-11-26T14:29:50.385808924Z",
+              "permissions": [
+                "ev:p-mwxnfnno0"
+              ],
+              "resource_type_slug": "organization"
+            },
+            "created_at": "2026-11-26T14:29:50.410Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46G6XA7CN1HNZFK7ECV0G",
+            "event": "organization.created",
+            "data": {
+              "object": "organization",
+              "id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "name": "Ev mwxnfnno0",
+              "created_at": "2026-11-26T14:29:50.426Z",
+              "updated_at": "2026-11-26T14:29:50.426Z",
+              "domains": [],
+              "metadata": {},
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:50.429Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46G74JYR0HP05HSQKW4DH",
+            "event": "organization.updated",
+            "data": {
+              "object": "organization",
+              "id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "name": "Ev2 mwxnfnno0",
+              "created_at": "2026-11-26T14:29:50.426Z",
+              "updated_at": "2026-11-26T14:29:50.436Z",
+              "domains": [],
+              "metadata": {},
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:50.436Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46G7CV1R2N4TV1GPD5KJK",
+            "event": "organization_domain.created",
+            "data": {
+              "object": "organization_domain",
+              "id": "org_domain_01M8C46G7BZKZNBC50JG0FCSR1",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "domain": "ev-mwxnfnno0.example.test",
+              "state": "pending",
+              "verification_token": "<redacted:64>",
+              "verification_strategy": "dns",
+              "created_at": "2026-11-26T14:29:50.443Z",
+              "updated_at": "2026-11-26T14:29:50.443Z"
+            },
+            "created_at": "2026-11-26T14:29:50.444Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46J6K4HH1H2VMR6C89NAQ",
+            "event": "organization_domain.updated",
+            "data": {
+              "object": "organization_domain",
+              "id": "org_domain_01M8C46G7BZKZNBC50JG0FCSR1",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "domain": "ev-mwxnfnno0.example.test",
+              "state": "pending",
+              "verification_token": "<redacted:64>",
+              "verification_strategy": "dns",
+              "created_at": "2026-11-26T14:29:50.443Z",
+              "updated_at": "2026-11-26T14:29:50.449Z"
+            },
+            "created_at": "2026-11-26T14:29:52.467Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46J74EE5793A9Y2G9A4KF",
+            "event": "organization_domain.deleted",
+            "data": {
+              "object": "organization_domain",
+              "id": "org_domain_01M8C46G7BZKZNBC50JG0FCSR1",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "domain": "ev-mwxnfnno0.example.test",
+              "state": "pending",
+              "verification_token": "<redacted:64>",
+              "verification_strategy": "dns",
+              "created_at": "2026-11-26T14:29:50.443Z",
+              "updated_at": "2026-11-26T14:29:52.481Z"
+            },
+            "created_at": "2026-11-26T14:29:52.484Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46J7JEC8PS04ZAFDXCKVH",
+            "event": "organization_role.created",
+            "data": {
+              "name": "Org ev",
+              "slug": "org-ev-mwxnfnno0",
+              "object": "organization_role",
+              "created_at": "2026-11-26T14:29:52.496Z",
+              "updated_at": "2026-11-26T14:29:52.496Z",
+              "description": null,
+              "permissions": [],
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "resource_type_slug": "organization"
+            },
+            "created_at": "2026-11-26T14:29:52.498Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46J7W91CAVT2N38HXWAV4",
+            "event": "organization_role.updated",
+            "data": {
+              "name": "Org ev 2",
+              "slug": "org-ev-mwxnfnno0",
+              "object": "organization_role",
+              "created_at": "2026-11-26T14:29:52.496Z",
+              "updated_at": "2026-11-26T14:29:52.507Z",
+              "description": null,
+              "permissions": [],
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "resource_type_slug": "organization"
+            },
+            "created_at": "2026-11-26T14:29:52.508Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46J82TYY6YRDFF0429KDW",
+            "event": "organization_role.deleted",
+            "data": {
+              "name": "Org ev 2",
+              "slug": "org-ev-mwxnfnno0",
+              "object": "organization_role",
+              "created_at": "2026-11-26T14:29:52.496Z",
+              "updated_at": "2026-11-26T14:29:52.507Z",
+              "description": null,
+              "permissions": [],
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "resource_type_slug": "organization"
+            },
+            "created_at": "2026-11-26T14:29:52.514Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46J8SF78N24HHMMGC0MBX",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "email": "ev-mwxnfpc40@example.test",
+              "email_verified": true,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:52.519Z",
+              "updated_at": "2026-11-26T14:29:52.519Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:52.537Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46J90J94G0VVR97QRYCES",
+            "event": "user.updated",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "email": "ev-mwxnfpc40@example.test",
+              "email_verified": true,
+              "first_name": "Ev",
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:52.519Z",
+              "updated_at": "2026-11-26T14:29:52.544117175Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:52.544Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46J99HD709J7VQCBABB00",
+            "event": "organization_membership.created",
+            "data": {
+              "object": "organization_membership",
+              "id": "om_01M8C46J98E6ZKDQ6G0ATW4YTZ",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "status": "active",
+              "directory_managed": false,
+              "role": {
+                "slug": "member"
+              },
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "custom_attributes": {},
+              "created_at": "2026-11-26T14:29:52.550Z",
+              "updated_at": "2026-11-26T14:29:52.550Z"
+            },
+            "created_at": "2026-11-26T14:29:52.553Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46J9NMHKR4ESHJNC8N0CJ",
+            "event": "organization_membership.updated",
+            "data": {
+              "object": "organization_membership",
+              "id": "om_01M8C46J98E6ZKDQ6G0ATW4YTZ",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "status": "active",
+              "directory_managed": false,
+              "role": {
+                "slug": "ev-role-mwxnfnno0"
+              },
+              "roles": [
+                {
+                  "slug": "ev-role-mwxnfnno0"
+                }
+              ],
+              "custom_attributes": {},
+              "created_at": "2026-11-26T14:29:52.550Z",
+              "updated_at": "2026-11-26T14:29:52.562711008Z"
+            },
+            "created_at": "2026-11-26T14:29:52.565Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JA2K15FKYD04C1SGS2E",
+            "event": "invitation.created",
+            "data": {
+              "object": "invitation",
+              "id": "invitation_01M8C46J9V52MDZAW0BGAJN3AW",
+              "email": "evinv-mwxnfpdk1@example.test",
+              "state": "pending",
+              "accepted_at": null,
+              "revoked_at": null,
+              "expires_at": "2026-12-03T14:29:52.571Z",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "inviter_user_id": null,
+              "accepted_user_id": null,
+              "role_slug": "member",
+              "created_at": "2026-11-26T14:29:52.571Z",
+              "updated_at": "2026-11-26T14:29:52.571Z"
+            },
+            "created_at": "2026-11-26T14:29:52.578Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JADBH1MA2AM8HBMTQWK",
+            "event": "invitation.resent",
+            "data": {
+              "object": "invitation",
+              "id": "invitation_01M8C46J9V52MDZAW0BGAJN3AW",
+              "email": "evinv-mwxnfpdk1@example.test",
+              "state": "pending",
+              "accepted_at": null,
+              "revoked_at": null,
+              "expires_at": "2026-12-03T14:29:52.571Z",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "inviter_user_id": null,
+              "accepted_user_id": null,
+              "role_slug": "member",
+              "created_at": "2026-11-26T14:29:52.571Z",
+              "updated_at": "2026-11-26T14:29:52.585Z"
+            },
+            "created_at": "2026-11-26T14:29:52.589Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JAMPTBBJ3N101G1X5B1",
+            "event": "invitation.revoked",
+            "data": {
+              "object": "invitation",
+              "id": "invitation_01M8C46J9V52MDZAW0BGAJN3AW",
+              "email": "evinv-mwxnfpdk1@example.test",
+              "state": "revoked",
+              "accepted_at": null,
+              "revoked_at": "2026-11-26T14:29:52.595Z",
+              "expires_at": "2026-12-03T14:29:52.571Z",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "inviter_user_id": null,
+              "accepted_user_id": null,
+              "role_slug": "member",
+              "created_at": "2026-11-26T14:29:52.571Z",
+              "updated_at": "2026-11-26T14:29:52.595Z"
+            },
+            "created_at": "2026-11-26T14:29:52.596Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JB7NEVJECRTTD77TGBH",
+            "event": "authentication.password_failed",
+            "data": {
+              "type": "password",
+              "email": "ev-mwxnfpc40@example.test",
+              "error": {
+                "code": "invalid_credentials",
+                "message": "Invalid credentials for 'ev-mwxnfpc40@example.test'."
+              },
+              "status": "failed",
+              "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "ip_address": null,
+              "user_agent": null
+            },
+            "created_at": "2026-11-26T14:29:52.615Z",
+            "context": {
+              "client_id": "client_01TWERK0SENVA0000000000AAA"
+            }
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JBSRF2AXYZRRVBNKXHE",
+            "event": "authentication.password_succeeded",
+            "data": {
+              "type": "password",
+              "email": "ev-mwxnfpc40@example.test",
+              "status": "succeeded",
+              "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "ip_address": null,
+              "user_agent": null
+            },
+            "created_at": "2026-11-26T14:29:52.633Z",
+            "context": {
+              "client_id": "client_01TWERK0SENVA0000000000AAA"
+            }
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JBT3T22NFNNEN3DEB0R",
+            "event": "session.created",
+            "data": {
+              "object": "session",
+              "id": "session_01M8C46JBT6X2087WPPWNG0CY0",
+              "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "status": "active",
+              "auth_method": "password",
+              "ip_address": null,
+              "user_agent": null,
+              "expires_at": "2026-12-26T14:29:52.634Z",
+              "ended_at": null,
+              "created_at": "2026-11-26T14:29:52.634Z",
+              "updated_at": "2026-11-26T14:29:52.634Z"
+            },
+            "created_at": "2026-11-26T14:29:52.634Z",
+            "context": {
+              "client_id": "client_01TWERK0SENVA0000000000AAA"
+            }
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JC3M24TZJXVV0CB21A4",
+            "event": "session.revoked",
+            "data": {
+              "object": "session",
+              "id": "session_01M8C46JBT6X2087WPPWNG0CY0",
+              "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "status": "revoked",
+              "auth_method": "password",
+              "ip_address": null,
+              "user_agent": null,
+              "expires_at": "2026-12-26T14:29:52.634Z",
+              "ended_at": "2026-11-26T14:29:52.642Z",
+              "created_at": "2026-11-26T14:29:52.634Z",
+              "updated_at": "2026-11-26T14:29:52.642Z"
+            },
+            "created_at": "2026-11-26T14:29:52.643Z",
+            "context": {
+              "client_id": "client_01TWERK0SENVA0000000000AAA"
+            }
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JCAXP3ZVJGRXCJXQTW2",
+            "event": "organization_membership.updated",
+            "data": {
+              "object": "organization_membership",
+              "id": "om_01M8C46J98E6ZKDQ6G0ATW4YTZ",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "status": "inactive",
+              "directory_managed": false,
+              "role": {
+                "slug": "ev-role-mwxnfnno0"
+              },
+              "roles": [
+                {
+                  "slug": "ev-role-mwxnfnno0"
+                }
+              ],
+              "custom_attributes": {},
+              "created_at": "2026-11-26T14:29:52.550Z",
+              "updated_at": "2026-11-26T14:29:52.649424425Z"
+            },
+            "created_at": "2026-11-26T14:29:52.650Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JCJ1KMRP0F8YC8Y4Y01",
+            "event": "organization_membership.deleted",
+            "data": {
+              "object": "organization_membership",
+              "id": "om_01M8C46J98E6ZKDQ6G0ATW4YTZ",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "status": "inactive",
+              "directory_managed": false,
+              "role": {
+                "slug": "ev-role-mwxnfnno0"
+              },
+              "roles": [
+                {
+                  "slug": "ev-role-mwxnfnno0"
+                }
+              ],
+              "custom_attributes": {},
+              "created_at": "2026-11-26T14:29:52.550Z",
+              "updated_at": "2026-11-26T14:29:52.655967759Z"
+            },
+            "created_at": "2026-11-26T14:29:52.658Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JD3KRCFMQ6525XHW1R0",
+            "event": "user.deleted",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "email": "ev-mwxnfpc40@example.test",
+              "email_verified": true,
+              "first_name": "Ev",
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "last_sign_in_at": "2026-11-26T14:29:52.634Z",
+              "locale": null,
+              "created_at": "2026-11-26T14:29:52.519Z",
+              "updated_at": "2026-11-26T14:29:52.662409425Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:52.675Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JDRKTHDEQNVA6YG7CPD",
+            "event": "organization.deleted",
+            "data": {
+              "object": "organization",
+              "id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "name": "Ev2 mwxnfnno0",
+              "created_at": "2026-11-26T14:29:50.426Z",
+              "updated_at": "2026-11-26T14:29:50.436Z",
+              "domains": [],
+              "metadata": {},
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:52.696Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JDXH5P3BBECWENR1Q05",
+            "event": "permission.deleted",
+            "data": {
+              "object": "permission",
+              "id": "permission_01M8C46G4Y9H4J6GTEC0BV21KF",
+              "slug": "ev:p-mwxnfnno0",
+              "name": "P2",
+              "description": null,
+              "system": false,
+              "resource_type_slug": "organization",
+              "created_at": "2026-11-26T14:29:50.366Z",
+              "updated_at": "2026-11-26T14:29:52.701Z"
+            },
+            "created_at": "2026-11-26T14:29:52.701Z",
+            "context": {}
+          }
+        ],
+        "list_metadata": {
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/events?events=user.created&events=user.updated&events=user.deleted&events=organization.created&events=organization.updated&events=organization.deleted&events=organization_domain.created&events=organization_domain.updated&events=organization_domain.deleted&events=organization_domain.verified&events=organization_membership.created&events=organization_membership.updated&events=organization_membership.deleted&events=invitation.created&events=invitation.accepted&events=invitation.revoked&events=invitation.resent&events=role.created&events=role.updated&events=organization_role.created&events=organization_role.updated&events=organization_role.deleted&events=permission.created&events=permission.updated&events=permission.deleted&events=session.created&events=session.revoked&events=authentication.password_succeeded&events=authentication.password_failed&events=authentication.magic_auth_succeeded&events=magic_auth.created&events=connection.deleted&limit=100&range_start=2026-11-26T14:29:49.340Z",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "event",
+            "id": "event_01M8C46G4YQH13F38FW9PP6SZX",
+            "event": "permission.created",
+            "data": {
+              "object": "permission",
+              "id": "permission_01M8C46G4Y9H4J6GTEC0BV21KF",
+              "slug": "ev:p-mwxnfnno0",
+              "name": "P",
+              "description": null,
+              "system": false,
+              "resource_type_slug": "organization",
+              "created_at": "2026-11-26T14:29:50.366Z",
+              "updated_at": "2026-11-26T14:29:50.366Z"
+            },
+            "created_at": "2026-11-26T14:29:50.366Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46G596K0SASW35MGH74AC",
+            "event": "permission.updated",
+            "data": {
+              "object": "permission",
+              "id": "permission_01M8C46G4Y9H4J6GTEC0BV21KF",
+              "slug": "ev:p-mwxnfnno0",
+              "name": "P2",
+              "description": null,
+              "system": false,
+              "resource_type_slug": "organization",
+              "created_at": "2026-11-26T14:29:50.366Z",
+              "updated_at": "2026-11-26T14:29:50.377Z"
+            },
+            "created_at": "2026-11-26T14:29:50.377Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46G5V6CWV4841VXYJERFH",
+            "event": "role.created",
+            "data": {
+              "slug": "ev-role-mwxnfnno0",
+              "object": "role",
+              "created_at": "2026-11-26T14:29:50.385808924Z",
+              "updated_at": "2026-11-26T14:29:50.385808924Z",
+              "permissions": [],
+              "resource_type_slug": "organization"
+            },
+            "created_at": "2026-11-26T14:29:50.395Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46G6AXCJBQGP0AMKRR0BA",
+            "event": "role.updated",
+            "data": {
+              "slug": "ev-role-mwxnfnno0",
+              "object": "role",
+              "created_at": "2026-11-26T14:29:50.385808924Z",
+              "updated_at": "2026-11-26T14:29:50.385808924Z",
+              "permissions": [
+                "ev:p-mwxnfnno0"
+              ],
+              "resource_type_slug": "organization"
+            },
+            "created_at": "2026-11-26T14:29:50.410Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46G6XA7CN1HNZFK7ECV0G",
+            "event": "organization.created",
+            "data": {
+              "object": "organization",
+              "id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "name": "Ev mwxnfnno0",
+              "created_at": "2026-11-26T14:29:50.426Z",
+              "updated_at": "2026-11-26T14:29:50.426Z",
+              "domains": [],
+              "metadata": {},
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:50.429Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46G74JYR0HP05HSQKW4DH",
+            "event": "organization.updated",
+            "data": {
+              "object": "organization",
+              "id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "name": "Ev2 mwxnfnno0",
+              "created_at": "2026-11-26T14:29:50.426Z",
+              "updated_at": "2026-11-26T14:29:50.436Z",
+              "domains": [],
+              "metadata": {},
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:50.436Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46G7CV1R2N4TV1GPD5KJK",
+            "event": "organization_domain.created",
+            "data": {
+              "object": "organization_domain",
+              "id": "org_domain_01M8C46G7BZKZNBC50JG0FCSR1",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "domain": "ev-mwxnfnno0.example.test",
+              "state": "pending",
+              "verification_token": "<redacted:64>",
+              "verification_strategy": "dns",
+              "created_at": "2026-11-26T14:29:50.443Z",
+              "updated_at": "2026-11-26T14:29:50.443Z"
+            },
+            "created_at": "2026-11-26T14:29:50.444Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46J6K4HH1H2VMR6C89NAQ",
+            "event": "organization_domain.updated",
+            "data": {
+              "object": "organization_domain",
+              "id": "org_domain_01M8C46G7BZKZNBC50JG0FCSR1",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "domain": "ev-mwxnfnno0.example.test",
+              "state": "pending",
+              "verification_token": "<redacted:64>",
+              "verification_strategy": "dns",
+              "created_at": "2026-11-26T14:29:50.443Z",
+              "updated_at": "2026-11-26T14:29:50.449Z"
+            },
+            "created_at": "2026-11-26T14:29:52.467Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46J74EE5793A9Y2G9A4KF",
+            "event": "organization_domain.deleted",
+            "data": {
+              "object": "organization_domain",
+              "id": "org_domain_01M8C46G7BZKZNBC50JG0FCSR1",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "domain": "ev-mwxnfnno0.example.test",
+              "state": "pending",
+              "verification_token": "<redacted:64>",
+              "verification_strategy": "dns",
+              "created_at": "2026-11-26T14:29:50.443Z",
+              "updated_at": "2026-11-26T14:29:52.481Z"
+            },
+            "created_at": "2026-11-26T14:29:52.484Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46J7JEC8PS04ZAFDXCKVH",
+            "event": "organization_role.created",
+            "data": {
+              "name": "Org ev",
+              "slug": "org-ev-mwxnfnno0",
+              "object": "organization_role",
+              "created_at": "2026-11-26T14:29:52.496Z",
+              "updated_at": "2026-11-26T14:29:52.496Z",
+              "description": null,
+              "permissions": [],
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "resource_type_slug": "organization"
+            },
+            "created_at": "2026-11-26T14:29:52.498Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46J7W91CAVT2N38HXWAV4",
+            "event": "organization_role.updated",
+            "data": {
+              "name": "Org ev 2",
+              "slug": "org-ev-mwxnfnno0",
+              "object": "organization_role",
+              "created_at": "2026-11-26T14:29:52.496Z",
+              "updated_at": "2026-11-26T14:29:52.507Z",
+              "description": null,
+              "permissions": [],
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "resource_type_slug": "organization"
+            },
+            "created_at": "2026-11-26T14:29:52.508Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46J82TYY6YRDFF0429KDW",
+            "event": "organization_role.deleted",
+            "data": {
+              "name": "Org ev 2",
+              "slug": "org-ev-mwxnfnno0",
+              "object": "organization_role",
+              "created_at": "2026-11-26T14:29:52.496Z",
+              "updated_at": "2026-11-26T14:29:52.507Z",
+              "description": null,
+              "permissions": [],
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "resource_type_slug": "organization"
+            },
+            "created_at": "2026-11-26T14:29:52.514Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46J8SF78N24HHMMGC0MBX",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "email": "ev-mwxnfpc40@example.test",
+              "email_verified": true,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:52.519Z",
+              "updated_at": "2026-11-26T14:29:52.519Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:52.537Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46J90J94G0VVR97QRYCES",
+            "event": "user.updated",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "email": "ev-mwxnfpc40@example.test",
+              "email_verified": true,
+              "first_name": "Ev",
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:52.519Z",
+              "updated_at": "2026-11-26T14:29:52.544117175Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:52.544Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46J99HD709J7VQCBABB00",
+            "event": "organization_membership.created",
+            "data": {
+              "object": "organization_membership",
+              "id": "om_01M8C46J98E6ZKDQ6G0ATW4YTZ",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "status": "active",
+              "directory_managed": false,
+              "role": {
+                "slug": "member"
+              },
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "custom_attributes": {},
+              "created_at": "2026-11-26T14:29:52.550Z",
+              "updated_at": "2026-11-26T14:29:52.550Z"
+            },
+            "created_at": "2026-11-26T14:29:52.553Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46J9NMHKR4ESHJNC8N0CJ",
+            "event": "organization_membership.updated",
+            "data": {
+              "object": "organization_membership",
+              "id": "om_01M8C46J98E6ZKDQ6G0ATW4YTZ",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "status": "active",
+              "directory_managed": false,
+              "role": {
+                "slug": "ev-role-mwxnfnno0"
+              },
+              "roles": [
+                {
+                  "slug": "ev-role-mwxnfnno0"
+                }
+              ],
+              "custom_attributes": {},
+              "created_at": "2026-11-26T14:29:52.550Z",
+              "updated_at": "2026-11-26T14:29:52.562711008Z"
+            },
+            "created_at": "2026-11-26T14:29:52.565Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JA2K15FKYD04C1SGS2E",
+            "event": "invitation.created",
+            "data": {
+              "object": "invitation",
+              "id": "invitation_01M8C46J9V52MDZAW0BGAJN3AW",
+              "email": "evinv-mwxnfpdk1@example.test",
+              "state": "pending",
+              "accepted_at": null,
+              "revoked_at": null,
+              "expires_at": "2026-12-03T14:29:52.571Z",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "inviter_user_id": null,
+              "accepted_user_id": null,
+              "role_slug": "member",
+              "created_at": "2026-11-26T14:29:52.571Z",
+              "updated_at": "2026-11-26T14:29:52.571Z"
+            },
+            "created_at": "2026-11-26T14:29:52.578Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JADBH1MA2AM8HBMTQWK",
+            "event": "invitation.resent",
+            "data": {
+              "object": "invitation",
+              "id": "invitation_01M8C46J9V52MDZAW0BGAJN3AW",
+              "email": "evinv-mwxnfpdk1@example.test",
+              "state": "pending",
+              "accepted_at": null,
+              "revoked_at": null,
+              "expires_at": "2026-12-03T14:29:52.571Z",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "inviter_user_id": null,
+              "accepted_user_id": null,
+              "role_slug": "member",
+              "created_at": "2026-11-26T14:29:52.571Z",
+              "updated_at": "2026-11-26T14:29:52.585Z"
+            },
+            "created_at": "2026-11-26T14:29:52.589Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JAMPTBBJ3N101G1X5B1",
+            "event": "invitation.revoked",
+            "data": {
+              "object": "invitation",
+              "id": "invitation_01M8C46J9V52MDZAW0BGAJN3AW",
+              "email": "evinv-mwxnfpdk1@example.test",
+              "state": "revoked",
+              "accepted_at": null,
+              "revoked_at": "2026-11-26T14:29:52.595Z",
+              "expires_at": "2026-12-03T14:29:52.571Z",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "inviter_user_id": null,
+              "accepted_user_id": null,
+              "role_slug": "member",
+              "created_at": "2026-11-26T14:29:52.571Z",
+              "updated_at": "2026-11-26T14:29:52.595Z"
+            },
+            "created_at": "2026-11-26T14:29:52.596Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JB7NEVJECRTTD77TGBH",
+            "event": "authentication.password_failed",
+            "data": {
+              "type": "password",
+              "email": "ev-mwxnfpc40@example.test",
+              "error": {
+                "code": "invalid_credentials",
+                "message": "Invalid credentials for 'ev-mwxnfpc40@example.test'."
+              },
+              "status": "failed",
+              "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "ip_address": null,
+              "user_agent": null
+            },
+            "created_at": "2026-11-26T14:29:52.615Z",
+            "context": {
+              "client_id": "client_01TWERK0SENVA0000000000AAA"
+            }
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JBSRF2AXYZRRVBNKXHE",
+            "event": "authentication.password_succeeded",
+            "data": {
+              "type": "password",
+              "email": "ev-mwxnfpc40@example.test",
+              "status": "succeeded",
+              "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "ip_address": null,
+              "user_agent": null
+            },
+            "created_at": "2026-11-26T14:29:52.633Z",
+            "context": {
+              "client_id": "client_01TWERK0SENVA0000000000AAA"
+            }
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JBT3T22NFNNEN3DEB0R",
+            "event": "session.created",
+            "data": {
+              "object": "session",
+              "id": "session_01M8C46JBT6X2087WPPWNG0CY0",
+              "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "status": "active",
+              "auth_method": "password",
+              "ip_address": null,
+              "user_agent": null,
+              "expires_at": "2026-12-26T14:29:52.634Z",
+              "ended_at": null,
+              "created_at": "2026-11-26T14:29:52.634Z",
+              "updated_at": "2026-11-26T14:29:52.634Z"
+            },
+            "created_at": "2026-11-26T14:29:52.634Z",
+            "context": {
+              "client_id": "client_01TWERK0SENVA0000000000AAA"
+            }
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JC3M24TZJXVV0CB21A4",
+            "event": "session.revoked",
+            "data": {
+              "object": "session",
+              "id": "session_01M8C46JBT6X2087WPPWNG0CY0",
+              "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "status": "revoked",
+              "auth_method": "password",
+              "ip_address": null,
+              "user_agent": null,
+              "expires_at": "2026-12-26T14:29:52.634Z",
+              "ended_at": "2026-11-26T14:29:52.642Z",
+              "created_at": "2026-11-26T14:29:52.634Z",
+              "updated_at": "2026-11-26T14:29:52.642Z"
+            },
+            "created_at": "2026-11-26T14:29:52.643Z",
+            "context": {
+              "client_id": "client_01TWERK0SENVA0000000000AAA"
+            }
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JCAXP3ZVJGRXCJXQTW2",
+            "event": "organization_membership.updated",
+            "data": {
+              "object": "organization_membership",
+              "id": "om_01M8C46J98E6ZKDQ6G0ATW4YTZ",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "status": "inactive",
+              "directory_managed": false,
+              "role": {
+                "slug": "ev-role-mwxnfnno0"
+              },
+              "roles": [
+                {
+                  "slug": "ev-role-mwxnfnno0"
+                }
+              ],
+              "custom_attributes": {},
+              "created_at": "2026-11-26T14:29:52.550Z",
+              "updated_at": "2026-11-26T14:29:52.649424425Z"
+            },
+            "created_at": "2026-11-26T14:29:52.650Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JCJ1KMRP0F8YC8Y4Y01",
+            "event": "organization_membership.deleted",
+            "data": {
+              "object": "organization_membership",
+              "id": "om_01M8C46J98E6ZKDQ6G0ATW4YTZ",
+              "organization_id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "user_id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "status": "inactive",
+              "directory_managed": false,
+              "role": {
+                "slug": "ev-role-mwxnfnno0"
+              },
+              "roles": [
+                {
+                  "slug": "ev-role-mwxnfnno0"
+                }
+              ],
+              "custom_attributes": {},
+              "created_at": "2026-11-26T14:29:52.550Z",
+              "updated_at": "2026-11-26T14:29:52.655967759Z"
+            },
+            "created_at": "2026-11-26T14:29:52.658Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JD3KRCFMQ6525XHW1R0",
+            "event": "user.deleted",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "email": "ev-mwxnfpc40@example.test",
+              "email_verified": true,
+              "first_name": "Ev",
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "last_sign_in_at": "2026-11-26T14:29:52.634Z",
+              "locale": null,
+              "created_at": "2026-11-26T14:29:52.519Z",
+              "updated_at": "2026-11-26T14:29:52.662409425Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:52.675Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JDRKTHDEQNVA6YG7CPD",
+            "event": "organization.deleted",
+            "data": {
+              "object": "organization",
+              "id": "org_01M8C46G6T998M0N1EBDBQ2Y4C",
+              "name": "Ev2 mwxnfnno0",
+              "created_at": "2026-11-26T14:29:50.426Z",
+              "updated_at": "2026-11-26T14:29:50.436Z",
+              "domains": [],
+              "metadata": {},
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:52.696Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JDXH5P3BBECWENR1Q05",
+            "event": "permission.deleted",
+            "data": {
+              "object": "permission",
+              "id": "permission_01M8C46G4Y9H4J6GTEC0BV21KF",
+              "slug": "ev:p-mwxnfnno0",
+              "name": "P2",
+              "description": null,
+              "system": false,
+              "resource_type_slug": "organization",
+              "created_at": "2026-11-26T14:29:50.366Z",
+              "updated_at": "2026-11-26T14:29:52.701Z"
+            },
+            "created_at": "2026-11-26T14:29:52.701Z",
+            "context": {}
+          }
+        ],
+        "list_metadata": {
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "note": "event types whose data keys equal a shape captured from real WorkOS: organization.created, organization.updated, user.created, organization_membership.created, organization_membership.updated, invitation.created, invitation.resent, invitation.revoked, authentication.password_failed, authentication.password_succeeded, session.created, organization_membership.deleted, user.deleted, organization.deleted"
+  },
+  {
+    "note": "event types produced here that the capture did not include: permission.created, permission.updated, role.created, role.updated, organization_domain.created, organization_domain.updated, organization_domain.deleted, organization_role.created, organization_role.updated, organization_role.deleted, user.updated, session.revoked, permission.deleted"
+  }
+]

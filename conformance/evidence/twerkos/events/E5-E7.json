@@ -1,0 +1,727 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/webhook_endpoints",
+      "body": {
+        "endpoint_url": "http://host.docker.internal:53265/subscribed",
+        "events": [
+          "user.created",
+          "user.updated"
+        ]
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "webhook_endpoint",
+        "id": "we_01M8C46JTM0Y2J7YA840Y47Q5V",
+        "endpoint_url": "http://host.docker.internal:53265/subscribed",
+        "secret": "<redacted:25>",
+        "status": "enabled",
+        "events": [
+          "user.created",
+          "user.updated"
+        ],
+        "created_at": "2026-11-26T14:29:53.109Z",
+        "updated_at": "2026-11-26T14:29:53.109Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/webhook_endpoints",
+      "body": {
+        "endpoint_url": "http://host.docker.internal:53265/other-events",
+        "events": [
+          "organization.deleted"
+        ]
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "webhook_endpoint",
+        "id": "we_01M8C46JTRHDN876W7S03J6ETP",
+        "endpoint_url": "http://host.docker.internal:53265/other-events",
+        "secret": "<redacted:25>",
+        "status": "enabled",
+        "events": [
+          "organization.deleted"
+        ],
+        "created_at": "2026-11-26T14:29:53.112Z",
+        "updated_at": "2026-11-26T14:29:53.112Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/webhook_endpoints",
+      "body": {
+        "endpoint_url": "http://host.docker.internal:53265/disabled",
+        "events": [
+          "user.created"
+        ]
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "webhook_endpoint",
+        "id": "we_01M8C46JTWYA9N7CY69FV7AYAF",
+        "endpoint_url": "http://host.docker.internal:53265/disabled",
+        "secret": "<redacted:25>",
+        "status": "enabled",
+        "events": [
+          "user.created"
+        ],
+        "created_at": "2026-11-26T14:29:53.116Z",
+        "updated_at": "2026-11-26T14:29:53.116Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PATCH",
+      "url": "https://env-a.localhost:8443/webhook_endpoints/we_01M8C46JTWYA9N7CY69FV7AYAF",
+      "body": {
+        "status": "disabled"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "webhook_endpoint",
+        "id": "we_01M8C46JTWYA9N7CY69FV7AYAF",
+        "endpoint_url": "http://host.docker.internal:53265/disabled",
+        "secret": "<redacted:25>",
+        "status": "disabled",
+        "events": [
+          "user.created"
+        ],
+        "created_at": "2026-11-26T14:29:53.116Z",
+        "updated_at": "2026-11-26T14:29:53.120Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/user_management/users",
+      "body": {
+        "email": "hook-mwxnfpse4@example.test",
+        "first_name": "Zoë",
+        "last_name": "O'Brien / \"quoted\""
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C46JV525MJN6YXTA602EZV",
+        "email": "hook-mwxnfpse4@example.test",
+        "email_verified": false,
+        "first_name": "Zoë",
+        "last_name": "O'Brien / \"quoted\"",
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T14:29:53.124Z",
+        "updated_at": "2026-11-26T14:29:53.124Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/events?events=user.created&range_start=2026-11-26T14%3A28%3A53.340Z&limit=100",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "event",
+            "id": "event_01M8C45165TR6SKJ22NXBVRF4E",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C451650NAJ15306BQTFSNY",
+              "email": "ev-mwxnemjg0@example.test",
+              "email_verified": true,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:02.241Z",
+              "updated_at": "2026-11-26T14:29:02.241Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:02.277Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C451RCH7P1VXHMTP3X6KN2",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C451RCYTVKR798Z6B5P58H",
+              "email": "e2-mwxnemzh1-mwxnen0n2@example.test",
+              "email_verified": false,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:02.858Z",
+              "updated_at": "2026-11-26T14:29:02.858Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:02.860Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C451RRP1DR4T3QH43F4RB5",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C451RRP9Y2P5A8ATQFFX83",
+              "email": "e2-mwxnemzh1-mwxnen0z3@example.test",
+              "email_verified": false,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:02.871Z",
+              "updated_at": "2026-11-26T14:29:02.871Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:02.873Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C451S4XZN50WM08PDSPAV8",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C451S4G3CJR6S90MA403HY",
+              "email": "e2-mwxnemzh1-mwxnen1b4@example.test",
+              "email_verified": false,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:02.882Z",
+              "updated_at": "2026-11-26T14:29:02.882Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:02.884Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C451SFEGBX0A152M5T4WBF",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C451SFFP658AW51EW3F0FS",
+              "email": "e2-mwxnemzh1-mwxnen1m5@example.test",
+              "email_verified": false,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:02.893Z",
+              "updated_at": "2026-11-26T14:29:02.893Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:02.895Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C451SSNX1A1TVVCJXZ3S2M",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C451SSM41NAS398GD31YAX",
+              "email": "e2-mwxnemzh1-mwxnen1x6@example.test",
+              "email_verified": false,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:02.904Z",
+              "updated_at": "2026-11-26T14:29:02.904Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:02.905Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C4522M3Z5VFCGKXGKRHHQ0",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C4522M07ERDG32FY0XZKF3",
+              "email": "console-mwxnen452@example.test",
+              "email_verified": true,
+              "first_name": "Con",
+              "last_name": "Sole",
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:03.180Z",
+              "updated_at": "2026-11-26T14:29:03.180Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:03.188Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C465TVX5104MC5STZ1FAG9",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C465TTW6N2CE2ABB7YCQKJ",
+              "email": "ev-mwxnffh10@example.test",
+              "email_verified": true,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:39.739Z",
+              "updated_at": "2026-11-26T14:29:39.739Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:39.803Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C466DG11FZ9TKQ4ZP0CFJH",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C466DG8023MS21N7TVS7QY",
+              "email": "e2-mwxnffya1-mwxnffzf2@example.test",
+              "email_verified": false,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:40.398Z",
+              "updated_at": "2026-11-26T14:29:40.398Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:40.400Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C466DX5CXGAHKK0181FRMS",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C466DX775NFKYXNPJNPA7B",
+              "email": "e2-mwxnffya1-mwxnffzr3@example.test",
+              "email_verified": false,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:40.411Z",
+              "updated_at": "2026-11-26T14:29:40.411Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:40.413Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C466E971Q0TFFYJD3BA3B2",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C466E8D15MF3KGVXBQ5BSC",
+              "email": "e2-mwxnffya1-mwxnfg044@example.test",
+              "email_verified": false,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:40.423Z",
+              "updated_at": "2026-11-26T14:29:40.423Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:40.425Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C466EMYYBCZ32A4J77GE7H",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C466EM5AQW1VS3BEPZ9R5T",
+              "email": "e2-mwxnffya1-mwxnfg0g5@example.test",
+              "email_verified": false,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:40.435Z",
+              "updated_at": "2026-11-26T14:29:40.435Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:40.436Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C466EZMJ2J6FPT9NM5MQZX",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C466EZWR6ZQGH9ZJTJNG5F",
+              "email": "e2-mwxnffya1-mwxnfg0q6@example.test",
+              "email_verified": false,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:40.445Z",
+              "updated_at": "2026-11-26T14:29:40.445Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:40.447Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C466QAJY8K8WGFF5ZG9JSE",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C466QAHJ876VP3YA1RWG7E",
+              "email": "console-mwxnfg322@example.test",
+              "email_verified": true,
+              "first_name": "Con",
+              "last_name": "Sole",
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:40.706Z",
+              "updated_at": "2026-11-26T14:29:40.706Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:40.714Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46J8SF78N24HHMMGC0MBX",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C46J8SWA7D5WRKVVNYJZQ1",
+              "email": "ev-mwxnfpc40@example.test",
+              "email_verified": true,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:52.519Z",
+              "updated_at": "2026-11-26T14:29:52.519Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:52.537Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JFM662D8A0KF5M05J7T",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C46JFMS6E7QCAKR1BYTP6K",
+              "email": "e2-mwxnfphv1-mwxnfpip2@example.test",
+              "email_verified": false,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:52.755Z",
+              "updated_at": "2026-11-26T14:29:52.755Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:52.756Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JFYD8BHTTRR7G8DPN5J",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C46JFYASVH38YS7D60J0D2",
+              "email": "e2-mwxnfphv1-mwxnfpiy3@example.test",
+              "email_verified": false,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:52.765Z",
+              "updated_at": "2026-11-26T14:29:52.765Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:52.766Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JG9KG4MDMHQ5EFRARS2",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C46JG8CZKWVRVRBNHQH16Z",
+              "email": "e2-mwxnfphv1-mwxnfpj94@example.test",
+              "email_verified": false,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:52.776Z",
+              "updated_at": "2026-11-26T14:29:52.776Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:52.777Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JGM1ZJ2SDVBBMQ329T5",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C46JGMSA4NT1NFPVNAYRT3",
+              "email": "e2-mwxnfphv1-mwxnfpjj5@example.test",
+              "email_verified": false,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:52.787Z",
+              "updated_at": "2026-11-26T14:29:52.787Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:52.788Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JGWA77RGMJ000AZ5MQJ",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C46JGWX8G96R0N33FAX1RE",
+              "email": "e2-mwxnfphv1-mwxnfpjs6@example.test",
+              "email_verified": false,
+              "first_name": null,
+              "last_name": null,
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:52.795Z",
+              "updated_at": "2026-11-26T14:29:52.795Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:52.796Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JKSNJHB7V5J9N8JH5YJ",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C46JKSV0KC8F2C83YKG603",
+              "email": "console-mwxnfplg2@example.test",
+              "email_verified": true,
+              "first_name": "Con",
+              "last_name": "Sole",
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:52.888Z",
+              "updated_at": "2026-11-26T14:29:52.888Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:52.889Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01M8C46JV57RX5P0KS06ZMDDQA",
+            "event": "user.created",
+            "data": {
+              "object": "user",
+              "id": "user_01M8C46JV525MJN6YXTA602EZV",
+              "email": "hook-mwxnfpse4@example.test",
+              "email_verified": false,
+              "first_name": "Zoë",
+              "last_name": "O'Brien / \"quoted\"",
+              "name": null,
+              "profile_picture_url": null,
+              "metadata": {},
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-11-26T14:29:53.124Z",
+              "updated_at": "2026-11-26T14:29:53.124Z",
+              "external_id": null
+            },
+            "created_at": "2026-11-26T14:29:53.125Z",
+            "context": {}
+          }
+        ],
+        "list_metadata": {
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "note": "SDK verification of tampered deliveries: {\"wrong secret\":\"SignatureVerificationException: Signature hash does not match the expected signature hash for payload\",\"changed body\":\"SignatureVerificationException: Signature hash does not match the expected signature hash for payload\",\"old timestamp (tolerance 1 ms)\":\"SignatureVerificationException: Timestamp outside the tolerance zone\",\"signature of another delivery\":\"SignatureVerificationException: Signature hash does not match the expected signature hash for payload\"}"
+  },
+  {
+    "request": {
+      "method": "PUT",
+      "url": "https://env-a.localhost:8443/user_management/users/user_01M8C46JV525MJN6YXTA602EZV",
+      "body": {
+        "last_name": "Changed"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "user",
+        "id": "user_01M8C46JV525MJN6YXTA602EZV",
+        "email": "hook-mwxnfpse4@example.test",
+        "email_verified": false,
+        "first_name": "Zoë",
+        "last_name": "Changed",
+        "name": null,
+        "profile_picture_url": null,
+        "metadata": {},
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-11-26T14:29:53.124Z",
+        "updated_at": "2026-11-26T14:29:53.354334967Z",
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/webhook_endpoints/we_01M8C46JTM0Y2J7YA840Y47Q5V",
+      "body": null
+    },
+    "response": {
+      "status": 204,
+      "body": ""
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/webhook_endpoints/we_01M8C46JTRHDN876W7S03J6ETP",
+      "body": null
+    },
+    "response": {
+      "status": 204,
+      "body": ""
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/webhook_endpoints/we_01M8C46JTWYA9N7CY69FV7AYAF",
+      "body": null
+    },
+    "response": {
+      "status": 204,
+      "body": ""
+    }
+  }
+]
