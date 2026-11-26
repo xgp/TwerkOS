@@ -210,7 +210,7 @@ test('G6, G7 deleting a user in the Keycloak admin console removes the extension
   const ev = await w.events.listEvents({ events: ['user.deleted'], rangeStart: new Date(Date.now() - 60000).toISOString() });
   assert.ok(ev.data.some((e) => e.data.id === u.id), 'user.deleted reached the event log from the listener');
   // G7
-  for (const realm of ['env-a', 'env-b', 'env-c', 'env-d']) assert.ok((await kc('GET', `/admin/realms/${realm}/events/config`)).eventsListeners.includes('workos'), realm);
+  for (const realm of ['env-a', 'env-b', 'env-c', 'env-d']) assert.ok((await kc('GET', `/admin/realms/${realm}/events/config`)).eventsListeners.includes('ext-event-workos'), realm);
   save();
 });
 

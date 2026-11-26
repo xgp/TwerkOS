@@ -12,6 +12,7 @@ import io.phasetwo.keycloak.workos.util.WorkOSException;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -21,8 +22,7 @@ import lombok.extern.jbosslog.JBossLog;
 import org.apache.http.client.config.RequestConfig;
 import org.apache.http.client.methods.CloseableHttpResponse;
 import org.apache.http.client.methods.HttpPost;
-import org.apache.http.entity.ContentType;
-import org.apache.http.entity.StringEntity;
+import org.apache.http.entity.ByteArrayEntity;
 import org.apache.http.util.EntityUtils;
 import org.keycloak.connections.httpclient.HttpClientProvider;
 import org.keycloak.connections.jpa.JpaConnectionProvider;
@@ -274,7 +274,10 @@ public final class Webhooks {
                 + t
                 + ", v1="
                 + Crypto.hmacSha256Hex(secret == null ? "" : secret, t + "." + body));
-        post.setEntity(new StringEntity(body, ContentType.APPLICATION_JSON));
+        // exactly "application/json", as WorkOS sends it (captured): no charset parameter
+        ByteArrayEntity entity = new ByteArrayEntity(body.getBytes(StandardCharsets.UTF_8));
+        entity.setContentType("application/json");
+        post.setEntity(entity);
         // Keycloak's pooled client: truststore, proxy and connection limits come from the server
         int status;
         try (CloseableHttpResponse res =

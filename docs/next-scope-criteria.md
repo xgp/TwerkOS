@@ -67,7 +67,7 @@ Organization domains.
 | W5 | `createOrganizationDomain` → 201 `pending`, `verification_strategy: dns`, a `verification_token`; lower-cased |
 | W6 | `getOrganizationDomain`; `verifyOrganizationDomain` checks the DNS TXT record and returns the domain (still `pending` when the record is missing); `deleteOrganizationDomain` → 204, then 404 |
 | W7 | A domain verified through DNS becomes `verified`, and home-IdP routing and JIT membership follow it |
-| W8 | NS-14: adding or verifying a domain that another organization of the environment has verified → 409 `domain_verified_by_another_organization` (no WorkOS equivalent; with `workos.domain_uniqueness=off` the captured WorkOS behaviour applies) |
+| W8 | NS-14: adding or verifying a domain that another organization of the environment has verified → 409 `domain_verified_by_another_organization` (no WorkOS equivalent; with the setting `domain-uniqueness=off` the captured WorkOS behaviour applies) |
 | W9 | A conflict made out of band in Phase Two (two organizations verified for one domain) is logged, and hosted and headless domain routing pick neither |
 
 Negative: W-N8 duplicate in the same organization → 409 `domain_already_exists`. W-N9 verify a

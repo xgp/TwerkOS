@@ -253,8 +253,8 @@ Open https://kc.localhost:8443/admin and log in as `admin` / `admin`. Pick realm
 
 | Where | What to look at |
 |---|---|
-| Realm settings → Attributes, or the realm JSON | The `workos.*` attributes: hostname binding, `workos.access_token_seconds`, password-reset URL, and the environment settings of data-model.md §6.1 |
-| Realm settings → Events | The `workos` event listener, which adopts and reports changes made outside the WorkOS API |
+| Realm settings → Attributes, or the realm JSON | The `_providerConfig.workos.*` attributes: hostname binding and the environment settings listed in `extension/README.md` |
+| Realm settings → Events | The `ext-event-workos` event listener, which adopts and reports changes made outside the WorkOS API |
 | Realm roles | Environment roles: marked `workos.role=true`, with `workos.permissions` |
 | Clients → `client_01TWERK0SENVA…` | The WorkOS application: attribute `workos.application=true`, the registered redirect, logout and initiate-login URIs |
 | Organizations (Phase Two) | Acme, Umbrella, Globex and Initech, with their domains, members, roles (each environment role mirrored as an organization role, beside Phase Two's own administrative roles), invitations, and `workos.require_sso` on Globex. Organizations made through the API appear here too |
@@ -287,10 +287,11 @@ docker exec -it twerkos-postgres-1 psql -U keycloak keycloak -c 'select * from w
 
 | Path | What |
 |---|---|
-| `extension/src/main/java/io/phasetwo/twerkos/routing/` | Maps an environment hostname plus a WorkOS path to `/realms/{realm}/workos/...` |
-| `.../api/WorkOSRoot.java` | Sign-in, users, organizations, memberships, connections, the SSO API, and the 501 catch-all |
-| `.../api/AuthorizationResource.java`, `DomainsResource.java`, `InvitationsResource.java`, `PortalResource.java`, `EventsResource.java`, `WebhookEndpointsResource.java` | The other areas, one resource each |
-| `.../api/Api.java`, `Keyset.java` | Key check, `Idempotency-Key`, validation envelopes; database list pages with WorkOS cursors |
+| `extension/src/main/java/io/phasetwo/keycloak/workos/routing/` | Maps an environment hostname plus a WorkOS path to `/realms/{realm}/workos/...` |
+| `.../resource/WorkOSRoot.java` | Sign-in, users, organizations, memberships, connections, the SSO API, and the 501 catch-all |
+| `.../resource/AuthorizationResource.java`, `DomainsResource.java`, `InvitationsResource.java`, `PortalResource.java`, `EventsResource.java`, `WebhookEndpointsResource.java` | The other areas, one resource each |
+| `.../resource/Api.java`, `.../core/Keyset.java` | Key check and `Idempotency-Key`; database list pages with WorkOS cursors |
+| `.../resource/WorkOSAdminResource.java`, `.../representation/` | The operator API at `/admin/realms/{realm}/workos` |
 | `.../core/Hosted.java` | Hosted bridge: authorize, Keycloak login, picker, WorkOS code |
 | `.../core/Headless.java` | Password, Magic Auth, TOTP, email-verification and org-selection grants |
 | `.../core/Sessions.java`, `Tokens.java` | Refresh rotation, replay grace, switching, token issuing |
@@ -357,14 +358,15 @@ const w = new WorkOS({ apiKey: e.apiKey, clientId: e.clientId, apiHostname: e.ho
 ```
 
 Environment settings (default role, several roles, domain uniqueness, DNS resolver, webhook rules,
-invitation URL) are set with the same call that binds the hostname:
+invitation URL, token lifetime) are set through the operator API:
 
 ```
-curl -X PUT http://127.0.0.1:28080/realms/env-a/workos/admin/environment -H "Authorization: Bearer <master admin token>" \
-  -H 'content-type: application/json' -d '{"hostname":"env-a.localhost","origin":"https://env-a.localhost:8443","workos.multiple_roles":"false"}'
+curl -X PUT http://127.0.0.1:28080/admin/realms/env-a/workos/config -H "Authorization: Bearer <admin token>" \
+  -H 'content-type: application/json' -d '{"config":{"multiple-roles":"false"}}'
 ```
 
-The settings are listed in [data-model.md](data-model.md) §6.1. A value of `null` removes one.
+The settings and the rest of the operator API are listed in `extension/README.md`. A value of
+`null` removes a setting; `GET` on the same path shows what is set.
 
 ## 8. Okta and Entra (env-c)
 

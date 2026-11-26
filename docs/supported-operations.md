@@ -164,7 +164,7 @@ Differences from real WorkOS that an application can observe.
 
 **Writes**
 - Deletes are immediate; WorkOS's are asynchronous (D-37).
-- A domain another organization has verified cannot be added or verified (NS-14); real WorkOS allows it. `workos.domain_uniqueness=off` gives WorkOS's behaviour (D-30).
+- A domain another organization has verified cannot be added or verified (NS-14); real WorkOS allows it. The setting `domain-uniqueness=off` gives WorkOS's behaviour (D-30).
 - `verifyOrganizationDomain` checks DNS once, now. `organization_domain.verification_failed` never fires (D-38).
 - `Idempotency-Key` replays are honoured; real WorkOS ignores the key on these endpoints (D-29).
 - `GET /organizations` without `order` pages as `order=desc`; real WorkOS has a different cursor convention there. The SDKs always send `order` (D-32).

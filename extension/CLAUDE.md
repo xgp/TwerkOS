@@ -1,0 +1,109 @@
+# CLAUDE.md
+
+Agent brief for the `keycloak-workos-compat` extension. Keep it true: update it in the same change
+that invalidates it. The project-level documents are in `../docs/`.
+
+## Build & Test Commands
+
+```
+mvn clean install                               # unit + container tests
+mvn test -Dtest=Class#method
+mvn verify -Pcypress-tests,integration-tests    # CI: coverage and the database matrix
+mvn spotless:apply                              # before every commit; the build checks formatting
+../bin/poc up && ../bin/poc setup && ../bin/poc test   # the acceptance suite (WorkOS SDKs, Playwright)
+```
+
+Java 21 (run Maven on JDK 21). Docker is required for the container tests (Testcontainers, image
+`quay.io/phasetwo/keycloak-crdb:<keycloak.version>`) and for the stack.
+
+Do not run `mvn clean` or `mvn package` while the stack is serving tests: the stack mounts
+`target/keycloak-workos-compat.jar`, and removing it breaks the running server.
+
+## Architecture Overview
+
+One JAR for Keycloak's `providers/`, registered with `@AutoService`, no framework. It needs
+keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
+
+- `WorkOS` — constants: provider ids, `_providerConfig.workos.*` keys.
+- `routing/` — `WorkOSRootPathFilter` (pre-matching JAX-RS filter: environment hostname + WorkOS root
+  path → `/realms/{realm}/workos/...`), `HostRealmResolver` (host → realm map, reloaded off the
+  event loop).
+- `resource/` — REST.
+  - `WorkOSResourceProviderFactory` (id `workos`, realm resource; owns the executor and the timers),
+    `WorkOSRoot` and its sub-resources (`AuthorizationResource`, `DomainsResource`,
+    `InvitationsResource`, `PortalResource`, `EventsResource`, `WebhookEndpointsResource`): the
+    WorkOS API. `Api` holds the host check, API-key check, Idempotency-Key handling and rollback.
+  - `WorkOSAdminResourceProvider` (id `workos`, admin realm resource) and `WorkOSAdminResource`: the
+    operator API.
+- `representation/` — Lombok DTOs of the operator API.
+- `core/` — services, one per subject (`Sessions`, `Tokens`, `Hosted`, `Headless`, `Directory`,
+  `Users`, `Orgs`, `Members`, `Roles`, `Invitations`, `Events`, `Webhooks`, `Portal`, `SsoApi`,
+  `PasswordResets`, `OneTimeCodes`, `Factors`, `Idempotency`, `Environment`, `ApiKeys`, `Clients`),
+  plus `Keyset` (cursor pagination), `Background` (after-commit jobs), `Emails`, `Reconcile`,
+  `Cleanup`, `Purge`.
+- `events/` — `WorkOSEventListenerFactory` (id `ext-event-workos`) and `WorkOSEventListener`.
+- `model/jpa/` — `WorkOSEntityProviderFactory` (id `workos-entity-provider`), `WorkOSEntityProvider`;
+  `model/jpa/entity/` — the `Wos*Entity` classes.
+- `util/` — `Ids`, `Json`, `Crypto`, `Params`, `WorkOSException`.
+
+## Key Design Constraints
+
+- The WorkOS API's wire contract is WorkOS's. Field order, nulls, status codes, error envelopes and
+  cursor semantics come from captures of the real service (`../captures/workos-real/`). Do not
+  "normalise" them to Phase Two conventions; the README lists the deliberate departures.
+- No WorkOS SDK is ever patched. A test that fails is fixed in the extension.
+- Environments are isolated: every row carries `REALM_ID`, every lookup checks it, and the API
+  answers only on the environment's own hostname.
+- Secrets are stored hashed (API keys, tokens) or encrypted (`util/Crypto`, webhook secrets,
+  invitation tokens, idempotent responses). Never log them.
+- The session's organization is never taken from Phase Two's active-organization attribute.
+- The REST layer does not import entities or use the `EntityManager`; it calls `core/` services.
+- Side effects never run on the request thread before commit: email goes through `Emails` →
+  `Background.afterCommit`; webhooks through the outbox table.
+- The pre-matching filter runs on the event loop: no session, no blocking I/O. It reads a map that
+  `HostRealmResolver` rebuilds elsewhere.
+- Internal Keycloak and keycloak-orgs APIs are used at four marked sites (`OAuth2CodeParser`,
+  `BruteForceProtector`, `AuthenticationManager.backchannelLogout`, `PortalLinkActionToken`). Each
+  has a `// KC 26.8:` or `// keycloak-orgs 0.197:` comment saying why; re-read them on a version bump.
+
+## Configuration
+
+Per environment: realm attributes `_providerConfig.workos.<key>` (table in README), written through
+`PUT /admin/realms/{realm}/workos/config`. Server-wide: `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_*`
+(table in README), read in `WorkOSResourceProviderFactory.init`. Attributes `workos.*` on model
+objects are data, not configuration.
+
+## REST API
+
+Operator API: table in README. WorkOS API: `../docs/supported-operations.md`.
+
+## Database
+
+`META-INF/jpa-changelog-workos-master.xml` includes one dated file per change. Never edit a shipped
+file; add `jpa-changelog-workos-<yyyymmdd>.xml`. Index and constraint names are prefixed
+`IDX_P2_`/`PK_P2_`, each index has a precondition, there are no foreign keys to Keycloak tables.
+Every entity must be listed in `WorkOSEntityProvider`. Rows are removed on realm, user and
+organization removal (`WorkOSEventListenerFactory`, `core/Cleanup`).
+
+## Test Infrastructure
+
+- Unit: `KeysetTest`, `IdsTest`, `JsonTest`.
+- Container: `AbstractTestBase` (Keycloak with this extension from `target/classes` and the sibling
+  libraries in `deps[]`; no context path, because `/auth` is a WorkOS root). `createEnvironment()`
+  gives a realm bound to its own hostname with an API key; `workos(env, path)` sends the `Host`
+  header. Use `await(...)` for anything asynchronous; never sleep then assert.
+  `WorkOSAdminResourceTest`, `WorkOSApiTest`, `WebhookDeliveryTest`.
+- Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.
+- Acceptance: `../conformance` (node:test and Playwright through the unchanged WorkOS SDKs and
+  example apps, pytest for the Python SDK). It needs the stack; it is the test of the wire contract.
+
+## Conventions
+
+`@AutoService` on factories, `@JBossLog` with printf-style messages, google-java-format through
+`mvn spotless:apply`, no wildcard imports, `em.flush()` after `persist`, realm check after every
+`em.find`, provider ids as constants in `WorkOS`.
+
+## Sibling Projects
+
+keycloak-orgs (organizations, roles, invitations, domains, portal-link token), idp-wizard and
+phasetwo-admin-portal (Admin Portal links), keycloak-magic-link (emailed codes in hosted sign-in).

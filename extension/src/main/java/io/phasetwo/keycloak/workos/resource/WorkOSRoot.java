@@ -58,6 +58,43 @@ import org.keycloak.policy.PolicyError;
  * The WorkOS-shaped API of one environment, served at {@code /realms/{realm}/workos/...} and reached
  * from root paths through {@link WorkOSRootPathFilter}. The supported operations are listed in
  * docs/supported-operations.md; any other path under a WorkOS root answers 501 unsupported_operation.
+ *
+ * <p><b>Authorization.</b> Every operation first checks that the request arrived on the
+ * environment's own hostname ({@link #requireHost}), which is what keeps one realm's API from being
+ * reached through another's. Management operations then require the environment's API key as a
+ * bearer token ({@code api(...)} here, {@link Api#read} and {@link Api#write} in the sub-resources).
+ *
+ * <p><b>Public operations.</b> A few operations are unauthenticated because the WorkOS protocol
+ * makes them so; each relies on something other than the API key:
+ *
+ * <ul>
+ *   <li>{@code GET /user_management/authorize}, {@code GET /sso/authorize}, the bridge callback and
+ *       the hosted pages are browser redirects. They rely on a registered client ID, an
+ *       exact-match registered redirect URI, PKCE, and single-use, short-lived state rows.
+ *   <li>{@code POST /user_management/authenticate} accepts a public client for the authorization
+ *       code and refresh grants only, where the code verifier or the refresh token is the proof;
+ *       every other grant requires the API key.
+ *   <li>{@code GET /sso/jwks/{clientId}} returns public keys.
+ *   <li>{@code GET /user_management/sessions/logout} ends the session named by an unguessable
+ *       session ID and redirects only to a registered logout URI.
+ * </ul>
+ *
+ * <p><b>Where this API departs from the Phase Two REST conventions, and why.</b> The wire contract
+ * is WorkOS's, checked against captures of the real service, so that unchanged WorkOS SDKs work:
+ *
+ * <ul>
+ *   <li>lists page by cursor ({@code before}, {@code after}, {@code limit} up to 100), not by
+ *       {@code first} and {@code max};
+ *   <li>status codes and bodies follow WorkOS (for example 201 with the object and no {@code
+ *       Location}; errors in WorkOS's {@code code}/{@code message} envelopes);
+ *   <li>responses are built as ordered maps rather than representation classes, because field
+ *       order, explicit nulls and fields that appear only in some states are part of what is
+ *       compared with the captures;
+ *   <li>a write is recorded in the WorkOS event log (WOS_EVENT) and delivered to webhooks, not as a
+ *       Keycloak admin event: the caller is an API key, not an admin user.
+ * </ul>
+ *
+ * The operator API ({@link WorkOSAdminResource}) follows the Phase Two conventions in full.
  */
 public class WorkOSRoot {
   private final KeycloakSession session;

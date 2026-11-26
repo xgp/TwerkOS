@@ -269,6 +269,8 @@ public final class Sessions {
           ctx.session.sessions().getUserSession(ctx.realm, s.getKcUserSessionId());
       if (us != null) {
         try {
+          // KC 26.8: internal API (keycloak-services). Ends the Keycloak user session the way
+          // Keycloak's own logout does, so clients of that session are notified.
           AuthenticationManager.backchannelLogout(
               ctx.session,
               ctx.realm,

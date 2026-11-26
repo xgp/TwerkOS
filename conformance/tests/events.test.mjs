@@ -307,7 +307,7 @@ test('E6 delivery is durable: a failing endpoint is retried with back-off, and a
   } finally { await up.close(); }
   await w.webhooks.deleteWebhookEndpoint({ id: down.id });
   // G7: the realm's listener is still there, and still hears the admin console
-  assert.ok((await kc('GET', '/admin/realms/env-a/events/config')).eventsListeners.includes('workos'));
+  assert.ok((await kc('GET', '/admin/realms/env-a/events/config')).eventsListeners.includes('ext-event-workos'));
   const from = new Date(Date.now() - 1000).toISOString();
   await kc('POST', '/admin/realms/env-a/users', { username: `after-${t}@example.test`, email: `after-${t}@example.test`, enabled: true });
   assert.ok((await w.events.listEvents({ events: ['user.created'], rangeStart: from })).data.some((e) => e.data.email === `after-${t}@example.test`));

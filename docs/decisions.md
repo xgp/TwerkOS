@@ -678,3 +678,51 @@ Found by the latest-set run: an object created on an exact second was written `â
 `Instant.toString` drops a zero fraction (and prints nanoseconds where it has them). WorkOS always
 writes three fraction digits, and clients that order by the string depend on it. All timestamps now
 go through one formatter (`Json.iso`); unit test `JsonTest`.
+
+## D-52 The extension follows the Phase Two extension standards (2026-11-26)
+
+The extension was brought into line with the Phase Two Keycloak extension standards. What changed
+for anyone using it (earlier entries in this file use the old names):
+
+| Was | Is |
+|---|---|
+| Package `io.phasetwo.twerkos`, sub-packages `api`, `store` | `io.phasetwo.keycloak.workos`, `resource`, `model/jpa/entity` |
+| Operator API `/realms/{realm}/workos/admin/...`, master `admin` role | `/admin/realms/{realm}/workos/...` (an admin realm resource): `view-realm` to read, `manage-realm` to write, an admin event on every write |
+| Settings sent with `PUT .../admin/environment` | `GET`/`PUT`/`DELETE .../workos/config`; `environment` only binds the hostname |
+| `POST .../admin/api_keys` | `POST .../workos/api-keys` |
+| Realm attributes `workos.hostname`, `workos.default_role`, ... | `_providerConfig.workos.hostname`, `_providerConfig.workos.default-role`, ... (kebab case) |
+| Event listener `workos` | `ext-event-workos` |
+| Changelog `workos-changelog.xml`, indexes `IDX_WOS_*` | `jpa-changelog-workos-master.xml` and dated files; `IDX_P2_WOS_*`, `PK_P2_WOS_*`, a precondition on every index; `REALM_ID` not null |
+| Timer threads made in `postInit`; intervals fixed | One executor made in `init` and shut down in `close`; intervals are server settings |
+| Plain-text mail sent on the request thread | Template pairs sent through the email template provider after commit |
+| `java.net.http` client for webhooks | Keycloak's pooled HTTP client |
+
+Nothing had shipped, so the changelog was rewritten in place and a database made with the old one
+has to be recreated (drop the `WOS_*` tables and `DATABASECHANGELOG_WORKOS_ENT`).
+
+Attributes named `workos.*` on users, organizations, roles, clients and identity providers keep
+their names: they are data, not settings.
+
+## D-53 Where the extension knowingly departs from those standards
+
+The table is in `extension/README.md`. In short: the WorkOS API keeps WorkOS's wire contract
+(cursors, statuses, error envelopes, objects built as ordered maps, WorkOS events instead of admin
+events), because unchanged SDKs and the captures of the real service define it; the tables have
+service classes over them rather than a model interface, provider, adapter and SPI each, because
+nothing else consumes them; browser flows are tested with Playwright in `conformance/`, not Cypress.
+The operator API follows the standards in full.
+
+## D-54 Mail leaves after the request commits
+
+An email used to be sent inside the request. It is now queued on the request's transaction and sent
+by the background pool once the request has committed, so a request that rolls back sends nothing.
+A caller that reads the mailbox straight after the call must wait for the message; test H3 now polls.
+
+## D-55 Tests inside the extension
+
+Besides the acceptance suite, the extension has container tests on the standard harness
+(`AbstractTestBase`): the operator API (401, 403, 404, validation, admin events, isolation between
+realms), the guard rails of the WorkOS API (own API key, own hostname, isolation between
+environments, 501), and webhook delivery with a retry and signature check. With
+`-Pintegration-tests` the changelog and a write, a keyset list and a delete run on PostgreSQL, MySQL
+and MariaDB.

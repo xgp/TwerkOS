@@ -44,6 +44,12 @@
     <shrinkwrap.version>3.3.7</shrinkwrap.version>
     <rest-assured.version>5.5.7</rest-assured.version>
     <jacoco.version>0.8.14</jacoco.version>
+    <!-- sibling and runtime libraries the test server needs next to keycloak-orgs; the versions the
+         Phase Two image for this Keycloak version ships -->
+    <keycloak-events.version>0.66</keycloak-events.version>
+    <dnsjava.version>3.7.1</dnsjava.version>
+    <wildfly-client-config.version>1.0.1.Final</wildfly-client-config.version>
+    <resteasy.version>6.2.12.Final</resteasy.version>
     <ossrh.url>https://ossrh-staging-api.central.sonatype.com</ossrh.url>
   </properties>
 
@@ -163,6 +169,18 @@
     <dependency><groupId>io.rest-assured</groupId><artifactId>rest-assured</artifactId><version>${rest-assured.version}</version><scope>test</scope></dependency>
     <dependency><groupId>org.hamcrest</groupId><artifactId>hamcrest</artifactId><version>2.2</version><scope>test</scope></dependency>
     <dependency><groupId>ch.qos.logback</groupId><artifactId>logback-classic</artifactId><version>1.5.32</version><scope>test</scope></dependency>
+    <dependency><groupId>io.phasetwo.keycloak</groupId><artifactId>keycloak-events</artifactId><version>${keycloak-events.version}</version><scope>test</scope>
+      <exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions></dependency>
+    <dependency><groupId>dnsjava</groupId><artifactId>dnsjava</artifactId><version>${dnsjava.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>org.wildfly.client</groupId><artifactId>wildfly-client-config</artifactId><version>${wildfly-client-config.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>org.jboss.resteasy</groupId><artifactId>resteasy-client</artifactId><version>${resteasy.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>org.jboss.resteasy</groupId><artifactId>resteasy-client-api</artifactId><version>${resteasy.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>org.testcontainers</groupId><artifactId>postgresql</artifactId><version>${testcontainers.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>org.testcontainers</groupId><artifactId>mysql</artifactId><version>${testcontainers.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>org.testcontainers</groupId><artifactId>mariadb</artifactId><version>${testcontainers.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><version>42.7.9</version><scope>test</scope></dependency>
+    <dependency><groupId>com.mysql</groupId><artifactId>mysql-connector-j</artifactId><version>8.4.0</version><scope>test</scope></dependency>
+    <dependency><groupId>org.mariadb.jdbc</groupId><artifactId>mariadb-java-client</artifactId><version>3.5.3</version><scope>test</scope></dependency>
     <dependency><groupId>org.jacoco</groupId><artifactId>org.jacoco.agent</artifactId><version>${jacoco.version}</version><classifier>runtime</classifier><scope>test</scope></dependency>
   </dependencies>
 </project>

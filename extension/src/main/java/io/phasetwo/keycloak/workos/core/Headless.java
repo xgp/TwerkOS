@@ -75,6 +75,10 @@ public final class Headless {
       authEvent(c, "password", false, email, null, invalid);
       throw invalid;
     }
+    // KC 26.8: internal API (keycloak-services). The headless password grant has no
+    // authentication flow, so Keycloak's brute-force lock is consulted and fed directly: a
+    // headless sign-in then locks and counts exactly as a hosted one. Covered by the headless
+    // acceptance suite ("repeated wrong passwords").
     BruteForceProtector bf = ctx.session.getProvider(BruteForceProtector.class);
     boolean bfOn = ctx.realm.isBruteForceProtected();
     // A disabled or locked user gets the same answer as a wrong password, and the password is not

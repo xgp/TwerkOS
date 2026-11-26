@@ -30,9 +30,9 @@ import org.keycloak.protocol.oidc.utils.OAuth2CodeParser;
  *     ◀─302 Keycloak /protocol/openid-connect/auth (client = the WorkOS client, redirect = bridge callback,
  *            state = request id, own PKCE, kc_idp_hint for connection/organization/provider)
  * Keycloak login (password, OTP, brokered SAML/OIDC/Google, Phase Two home-IdP discovery)
- *     ──302 /realms/{realm}/workos/callback?code&state──▶ redeem Keycloak's code in-process,
+ *     ──302 /realms/{realm}/workos/callback?code&amp;state──▶ redeem Keycloak's code in-process,
  *            resolve organization (picker if several), issue a one-time WorkOS code
- *     ◀─302 {redirect_uri}?code=…&state=<original state>
+ *     ◀─302 {redirect_uri}?code=…&amp;state=(original state)
  * </pre>
  */
 @JBossLog
@@ -418,6 +418,10 @@ public final class Hosted {
       r.setStatus("used");
       return back(r.getRedirectUri(), r.getState(), error, q.getFirst("error_description"));
     }
+    // KC 26.8: internal API (keycloak-services). OAuth2CodeParser redeems Keycloak's authorization
+    // code in-process, so the bridge needs no client secret and no HTTP call to its own token
+    // endpoint (D-08). Revisit when Keycloak offers a public way to redeem a code server-side; the
+    // hosted acceptance suite (C2) fails if the signature or the behaviour changes.
     OAuth2CodeParser.ParseResult parsed =
         OAuth2CodeParser.parseCode(
             ctx.session,

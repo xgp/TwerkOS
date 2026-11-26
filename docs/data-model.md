@@ -6,8 +6,9 @@ which are unchanged; §6 describes what the next scope added (writes, roles, inv
 webhooks) and is where the current attribute conventions are.
 
 Source:
-- Entities: `extension/src/main/java/io/phasetwo/twerkos/store/`
-- Schema: `extension/src/main/resources/META-INF/workos-changelog.xml`, a Liquibase changelog that
+- Entities: `extension/src/main/java/io/phasetwo/keycloak/workos/model/jpa/entity/`
+- Schema: `extension/src/main/resources/META-INF/jpa-changelog-workos-master.xml`, which includes one
+  dated Liquibase changelog per schema change (index and key names are prefixed `IDX_P2_`, `PK_P2_`) and
   runs automatically through `WorkOSEntityProvider`.
 
 Related decisions: D-08 (headless sign-in), D-09 (hosted bridge), D-12 (switching into an SSO-only
@@ -246,7 +247,7 @@ Keys and indexes: PK `ID` (`password_reset_…`).
 
 **Why it exists.**
 - `createPasswordReset` returns an object that `getPasswordReset` can look up by ID.
-- The link points at the *application's* reset page (realm attribute `workos.password_reset_url`),
+- The link points at the *application's* reset page (realm attribute `_providerConfig.workos.password-reset-url`),
   not at Keycloak's.
 - Keycloak's reset action tokens are stateless JWTs that cannot be looked up and lead to
   Keycloak's own pages.
@@ -300,7 +301,7 @@ Keys and indexes: PK `ID`. Indexed on `KEY_HASH`.
 - Keycloak's equivalent, a service-account client, would need the caller to fetch a token first,
   which changes the app.
 - Keys are per realm, so one environment's key is unknown to another (N-E cross-key).
-- Keys are created through the extension's admin endpoint (`POST /realms/{realm}/workos/admin/api_keys`),
+- Keys are created through the extension's admin endpoint (`POST /admin/realms/{realm}/workos/api-keys`),
   which requires a master-realm admin token. Only the hash is stored.
 
 ### `WOS_ID_MAP`: public IDs that have nowhere else to live
@@ -357,7 +358,7 @@ Two's API and portal carry it along.
 | Phase Two invitation | `workos.id` | The `WOS_INVITATION` row it mirrors |
 | User | `workos.id`, `workos.external_id`, `workos.metadata.<key>`, `workos.name`, `workos.updated_at`, `workos.last_sign_in_at` | `workos.name` is new: WorkOS's `name` is its own field |
 | Identity provider config | `workos.connection_type` | The WorkOS type. A value ending in `OAuth` marks a social provider set up as OIDC (Apple) |
-| Realm (environment) | `workos.default_role`, `workos.multiple_roles`, `workos.domain_uniqueness`, `workos.dns_resolver`, `workos.invitation_url`, `workos.default_client_id`, `workos.webhooks.allow_http`, `workos.webhooks.retry_seconds` | Environment settings, set through `PUT /realms/{realm}/workos/admin/environment` |
+| Realm (environment) | `_providerConfig.workos.<key>`: `hostname`, `default-role`, `multiple-roles`, `domain-uniqueness`, `dns-resolver`, `invitation-url`, `default-client-id`, `webhooks.allow-http`, `webhooks.retry-seconds`, `access-token-seconds`, `session-max-seconds`, `password-reset-url` | Environment settings. `hostname` is set by `PUT /admin/realms/{realm}/workos/environment`, the rest through `PUT /admin/realms/{realm}/workos/config` (`extension/README.md`) |
 
 Organization-role *mappings* are Phase Two's own: a membership holds a WorkOS role by holding the
 same-named Phase Two organization role.
@@ -435,13 +436,13 @@ gone reads as absent.
 
 ### 6.4 Keeping it in step
 
-- **Purge** (`core/Purge`, at start and hourly, or `POST …/workos/admin/purge`): single-use rows a
+- **Purge** (`core/Purge`, at start and hourly, or `POST /admin/realms/{realm}/workos/purge`): single-use rows a
   day past expiry, ended sessions and their refresh tokens after 30 days, idempotency records and SSO
   tokens at expiry, finished deliveries after a week, events after 30 days, and the Phase Two row of
   an expired invitation.
 - **Cleanup** (`core/Cleanup`): on user removal, organization removal and realm removal, whatever
   caused them (D-41).
-- **Lists** are one bounded query per page (`api/Keyset`), ordered by creation time and an ID.
+- **Lists** are one bounded query per page (`core/Keyset`), ordered by creation time and an ID.
 
 ## 7. Known gaps
 

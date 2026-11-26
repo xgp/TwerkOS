@@ -124,7 +124,7 @@ name, and bound to that name. The agent did not expose the local stack on its ow
 
 **What it takes.**
 1. A public HTTPS host for one environment, for example a tunnel to Caddy, and that host set as the
-   environment's hostname (`PUT …/workos/admin/environment`).
+   environment's hostname (`PUT /admin/realms/{realm}/workos/environment`).
 2. In the Apple developer account: an App ID with Sign in with Apple, a Services ID whose domain is
    that host and whose return URL is `https://<host>/realms/<realm>/broker/apple/endpoint`, and a
    Sign in with Apple key (`.p8`).

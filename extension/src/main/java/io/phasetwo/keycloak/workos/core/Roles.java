@@ -43,6 +43,8 @@ public final class Roles {
   public static final String PERMISSIONS = "workos.permissions";
   public static final String CREATED = "workos.created_at";
   public static final String UPDATED = "workos.updated_at";
+  // keycloak-orgs 0.197: the built-in organization roles are a constant of a resource class, not
+  // of the model. They are hidden from the WorkOS roles API (D-33).
   private static final Set<String> P2_ADMIN_ROLES = Set.of(OrganizationAdminAuth.DEFAULT_ORG_ROLES);
   private static final String SLUG = "[a-z0-9]+(?:[-_][a-z0-9]+)*";
   private static final String PERMISSION_SLUG = "[a-z0-9*]+(?:[-_:.][a-z0-9*]+)*";
