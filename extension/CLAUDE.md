@@ -40,7 +40,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
     `DashboardError`, `DashboardCall` for error mapping, rollback and admin events; one class per
     area: `DashboardOrganizations`, `DashboardInvitations`, `DashboardUsers`, `DashboardApplications`,
     `DashboardApiKeys`, `DashboardBranding`, `DashboardEvents`, `DashboardWebhooks`,
-    `DashboardConnections`, `DashboardEmails`, `DashboardAdminPortal`, `DashboardAuthorization`
+    `DashboardConnections`, `DashboardEmails`, `DashboardAdminPortal`, `DashboardTeam` (the master
+    realm's `team/…`), `DashboardAuthorization`
     and `DashboardAuthentication`, which extends it (mounted with `@Path("")`: roles, permissions,
     settings, providers)). Every route is in
     `src/main/resources/openapi/dashboard.yaml`; `DashboardContractTest` checks it.
@@ -53,7 +54,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `SignInPolicies` for the authentication settings, `Applications` for the admin UI's
   application settings, `Assets` (the image store), `Branding` (`_providerConfig.branding.login`
   and the keys derived from it), `Connections` (the SSO connection page and idp-wizard's provider
-  list) and `DeveloperSettings` (email toggles, SMTP, Admin Portal settings, Domains)),
+  list), `DeveloperSettings` (email toggles, SMTP, Admin Portal settings, Domains), `Team` (the admin
+  UI's team members), `Activity` (the Activity Log) and `Environments` (environment creation)),
   plus `Keyset` (cursor pagination), `Background` (after-commit jobs), `Emails`, `Reconcile`,
   `Cleanup`, `Purge`.
 - `auth/` — the sign-in extensions of the admin UI: `ext-workos-signup-gate` (+ form action),
@@ -86,9 +88,11 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `Background.afterCommit`; webhooks through the outbox table.
 - The pre-matching filter runs on the event loop: no session, no blocking I/O. It reads a map that
   `HostRealmResolver` rebuilds elsewhere.
-- Internal Keycloak and keycloak-orgs APIs are used at six marked sites (`OAuth2CodeParser`,
+- Internal Keycloak and keycloak-orgs APIs are used at eight marked sites (`OAuth2CodeParser`,
   `BruteForceProtector`, `AuthenticationManager.backchannelLogout`, `PortalLinkActionToken`,
-  `AuthenticationProcessor.getClientData`, `AuthenticationManagementResource.copyFlow`). Each
+  `AuthenticationProcessor.getClientData`, `AuthenticationManagementResource.copyFlow`,
+  `ExecuteActionsActionToken` with `LoginActionsService.actionTokenProcessor` (team invitations),
+  `RealmManager.importRealm` (environment creation)). Each
   has a `// KC 26.8:` or `// keycloak-orgs 0.197:` comment saying why; re-read them on a version bump.
 
 ## Configuration
@@ -124,7 +128,8 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `DashboardResourceTest`, `DashboardOrganizationsTest`, `DashboardUsersTest`,
   `DashboardAuthorizationTest`, `DashboardAuthenticationTest`, `DashboardApplicationsTest`,
   `DashboardBrandingTest`, `EnvironmentNameTest`, `DashboardDeveloperTest` (with `support/SmtpStub`, an
-  in-test SMTP server). The container also loads keycloak-themes, zxcvbn and, when it is built,
+  in-test SMTP server), `DashboardTeamTest`, `SupportViewerWritesTest` (every write route of
+  `dashboard.yaml` refuses a Support Viewer). The container also loads keycloak-themes, zxcvbn and, when it is built,
   the login theme (`../login-theme/dist_keycloak`), and selects the stack's email providers. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.

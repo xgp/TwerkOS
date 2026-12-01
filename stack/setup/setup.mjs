@@ -238,7 +238,11 @@ for (const realm of ['env-b']) {
 // the environments created (dashboard-*). The password is random per setup and kept in local/ only.
 const teamPassword = randomBytes(18).toString('base64url');
 // the team's name in the admin UI is the master realm's display name (dashboard spec §15)
-await kc('PUT', '/admin/realms/master', { displayName: 'TwerkOS (local)' });
+// team invitations are Keycloak execute-actions emails from the master realm (admin UI step 10)
+await kc('PUT', '/admin/realms/master', {
+  displayName: 'TwerkOS (local)',
+  smtpServer: { host: 'mailpit', port: '1025', from: 'team@kc.localhost', fromDisplayName: 'TwerkOS' },
+});
 out.team = { password: teamPassword, url: 'https://kc.localhost:8443/realms/master/twerkos/', members: {} };
 for (const [email, role] of [['admin@team.test', 'dashboard-admin'], ['viewer@team.test', 'dashboard-support-viewer']]) {
   const old = await userId('master', email);

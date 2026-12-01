@@ -51,17 +51,15 @@ export function TeamMenu() {
             </div>
           </div>
           <DropdownMenu.Separator className="my-1.5 h-px bg-line" />
-          {role.isAdmin && (
-            <>
-              <DropdownMenu.Item data-write="team" className={item} onSelect={() => navigate("/settings/team?invite=1")}>
-                <UserPlus size={16} strokeWidth={1.6} aria-hidden /> Invite team members
-              </DropdownMenu.Item>
-              <DropdownMenu.Item className={item} onSelect={() => navigate("/settings/team")}>
-                <Settings size={16} strokeWidth={1.6} aria-hidden /> Team settings
-              </DropdownMenu.Item>
-              <DropdownMenu.Separator className="my-1.5 h-px bg-line" />
-            </>
+          {team.data?.can_manage && (
+            <DropdownMenu.Item data-write="team" className={item} onSelect={() => navigate("/settings/team/members?invite=1")}>
+              <UserPlus size={16} strokeWidth={1.6} aria-hidden /> Invite team members
+            </DropdownMenu.Item>
           )}
+          <DropdownMenu.Item className={item} onSelect={() => navigate("/settings/team")} data-testid="team-settings">
+            <Settings size={16} strokeWidth={1.6} aria-hidden /> Team settings
+          </DropdownMenu.Item>
+          <DropdownMenu.Separator className="my-1.5 h-px bg-line" />
           <DropdownMenu.Item className={item} onSelect={() => oidc.logout({ redirectTo: "home" })}>
             <LogOut size={16} strokeWidth={1.6} aria-hidden /> Sign out
           </DropdownMenu.Item>

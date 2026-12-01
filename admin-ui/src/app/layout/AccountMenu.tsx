@@ -2,11 +2,13 @@ import { useState } from "react";
 import { DropdownMenu } from "radix-ui";
 import { useApp } from "../context";
 import { applyAppearance, getAppearance, type Appearance } from "../../ui/theme";
-import { LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { LogOut, Monitor, Moon, Sun, UserRound } from "lucide-react";
+import { useNavigate } from "react-router";
 import { initials } from "../../ui";
 
 export function AccountMenu() {
   const { member, oidc } = useApp();
+  const navigate = useNavigate();
   const [appearance, setAppearance] = useState<Appearance>(getAppearance());
   const item = "flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-subtle";
   return (
@@ -24,6 +26,9 @@ export function AccountMenu() {
             <div className="text-sm font-semibold">{member.name}</div>
             <div className="text-xs text-muted">{member.email}</div>
           </div>
+          <DropdownMenu.Item className={item} onSelect={() => navigate("/settings/account")} data-testid="account-settings">
+            <UserRound size={16} strokeWidth={1.6} /> Account
+          </DropdownMenu.Item>
           <DropdownMenu.Separator className="my-1 h-px bg-line" />
           <DropdownMenu.Label className="px-2.5 py-1 text-xs text-muted">Appearance</DropdownMenu.Label>
           <DropdownMenu.RadioGroup

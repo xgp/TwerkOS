@@ -32,6 +32,36 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           description: Not the admin realm
+    post:
+      operationId: createEnvironment
+      summary: Create an environment (admin realm only)
+      description: >-
+        create-realm in master (the Admin team role). A new realm bound as an environment, with its
+        team role grants, flows, default role and admin events (90 days). The realm name defaults to
+        the name in lower case with dashes; the origin to https://<hostname>.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, hostname]
+              properties:
+                name: { type: string }
+                realm: { type: string }
+                type: { type: string, enum: [staging, production] }
+                hostname: { type: string }
+                origin: { type: string }
+      responses:
+        "201":
+          description: The environment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Environment"
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
   /team:
     get:
       operationId: getTeam
@@ -50,6 +80,176 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           description: Not the admin realm
+  /team/members:
+    get:
+      operationId: listTeamMembers
+      summary: The team's members (master view-users)
+      responses:
+        "200":
+          description: Members
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamMemberList"
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: inviteTeamMembers
+      summary: Invite up to six team members with one role (master manage-users)
+      description: Each is a master user with UPDATE_PASSWORD and VERIFY_EMAIL, sent Keycloak's execute-actions email (7 days).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [emails, role]
+              properties:
+                emails:
+                  oneOf:
+                    - type: array
+                      items: { type: string }
+                    - type: string
+                      description: Separated by commas, spaces or new lines
+                role: { type: string }
+      responses:
+        "201":
+          description: The invited members
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, data]
+                properties:
+                  object: { type: string, const: list }
+                  data: { type: array, items: { $ref: "#/components/schemas/TeamMember" } }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /team/members/{id}:
+    parameters:
+      - $ref: "#/components/parameters/MemberId"
+    delete:
+      operationId: revokeTeamMember
+      summary: Revoke access (type the member's email)
+      description: master manage-users. Removes the team role and ends the member's sessions; 409 last_admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Confirm"
+      responses:
+        "204": { description: Revoked }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /team/members/{id}/role:
+    parameters:
+      - $ref: "#/components/parameters/MemberId"
+    put:
+      operationId: changeTeamMemberRole
+      summary: Change the member's team role
+      description: master manage-users. 409 last_admin when the last active Admin would step down.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role: { type: string }
+      responses:
+        "200":
+          description: The member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamMember"
+        "409": { $ref: "#/components/responses/Conflict" }
+  /team/members/{id}/resend:
+    parameters:
+      - $ref: "#/components/parameters/MemberId"
+    post:
+      operationId: resendTeamInvitation
+      summary: Send the invitation again (7 days from now)
+      description: master manage-users. 409 already_accepted.
+      responses:
+        "200":
+          description: The member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamMember"
+        "409": { $ref: "#/components/responses/Conflict" }
+  /team/members/{id}/reset-mfa:
+    parameters:
+      - $ref: "#/components/parameters/MemberId"
+    post:
+      operationId: resetTeamMemberMfa
+      summary: Remove the member's authenticator apps
+      description: master manage-users.
+      responses:
+        "200":
+          description: The member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamMember"
+  /team/settings:
+    get:
+      operationId: getTeamSettings
+      summary: The team's name and the Admin Portal support email
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamSettings"
+    put:
+      operationId: saveTeamSettings
+      summary: Rename the team; set the support email on every environment the caller manages
+      description: master manage-users.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                support_email: { type: [string, "null"] }
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamSettings"
+        "422": { $ref: "#/components/responses/Invalid" }
+  /team/activity:
+    get:
+      operationId: listActivity
+      summary: The Activity Log - admin events of master and the environments, newest first
+      description: The realms whose events the caller may view. after is a cursor from list_metadata.
+      parameters:
+        - name: realm
+          in: query
+          schema: { type: string }
+        - name: range_start
+          in: query
+          schema: { type: string }
+        - name: range_end
+          in: query
+          schema: { type: string }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/After"
+      responses:
+        "200":
+          description: Entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityList"
   /dashboard/ping:
     get:
       operationId: ping
@@ -2425,6 +2625,11 @@ paths:
                 $ref: "#/components/schemas/Domains"
 components:
   parameters:
+    MemberId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
     EndpointId:
       name: id
       in: path
@@ -3304,6 +3509,69 @@ components:
           type: string
         member_count:
           type: integer
+        role: { type: [string, "null"] }
+        can_manage: { type: boolean }
+        can_create_environments: { type: boolean }
+    TeamMember:
+      type: object
+      required: [object, id, email, role, mfa, status]
+      properties:
+        object: { type: string, const: team_member }
+        id: { type: string }
+        email: { type: [string, "null"] }
+        name: { type: [string, "null"] }
+        role: { type: [string, "null"] }
+        role_label: { type: [string, "null"] }
+        mfa: { type: boolean }
+        status: { type: string, enum: [active, invited, expired] }
+        invited_at: { type: [string, "null"] }
+        last_active_at: { type: [string, "null"] }
+        created_at: { type: [string, "null"] }
+    TeamMemberList:
+      type: object
+      required: [object, data, roles]
+      properties:
+        object: { type: string, const: list }
+        data: { type: array, items: { $ref: "#/components/schemas/TeamMember" } }
+        roles: { type: object, additionalProperties: { type: string } }
+    TeamSettings:
+      type: object
+      required: [object, name]
+      properties:
+        object: { type: string, const: team_settings }
+        name: { type: string }
+        support_email: { type: [string, "null"] }
+    Activity:
+      type: object
+      required: [object, id, operation, resource_type, resource_path, source, actor, created_at]
+      properties:
+        object: { type: string, const: activity }
+        id: { type: [string, "null"] }
+        operation: { type: string, enum: [CREATE, UPDATE, DELETE, ACTION] }
+        resource_type: { type: string }
+        resource_path: { type: string }
+        realm: { type: [string, "null"] }
+        environment_id: { type: [string, "null"] }
+        environment_name: { type: [string, "null"] }
+        source: { type: string, enum: [dashboard, admin_console, api] }
+        actor:
+          type: object
+          properties:
+            id: { type: [string, "null"] }
+            email: { type: [string, "null"] }
+            name: { type: [string, "null"] }
+            ip_address: { type: [string, "null"] }
+            client_id: { type: [string, "null"] }
+        error: { type: [string, "null"] }
+        representation: {}
+        created_at: { type: string }
+    ActivityList:
+      type: object
+      required: [object, data, list_metadata]
+      properties:
+        object: { type: string, const: list }
+        data: { type: array, items: { $ref: "#/components/schemas/Activity" } }
+        list_metadata: { $ref: "#/components/schemas/ListMetadata" }
     ListMetadata:
       type: object
       required: [before, after]

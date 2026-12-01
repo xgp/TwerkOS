@@ -579,6 +579,40 @@ Tests:
   member is read-only.
 - The activity log lists the actions taken in the earlier steps' tests with the mapped names.
 
+**Done (2026-12-01).** Built as above, with these differences (D-65):
+- team routes are a sub-resource of the admin realm's `workos/team` (members, settings, activity);
+  `environments` gains `POST`;
+- the last-Admin rule counts Admins who have accepted their invitation;
+- revoking access removes the team role and ends the member's sessions (the user is deleted only
+  when the invitation was never accepted);
+- Admin also gets master `view-events` and `view-realm` (the Activity Log reads master's admin
+  events), binding turns on admin events with details (90 days) on the environment and on master;
+- the team name and the support email are saved with master `manage-users`; the support email goes
+  to every environment the caller manages;
+- an Account page shows the profile and links to Keycloak's account console for the password and
+  MFA (dashboard spec §15 Account), which the admin UI does not reimplement;
+- the stack's master realm sends mail through Mailpit (`stack/setup/setup.mjs`).
+
+Built:
+- **Extension:** `core/Team` (members, invite with Keycloak's execute-actions email, resend, role,
+  MFA reset, revoke, last Admin), `core/Activity` (admin events of master and the environments the
+  caller may view; `enable` for admin events), `core/Environments` (realm creation through Keycloak's
+  `RealmManager`, then binding); `resource/dashboard/DashboardTeam`; `POST environments` in
+  `WorkOSAdminResource`; `TeamRepresentation` gains the caller's role and permissions.
+- **SPA:** Team settings (Settings, Members with Invite, Change role, Reset MFA, Resend, Revoke
+  access, the Activity Log with the action-name table `pages/team/activity.ts`, filters, detail and
+  export), Account, and Create environment in the environment switcher.
+
+Tests:
+- `DashboardTeamTest` (5): invitations by email, the last Admin, resend, role change, reset MFA,
+  revoke (the token stops working); a Support Viewer reads and cannot write; the Activity Log names
+  the actor and environment and hides realms whose events the caller cannot view; an Admin creates
+  an environment (admin events on, the creator can work in it, 409 and 422); team settings;
+- Vitest `activity.test.ts` (3);
+- Playwright `e2e/team.spec.ts` (3): an invited Support Viewer accepts by email (Mailpit), signs in
+  and has no write control, is revoked; the Activity Log shows `user.created_organization` with the
+  actor and source; an Admin creates an environment.
+
 ---
 
 ## Step 11 (P2): the rest of the in-scope list

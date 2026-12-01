@@ -103,8 +103,17 @@ public final class TeamRoles {
     RoleModel createRealm = master.getRole(AdminRoles.CREATE_REALM);
     if (createRealm != null && !admin.hasRole(createRealm)) admin.addCompositeRole(createRealm);
     ClientModel masterRealmClient = master.getMasterAdminClient();
+    // the team's actions are admin events of the master realm (the Activity Log, spec 9.4)
+    Activity.enable(master);
     if (masterRealmClient != null) {
-      for (String name : List.of(AdminRoles.MANAGE_USERS, AdminRoles.VIEW_USERS)) {
+      // view-events and view-realm of master: the Activity Log reads the master realm's admin
+      // events
+      for (String name :
+          List.of(
+              AdminRoles.MANAGE_USERS,
+              AdminRoles.VIEW_USERS,
+              AdminRoles.VIEW_EVENTS,
+              AdminRoles.VIEW_REALM)) {
         RoleModel r = masterRealmClient.getRole(name);
         if (r != null && !admin.hasRole(r)) admin.addCompositeRole(r);
       }

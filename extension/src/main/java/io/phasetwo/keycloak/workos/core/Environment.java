@@ -148,6 +148,8 @@ public final class Environment {
     // would each try to make it
     new Directory(ctx).internalUser();
     relaxNames();
+    // the team's Activity Log reads the environment's admin events (spec 9.4)
+    Activity.enable(ctx.realm);
     new TeamRoles(ctx).sync();
     new Flows(ctx).ensure(); // the environment's sign-in and registration flows (UI-D7)
     new Branding(ctx).useTheme(); // the TwerkOS sign-in theme, when installed (UI-D9)

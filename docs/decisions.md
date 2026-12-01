@@ -1052,3 +1052,45 @@ Recorded while building step 9 of [admin-ui/build-plan.md](admin-ui/build-plan.m
 - **Domains** shows the environment hostname for AuthKit and the Authentication API, the realm's
   `/portal` for the Admin Portal, and the SMTP `from` domain for Email; custom domains stay an operator
   task.
+
+## D-65 Admin UI step 10: team, Activity Log, environment creation
+
+Recorded while building step 10 of [admin-ui/build-plan.md](admin-ui/build-plan.md).
+
+- **Team routes** live on the admin realm: `GET team` (the existing summary, now with the caller's
+  role, `can_manage` and `can_create_environments`), `team/members`, `team/settings`,
+  `team/activity`, and `POST environments`. Members need master `view-users` to be listed and
+  master `manage-users` to change (implementation spec §2.2); every route also needs a team role.
+- **Invitations** are master users with `UPDATE_PASSWORD` and `VERIFY_EMAIL`, sent Keycloak's
+  execute-actions email (the admin API's own mechanism, built with `ExecuteActionsActionToken`,
+  a `// KC 26.8:` site) after the request commits; the link leads back to the admin UI and lasts 7
+  days. A member is Invited until the actions are done, Expired after 7 days; Resend issues a new
+  link. An address of a master user without a team role is given the role, without an email.
+- **At least one Admin** that has accepted remains: changing the last one's role or revoking them is
+  409 `last_admin`. Invited Admins do not count, since they cannot sign in yet.
+- **Revoke access** needs the member's email typed; it removes the team role and ends their sessions,
+  so their token stops working at once. The master user stays (Keycloak's own record), unless the
+  invitation was never accepted, in which case it is deleted.
+- **Reset MFA** removes the member's OTP credentials.
+- **Team settings**: the team name is the master realm display name; the Admin Portal support email
+  is written to every environment whose settings the caller manages. Both need master
+  `manage-users` (the Admin role), not master `manage-realm`, which no team role holds.
+- **Account** (dashboard spec §15) shows the profile and links to Keycloak's account console of the
+  master realm for the name, password and MFA, instead of reimplementing them.
+- **The Activity Log** is Keycloak's admin events of the master realm and of every environment the
+  caller may view events of, newest first, merged; the cursor is the time of the last entry. Each
+  entry carries the actor (resolved from the admin event's auth details), the source (Dashboard UI
+  when the client is `twerkos`, the Keycloak admin console, or API) and the representation. The SPA
+  names entries with a table (`pages/team/activity.ts`): WorkOS's observed names where one exists,
+  names of the same form for the others, `keycloak.<operation>_<type>` for Keycloak's own. Export is
+  the loaded entries as JSON. Team sign-ins (`user.login_succeeded`) are not admin events and are not
+  listed.
+- **Admin events** are turned on (with details, 90 days) when an environment is bound or created, and
+  on the master realm when team roles are synced; Admin gains master `view-events` and `view-realm`
+  to read master's. Environments bound before step 10 get both at start-up (`PostMigrationEvent`,
+  idempotent).
+- **Environment creation** uses Keycloak's `RealmManager.importRealm` (a `// KC 26.8:` site: the admin
+  API's realm import), then binds the realm (ID, name, type, hostname, team roles, flows, default role,
+  themes). The realm name defaults to the name in lower case with dashes; the origin to
+  `https://<hostname>`. It needs master `create-realm` (Admin). DNS and the proxy stay the operator's.
+- **The stack's master realm** sends mail through Mailpit, for invitations (`stack/setup/setup.mjs`).

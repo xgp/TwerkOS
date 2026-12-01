@@ -3,11 +3,13 @@ package io.phasetwo.keycloak.workos.resource;
 import com.google.auto.service.AutoService;
 import com.google.common.util.concurrent.MoreExecutors;
 import io.phasetwo.keycloak.workos.WorkOS;
+import io.phasetwo.keycloak.workos.core.Activity;
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.Environment;
 import io.phasetwo.keycloak.workos.core.OrgPolicies;
 import io.phasetwo.keycloak.workos.core.Purge;
 import io.phasetwo.keycloak.workos.core.Reconcile;
+import io.phasetwo.keycloak.workos.core.TeamRoles;
 import io.phasetwo.keycloak.workos.core.Webhooks;
 import io.phasetwo.keycloak.workos.routing.HostRealmResolver;
 import java.util.ArrayList;
@@ -103,6 +105,12 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
                           log.infof("Gave environment %s its environment ID", realm.getName());
                         if (env.ensureName())
                           log.infof("Gave environment %s its own name", realm.getName());
+                        // the Activity Log (admin UI step 10): admin events on, and the team role
+                        // grants (Admin reads master's events) of environments bound before it
+                        if (realm.getAttribute(WorkOS.CONFIG_HOSTNAME) != null) {
+                          Activity.enable(realm);
+                          new TeamRoles(new Ctx(session, realm)).sync();
+                        }
                       }));
     } catch (Throwable e) {
       log.warn("Environment ID back-fill failed; it runs again at the next start", e);

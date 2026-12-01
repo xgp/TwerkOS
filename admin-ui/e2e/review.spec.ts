@@ -158,4 +158,14 @@ test("review screenshots of steps 9 and 10 (dark)", async ({ page }) => {
   await expect(page.getByText("Service Provider Details")).toBeVisible();
   await page.waitForLoadState("networkidle");
   await shot("sso-connection");
+
+  await page.goto("settings/team/members");
+  await expect(page.getByTestId("member-row").first()).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await shot("team");
+  await page.goto("settings/team/activity");
+  await expect(page.getByTestId("activity-row").first()).toBeVisible();
+  await page.getByTestId("activity-row").filter({ hasText: "user.created_webhook_endpoint" }).first().click();
+  await expect(page.getByTestId("activity-detail")).toBeVisible();
+  await shot("activity-log");
 });

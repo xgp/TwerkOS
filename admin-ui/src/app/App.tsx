@@ -5,7 +5,7 @@ import { lastEnvironmentId, useCurrentEnvironment } from "./environment";
 import { Shell } from "./layout/Shell";
 import { Overview } from "./pages/Overview";
 import { Placeholder } from "./pages/Placeholder";
-import { TeamSettings } from "./pages/TeamSettings";
+import { AccountPage, TeamActivityTab, TeamIndexRedirect, TeamLayout, TeamMembersTab } from "./pages/team/TeamPages";
 import { Gallery } from "./pages/Gallery";
 import { OrganizationsPage } from "./pages/organizations/OrganizationsPage";
 import { OrganizationPage } from "./pages/organizations/OrganizationPage";
@@ -37,7 +37,12 @@ export function App() {
       <Routes>
         <Route path="/" element={<FirstEnvironment />} />
         <Route element={<Shell />}>
-          <Route path="settings/team" element={<TeamSettings />} />
+          <Route path="settings/account" element={<AccountPage />} />
+          <Route path="settings/team" element={<TeamLayout />}>
+            <Route index element={<TeamIndexRedirect />} />
+            <Route path="members" element={<TeamMembersTab />} />
+            <Route path="activity" element={<TeamActivityTab />} />
+          </Route>
           <Route path=":environmentId" element={<EnvironmentGate />}>
             <Route index element={<Navigate to="get-started" replace />} />
             <Route path="get-started" element={<Overview />} />

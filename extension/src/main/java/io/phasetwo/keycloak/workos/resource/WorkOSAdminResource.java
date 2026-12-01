@@ -3,25 +3,25 @@ package io.phasetwo.keycloak.workos.resource;
 import io.phasetwo.keycloak.workos.core.ApiKeys;
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.Environment;
+import io.phasetwo.keycloak.workos.core.Environments;
 import io.phasetwo.keycloak.workos.core.Orgs;
 import io.phasetwo.keycloak.workos.core.Purge;
 import io.phasetwo.keycloak.workos.core.Reconcile;
-import io.phasetwo.keycloak.workos.core.TeamRoles;
 import io.phasetwo.keycloak.workos.representation.ApiKeyRepresentation;
 import io.phasetwo.keycloak.workos.representation.ApplicationRepresentation;
 import io.phasetwo.keycloak.workos.representation.ConfigRepresentation;
 import io.phasetwo.keycloak.workos.representation.EnvironmentRepresentation;
 import io.phasetwo.keycloak.workos.representation.EnvironmentSummaryRepresentation;
-import io.phasetwo.keycloak.workos.representation.TeamRepresentation;
+import io.phasetwo.keycloak.workos.resource.dashboard.DashboardCall;
 import io.phasetwo.keycloak.workos.resource.dashboard.DashboardList;
 import io.phasetwo.keycloak.workos.resource.dashboard.DashboardResource;
+import io.phasetwo.keycloak.workos.resource.dashboard.DashboardTeam;
 import io.phasetwo.keycloak.workos.resource.dashboard.EnvironmentSummaries;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
-import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
@@ -40,6 +40,7 @@ import org.keycloak.models.RealmModel;
 import org.keycloak.services.ErrorResponse;
 import org.keycloak.services.resources.admin.AdminEventBuilder;
 import org.keycloak.services.resources.admin.fgap.AdminPermissionEvaluator;
+import org.keycloak.services.resources.admin.fgap.AdminPermissions;
 
 /**
  * The operator API of an environment, at {@code /admin/realms/{realm}/workos}. It is not part of
@@ -226,23 +227,47 @@ public class WorkOSAdminResource {
   }
 
   /**
-   * The team, for the admin UI's team menu: the admin realm's display name and its member count.
-   * Admin realm only; 403 for a caller who holds no team role.
+   * The team of the admin UI (dashboard spec §15): its summary, members and Activity Log. Answers
+   * only on the admin realm; 403 for a caller who holds no team role.
    */
-  @GET
   @Path("team")
-  @Produces(MediaType.APPLICATION_JSON)
-  public TeamRepresentation team() {
+  public DashboardTeam team() {
     if (!Config.getAdminRealm().equals(realm.getName()))
       throw new NotFoundException("The team is on the admin realm only");
-    if (!TeamRoles.isMember(realm, auth.adminAuth().getUser()))
-      throw new ForbiddenException("Not a member of the team");
-    String name = realm.getDisplayName();
-    return TeamRepresentation.builder()
-        .object("team")
-        .name(name == null || name.isBlank() ? realm.getName() : name)
-        .memberCount(TeamRoles.memberCount(session, realm))
-        .build();
+    return new DashboardTeam(session, realm, auth, adminEvent);
+  }
+
+  /**
+   * Creates an environment (admin UI, step 10): a realm bound as an environment. Admin realm only;
+   * needs {@code create-realm}. Body {@code {name, type, hostname, origin?, realm?}}.
+   */
+  @POST
+  @Path("environments")
+  @Consumes(MediaType.APPLICATION_JSON)
+  @Produces(MediaType.APPLICATION_JSON)
+  public Response createEnvironment(String raw) {
+    if (!Config.getAdminRealm().equals(realm.getName()))
+      throw new NotFoundException("Environments are created on the admin realm only");
+    AdminPermissions.realms(session, auth.adminAuth()).requireCreateRealm();
+    DashboardCall call = new DashboardCall(session, realm, null, adminEvent);
+    return call.write(
+        OperationType.CREATE,
+        201,
+        () -> {
+          Map<String, Object> b = call.body(raw);
+          java.util.function.Function<String, String> s =
+              k -> b.get(k) == null ? null : String.valueOf(b.get(k));
+          EnvironmentRepresentation env =
+              Environments.create(
+                  session,
+                  s.apply("name"),
+                  s.apply("realm"),
+                  s.apply("type"),
+                  s.apply("hostname"),
+                  s.apply("origin"));
+          RealmModel created = session.realms().getRealmByName(env.getRealm());
+          return EnvironmentSummaries.of(created, env);
+        });
   }
 
   // ------------------------------------------------------------------ maintenance
