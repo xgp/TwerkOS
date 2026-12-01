@@ -103,9 +103,11 @@ roles:
 - The SPA reads the roles from the token only to hide controls. The dashboard API enforces every
   check with `AdminPermissionEvaluator` (§2.2).
 - (validated in step 0) Keycloak evaluates the composite per request. A role change applies to the
-  next call, and the token's `resource_access` held no `<realm>-realm` roles. The SPA therefore keys
-  its controls on the `dashboard-*` master role (realm role, through the `roles` scope on `twerkos`;
-  step 1 tests the claim) and the environment's type, not on per-realm client roles.
+  next call, and the token's `resource_access` held no `<realm>-realm` roles. (Built in step 1, D-56.)
+  The SPA hides controls according to `GET /dashboard/ping`, which returns the caller's permission
+  areas in that environment, computed by the same evaluator the routes use.
+- (Built in step 1) The `twerkos` client carries the `kc-admin-api` client scope: Keycloak 26.8's
+  admin API accepts only tokens whose audience is the admin API.
 - (validated in step 0) Reads of the existing operator API (`GET …/workos/config`,
   `…/environment`) need only `view-realm`, so every team role can read them. Writes need
   `manage-realm`.
@@ -795,8 +797,10 @@ to the operator guide.
    - The check can be turned off in the Custom preset.
    - The HIBP base URL is configurable for tests (§4.2).
 5. **The admin UI is not served on environment hostnames** (after step 0, 2026-12-01). The
-   `twerkos` dashboard provider answers 404 when the host is an environment hostname. The operator
-   guide and the local Caddyfile route `/admin/` and `/realms/master/` only on the admin host.
+   `twerkos` dashboard provider answers 404 when the host is an environment hostname. The proxy
+   routes the master realm (`/realms/master/`, `/admin/master/`, `/admin/realms/master/`) and the
+   admin consoles only on the admin host (built in step 1, D-56). An environment's own admin API
+   stays reachable on its host, because the admin portal and idp-wizard served there call it.
 6. **Sign-up off uses the sign-up gate** (§4.6). Realm `registrationAllowed` stays `true`; D-31
    stands.
 7. **Return and success URLs** are added to phasetwo-admin-portal and idp-wizard in the Phase Two

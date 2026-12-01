@@ -1,0 +1,144 @@
+openapi: 3.1.0
+info:
+  title: TwerkOS admin UI API
+  version: 0.1.0
+  description: |
+    The API the admin UI calls, inside the keycloak-workos-compat extension. It authenticates with a
+    Keycloak admin token (a team member of the master realm, or an admin of the realm), never with an
+    environment API key. Every route checks one permission area (implementation spec §2.2).
+    Paths are relative to /admin/realms/{realm}/workos. A contract test checks that every route of
+    DashboardResource and the environments route appear here.
+servers:
+  - url: /admin/realms/{realm}/workos
+    variables:
+      realm:
+        default: master
+security:
+  - bearer: []
+paths:
+  /environments:
+    get:
+      operationId: listEnvironments
+      summary: The environments the caller can see (admin realm only)
+      description: Answers on /admin/realms/master/workos only; 404 on any other realm.
+      responses:
+        "200":
+          description: Environments, ordered by name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnvironmentList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not the admin realm
+  /dashboard/ping:
+    get:
+      operationId: ping
+      summary: The environment and the caller's permission areas
+      description: Needs view-realm on the environment's realm (every team role has it).
+      responses:
+        "200":
+          description: The environment and permissions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardPing"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: The realm is not an environment
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  responses:
+    Unauthorized:
+      description: No or invalid token
+    Forbidden:
+      description: The caller lacks the permission area
+  schemas:
+    Environment:
+      type: object
+      required: [object, id, name, type, realm, hostname]
+      properties:
+        object:
+          type: string
+          const: environment
+        id:
+          type: string
+          description: environment_…
+        name:
+          type: string
+        type:
+          type: string
+          enum: [staging, production]
+        realm:
+          type: string
+        hostname:
+          type: string
+    ListMetadata:
+      type: object
+      required: [before, after]
+      properties:
+        before:
+          type: [string, "null"]
+        after:
+          type: [string, "null"]
+    EnvironmentList:
+      type: object
+      required: [object, data, list_metadata]
+      properties:
+        object:
+          type: string
+          const: list
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Environment"
+        list_metadata:
+          $ref: "#/components/schemas/ListMetadata"
+    Permissions:
+      type: object
+      required: [view_users, manage_users, view_events, view_realm, manage_realm, view_clients, manage_clients, view_identity_providers, manage_identity_providers]
+      properties:
+        view_users: { type: boolean }
+        manage_users: { type: boolean }
+        view_events: { type: boolean }
+        view_realm: { type: boolean }
+        manage_realm: { type: boolean }
+        view_clients: { type: boolean }
+        manage_clients: { type: boolean }
+        view_identity_providers: { type: boolean }
+        manage_identity_providers: { type: boolean }
+    DashboardPing:
+      type: object
+      required: [object, environment, permissions]
+      properties:
+        object:
+          type: string
+          const: dashboard_ping
+        environment:
+          $ref: "#/components/schemas/Environment"
+        permissions:
+          $ref: "#/components/schemas/Permissions"
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, code, message]
+            properties:
+              field: { type: string }
+              code: { type: string }
+              message: { type: string }

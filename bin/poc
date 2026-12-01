@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # One entry point for the proof of concept.
-#   bin/poc up        build the extension, start Postgres/Keycloak/Caddy/Mailpit, wait until ready
+#   bin/poc up        build the extension and the admin UI, start Postgres/Keycloak/Caddy/Mailpit, wait until ready
+#   bin/poc ui        rebuild the admin UI (admin-ui/ and dashboard/) and restart Keycloak to serve it
 #   bin/poc setup     (re)create environments env-a, env-b and the corp IdP realm; writes local/stack.json
 #   bin/poc apps      start example app (env-a :3000, env-b :3001) and switch harness (env-a :3002) in the background
 #   bin/poc test [suite...]   run acceptance suites against this stack (default: all). SDK_SET=latest for the latest SDK set (apps too)
@@ -15,9 +16,17 @@ relpaths() { ROOT="$ROOT" perl -pi -e 's{(file://)?\Q$ENV{ROOT}\E/?}{}g' "$1"/*.
 case "$cmd" in
   up)
     (cd "$ROOT/extension" && mvn -q package -DskipTests)
+    (cd "$ROOT/dashboard" && mvn -q package -DskipTests)
     [ -f "$ROOT/stack/keycloak-orgs-0.197.jar" ] || (mvn -q dependency:get -Dartifact=io.phasetwo.keycloak:keycloak-orgs:0.197 -Dtransitive=false && cp ~/.m2/repository/io/phasetwo/keycloak/keycloak-orgs/0.197/keycloak-orgs-0.197.jar "$ROOT/stack/")
     (cd "$ROOT/stack" && docker compose up -d --build && docker compose restart keycloak >/dev/null && ./wait-healthy.sh)
     mkdir -p "$ROOT/local" && docker cp twerkos-caddy-1:/data/caddy/pki/authorities/local/root.crt "$ROOT/local/caddy-root.crt"
+    ;;
+  ui)
+    # the admin UI: SPA build (pinned Node, frozen lockfile) packaged as a provider JAR; Keycloak
+    # loads a replaced provider JAR only at start
+    (cd "$ROOT/dashboard" && mvn -q package -DskipTests)
+    (cd "$ROOT/stack" && docker compose restart keycloak >/dev/null && ./wait-healthy.sh)
+    echo "admin UI: https://kc.localhost:8443/realms/master/twerkos/"
     ;;
   setup)
     node "$ROOT/stack/setup/setup.mjs"

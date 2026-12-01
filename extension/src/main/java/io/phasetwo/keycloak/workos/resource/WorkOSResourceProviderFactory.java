@@ -4,6 +4,7 @@ import com.google.auto.service.AutoService;
 import com.google.common.util.concurrent.MoreExecutors;
 import io.phasetwo.keycloak.workos.WorkOS;
 import io.phasetwo.keycloak.workos.core.Ctx;
+import io.phasetwo.keycloak.workos.core.Environment;
 import io.phasetwo.keycloak.workos.core.Purge;
 import io.phasetwo.keycloak.workos.core.Reconcile;
 import io.phasetwo.keycloak.workos.core.Webhooks;
@@ -78,12 +79,37 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
     return executor;
   }
 
+  /**
+   * Gives every bound realm an environment ID if it has none: realms bound before the admin UI's
+   * environment IDs existed. Idempotent; one transaction.
+   */
+  private static void backfillEnvironmentIds(KeycloakSessionFactory factory) {
+    try {
+      KeycloakModelUtils.runJobInTransaction(
+          factory,
+          session ->
+              session
+                  .realms()
+                  .getRealmsStream()
+                  .forEach(
+                      realm -> {
+                        if (new Environment(new Ctx(session, realm)).ensureId())
+                          log.infof("Gave environment %s its environment ID", realm.getName());
+                      }));
+    } catch (Throwable e) {
+      log.warn("Environment ID back-fill failed; it runs again at the next start", e);
+    }
+  }
+
   @Override
   public void postInit(KeycloakSessionFactory factory) {
     // the first load waits for the database: in postInit the JPA provider is not ready yet
     factory.register(
         event -> {
-          if (event instanceof PostMigrationEvent) HostRealmResolver.reload(factory);
+          if (event instanceof PostMigrationEvent) {
+            HostRealmResolver.reload(factory);
+            backfillEnvironmentIds(factory);
+          }
         });
     executor.scheduleWithFixedDelay(
         () -> HostRealmResolver.reload(factory),

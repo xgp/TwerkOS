@@ -10,6 +10,10 @@ import io.phasetwo.keycloak.workos.representation.ApiKeyRepresentation;
 import io.phasetwo.keycloak.workos.representation.ApplicationRepresentation;
 import io.phasetwo.keycloak.workos.representation.ConfigRepresentation;
 import io.phasetwo.keycloak.workos.representation.EnvironmentRepresentation;
+import io.phasetwo.keycloak.workos.representation.EnvironmentSummaryRepresentation;
+import io.phasetwo.keycloak.workos.resource.dashboard.DashboardList;
+import io.phasetwo.keycloak.workos.resource.dashboard.DashboardResource;
+import io.phasetwo.keycloak.workos.resource.dashboard.EnvironmentSummaries;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.BadRequestException;
@@ -26,6 +30,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.util.Map;
 import lombok.extern.jbosslog.JBossLog;
+import org.keycloak.Config;
 import org.keycloak.events.admin.OperationType;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
@@ -190,6 +195,31 @@ public class WorkOSAdminResource {
             session.getContext().getUri().getAbsolutePathBuilder().path(key.getId()).build())
         .entity(key)
         .build();
+  }
+
+  // ------------------------------------------------------------------ admin UI
+
+  /** The admin UI's API for this environment (implementation spec UI-D5). */
+  @Path("dashboard")
+  public DashboardResource dashboard() {
+    auth.realm().requireViewRealm();
+    return new DashboardResource(session, realm, auth, adminEvent);
+  }
+
+  /**
+   * The environments the caller can see, for the admin UI's switcher (UI-D4). Answers only on the
+   * master realm, where team members sign in: {@code /admin/realms/master/workos/environments}.
+   */
+  @GET
+  @Path("environments")
+  @Produces(MediaType.APPLICATION_JSON)
+  public DashboardList<EnvironmentSummaryRepresentation> environments() {
+    if (!Config.getAdminRealm().equals(realm.getName()))
+      throw new NotFoundException("Environments are listed on the admin realm only");
+    // Keycloak has already authenticated an admin token of this realm. As Keycloak's own realm list
+    // does, the list is filtered per realm (any administrative role there); a team member without
+    // one gets an empty list, not 403.
+    return DashboardList.of(EnvironmentSummaries.visibleTo(session, auth.adminAuth()), null, null);
   }
 
   // ------------------------------------------------------------------ maintenance

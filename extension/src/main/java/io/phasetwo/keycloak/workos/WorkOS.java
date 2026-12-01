@@ -31,6 +31,21 @@ public final class WorkOS {
   /** Hostname the environment answers on. Set by {@code PUT .../workos/environment}. */
   public static final String CONFIG_HOSTNAME = CONFIG_PREFIX + ".hostname";
 
+  /**
+   * The environment's WorkOS-style ID ({@code environment_…}), made once when the realm is first
+   * bound and never changed. The admin UI's URLs carry it.
+   */
+  public static final String CONFIG_ENVIRONMENT_ID = CONFIG_PREFIX + ".environment-id";
+
+  /**
+   * {@code staging} (default) or {@code production}. Drives the admin UI's staging and production
+   * rules (redirect schemes, wildcards).
+   */
+  public static final String CONFIG_ENVIRONMENT_TYPE = CONFIG_PREFIX + ".environment-type";
+
+  public static final String ENVIRONMENT_STAGING = "staging";
+  public static final String ENVIRONMENT_PRODUCTION = "production";
+
   /** Slug of the role a new membership receives when none is given. Default {@code member}. */
   public static final String CONFIG_DEFAULT_ROLE = CONFIG_PREFIX + ".default-role";
 
@@ -78,5 +93,6 @@ public final class WorkOS {
           "webhooks.retry-seconds",
           "access-token-seconds",
           "session-max-seconds",
-          "password-reset-url");
+          "password-reset-url",
+          "environment-type");
 }

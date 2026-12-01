@@ -6,9 +6,26 @@
 	https_port 8443
 }
 
-# One hostname per environment, plus the admin host and the stand-in corporate IdP.
-https://env-a.localhost:8443, https://env-b.localhost:8443, https://kc.localhost:8443, https://idp.localhost:8443 {
+# The admin host only: the master realm (team sign-in, the TwerkOS admin UI at /realms/master/twerkos/)
+# and Keycloak's admin consoles answer here and nowhere else (owner decision 2026-12-01). An
+# environment's own admin API, /admin/realms/<env>/..., stays reachable on its host, because the Phase
+# Two admin portal and idp-wizard served there call it.
+(admin-host-only) {
+	@admin path /realms/master /realms/master/* /admin/master /admin/master/* /admin/realms/master /admin/realms/master/* /admin/*/console /admin/*/console/*
+	respond @admin 404
+}
+
+https://kc.localhost:8443 {
 	tls internal
+	reverse_proxy keycloak:8080 {
+		header_up X-Forwarded-Port 8443
+	}
+}
+
+# One hostname per environment, plus the stand-in corporate IdP.
+https://env-a.localhost:8443, https://env-b.localhost:8443, https://idp.localhost:8443 {
+	tls internal
+	import admin-host-only
 	reverse_proxy keycloak:8080 {
 		header_up X-Forwarded-Port 8443
 	}
@@ -17,6 +34,7 @@ https://env-a.localhost:8443, https://env-b.localhost:8443, https://kc.localhost
 # env-c: plain HTTP on plain localhost (Entra allows http reply URLs only for localhost), so a browser without Caddy's local CA (the owner's own Chrome, which holds the
 # Okta and Entra sessions) can complete an enterprise sign-in. *.localhost is a secure context in Chrome.
 http://localhost:8090 {
+	import admin-host-only
 	reverse_proxy keycloak:8080 {
 		header_up X-Forwarded-Port 8090
 	}
@@ -26,8 +44,8 @@ http://localhost:8090 {
 # through stack/workos-proxy.mjs, which sends CONNECT api.workos.com:443 here; Caddy's local CA signs it.
 https://api.workos.com:8443 {
 	tls internal
+	import admin-host-only
 	reverse_proxy keycloak:8080 {
 		header_up X-Forwarded-Port 443
 	}
 }
-

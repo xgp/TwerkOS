@@ -1,6 +1,7 @@
 // Builds the local environments from scratch. Run: node stack/setup/setup.mjs
 // Writes untracked local/stack.json with client IDs, API keys and fixture IDs.
 import { writeFileSync, mkdirSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { kc, idFromLocation, createUser, userId, KC } from './kc.mjs';
 
 const PW = 'correct horse battery staple';
@@ -224,6 +225,20 @@ for (const realm of ['env-b']) {
   await kc('POST', I, { alias: 'apple', displayName: 'Apple', providerId: 'oidc', enabled: true, trustEmail: true, firstBrokerLoginFlowAlias: 'first broker login',
     config: { authorizationUrl: 'https://appleid.apple.com/auth/authorize', tokenUrl: 'https://appleid.apple.com/auth/token', jwksUrl: 'https://appleid.apple.com/auth/keys', useJwksUrl: 'true', validateSignature: 'true',
       issuer: 'https://appleid.apple.com', clientId: 'PLACEHOLDER-apple-services-id', clientSecret: 'PLACEHOLDER', clientAuthMethod: 'client_secret_post', defaultScope: 'openid email name', syncMode: 'IMPORT', 'workos.connection_type': 'AppleOAuth' } });
+}
+
+// Team members of the admin UI (docs/admin-ui): master-realm users holding the team roles that binding
+// the environments created (dashboard-*). The password is random per setup and kept in local/ only.
+const teamPassword = randomBytes(18).toString('base64url');
+// the team's name in the admin UI is the master realm's display name (dashboard spec §15)
+await kc('PUT', '/admin/realms/master', { displayName: 'TwerkOS (local)' });
+out.team = { password: teamPassword, url: 'https://kc.localhost:8443/realms/master/twerkos/', members: {} };
+for (const [email, role] of [['admin@team.test', 'dashboard-admin'], ['viewer@team.test', 'dashboard-support-viewer']]) {
+  const old = await userId('master', email);
+  if (old) await kc('DELETE', `/admin/realms/master/users/${old}`);
+  const id = await createUser('master', { email, password: teamPassword, first: role === 'dashboard-admin' ? 'Ada' : 'Vic', last: role === 'dashboard-admin' ? 'Admin' : 'Viewer' });
+  await kc('POST', `/admin/realms/master/users/${id}/role-mappings/realm`, [await kc('GET', `/admin/realms/master/roles/${role}`)]);
+  out.team.members[role] = email;
 }
 
 mkdirSync(new URL('../../local/', import.meta.url), { recursive: true });

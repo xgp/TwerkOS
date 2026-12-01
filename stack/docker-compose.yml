@@ -38,6 +38,7 @@ services:
       KC_HTTP_MANAGEMENT_PORT: "9000"
     volumes:
       - ../extension/target/keycloak-workos-compat.jar:/opt/keycloak/providers/keycloak-workos-compat.jar:ro
+      - ../dashboard/target/twerkos-dashboard.jar:/opt/keycloak/providers/twerkos-dashboard.jar:ro
     ports:
       - "127.0.0.1:28080:8080"
     healthcheck:

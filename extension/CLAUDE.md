@@ -34,11 +34,16 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
     `InvitationsResource`, `PortalResource`, `EventsResource`, `WebhookEndpointsResource`): the
     WorkOS API. `Api` holds the host check, API-key check, Idempotency-Key handling and rollback.
   - `WorkOSAdminResourceProvider` (id `workos`, admin realm resource) and `WorkOSAdminResource`: the
-    operator API.
+    operator API, plus `environments` (master only) for the admin UI.
+  - `resource/dashboard/`: the admin UI's API (`DashboardResource` at `…/workos/dashboard`,
+    `DashboardPermissions` for the areas of the admin UI spec §2.2, `DashboardList`,
+    `DashboardError`). Every route is in `src/main/resources/openapi/dashboard.yaml`;
+    `DashboardContractTest` checks it.
 - `representation/` — Lombok DTOs of the operator API.
 - `core/` — services, one per subject (`Sessions`, `Tokens`, `Hosted`, `Headless`, `Directory`,
   `Users`, `Orgs`, `Members`, `Roles`, `Invitations`, `Events`, `Webhooks`, `Portal`, `SsoApi`,
-  `PasswordResets`, `OneTimeCodes`, `Factors`, `Idempotency`, `Environment`, `ApiKeys`, `Clients`),
+  `PasswordResets`, `OneTimeCodes`, `Factors`, `Idempotency`, `Environment`, `ApiKeys`, `Clients`,
+  `TeamRoles` for the admin UI's master composites),
   plus `Keyset` (cursor pagination), `Background` (after-commit jobs), `Emails`, `Reconcile`,
   `Cleanup`, `Purge`.
 - `events/` — `WorkOSEventListenerFactory` (id `ext-event-workos`) and `WorkOSEventListener`.
@@ -92,7 +97,8 @@ organization removal (`WorkOSEventListenerFactory`, `core/Cleanup`).
   libraries in `deps[]`; no context path, because `/auth` is a WorkOS root). `createEnvironment()`
   gives a realm bound to its own hostname with an API key; `workos(env, path)` sends the `Host`
   header. Use `await(...)` for anything asynchronous; never sleep then assert.
-  `WorkOSAdminResourceTest`, `WorkOSApiTest`, `WebhookDeliveryTest`.
+  `WorkOSAdminResourceTest`, `WorkOSApiTest`, `WebhookDeliveryTest`, `DashboardResourceTest`
+  (team-member tokens built from `<realm>-realm` composites).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.
 - Acceptance: `../conformance` (node:test and Playwright through the unchanged WorkOS SDKs and
   example apps, pytest for the Python SDK). It needs the stack; it is the test of the wire contract.
@@ -107,3 +113,5 @@ organization removal (`WorkOSEventListenerFactory`, `core/Cleanup`).
 
 keycloak-orgs (organizations, roles, invitations, domains, portal-link token), idp-wizard and
 phasetwo-admin-portal (Admin Portal links), keycloak-magic-link (emailed codes in hosted sign-in).
+In this repository: `../dashboard` (serves the admin UI `../admin-ui` from Keycloak); the admin UI
+specs are in `../docs/admin-ui/`.

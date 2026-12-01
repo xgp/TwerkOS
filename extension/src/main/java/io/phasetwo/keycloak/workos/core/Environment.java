@@ -31,10 +31,33 @@ public final class Environment {
     String host = ctx.realm.getAttribute(WorkOS.CONFIG_HOSTNAME);
     if (host == null || host.isBlank()) return null;
     return EnvironmentRepresentation.builder()
+        .id(ctx.realm.getAttribute(WorkOS.CONFIG_ENVIRONMENT_ID))
+        .type(type())
         .realm(ctx.realm.getName())
         .hostname(host)
         .origin(ctx.origin())
         .build();
+  }
+
+  /** {@code staging} or {@code production}; staging when unset. */
+  public String type() {
+    String t = ctx.realm.getAttribute(WorkOS.CONFIG_ENVIRONMENT_TYPE);
+    return WorkOS.ENVIRONMENT_PRODUCTION.equals(t)
+        ? WorkOS.ENVIRONMENT_PRODUCTION
+        : WorkOS.ENVIRONMENT_STAGING;
+  }
+
+  /**
+   * Gives a bound realm its environment ID if it has none (realms bound before the ID existed).
+   * Returns true when it set one.
+   */
+  public boolean ensureId() {
+    String host = ctx.realm.getAttribute(WorkOS.CONFIG_HOSTNAME);
+    if (host == null || host.isBlank()) return false;
+    String id = ctx.realm.getAttribute(WorkOS.CONFIG_ENVIRONMENT_ID);
+    if (id != null && !id.isBlank()) return false;
+    ctx.realm.setAttribute(WorkOS.CONFIG_ENVIRONMENT_ID, Ids.id("environment"));
+    return true;
   }
 
   /**
@@ -68,6 +91,7 @@ public final class Environment {
     if (taken)
       throw new IllegalArgumentException("hostname " + host + " is bound to another realm");
     ctx.realm.setAttribute(WorkOS.CONFIG_HOSTNAME, host);
+    ensureId();
     ctx.realm.setAttribute("frontendUrl", o.getScheme() + "://" + o.getAuthority());
     // the listener that reconciles changes made outside the WorkOS API (NS-02)
     Set<String> listeners = new LinkedHashSet<>(ctx.realm.getEventsListenersStream().toList());
@@ -78,6 +102,7 @@ public final class Environment {
     // would each try to make it
     new Directory(ctx).internalUser();
     relaxNames();
+    new TeamRoles(ctx).sync();
     HostRealmResolver.reload(ctx.session.getKeycloakSessionFactory());
     return get();
   }
@@ -121,11 +146,18 @@ public final class Environment {
       if (!WorkOS.CONFIG_KEYS.contains(k))
         throw new IllegalArgumentException(
             "Unknown setting: " + k + ". Settings: " + String.join(", ", WorkOS.CONFIG_KEYS));
+    String type = config.get("environment-type");
+    if (type != null
+        && !WorkOS.ENVIRONMENT_STAGING.equals(type)
+        && !WorkOS.ENVIRONMENT_PRODUCTION.equals(type))
+      throw new IllegalArgumentException("environment-type must be staging or production");
     config.forEach(
         (k, v) -> {
           if (v == null) ctx.realm.removeAttribute(WorkOS.CONFIG_PREFIX + "." + k);
           else ctx.realm.setAttribute(WorkOS.CONFIG_PREFIX + "." + k, v);
         });
+    // Sandbox Developer reads production and configures staging
+    if (config.containsKey("environment-type") && get() != null) new TeamRoles(ctx).sync();
   }
 
   public void clearConfig() {

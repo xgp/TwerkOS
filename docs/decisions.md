@@ -726,3 +726,33 @@ realms), the guard rails of the WorkOS API (own API key, own hostname, isolation
 environments, 501), and webhook delivery with a retry and signature check. With
 `-Pintegration-tests` the changelog and a write, a keyset list and a delete run on PostgreSQL, MySQL
 and MariaDB.
+
+## D-56 Admin UI step 1: permissions from the server, team roles at bind, admin host only
+
+Recorded while building step 1 of [admin-ui/build-plan.md](admin-ui/build-plan.md).
+
+- **The SPA's controls follow `GET /dashboard/ping`, not the token.** Keycloak evaluates the
+  `dashboard-*` composites per request, and the access token carries no `<realm>-realm` roles.
+  `ping` returns the caller's permission areas for that environment (`view_users`,
+  `manage_realm`, …), computed by the same evaluator the routes use. The server stays the authority.
+- **Team roles are maintained when an environment is bound**, not first in step 10.
+  - `core/TeamRoles.sync()` runs on `PUT …/workos/environment` and when `environment-type` changes.
+  - It creates the five master composites and sets the environment's `<realm>-realm` grants (UI-D3).
+  - Sandbox Developer loses `manage-*` on a production environment.
+- **Each environment has a stable ID** (`_providerConfig.workos.environment-id`, `environment_…`).
+  It is set at bind and back-filled at start for realms bound before it existed. The new setting
+  `environment-type` takes `staging` (default) or `production`.
+- **Admin host only, refined.** The local Caddyfile answers 404 on environment hostnames for
+  `/realms/master/…`, `/admin/master/…`, `/admin/realms/master/…` and the admin consoles. The
+  dashboard module answers 404 there as well. An environment's own admin API
+  (`/admin/realms/<env>/…`) stays reachable on its host, because the Phase Two admin portal and
+  idp-wizard served there call it. Blocking all of `/admin/` would break them.
+- **The SPA's client carries the `kc-admin-api` scope.** Keycloak 26.8 accepts admin API calls only
+  from tokens whose audience is the admin API. The `kc-admin-api` client scope (with
+  `oidc-admin-api-audience-mapper`) provides it, as it does for `admin-cli`. The dashboard module
+  adds it when it provisions the `twerkos` client.
+- **The stack's Phase Two base image is pinned by digest.** Phase Two moves the
+  `phasetwo-keycloak:26.8.2` tag as it releases; by 2026-12-01 it carried keycloak-orgs 0.200 and
+  newer themes, wizard and magic-link builds. `stack/Dockerfile` pins
+  `sha256:c114619e…`, the build step 0 validated, and removes any bundled keycloak-orgs before
+  adding 0.197.

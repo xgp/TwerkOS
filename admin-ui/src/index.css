@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+/* Dark mode follows the .dark class on <html> (system by default, see src/ui/theme.ts). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* TwerkOS's own neutral palette: semantic tokens, light and dark. No WorkOS assets or colours. */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-canvas: var(--tw-canvas);
+  --color-surface: var(--tw-surface);
+  --color-subtle: var(--tw-subtle);
+  --color-line: var(--tw-line);
+  --color-ink: var(--tw-ink);
+  --color-muted: var(--tw-muted);
+  --color-accent: var(--tw-accent);
+  --color-accent-ink: var(--tw-accent-ink);
+  --color-danger: var(--tw-danger);
+  --color-success: var(--tw-success);
+  --color-warning: var(--tw-warning);
+}
+
+:root {
+  --tw-canvas: #fafafa;
+  --tw-surface: #ffffff;
+  --tw-subtle: #f4f4f5;
+  --tw-line: #e4e4e7;
+  --tw-ink: #18181b;
+  --tw-muted: #71717a;
+  --tw-accent: #3f3f46;
+  --tw-accent-ink: #ffffff;
+  --tw-danger: #dc2626;
+  --tw-success: #16a34a;
+  --tw-warning: #b45309;
+  color-scheme: light;
+}
+
+.dark {
+  --tw-canvas: #09090b;
+  --tw-surface: #18181b;
+  --tw-subtle: #27272a;
+  --tw-line: #3f3f46;
+  --tw-ink: #fafafa;
+  --tw-muted: #a1a1aa;
+  --tw-accent: #e4e4e7;
+  --tw-accent-ink: #18181b;
+  --tw-danger: #f87171;
+  --tw-success: #4ade80;
+  --tw-warning: #fbbf24;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--tw-canvas);
+  color: var(--tw-ink);
+}
+
+.theme-switching,
+.theme-switching * {
+  transition: none !important;
+}

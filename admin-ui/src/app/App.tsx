@@ -1,0 +1,60 @@
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router";
+import { NAV } from "./nav";
+import { useEnvironments } from "./queries";
+import { lastEnvironmentId, useCurrentEnvironment } from "./environment";
+import { Shell } from "./layout/Shell";
+import { Overview } from "./pages/Overview";
+import { Placeholder } from "./pages/Placeholder";
+import { TeamSettings } from "./pages/TeamSettings";
+import { Gallery } from "./pages/Gallery";
+import { NotFound } from "./pages/NotFound";
+
+export function App() {
+  return (
+    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+      <Routes>
+        <Route path="/" element={<FirstEnvironment />} />
+        <Route element={<Shell />}>
+          <Route path="settings/team" element={<TeamSettings />} />
+          <Route path=":environmentId" element={<EnvironmentGate />}>
+            <Route index element={<Navigate to="get-started" replace />} />
+            <Route path="get-started" element={<Overview />} />
+            {NAV.filter((n) => n.path !== "get-started").map((n) => (
+              <Route key={n.path} path={`${n.path}/*`} element={<Placeholder item={n} />} />
+            ))}
+            <Route path="_ui/*" element={<Gallery />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+/** Opens the last environment used in this tab, or the first the team member can see. */
+function FirstEnvironment() {
+  const envs = useEnvironments();
+  if (envs.isPending) return <Centered>Loading…</Centered>;
+  if (envs.isError) return <Centered>Could not load environments: {envs.error.message}</Centered>;
+  const last = lastEnvironmentId();
+  const target = envs.data.find((e) => e.id === last) ?? envs.data[0];
+  if (!target) return <Centered>You have no environments. Ask an Admin of your team for access.</Centered>;
+  return <Navigate to={`/${target.id}/get-started`} replace />;
+}
+
+/** The environment in the URL must be one the team member can see. */
+function EnvironmentGate() {
+  const envs = useEnvironments();
+  const current = useCurrentEnvironment();
+  if (envs.isPending) return <p className="text-sm text-muted">Loading…</p>;
+  if (!current) return <p role="alert">This environment does not exist or you cannot see it.</p>;
+  return <OutletWithKey id={current.id} />;
+}
+
+function OutletWithKey({ id }: { id: string }) {
+  return <Outlet key={id} />;
+}
+
+function Centered({ children }: { children: React.ReactNode }) {
+  return <div className="flex h-full items-center justify-center text-sm text-muted">{children}</div>;
+}

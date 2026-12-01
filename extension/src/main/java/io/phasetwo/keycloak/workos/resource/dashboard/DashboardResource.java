@@ -1,0 +1,66 @@
+package io.phasetwo.keycloak.workos.resource.dashboard;
+
+import io.phasetwo.keycloak.workos.core.Ctx;
+import io.phasetwo.keycloak.workos.core.Environment;
+import io.phasetwo.keycloak.workos.representation.DashboardPingRepresentation;
+import io.phasetwo.keycloak.workos.representation.EnvironmentRepresentation;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import lombok.extern.jbosslog.JBossLog;
+import org.keycloak.models.KeycloakSession;
+import org.keycloak.models.RealmModel;
+import org.keycloak.services.resources.admin.AdminEventBuilder;
+import org.keycloak.services.resources.admin.fgap.AdminPermissionEvaluator;
+
+/**
+ * The admin UI's API for one environment, at {@code /admin/realms/{realm}/workos/dashboard}. It
+ * authenticates with Keycloak admin tokens (a team member of the master realm, or an admin of the
+ * realm), never with an environment API key, and returns WorkOS-shaped objects through the same
+ * {@code core} services as the WorkOS API (implementation spec UI-D5, §2).
+ *
+ * <p>Every route checks one {@link DashboardPermissions} area first. Lists are {@link DashboardList};
+ * errors are {@link DashboardError}. The routes are described in {@code openapi/dashboard.yaml}.
+ */
+@JBossLog
+public class DashboardResource {
+  private final KeycloakSession session;
+  private final RealmModel realm;
+  private final DashboardPermissions permissions;
+  private final AdminEventBuilder adminEvent;
+  private final Ctx ctx;
+
+  public DashboardResource(
+      KeycloakSession session,
+      RealmModel realm,
+      AdminPermissionEvaluator auth,
+      AdminEventBuilder adminEvent) {
+    this.session = session;
+    this.realm = realm;
+    this.permissions = new DashboardPermissions(auth);
+    this.adminEvent = adminEvent;
+    this.ctx = new Ctx(session, realm);
+  }
+
+  /**
+   * The environment as the admin UI sees it, and what the caller may do in it. Any team role can
+   * read it (all of them hold {@code view-realm}); 404 when the realm is not an environment.
+   */
+  @GET
+  @Path("ping")
+  @Produces(MediaType.APPLICATION_JSON)
+  public DashboardPingRepresentation ping() {
+    permissions.requireViewRealm();
+    EnvironmentRepresentation env = new Environment(ctx).get();
+    if (env == null)
+      throw new NotFoundException(
+          String.format("Realm %s is not a WorkOS environment", realm.getName()));
+    return DashboardPingRepresentation.builder()
+        .object("dashboard_ping")
+        .environment(EnvironmentSummaries.of(realm, env))
+        .permissions(permissions.summary())
+        .build();
+  }
+}

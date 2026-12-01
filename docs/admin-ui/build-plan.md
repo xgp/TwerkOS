@@ -129,6 +129,20 @@ marked "(validated in step 0)".
   (validated in step 0).
 - The access token of a team member carries the `dashboard-*` role the SPA keys its controls on.
 
+**Done (2026-12-01).** Built as above, with these differences (D-56):
+- `ping` returns the caller's permission areas, and the SPA hides controls from them;
+- `TeamRoles.sync` maintains the team roles when an environment is bound;
+- each environment has an ID and an `environment-type`;
+- the `twerkos` client carries `kc-admin-api`;
+- the Caddyfile keeps the master realm on the admin host;
+- the stack's base image is pinned by digest.
+
+Tests:
+- `DashboardResourceTest` (5) and `DashboardContractTest`;
+- the module's `DashboardResourceProviderTest` (4);
+- Playwright `admin-ui/e2e`;
+- `bin/poc test` on the regression pins: 127 passed, 0 failed, 2 skipped (owner sign-ins).
+
 ---
 
 ## Step 2: shell and shared components
@@ -158,6 +172,17 @@ marked "(validated in step 0)".
 - Component unit tests (Vitest + Testing Library) for Table paging, Dialog dirty state and
   ConfirmDialog.
 - Playwright: navigate every P1 route, and confirm that a Support Viewer sees no write buttons.
+
+**Done (2026-12-01).**
+- **Shell:** searchable environment switcher, P1-only navigation, footer team menu (team name from
+  `env.json`, role from the token), and Light/Dark/System appearance.
+- **Components:** in `admin-ui/src/ui`, with an unlisted gallery at `/{environment_id}/_ui` for
+  review.
+- **Placeholder pages** name the step that fills them, and show their main action only to callers
+  with the permission (`data-write`).
+- **Tests:** Vitest (8) for Table paging and sort, Dialog dirty state and field errors, and
+  ConfirmDialog. Playwright (5): every P1 route, Support Viewer without write controls, the
+  dialogs, dark mode, and deep-link reload.
 
 ---
 

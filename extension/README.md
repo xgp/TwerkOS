@@ -56,8 +56,8 @@ answers on no other host. Applications (client IDs) and API keys belong to one e
 
 | Method | Path | Description | Success |
 |---|---|---|---|
-| GET | `environment` | The realm's hostname and origin; 404 when it is not an environment | 200 |
-| PUT | `environment` | Bind the realm: `{"hostname", "origin"}`. Enables the event listener, creates the default role. Safe to repeat | 204 |
+| GET | `environment` | The environment: `{id, type, realm, hostname, origin}`; 404 when the realm is not an environment | 200 |
+| PUT | `environment` | Bind the realm: `{"hostname", "origin"}`. Gives it an `environment_…` ID (once), enables the event listener, creates the default role and the admin UI's team role grants. Safe to repeat | 204 |
 | GET | `config` | The settings that are set: `{"config": {...}}` | 200 |
 | PUT | `config` | Set settings. A null value removes a key; absent keys are left alone; an unknown key is refused | 204 |
 | DELETE | `config` | Remove every setting | 204 |
@@ -66,6 +66,8 @@ answers on no other host. Applications (client IDs) and API keys belong to one e
 | PUT | `organizations/{orgId}/domains/{domain}/verified` | Mark a domain of a Phase Two organization verified by hand | 204 |
 | POST | `purge` | Run the purge now; returns rows deleted per table | 200 |
 | POST | `reconcile` | Settle invitations and organizations against Phase Two now | 204 |
+| GET | `environments` | On the admin realm only (`/admin/realms/master/workos/environments`): the environments the caller can see, `{object: "list", data: [{id, name, type, realm, hostname}]}`. Any admin token; filtered as Keycloak filters its realm list | 200 |
+| * | `dashboard/…` | The admin UI's API (`src/main/resources/openapi/dashboard.yaml`); each route checks one permission area of `../docs/admin-ui/keycloak-implementation-spec.md` §2.2 | |
 
 ### Settings of an environment
 
@@ -84,8 +86,18 @@ Realm attributes named `_providerConfig.workos.<key>`, written through `config` 
 | `access-token-seconds` | `300` | Lifetime of a session access token |
 | `session-max-seconds` | `2592000` (30 days) | Maximum lifetime of a session |
 | `password-reset-url` | none | Application URL a password reset link points at; the token is appended |
+| `environment-type` | `staging` | `staging` or `production`; drives the admin UI's staging and production rules, and the Sandbox Developer team role |
 
-`_providerConfig.workos.hostname` is the binding itself and is set by `PUT environment`.
+`_providerConfig.workos.hostname` is the binding itself and is set by `PUT environment`;
+`_providerConfig.workos.environment-id` is the environment's ID, set once at the first binding.
+
+### Team roles of the admin UI
+
+Binding an environment, and changing its `environment-type`, maintains five composite realm roles in
+the master realm: `dashboard-admin`, `dashboard-developer`, `dashboard-sandbox-developer`,
+`dashboard-support`, `dashboard-support-viewer`. Each grants a fixed set of the environment's
+`<realm>-realm` client roles (`core/TeamRoles`, admin UI spec UI-D3). A master user holding one is a
+team member of the admin UI (`../dashboard`).
 
 Attributes named `workos.*` on users, organizations, roles, clients and identity providers are not
 settings: they hold the WorkOS data kept on those objects (`../docs/data-model.md`).

@@ -13,6 +13,14 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class EnvironmentRepresentation {
+  /** The environment's ID ({@code environment_…}). Read-only. */
+  @JsonProperty("id")
+  private String id;
+
+  /** {@code staging} or {@code production}, from the {@code environment-type} setting. Read-only. */
+  @JsonProperty("type")
+  private String type;
+
   /** Realm name. Read-only. */
   @JsonProperty("realm")
   private String realm;
