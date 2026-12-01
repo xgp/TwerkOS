@@ -25,6 +25,11 @@ public final class DashboardPermissions {
     auth.users().requireManage();
   }
 
+  /** Impersonating this user: Keycloak's {@code impersonation} role (admin UI P2). */
+  public void requireImpersonate(org.keycloak.models.UserModel user) {
+    auth.users().requireImpersonate(user);
+  }
+
   /** Events, webhook deliveries, activity. */
   public void requireViewEvents() {
     auth.realm().requireViewEvents();

@@ -66,6 +66,10 @@ public class WosSessionEntity {
   @Column(name = "LAST_REFRESHED_AT")
   protected Long lastRefreshedAt;
 
+  /** Impersonation (P2): JSON {@code {email, reason}} of the team member, or null. */
+  @Column(name = "IMPERSONATOR", length = 1024)
+  protected String impersonator;
+
   @Override
   public boolean equals(Object o) {
     return this == o || (o instanceof WosSessionEntity e && id != null && id.equals(e.id));

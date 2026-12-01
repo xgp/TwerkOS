@@ -68,6 +68,15 @@ public final class Hosted {
 
   public Response authorize(
       MultivaluedMap<String, String> q, String intentCookie, String invitationCookie, String flow) {
+    return authorize(q, intentCookie, invitationCookie, flow, null);
+  }
+
+  public Response authorize(
+      MultivaluedMap<String, String> q,
+      String intentCookie,
+      String invitationCookie,
+      String flow,
+      String impersonationCookie) {
     boolean sso = FLOW_SSO.equals(flow);
     String clientId = q.getFirst("client_id");
     ClientModel client = clients.find(clientId);
@@ -96,6 +105,36 @@ public final class Hosted {
           "code_challenge_method is required with code_challenge.");
     if ("S256".equals(method) && (challenge == null || challenge.isBlank()))
       return back(redirectUri, state, "invalid_request", "code_challenge is required.");
+    // Impersonation (admin UI P2): a ticket left by the dashboard's link for this application gives
+    // a code for its user at once; any other ticket cookie is dropped
+    if (!sso && impersonationCookie != null && !impersonationCookie.isBlank()) {
+      boolean https = ctx.origin().startsWith("https:");
+      var ticket = new Impersonation(ctx).consume(impersonationCookie, clientId);
+      if (ticket != null) {
+        String code = Ids.secret(32);
+        WosAuthCodeEntity c = new WosAuthCodeEntity();
+        c.setCodeHash(Ids.sha256(code));
+        c.setRealmId(ctx.realm.getId());
+        c.setClientId(clientId);
+        c.setRedirectUri(redirectUri);
+        c.setCodeChallenge(challenge);
+        c.setUserId(ticket.getUserId());
+        c.setOrganizationId(ticket.getOrgId());
+        c.setAuthMethod(Impersonation.METHOD);
+        c.setAuthTime(ctx.now() / 1000);
+        c.setImpersonator(ticket.getImpersonator());
+        c.setExpiresAt(ctx.now() + CODE_LIFETIME_MS);
+        ctx.em.persist(c);
+        ctx.em.flush();
+        UriBuilder b = UriBuilder.fromUri(redirectUri).queryParam("code", code);
+        if (state != null) b.queryParam("state", state);
+        return Response.status(302)
+            .location(b.build())
+            .cookie(Impersonation.clear(https))
+            .header("Cache-Control", "no-store")
+            .build();
+      }
+    }
     // An invitation token from the authorize URL, or left by the invitation link (see invite()).
     String invitationToken =
         sso
@@ -169,14 +208,8 @@ public final class Hosted {
       }
     }
     if (provider != null && idpHint == null && !"authkit".equals(provider)) {
-      String alias =
-          switch (provider) {
-            case "GoogleOAuth" -> "google";
-            case "MicrosoftOAuth" -> "microsoft";
-            case "GitHubOAuth" -> "github";
-            case "AppleOAuth" -> "apple";
-            default -> null;
-          };
+      // GoogleOAuth, MicrosoftOAuth, … : the provider table (Providers.KINDS)
+      String alias = Providers.slugOf(provider);
       IdentityProviderModel idp =
           alias == null ? null : ctx.session.identityProviders().getByAlias(alias);
       if (idp == null || !idp.isEnabled())
@@ -736,6 +769,7 @@ public final class Hosted {
                 c.getKcUserSessionId(),
                 c.getIdpAlias()),
             ip,
-            ua);
+            ua,
+            c.getImpersonator());
   }
 }

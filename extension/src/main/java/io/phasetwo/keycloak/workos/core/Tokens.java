@@ -4,6 +4,7 @@ import io.phasetwo.keycloak.workos.WorkOS;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosSessionEntity;
 import io.phasetwo.keycloak.workos.util.Ids;
 import io.phasetwo.keycloak.workos.util.Json;
+import io.phasetwo.keycloak.workos.util.JwtTemplate;
 import java.security.PublicKey;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +22,7 @@ import org.keycloak.jose.jws.JWSBuilder;
  * Mints WorkOS-shaped access tokens, signed RS256 with the environment realm's active key, and
  * publishes the matching JWKS and discovery document.
  */
+@lombok.extern.jbosslog.JBossLog
 public final class Tokens {
   public static final int ACCESS_TOKEN_SECONDS = 300;
   private final Ctx ctx;
@@ -35,7 +37,8 @@ public final class Tokens {
       String orgId,
       List<String> roles,
       List<String> permissions,
-      long authTime) {}
+      long authTime,
+      Map<String, Object> act) {}
 
   public String mint(String clientId, Claims c) {
     long iat = ctx.now() / 1000;
@@ -54,15 +57,58 @@ public final class Tokens {
           .with("roles", c.roles())
           .with("permissions", c.permissions());
     }
+    // impersonation (admin UI P2): the team member acting, as RFC 8693's act claim
+    if (c.act() != null) claims.with("act", c.act());
     claims
         .with("client_id", clientId)
         .with("aud", clientId)
         .with("auth_time", c.authTime())
         .with("iat", iat)
         .with("exp", iat + lifetimeSeconds(clientId));
+    // the environment's JWT template (P2): extra claims, never over the token's own
+    Map<String, Object> extra = templateClaims(clientId, c.sub(), c.orgId());
+    if (!extra.isEmpty()) JwtTemplate.merge(claims, extra);
     KeyWrapper key = ctx.session.keys().getActiveKey(ctx.realm, KeyUse.SIG, Algorithm.RS256);
     SignatureProvider sp = ctx.session.getProvider(SignatureProvider.class, Algorithm.RS256);
     return new JWSBuilder().type("JWT").kid(key.getKid()).jsonContent(claims).sign(sp.signer(key));
+  }
+
+  /**
+   * The JWT template rendered for this user, organization and application; empty when the
+   * environment has none. A template that cannot be rendered adds nothing (it was validated when
+   * saved).
+   */
+  public Map<String, Object> templateClaims(
+      String clientId, String userPublicId, String orgPublicId) {
+    String template = ctx.realm.getAttribute(JwtTemplate.ATTR);
+    if (template == null || template.isBlank()) return Map.of();
+    try {
+      return JwtTemplate.render(
+          JwtTemplate.parse(template), variables(clientId, userPublicId, orgPublicId));
+    } catch (RuntimeException e) {
+      log.warnf("JWT template of %s not applied: %s", ctx.realm.getName(), e.getMessage());
+      return Map.of();
+    }
+  }
+
+  /** The template's variables: the WorkOS objects of the user, organization, membership, application. */
+  public Map<String, Object> variables(String clientId, String userPublicId, String orgPublicId) {
+    Directory dir = new Directory(ctx);
+    Map<String, Object> vars = new java.util.LinkedHashMap<>();
+    var user = userPublicId == null ? null : dir.userByPublicId(userPublicId);
+    if (user != null) vars.put("user", dir.userJson(user));
+    var org = orgPublicId == null ? null : dir.orgByPublicId(orgPublicId);
+    if (org != null) {
+      vars.put("organization", dir.orgJson(org));
+      if (user != null) vars.put("organization_membership", dir.membershipJson(org, user));
+    }
+    var client = clientId == null ? null : new Clients(ctx).find(clientId);
+    vars.put(
+        "application",
+        Json.obj()
+            .with("client_id", clientId)
+            .with("name", client == null ? null : client.getName()));
+    return vars;
   }
 
   /**
@@ -121,6 +167,11 @@ public final class Tokens {
       String orgPublicId,
       List<String> roles,
       List<String> perms) {
-    return new Claims(userPublicId, s.getId(), orgPublicId, roles, perms, s.getAuthTime());
+    Map<String, Object> act = null;
+    if (s.getImpersonator() != null) {
+      Map<String, Object> who = Json.read(s.getImpersonator());
+      act = Json.obj().with("sub", who.get("email")).with("reason", who.get("reason"));
+    }
+    return new Claims(userPublicId, s.getId(), orgPublicId, roles, perms, s.getAuthTime(), act);
   }
 }

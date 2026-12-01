@@ -97,6 +97,11 @@ public final class Purge {
                 "delete from WosEventEntity e where e.createdAt < :t and not exists (select 1 from WosWebhookDeliveryEntity d where d.eventId = e.id and d.status = 'pending')")
             .setParameter("t", now - EVENT_RETENTION)
             .executeUpdate());
+    n.put(
+        "WosEmailLogEntity",
+        em.createQuery("delete from WosEmailLogEntity e where e.createdAt < :t")
+            .setParameter("t", now - EmailLog.RETENTION)
+            .executeUpdate());
     // an invitation past its expiry no longer has a Phase Two row (NS-09)
     int unmirrored = 0;
     for (WosInvitationEntity i :

@@ -145,6 +145,8 @@ test("review screenshots of steps 9 and 10 (dark)", async ({ page }) => {
     await page.getByRole("menuitem", { name: "Delete endpoint" }).click();
     await page.getByTestId("confirm-phrase").fill("DELETE ENDPOINT");
     await page.getByRole("button", { name: "Delete endpoint" }).click();
+    // wait for the deletion: an endpoint left behind would keep queueing deliveries to a closed port
+    await expect(page.getByRole("heading", { name: "Webhooks" })).toBeVisible();
     await hook.close();
   }
 
@@ -168,4 +170,58 @@ test("review screenshots of steps 9 and 10 (dark)", async ({ page }) => {
   await page.getByTestId("activity-row").filter({ hasText: "user.created_webhook_endpoint" }).first().click();
   await expect(page.getByTestId("activity-detail")).toBeVisible();
   await shot("activity-log");
+});
+
+// Step 11 (P2): one page per item with a UI.
+test("review screenshots of step 11 (dark)", async ({ page }) => {
+  test.skip(!process.env.REVIEW, "set REVIEW=1 to take these screenshots");
+  test.setTimeout(120_000);
+  await signIn(page, team().members["dashboard-admin"]!);
+  const shot = (name: string) => page.screenshot({ path: `test-results/review-dark-p2-${name}.png` });
+  const open = async (name: string) => {
+    await page.getByTestId("environment-switcher").click();
+    await page.getByTestId("environment-option").filter({ hasText: name }).click();
+    await expect(page.getByTestId("environment-title")).toHaveText(name);
+    return new URL(page.url()).pathname.replace(/\/get-started$/, "");
+  };
+  const a = await open("env-a");
+  await page.goto(`${a}/authentication/analytics`);
+  await expect(page.getByTestId("active-users-chart")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await shot("analytics");
+  await page.goto(`${a}/authentication/edit-jwt-template`);
+  await page.getByTestId("jwt-template-editor").fill('{\n  "name": "{{ user.first_name || \'Someone\' }}",\n  "org_name": "{{ organization.name }}"\n}');
+  await page.getByTestId("preview-jwt-template").click();
+  await expect(page.getByTestId("json-viewer")).toBeVisible();
+  await shot("jwt-template");
+  await page.goto(`${a}/authentication/features`);
+  await page.waitForLoadState("networkidle");
+  await shot("features-impersonation");
+  await page.goto(`${a}/authentication/oauth-providers`);
+  await page.waitForLoadState("networkidle");
+  await shot("providers");
+  await page.goto(`${a}/users`);
+  await page.getByTestId("table-row").first().click();
+  await page.getByTestId("impersonate-user").click();
+  await page.getByTestId("impersonation-reason").fill("Support ticket 7");
+  await shot("impersonate");
+  await page.keyboard.press("Escape");
+  await page.getByTestId("global-search").fill("Initech");
+  await expect(page.getByTestId("search-result").first()).toBeVisible();
+  await shot("search");
+  await page.keyboard.press("Escape");
+  await page.goto(`${a}/organizations`);
+  await page.getByTestId("table-search").fill("Initech");
+  await page.getByTestId("table-row").filter({ hasText: "Initech" }).first().click();
+  await page.getByTestId("view-connection").click();
+  await page.getByTestId("edit-attribute-mapping").click();
+  await shot("attribute-mapping");
+  await page.keyboard.press("Escape");
+  await page.getByTestId("tab-sessions").click();
+  await expect(page.getByTestId("table-row").first()).toBeVisible();
+  await shot("sso-sessions");
+  const b = await open("env-b");
+  await page.goto(`${b}/emails/events`);
+  await expect(page.getByTestId("table-row").first()).toBeVisible();
+  await shot("email-events");
 });

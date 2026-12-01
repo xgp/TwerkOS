@@ -250,7 +250,11 @@ public final class Connections {
               if (target != null && notBlank(source)) found.putIfAbsent(target, source);
             });
     List<Map<String, Object>> rows = new ArrayList<>();
-    rows.add(row("idpId", saml ? "NameID" : "sub", true));
+    String principal =
+        saml && "ATTRIBUTE".equals(idp.getConfig().get("principalType"))
+            ? idp.getConfig().get("principalAttribute")
+            : null;
+    rows.add(row("idpId", principal != null ? principal : saml ? "NameID" : "sub", true));
     rows.add(row("email", found.getOrDefault("email", saml ? "email" : "email"), true));
     rows.add(
         row("firstName", found.getOrDefault("firstName", saml ? "firstName" : "given_name"), true));
@@ -263,7 +267,169 @@ public final class Connections {
     return Json.obj().with("attribute", attr).with("idp_field", field).with("required", required);
   }
 
+  // ------------------------------------------------------------------ sessions (P2)
+
+  /**
+   * The connection's Sessions tab (P2, spec 5.7): sign-ins through it (the application sessions
+   * whose identity provider it is) and, when the environment stores Keycloak events, its failed
+   * broker sign-ins with the error explained. Newest first, at most {@code limit}.
+   */
+  public List<Map<String, Object>> sessions(String id, int limit) {
+    IdentityProviderModel idp = require(id);
+    List<Map<String, Object>> out = new ArrayList<>();
+    for (var s :
+        ctx.em
+            .createQuery(
+                "select s from WosSessionEntity s where s.realmId = :r and s.idpAlias = :a order by s.createdAt desc",
+                io.phasetwo.keycloak.workos.model.jpa.entity.WosSessionEntity.class)
+            .setParameter("r", ctx.realm.getId())
+            .setParameter("a", idp.getAlias())
+            .setMaxResults(limit)
+            .getResultList()) {
+      var u = ctx.session.users().getUserById(ctx.realm, s.getUserId());
+      out.add(
+          Json.obj()
+              .with("id", s.getId())
+              .with("status", "succeeded")
+              .with("email", u == null ? null : u.getEmail())
+              .with("origin", s.getIpAddress())
+              .with("error", null)
+              .with("explanation", null)
+              .with("created_at", Json.iso(s.getCreatedAt())));
+    }
+    var store = ctx.session.getProvider(org.keycloak.events.EventStoreProvider.class);
+    if (store != null && ctx.realm.isEventsEnabled()) {
+      store
+          .createQuery()
+          .realm(ctx.realm.getId())
+          .type(
+              org.keycloak.events.EventType.IDENTITY_PROVIDER_LOGIN_ERROR,
+              org.keycloak.events.EventType.IDENTITY_PROVIDER_FIRST_LOGIN_ERROR,
+              org.keycloak.events.EventType.IDENTITY_PROVIDER_POST_LOGIN_ERROR)
+          .maxResults(limit * 4)
+          .getResultStream()
+          .filter(
+              e ->
+                  e.getDetails() != null
+                      && idp.getAlias().equals(e.getDetails().get("identity_provider")))
+          .limit(limit)
+          .forEach(
+              e ->
+                  out.add(
+                      Json.obj()
+                          .with("id", e.getId())
+                          .with("status", "failed")
+                          .with("email", e.getDetails().get("identity_provider_identity"))
+                          .with("origin", e.getIpAddress())
+                          .with("error", e.getError())
+                          .with("explanation", explain(e.getError()))
+                          .with("created_at", Json.iso(e.getTime()))));
+    }
+    out.sort(
+        (a, b) ->
+            String.valueOf(b.get("created_at")).compareTo(String.valueOf(a.get("created_at"))));
+    return out.size() > limit ? out.subList(0, limit) : out;
+  }
+
+  /** A sentence for Keycloak's broker errors, for the Sessions tab. */
+  static String explain(String error) {
+    if (error == null) return null;
+    return switch (error) {
+      case "invalid_signature", "invalid_saml_response", "invalid_saml_document" ->
+          "The identity provider's response was not signed with the configured certificate, or was malformed. Check the X.509 certificate.";
+      case "expired_code", "invalid_code" ->
+          "The sign-in took too long or was replayed. Start again.";
+      case "identity_provider_error" ->
+          "The identity provider refused the sign-in or returned an error.";
+      case "federated_identity_account_exists", "user_already_exists" ->
+          "An account with this email exists already and must be linked first.";
+      case "invalid_redirect_uri" ->
+          "The ACS URL or Redirect URI registered at the identity provider does not match.";
+      case "user_disabled" -> "The user is disabled in this environment.";
+      default -> "Keycloak reported " + error + ".";
+    };
+  }
+
   // ------------------------------------------------------------------ edits
+
+  /** The profile attributes whose IdP field can be edited (P2), and the IdP field pattern. */
+  public static final List<String> MAPPED = List.of("idpId", "email", "firstName", "lastName");
+
+  private static final java.util.regex.Pattern FIELD =
+      java.util.regex.Pattern.compile("^[A-Za-z0-9_:./#-]{1,255}$");
+
+  /**
+   * Edit attribute mapping (P2, spec 5.7): the IdP field each profile attribute is imported from, as
+   * the identity provider's attribute-importer mappers ({@code saml-user-attribute-idp-mapper} or
+   * {@code oidc-user-attribute-idp-mapper}). SAML's {@code idpId} is the NameID or an attribute (the
+   * provider's principal); OIDC's is always {@code sub}.
+   */
+  public Map<String, Object> editMapping(String id, Map<String, Object> b) {
+    IdentityProviderModel idp = require(id);
+    boolean saml = saml(idp);
+    List<Object> errs = new ArrayList<>();
+    for (var e : b.entrySet()) {
+      if (!MAPPED.contains(e.getKey()))
+        errs.add(Json.obj().with("field", e.getKey()).with("code", "Not a mapped attribute"));
+      else if (e.getValue() == null
+          || !FIELD.matcher(String.valueOf(e.getValue()).trim()).matches())
+        errs.add(Json.obj().with("field", e.getKey()).with("code", "Enter the IdP field name"));
+      else if (!saml
+          && "idpId".equals(e.getKey())
+          && !"sub".equals(String.valueOf(e.getValue()).trim()))
+        errs.add(
+            Json.obj()
+                .with("field", "idpId")
+                .with("code", "An OpenID Connect subject is always sub"));
+    }
+    if (!errs.isEmpty())
+      throw new WorkOSException(
+          422, Json.obj().with("message", "Validation failed").with("errors", errs));
+    String type = saml ? "saml-user-attribute-idp-mapper" : "oidc-user-attribute-idp-mapper";
+    String key = saml ? "attribute.name" : "claim";
+    for (var e : b.entrySet()) {
+      String attr = e.getKey();
+      String field = String.valueOf(e.getValue()).trim();
+      if ("idpId".equals(attr)) {
+        if (!saml) continue;
+        Map<String, String> c = idp.getConfig();
+        if ("NameID".equalsIgnoreCase(field)) {
+          c.put("principalType", "SUBJECT");
+          c.remove("principalAttribute");
+        } else {
+          c.put("principalType", "ATTRIBUTE");
+          c.put("principalAttribute", field);
+        }
+        idp.setConfig(c);
+        ctx.session.identityProviders().update(idp);
+        continue;
+      }
+      IdentityProviderMapperModel existing =
+          ctx.session
+              .identityProviders()
+              .getMappersByAliasStream(idp.getAlias())
+              .filter(m -> type.equals(m.getIdentityProviderMapper()))
+              .filter(m -> attr.equals(m.getConfig().get("user.attribute")))
+              .findFirst()
+              .orElse(null);
+      if (existing != null) {
+        Map<String, String> c = new java.util.HashMap<>(existing.getConfig());
+        c.put(key, field);
+        existing.setConfig(c);
+        ctx.session.identityProviders().updateMapper(existing);
+      } else {
+        IdentityProviderMapperModel m = new IdentityProviderMapperModel();
+        m.setName("workos-" + attr);
+        m.setIdentityProviderAlias(idp.getAlias());
+        m.setIdentityProviderMapper(type);
+        m.setConfig(
+            new java.util.HashMap<>(
+                Map.of(key, field, "user.attribute", attr, "syncMode", "INHERIT")));
+        ctx.session.identityProviders().createMapper(m);
+      }
+    }
+    return view(idp);
+  }
 
   public Map<String, Object> rename(String id, String name) {
     IdentityProviderModel idp = require(id);

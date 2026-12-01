@@ -3,7 +3,8 @@
 Only things the agent could not do itself. Each item says what is needed and what it unblocks.
 Everything else is built and recorded in `progress.md`.
 
-**Open now:** §8, a real Apple sign-in (skipped for now by the owner). §9, the admin UI questions
+**Open now:** §8, a real Apple sign-in (skipped for now by the owner). §11 and §12, two admin UI
+P2 items that need a decision (IdP Attributes, Test SSO). §9, the admin UI questions
 from step 0, were decided on 2026-12-01 and are kept as a record. Optional: §5, removing what
 the captures left in the WorkOS Demo environment. Everything else below is done and kept as a record
 of what was set up in the owner's accounts.
@@ -238,3 +239,41 @@ brands sign-in pages, emails, the portal and the wizard. Built as the spec says 
 
 **Decided:** as recommended. Environments get their own name attribute; the branding display name
 no longer renames the environment. Built (D-63): `_providerConfig.workos.environment-name`.
+
+## 11. IdP Attributes page (admin UI step 11, P2): open
+
+**Found.** The dashboard spec (§13) describes custom and predefined IdP attributes whose values are
+returned in SSO profiles' `custom_attributes`. The implementation spec has no design for it, and
+building it changes the WorkOS SSO API's profile output (today `custom_attributes` is not filled from
+connection mappers).
+
+**Recommendation.** Store the attribute list per environment (`_providerConfig.workos.idp-attributes`),
+add an attribute-importer mapper per custom attribute on each connection (as Edit attribute mapping
+does for the standard ones, into a user attribute `workos.custom.<name>`), and return those in
+`custom_attributes` of `getProfile`/`getProfileAndToken` and of SSO sign-ins. Predefined attributes
+stay off until asked for. Skipped until decided.
+
+## 12. Test SSO page (admin UI step 11, P2): open
+
+**Found.** WorkOS's Test SSO runs scenarios against a built-in Test Organization and Test Provider.
+The build plan names the local stand-in corporate IdP (realm `corp`) as the Test Provider, but that
+realm exists only in the local stack; a production server has no test IdP, and creating one per
+environment (a realm or an external service) is not specified.
+
+**Recommendation.** Ship an optional "Test Provider" as a second, hidden realm per server
+(`twerkos-test-idp`) created by the operator setup, with one SAML client per environment and fixed
+test users, and a Test SSO page that creates the Test Organization and runs the SP-initiated, guest
+domain and error scenarios through the SSO API with a dashboard callback. Skipped until decided.
+
+## 13. Webhook outbox: an unreachable endpoint delays every other delivery (found in step 11): open
+
+**Found.** The outbox worker posts up to 25 due deliveries in one run, one after another, each with a
+5-second connect and 10-second read timeout. Endpoints whose receiver is gone (here: endpoints a
+test left behind, pointing at closed local ports) keep up to 12 retries each, so a run can spend
+minutes on them while other environments' deliveries wait. The acceptance test E6 failed until the
+endpoints were removed. This is the design since NS-13, not a change of the admin UI.
+
+**Recommendation.** Post deliveries of different endpoints concurrently (a small pool per run), and
+stop an endpoint's deliveries for a while after several consecutive connection failures (WorkOS
+disables an endpoint after repeated failures and says so in the dashboard). Not changed here: it
+alters delivery behaviour of the WorkOS API.

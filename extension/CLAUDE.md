@@ -55,7 +55,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   application settings, `Assets` (the image store), `Branding` (`_providerConfig.branding.login`
   and the keys derived from it), `Connections` (the SSO connection page and idp-wizard's provider
   list), `DeveloperSettings` (email toggles, SMTP, Admin Portal settings, Domains), `Team` (the admin
-  UI's team members), `Activity` (the Activity Log) and `Environments` (environment creation)),
+  UI's team members), `Activity` (the Activity Log), `Environments` (environment creation), and the P2
+  services `Impersonation`, `EmailLog`, `Analytics`, `Search`),
   plus `Keyset` (cursor pagination), `Background` (after-commit jobs), `Emails`, `Reconcile`,
   `Cleanup`, `Purge`.
 - `auth/` — the sign-in extensions of the admin UI: `ext-workos-signup-gate` (+ form action),
@@ -70,7 +71,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
 - `model/jpa/` — `WorkOSEntityProviderFactory` (id `workos-entity-provider`), `WorkOSEntityProvider`;
   `model/jpa/entity/` — the `Wos*Entity` classes.
 - `util/` — `Ids`, `Json`, `Crypto`, `Params`, `WorkOSException`, `DomainNames` (the admin UI's
-  domain validation), `RedirectRules` (redirect, sign-out and CORS rules, UI-D10), `SvgSanitizer`.
+  domain validation), `RedirectRules` (redirect, sign-out and CORS rules, UI-D10), `SvgSanitizer`, `JwtTemplate` (the
+  JWT template's Liquid subset).
 
 ## Key Design Constraints
 
@@ -118,7 +120,8 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
 ## Test Infrastructure
 
 - Unit: `KeysetTest`, `IdsTest`, `JsonTest`, `DomainNamesTest`, `RolesOrderTest`,
-  `PasswordPoliciesTest`, `PasswordPolicyProvidersTest`, `RedirectRulesTest`, `AssetsTest`.
+  `PasswordPoliciesTest`, `PasswordPolicyProvidersTest`, `RedirectRulesTest`, `AssetsTest`,
+  `JwtTemplateTest`.
 - Container: `AbstractTestBase` (Keycloak with this extension from `target/classes` and the sibling
   libraries in `deps[]`; no context path, because `/auth` is a WorkOS root). `createEnvironment()`
   gives a realm bound to its own hostname with an API key; `workos(env, path)` sends the `Host`
@@ -129,7 +132,7 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `DashboardAuthorizationTest`, `DashboardAuthenticationTest`, `DashboardApplicationsTest`,
   `DashboardBrandingTest`, `EnvironmentNameTest`, `DashboardDeveloperTest` (with `support/SmtpStub`, an
   in-test SMTP server), `DashboardTeamTest`, `SupportViewerWritesTest` (every write route of
-  `dashboard.yaml` refuses a Support Viewer). The container also loads keycloak-themes, zxcvbn and, when it is built,
+  `dashboard.yaml` refuses a Support Viewer), `DashboardP2Test` (step 11). The container also loads keycloak-themes, zxcvbn and, when it is built,
   the login theme (`../login-theme/dist_keycloak`), and selects the stack's email providers. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.

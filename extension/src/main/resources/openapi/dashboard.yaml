@@ -2623,6 +2623,272 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Domains"
+  /dashboard/emails/events:
+    get:
+      operationId: listEmailEvents
+      summary: Emails -> Events (P2) - the emails of the last 30 days and their outcome
+      description: view_realm. submitted (the SMTP server took it), failed, or not_sent (switched off).
+      parameters:
+        - name: q
+          in: query
+          description: Recipient or template
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: array, items: { type: string, enum: [submitted, failed, not_sent] } }
+        - name: range_start
+          in: query
+          schema: { type: string }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Before"
+        - $ref: "#/components/parameters/After"
+      responses:
+        "200":
+          description: Emails
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, data, list_metadata]
+                properties:
+                  object: { type: string, const: list }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [object, id, type, status, created_at]
+                      properties:
+                        object: { type: string, const: email_event }
+                        id: { type: string }
+                        type: { type: string }
+                        template: { type: [string, "null"] }
+                        recipient: { type: [string, "null"] }
+                        status: { type: string, enum: [submitted, failed, not_sent] }
+                        error: { type: [string, "null"] }
+                        created_at: { type: string }
+                  list_metadata: { $ref: "#/components/schemas/ListMetadata" }
+  /dashboard/analytics:
+    get:
+      operationId: getAnalytics
+      summary: Authentication -> Analytics (P2)
+      description: view_users. Active, new and returning users per day or week, and active organizations, from the application sessions.
+      parameters:
+        - name: range
+          in: query
+          schema: { type: integer, enum: [7, 30, 90] }
+        - name: granularity
+          in: query
+          schema: { type: string, enum: [daily, weekly] }
+        - name: q
+          in: query
+          description: Organization name
+          schema: { type: string }
+      responses:
+        "200":
+          description: The report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analytics"
+        "422": { $ref: "#/components/responses/Invalid" }
+  /dashboard/search:
+    get:
+      operationId: search
+      summary: Search (P2) - users, organizations and connections by name, email or ID
+      description: view_realm; each kind also needs its own read permission.
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResults"
+  /dashboard/settings/jwt-template:
+    get:
+      operationId: getJwtTemplate
+      summary: The JWT template (P2)
+      description: view_realm.
+      responses:
+        "200":
+          description: The template
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  object: { type: string, const: jwt_template }
+                  template: { type: [string, "null"] }
+                  reserved: { type: array, items: { type: string } }
+    put:
+      operationId: saveJwtTemplate
+      summary: Save the JWT template (empty removes it)
+      description: manage_realm. A JSON object; values may use {{ user.x || 'default' }}. Reserved claims are refused.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                template: { type: [string, "null"] }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  object: { type: string, const: jwt_template }
+                  template: { type: [string, "null"] }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /dashboard/settings/jwt-template/preview:
+    post:
+      operationId: previewJwtTemplate
+      summary: The claims a draft template gives a user
+      description: view_realm and view_users. Changes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                template: { type: string }
+                user_id: { type: string }
+                organization_id: { type: string }
+      responses:
+        "200":
+          description: The preview
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  object: { type: string, const: jwt_template_preview }
+                  user: { type: object }
+                  claims: { type: object }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /dashboard/connections/{id}/attribute-mapping:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: editAttributeMapping
+      summary: Edit attribute mapping (P2)
+      description: manage_identity_providers. The IdP field of idpId (SAML only; OIDC is always sub), email, firstName, lastName.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                idpId: { type: string }
+                email: { type: string }
+                firstName: { type: string }
+                lastName: { type: string }
+      responses:
+        "200":
+          description: The connection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionDetail"
+        "422": { $ref: "#/components/responses/Invalid" }
+  /dashboard/users/{id}/impersonate:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    post:
+      operationId: impersonateUser
+      summary: Impersonate the user (P2) - a one-time link to the default application
+      description: >-
+        manage_users and Keycloak's impersonation role. Needs the setting on and the default
+        application's Initiate login URI. The session lasts 60 minutes; its token carries act.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+                organization_id: { type: string }
+      responses:
+        "201":
+          description: The launch URL
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, url, expires_at]
+                properties:
+                  object: { type: string, const: impersonation }
+                  url: { type: string }
+                  expires_at: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /dashboard/settings/impersonation:
+    put:
+      operationId: setImpersonation
+      summary: Turn user impersonation on or off (P2)
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        "200":
+          description: The features
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthenticationFeatures"
+  /dashboard/connections/{id}/sessions:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: listConnectionSessions
+      summary: The connection's Sessions tab (P2)
+      description: view_identity_providers. Sign-ins through it, and failed ones when the environment stores Keycloak events.
+      responses:
+        "200":
+          description: Sessions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, data]
+                properties:
+                  object: { type: string, const: list }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, status, created_at]
+                      properties:
+                        id: { type: string }
+                        status: { type: string, enum: [succeeded, failed] }
+                        email: { type: [string, "null"] }
+                        origin: { type: [string, "null"] }
+                        error: { type: [string, "null"] }
+                        explanation: { type: [string, "null"] }
+                        created_at: { type: string }
 components:
   parameters:
     MemberId:
@@ -2724,6 +2990,56 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
   schemas:
+    Analytics:
+      type: object
+      required: [object, range_days, granularity, totals, series, organizations]
+      properties:
+        object: { type: string, const: analytics }
+        range_days: { type: integer }
+        granularity: { type: string }
+        totals:
+          type: object
+          properties:
+            active: { type: integer }
+            new: { type: integer }
+            returning: { type: integer }
+            sign_ins: { type: integer }
+        series:
+          type: array
+          items:
+            type: object
+            required: [start, active, new, returning]
+            properties:
+              start: { type: string }
+              active: { type: integer }
+              new: { type: integer }
+              returning: { type: integer }
+        organizations:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              active_users: { type: integer }
+              sign_ins: { type: integer }
+              last_sign_in_at: { type: string }
+        sampled: { type: boolean }
+    SearchResults:
+      type: object
+      required: [object, users, organizations, connections]
+      properties:
+        object: { type: string, const: search }
+        query: { type: string }
+        users:
+          type: array
+          items: { type: object, properties: { id: { type: string }, email: { type: string }, name: { type: string } } }
+        organizations:
+          type: array
+          items: { type: object, properties: { id: { type: string }, name: { type: string } } }
+        connections:
+          type: array
+          items: { type: object, properties: { id: { type: string }, name: { type: string }, organization_name: { type: [string, "null"] } } }
     WizardProvider:
       type: object
       required: [id, name, protocols]
@@ -2922,6 +3238,10 @@ components:
       required: [object, hosted_ui, signup, invitations, mfa, localization]
       properties:
         object: { type: string, const: authentication_features }
+        impersonation:
+          type: object
+          properties:
+            enabled: { type: boolean }
         hosted_ui:
           type: object
           required: [enabled]
@@ -3338,6 +3658,12 @@ components:
         ended_at: { type: [string, "null"] }
         created_at: { type: string }
         updated_at: { type: string }
+        impersonator:
+          type: object
+          description: Only on an impersonation session (P2)
+          properties:
+            email: { type: [string, "null"] }
+            reason: { type: string }
     SessionList:
       type: object
       required: [object, data, list_metadata]

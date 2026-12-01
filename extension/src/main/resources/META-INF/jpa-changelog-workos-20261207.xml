@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.5.xsd">
+  <!-- WHY: admin UI step 11 (P2; docs/admin-ui/keycloak-implementation-spec.md 8). Emails -> Events: one row per
+       email the environment was asked to send, with its outcome as far as SMTP tells it (submitted or failed;
+       not_sent when the email type is switched off). Kept 30 days. -->
+  <changeSet author="phasetwo" id="workos-wos-email-log-create-table">
+    <createTable tableName="WOS_EMAIL_LOG">
+      <column name="ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="TYPE" type="VARCHAR(32)"/>
+      <column name="TEMPLATE" type="VARCHAR(128)"/>
+      <column name="RECIPIENT" type="VARCHAR(320)"/>
+      <column name="STATUS" type="VARCHAR(16)"/>
+      <column name="ERROR" type="VARCHAR(512)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_EMAIL_LOG" tableName="WOS_EMAIL_LOG"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-email-log-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_EMAIL_LOG_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_EMAIL_LOG_0" tableName="WOS_EMAIL_LOG"><column name="REALM_ID"/><column name="CREATED_AT"/></createIndex>
+  </changeSet>
+  <!-- WHY: user impersonation (P2, implementation spec 4.6). A one-time ticket made by a team member in the
+       dashboard; the code and the session it leads to carry the impersonator (team member and reason) for the
+       token's act claim. -->
+  <changeSet author="phasetwo" id="workos-wos-impersonation-create-table">
+    <createTable tableName="WOS_IMPERSONATION">
+      <column name="TOKEN_HASH" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="USER_ID" type="VARCHAR(36)"/>
+      <column name="ORG_ID" type="VARCHAR(36)"/>
+      <column name="CLIENT_ID" type="VARCHAR(64)"/>
+      <column name="IMPERSONATOR" type="VARCHAR(1024)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="EXPIRES_AT" type="BIGINT"/>
+      <column name="USED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="TOKEN_HASH" constraintName="PK_P2_WOS_IMPERSONATION" tableName="WOS_IMPERSONATION"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-impersonator-columns">
+    <addColumn tableName="WOS_AUTH_CODE">
+      <column name="IMPERSONATOR" type="VARCHAR(1024)"/>
+    </addColumn>
+    <addColumn tableName="WOS_SESSION">
+      <column name="IMPERSONATOR" type="VARCHAR(1024)"/>
+    </addColumn>
+  </changeSet>
+</databaseChangeLog>

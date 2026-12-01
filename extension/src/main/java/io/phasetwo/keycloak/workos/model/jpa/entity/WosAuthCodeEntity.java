@@ -59,6 +59,10 @@ public class WosAuthCodeEntity {
   @Column(name = "FLOW", length = 16)
   protected String flow;
 
+  /** Impersonation (P2): JSON {@code {email, reason}} of the team member, or null. */
+  @Column(name = "IMPERSONATOR", length = 1024)
+  protected String impersonator;
+
   @Override
   public boolean equals(Object o) {
     return this == o

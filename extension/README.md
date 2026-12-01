@@ -222,6 +222,19 @@ An email switched off is decided when the email is asked for (`core/Emails`) and
 realm's SMTP server (`dashboard/emails/smtp`, the password write-only) and sends Keycloak's SMTP test
 email to the signed-in team member.
 
+### Admin UI P2 features
+
+- **Impersonation** (`dashboard/users/{id}/impersonate`, setting `impersonation.enabled`): a one-time
+  link `/user_management/impersonate/<ticket>` on the environment host leaves a 5-minute cookie and
+  opens the default application's Initiate login URI; the next authorize gets a code for the user.
+  The session lasts at most 60 minutes and carries `impersonator`; its tokens carry `act`.
+- **JWT template** (`_providerConfig.workos.jwt-template`, `util/JwtTemplate`): extra access-token
+  claims from `{{ user.* || 'default' }}` expressions; reserved claims are refused.
+- **Emails → Events** (`WOS_EMAIL_LOG`, 30 days), **Analytics** (from `WOS_SESSION`), **Search**,
+  attribute mapping editing and the connection's Sessions tab.
+- **Social providers** Intuit, Salesforce, Slack, Vercel and Xero are Keycloak OIDC providers with the
+  endpoints of their discovery documents; `provider=<Name>OAuth` routes through `Providers.KINDS`.
+
 ### SSO connections in the admin UI
 
 `dashboard/connections/{id}` shows an organization's identity provider in WorkOS's terms (service

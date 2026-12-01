@@ -22,8 +22,11 @@ import org.junit.jupiter.api.Test;
 class SupportViewerWritesTest extends AbstractDashboardTest {
   private static final Set<String> WRITES = Set.of("post", "put", "patch", "delete");
 
-  /** POSTs that change nothing: the email preview renders a draft (view-realm). */
-  private static final Set<String> READ_POSTS = Set.of("post /dashboard/branding/preview/email");
+  /** POSTs that change nothing: the email and JWT-template previews render a draft (reads). */
+  private static final Set<String> READ_POSTS =
+      Set.of(
+          "post /dashboard/branding/preview/email",
+          "post /dashboard/settings/jwt-template/preview");
 
   @Test
   void everyWriteRouteRefusesASupportViewer() throws Exception {

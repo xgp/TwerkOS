@@ -17,17 +17,120 @@ import org.keycloak.models.IdentityProviderSyncMode;
 public final class Providers {
   public static final String MASK = "********";
 
-  /** WorkOS slug → display name, Keycloak provider ID, default scopes. */
-  public record Kind(String slug, String name, String providerId, String scopes) {}
+  /**
+   * WorkOS slug → display name, Keycloak provider ID, default scopes, the WorkOS {@code provider}
+   * value ({@code GoogleOAuth}), and for a provider built on Keycloak's generic {@code oidc} provider
+   * its endpoints (from the provider's published discovery document).
+   */
+  public record Kind(
+      String slug,
+      String name,
+      String providerId,
+      String scopes,
+      String workosProvider,
+      Map<String, String> endpoints) {
+    Kind(String slug, String name, String providerId, String scopes, String workosProvider) {
+      this(slug, name, providerId, scopes, workosProvider, Map.of());
+    }
+  }
+
+  private static Map<String, String> oidc(
+      String issuer, String authorize, String token, String userInfo, String jwks) {
+    return Map.of(
+        "issuer", issuer,
+        "authorizationUrl", authorize,
+        "tokenUrl", token,
+        "userInfoUrl", userInfo,
+        "jwksUrl", jwks,
+        "useJwksUrl", "true",
+        "validateSignature", "true",
+        "clientAuthMethod", "client_secret_post");
+  }
 
   public static final List<Kind> KINDS =
       List.of(
-          new Kind("google", "Google", "google", "openid email profile"),
-          new Kind("microsoft", "Microsoft", "microsoft", "openid email profile"),
-          new Kind("github", "GitHub", "github", "user:email"),
-          new Kind("apple", "Sign in with Apple", "apple", "name email"),
-          new Kind("gitlab", "GitLab", "gitlab", "openid read_user"),
-          new Kind("linkedin", "LinkedIn", "linkedin-openid-connect", "openid profile email"));
+          new Kind("google", "Google", "google", "openid email profile", "GoogleOAuth"),
+          new Kind("microsoft", "Microsoft", "microsoft", "openid email profile", "MicrosoftOAuth"),
+          new Kind("github", "GitHub", "github", "user:email", "GitHubOAuth"),
+          new Kind("apple", "Sign in with Apple", "apple", "name email", "AppleOAuth"),
+          new Kind("gitlab", "GitLab", "gitlab", "openid read_user", "GitLabOAuth"),
+          new Kind(
+              "linkedin",
+              "LinkedIn",
+              "linkedin-openid-connect",
+              "openid profile email",
+              "LinkedInOAuth"),
+          // P2 (implementation spec §4.5): Keycloak's generic OIDC provider with each one's
+          // endpoints
+          new Kind(
+              "intuit",
+              "Intuit",
+              "oidc",
+              "openid email profile",
+              "IntuitOAuth",
+              oidc(
+                  "https://oauth.platform.intuit.com/op/v1",
+                  "https://appcenter.intuit.com/connect/oauth2",
+                  "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer",
+                  "https://accounts.platform.intuit.com/v1/openid_connect/userinfo",
+                  "https://oauth.platform.intuit.com/op/v1/jwks")),
+          new Kind(
+              "salesforce",
+              "Salesforce",
+              "oidc",
+              "openid email profile",
+              "SalesforceOAuth",
+              oidc(
+                  "https://login.salesforce.com",
+                  "https://login.salesforce.com/services/oauth2/authorize",
+                  "https://login.salesforce.com/services/oauth2/token",
+                  "https://login.salesforce.com/services/oauth2/userinfo",
+                  "https://login.salesforce.com/id/keys")),
+          new Kind(
+              "slack",
+              "Slack",
+              "oidc",
+              "openid email profile",
+              "SlackOAuth",
+              oidc(
+                  "https://slack.com",
+                  "https://slack.com/openid/connect/authorize",
+                  "https://slack.com/api/openid.connect.token",
+                  "https://slack.com/api/openid.connect.userInfo",
+                  "https://slack.com/openid/connect/keys")),
+          new Kind(
+              "vercel",
+              "Vercel",
+              "oidc",
+              "openid email profile",
+              "VercelOAuth",
+              oidc(
+                  "https://vercel.com",
+                  "https://vercel.com/oauth/authorize",
+                  "https://api.vercel.com/login/oauth/token",
+                  "https://api.vercel.com/login/oauth/userinfo",
+                  "https://vercel.com/.well-known/jwks")),
+          new Kind(
+              "xero",
+              "Xero",
+              "oidc",
+              "openid email profile",
+              "XeroOAuth",
+              oidc(
+                  "https://identity.xero.com",
+                  "https://login.xero.com/identity/connect/authorize",
+                  "https://identity.xero.com/connect/token",
+                  "https://identity.xero.com/connect/userinfo",
+                  "https://identity.xero.com/.well-known/openid-configuration/jwks")));
+
+  /** The provider slug of a WorkOS {@code provider} value ({@code SlackOAuth} → {@code slack}). */
+  public static String slugOf(String workosProvider) {
+    return KINDS.stream()
+        .filter(k -> k.workosProvider().equals(workosProvider))
+        .map(Kind::slug)
+        .findFirst()
+        .orElse(null);
+  }
 
   private final Ctx ctx;
 
@@ -141,6 +244,9 @@ public final class Providers {
               : ctx.realm.getFlowByAlias("first broker login").getId());
     }
     Map<String, String> c = new HashMap<>(m.getConfig() == null ? Map.of() : m.getConfig());
+    // a provider on the generic OIDC provider: its endpoints, and the WorkOS method it reports
+    c.putAll(k.endpoints());
+    c.put(Directory.CONNECTION_TYPE_KEY, k.workosProvider());
     if (clientId != null) c.put("clientId", clientId);
     if (secret != null) c.put("clientSecret", secret);
     if (b.get("scopes") instanceof List<?> l)

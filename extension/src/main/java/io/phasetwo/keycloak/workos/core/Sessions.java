@@ -47,6 +47,15 @@ public final class Sessions {
 
   /** Creates a session and returns the WorkOS authenticate response body. */
   public Map<String, Object> start(String clientId, Principal p, String ip, String userAgent) {
+    return start(clientId, p, ip, userAgent, null);
+  }
+
+  /**
+   * As {@link #start(String, Principal, String, String)}; {@code impersonator} (JSON {@code {email,
+   * reason}}) marks an impersonation session (admin UI P2), which lasts at most 60 minutes.
+   */
+  public Map<String, Object> start(
+      String clientId, Principal p, String ip, String userAgent, String impersonator) {
     long now = ctx.now();
     WosSessionEntity s = new WosSessionEntity();
     s.setId(Ids.id("session"));
@@ -60,7 +69,11 @@ public final class Sessions {
     s.setAuthTime(p.authTime());
     s.setCreatedAt(now);
     s.setUpdatedAt(now);
-    s.setExpiresAt(now + maxSessionMs(clientId));
+    s.setExpiresAt(
+        impersonator == null
+            ? now + maxSessionMs(clientId)
+            : now + Math.min(maxSessionMs(clientId), Impersonation.SESSION_MS));
+    s.setImpersonator(impersonator);
     s.setStatus("active");
     s.setIpAddress(ip);
     s.setUserAgent(
@@ -116,12 +129,16 @@ public final class Sessions {
     String access =
         new Tokens(ctx)
             .mint(s.getClientId(), Tokens.claimsFor(s, dir.userId(user), orgPublic, roles, perms));
-    return Json.obj()
-        .with("user", dir.userJson(user))
-        .with("organization_id", orgPublic)
-        .with("access_token", access)
-        .with("refresh_token", refresh)
-        .with("authentication_method", s.getAuthMethod());
+    Json.Obj out =
+        Json.obj()
+            .with("user", dir.userJson(user))
+            .with("organization_id", orgPublic)
+            .with("access_token", access)
+            .with("refresh_token", refresh)
+            .with("authentication_method", s.getAuthMethod());
+    // only an impersonation session carries it, as in WorkOS's authenticate response
+    if (s.getImpersonator() != null) out.with("impersonator", Json.read(s.getImpersonator()));
+    return out;
   }
 
   /** The refresh_token grant, including organization switch. */
@@ -402,7 +419,8 @@ public final class Sessions {
         .with("expires_at", Json.iso(s.getExpiresAt()))
         .with("ended_at", "active".equals(s.getStatus()) ? null : Json.iso(s.getUpdatedAt()))
         .with("created_at", Json.iso(s.getCreatedAt()))
-        .with("updated_at", Json.iso(s.getUpdatedAt()));
+        .with("updated_at", Json.iso(s.getUpdatedAt()))
+        .withIf(s.getImpersonator() != null, "impersonator", () -> Json.read(s.getImpersonator()));
   }
 
   /** A session's auth_method in WorkOS's spelling: password, magic_auth, sso, passkey, oauth. */

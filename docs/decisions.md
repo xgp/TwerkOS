@@ -1094,3 +1094,35 @@ Recorded while building step 10 of [admin-ui/build-plan.md](admin-ui/build-plan.
   themes). The realm name defaults to the name in lower case with dashes; the origin to
   `https://<hostname>`. It needs master `create-realm` (Admin). DNS and the proxy stay the operator's.
 - **The stack's master realm** sends mail through Mailpit, for invitations (`stack/setup/setup.mjs`).
+
+## D-66 Admin UI step 11 (P2): the items built
+
+Recorded while building step 11 of [admin-ui/build-plan.md](admin-ui/build-plan.md).
+
+- **Impersonation** follows implementation spec §4.6 with one mechanism added: the code is handed
+  over through the application's own authorize request. The dashboard makes a one-time ticket (hashed,
+  5 minutes, bound to the default application, `WOS_IMPERSONATION`); its link on the environment host
+  sets the HttpOnly cookie `workos_impersonation` and redirects to the Initiate login URI; the hosted
+  authorize then issues the code for the user (PKCE and the redirect URI checked as usual) and clears
+  the cookie. The session ends after at most 60 minutes, its `authentication_method` is
+  `Impersonation`, and only it carries `impersonator` (`{email, reason}`) and the token's
+  `act: {sub: <team member's email>, reason}`. It needs the setting on, Keycloak's `impersonation`
+  role (now in the Admin team role) and the Initiate login URI. `session.created` carries the
+  impersonator.
+- **JWT templates** are a Liquid subset (`{{ path || 'default' }}` only, no filters or tags) over
+  `user`, `organization`, `organization_membership` and `application`, validated when saved; a string
+  that is one expression keeps the value's type. The token's own claims and WorkOS's (`sub`, `org_id`,
+  `role`, `roles`, `permissions`, `act`, …) cannot be set. A template that fails at sign-in adds nothing
+  and is logged.
+- **Provider routing**: `provider=<Name>OAuth` is looked up in the provider table, so GitLab and
+  LinkedIn route too when configured (they returned "not configured" before). Saving a provider writes
+  `workos.connection_type`, so its sign-ins report the WorkOS method.
+- **Emails → Events** records `not_sent` for an email type switched off, besides `submitted` and
+  `failed`.
+- **Analytics** counts the application sessions (`WOS_SESSION`), not Keycloak's login events, which
+  environments do not store by default; a user is new in a period when their account was created in it.
+  Up to 100,000 sign-ins are read.
+- **The connection's Sessions tab** lists the sessions whose identity provider is the connection, and
+  Keycloak's broker error events when the environment stores events; it does not turn event storage
+  on.
+- **Search** returns at most five of each kind, and only kinds the caller may read.

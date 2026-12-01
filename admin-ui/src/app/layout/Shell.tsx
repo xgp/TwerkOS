@@ -6,6 +6,7 @@ import { useEnvironments } from "../queries";
 import { lastEnvironmentId, rememberEnvironment, useCurrentEnvironment } from "../environment";
 import { EnvironmentSwitcher } from "./EnvironmentSwitcher";
 import { AccountMenu } from "./AccountMenu";
+import { SearchBox } from "./SearchBox";
 import { TeamMenu } from "./TeamMenu";
 import { Logo } from "./Logo";
 import { cx } from "../../ui";
@@ -88,6 +89,7 @@ export function Shell() {
             </>
           )}
           {envs.data && <EnvironmentSwitcher environments={envs.data} current={current} />}
+          {current && <SearchBox env={current} />}
           <div className="ml-auto">
             <AccountMenu />
           </div>

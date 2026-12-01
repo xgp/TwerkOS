@@ -170,11 +170,27 @@ public class WorkOSRoot {
   @Path("user_management/authorize")
   public Response authorize(
       @CookieParam(Hosted.INTENT_COOKIE) String intent,
-      @CookieParam(Hosted.INVITATION_COOKIE) String invitation) {
+      @CookieParam(Hosted.INVITATION_COOKIE) String invitation,
+      @CookieParam(io.phasetwo.keycloak.workos.core.Impersonation.COOKIE) String impersonation) {
     return Respond.ok(
         () -> {
           requireHost();
-          return new Hosted(ctx).authorize(uriInfo.getQueryParameters(), intent, invitation, null);
+          return new Hosted(ctx)
+              .authorize(uriInfo.getQueryParameters(), intent, invitation, null, impersonation);
+        });
+  }
+
+  /**
+   * Impersonation (admin UI P2): the dashboard's one-time link. Leaves a short-lived cookie and
+   * sends the browser to the default application's Initiate login URI.
+   */
+  @GET
+  @Path("user_management/impersonate/{token}")
+  public Response impersonate(@PathParam("token") String token) {
+    return Respond.ok(
+        () -> {
+          requireHost();
+          return new io.phasetwo.keycloak.workos.core.Impersonation(ctx).launch(token);
         });
   }
 

@@ -126,7 +126,7 @@ test("sections with sub-pages open a second column; the main navigation lists se
   await signIn(page, team().members["dashboard-admin"]!);
   const base = await environmentBase(page, "env-a");
   await page.getByTestId("nav-authentication").click();
-  await expect(page).toHaveURL(new RegExp(`${base}/authentication/methods$`));
+  await expect(page).toHaveURL(new RegExp(`${base}/authentication/analytics$`));
   const column = page.getByTestId("section-column");
   await expect(column).toContainText("Authentication");
   await expect(column.getByRole("link", { name: "Providers" })).toBeVisible();

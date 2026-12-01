@@ -636,6 +636,43 @@ Each item is built after P1 is accepted, with its own tests:
 - Search;
 - the other OAuth providers (Intuit, Salesforce, Slack, Vercel, Xero).
 
+**Partly done (2026-12-01).** Built, each with its own tests (D-66):
+- **user impersonation**: the setting, the Admin role's `impersonation` grant, Impersonate user on
+  the user page; a one-time link on the environment host leaves a 5-minute cookie and opens the
+  default application's Initiate login URI; the next authorize gets a code at once; the 60-minute
+  session carries the impersonator (`act` claim, `impersonator` in the authenticate response, the
+  Impersonated marker in the user's sessions);
+- **JWT templates**: `util/JwtTemplate` (a Liquid subset), applied by the token issuer, reserved claims
+  protected; the editor with variables and a preview;
+- **attribute mapping editing** through the identity provider's attribute-importer mappers (SAML
+  `idpId` as NameID or an attribute; OIDC `sub` fixed);
+- **the SSO connection's Sessions tab**: sign-ins through the connection, and failed ones with the
+  error explained when the environment stores Keycloak events;
+- **Emails → Events**: `WOS_EMAIL_LOG` (submitted, failed, not_sent), 30 days;
+- **Analytics**: active, new and returning users per day or week and the active organizations, from
+  the application sessions;
+- **Search** in the top bar: users, organizations and connections by name, email or ID;
+- **the other OAuth providers**: Intuit, Salesforce, Slack, Vercel and Xero as templates on
+  Keycloak's OIDC provider, with endpoints from their discovery documents; `provider=<Name>OAuth`
+  (GitLab and LinkedIn too) routes through the provider table.
+
+Not built in this pass, in list order:
+- **the real-theme branding preview**, **Split layout** and **the last-used badge**: changes to the
+  `login-theme` (a rendering endpoint that substitutes a draft for the realm attribute, a second
+  layout, and a cookie plus a badge) that were not reached;
+- **SSO sign-in consent**: a new post-broker authenticator with its own page in the theme;
+- **groups → roles mapping**: the keycloak-orgs mappers plus the post-broker step that applies role
+  priority and emits `organization_membership.updated`, which changes every environment's sign-in
+  flow;
+- **IdP Attributes** and **Test SSO**: need decisions not in the specs (`docs/needs-owner.md` §11 and
+  §12).
+
+Tests: `DashboardP2Test` (7: JWT template, providers, email log, analytics, search, attribute
+mapping, impersonation), `JwtTemplateTest` (3), `SupportViewerWritesTest` (now 84 write routes; the
+JWT preview is a read), extension suite 116/0/0; Vitest 22; Playwright `e2e/p2.spec.ts` (3) and the
+full e2e suite; `bin/poc test`: pins 128/0/2, latest 128/0/2, Python 6/0/0 (after removing webhook
+endpoints a review test had left behind, needs-owner §13).
+
 ---
 
 ## Acceptance for the admin UI as a whole (P1)

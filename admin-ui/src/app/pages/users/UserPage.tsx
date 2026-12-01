@@ -65,7 +65,7 @@ export function UserDetailsTab() {
   const { api, realm, envId } = useEnvApi();
   const navigate = useNavigate();
   const perms = usePermissions();
-  const [dialog, setDialog] = useState<null | "details" | "metadata" | "delete" | "compromised">(null);
+  const [dialog, setDialog] = useState<null | "details" | "metadata" | "delete" | "compromised" | "impersonate">(null);
   const [deleting, setDeleting] = useState<Schemas["AuthenticationMethod"] | null>(null);
   const [editing, setEditing] = useState<Membership | null>(null);
   const [confirm, setConfirm] = useState<{ kind: "deactivate" | "remove"; m: Membership } | null>(null);
@@ -201,6 +201,15 @@ export function UserDetailsTab() {
 
       <Can permission="manage_users">
         <section className="rounded-xl border border-danger/40 bg-surface">
+          <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+            <div className="space-y-1">
+              <h2 className="text-[15px] font-semibold">User impersonation</h2>
+              <p className="text-sm text-muted">Temporarily sign in to the application as this user. A reason is required and logged; the session lasts 60 minutes.</p>
+            </div>
+            <Button size="sm" onClick={() => setDialog("impersonate")} data-testid="impersonate-user">
+              Impersonate user
+            </Button>
+          </div>
           <div className="flex items-start justify-between gap-4 px-5 py-4">
             <div className="space-y-1">
               <h2 className="text-[15px] font-semibold">Danger zone</h2>
@@ -212,6 +221,8 @@ export function UserDetailsTab() {
           </div>
         </section>
       </Can>
+
+      <ImpersonateDialog open={dialog === "impersonate"} onClose={() => setDialog(null)} userId={u.id} memberships={memberships.data?.data ?? []} />
 
       <FormDialog
         open={dialog === "details"}
@@ -378,7 +389,7 @@ export function UserSessionsTab() {
         columns={[
           { key: "device", header: "Device", render: (s) => <span className="block max-w-72 truncate" title={s.user_agent ?? ""}>{s.user_agent ?? "Unknown"}</span> },
           { key: "ip", header: "IP address", render: (s) => <span className="font-mono text-xs">{s.ip_address ?? "—"}</span> },
-          { key: "method", header: "Method", render: (s) => s.auth_method ?? "—" },
+          { key: "method", header: "Method", render: (s) => (s.impersonator ? <span title={`By ${s.impersonator.email ?? "a team member"}: ${s.impersonator.reason ?? ""}`}><StatusBadge tone="warning">Impersonated</StatusBadge></span> : s.auth_method ?? "—") },
           { key: "created", header: "Created", render: (s) => <span className="text-muted">{formatDateTime(s.created_at)}</span> },
           { key: "expires", header: "Expires", render: (s) => <span className="text-muted">{formatDateTime(s.expires_at)}</span> },
         ]}
@@ -450,5 +461,50 @@ export function UserEventsTab() {
         </Button>
       )}
     </div>
+  );
+}
+
+/** Impersonate user (P2): a reason, the organization when the user has several, then a new tab. */
+function ImpersonateDialog({ open, onClose, userId, memberships }: { open: boolean; onClose: () => void; userId: string; memberships: Array<{ organization_id: string; organization_name?: string | null; status: string }> }) {
+  const { api } = useEnvApi();
+  const active = memberships.filter((m) => m.status === "active");
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title="Impersonate user"
+      description="You will be signed in to the application as this user in a new tab, for up to 60 minutes. The reason is logged with the session."
+      initial={{ reason: "", organization_id: active[0]?.organization_id ?? "" }}
+      saveLabel="Impersonate"
+      onSave={async (v) => {
+        const tab = window.open("about:blank", "_blank");
+        try {
+          const r = check(await api.POST("/dashboard/users/{id}/impersonate", { params: { path: { id: userId } }, body: { reason: v.reason, organization_id: v.organization_id || undefined } }));
+          if (tab) {
+            tab.opener = null;
+            tab.location.href = r.url;
+          }
+          onClose();
+        } catch (e) {
+          tab?.close();
+          throw e;
+        }
+      }}
+    >
+      {(d, set, errors) => (
+        <>
+          <TextField label="Reason" value={d.reason} onChange={(e) => set({ ...d, reason: e.target.value })} error={errors.reason} autoFocus data-testid="impersonation-reason" />
+          {active.length > 1 && (
+            <SelectField
+              label="Organization"
+              value={d.organization_id}
+              onChange={(e) => set({ ...d, organization_id: e.target.value })}
+              options={active.map((m) => ({ value: m.organization_id, label: m.organization_name ?? m.organization_id }))}
+              error={errors.organization_id}
+            />
+          )}
+        </>
+      )}
+    </FormDialog>
   );
 }

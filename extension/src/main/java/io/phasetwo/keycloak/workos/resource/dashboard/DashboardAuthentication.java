@@ -237,6 +237,12 @@ public class DashboardAuthentication extends DashboardAuthorization {
             "invitations", Json.obj().with("expiry_days", new Invitations(call.ctx).defaultDays()))
         .with("mfa", Json.obj().with("mode", p.mfaMode()))
         .with(
+            "impersonation",
+            Json.obj()
+                .with(
+                    "enabled",
+                    new io.phasetwo.keycloak.workos.core.Impersonation(call.ctx).enabled()))
+        .with(
             "localization",
             Json.obj()
                 .with("enabled", r.isInternationalizationEnabled())
@@ -257,6 +263,127 @@ public class DashboardAuthentication extends DashboardAuthorization {
     } catch (Exception e) {
       return List.of("en");
     }
+  }
+
+  /** User impersonation (P2): {@code {enabled}}. */
+  @PUT
+  @Path("settings/impersonation")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response setImpersonation(String raw) {
+    perms.requireManageRealm();
+    return call.write(
+        OperationType.UPDATE,
+        200,
+        () -> {
+          boolean on = bool(call.body(raw), "enabled", false);
+          if (on)
+            realm().setAttribute(io.phasetwo.keycloak.workos.core.Impersonation.SETTING, "true");
+          else realm().removeAttribute(io.phasetwo.keycloak.workos.core.Impersonation.SETTING);
+          return features();
+        });
+  }
+
+  // ------------------------------------------------------------------ JWT template (P2)
+
+  @GET
+  @Path("settings/jwt-template")
+  public Response jwtTemplate() {
+    perms.requireViewRealm();
+    return call.read(
+        () ->
+            Json.obj()
+                .with("object", "jwt_template")
+                .with(
+                    "template",
+                    realm().getAttribute(io.phasetwo.keycloak.workos.util.JwtTemplate.ATTR))
+                .with(
+                    "reserved",
+                    new java.util.TreeSet<>(
+                        io.phasetwo.keycloak.workos.util.JwtTemplate.RESERVED)));
+  }
+
+  /** Saves the template (validated; an empty one removes it): {@code {template}}. */
+  @PUT
+  @Path("settings/jwt-template")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response saveJwtTemplate(String raw) {
+    perms.requireManageRealm();
+    return call.write(
+        OperationType.UPDATE,
+        200,
+        () -> {
+          Object t = call.body(raw).get("template");
+          String template = t == null ? null : String.valueOf(t);
+          try {
+            io.phasetwo.keycloak.workos.util.JwtTemplate.parse(template);
+          } catch (io.phasetwo.keycloak.workos.util.JwtTemplate.Invalid e) {
+            throw invalid(Map.of("template", e.getMessage()));
+          }
+          if (template == null || template.isBlank())
+            realm().removeAttribute(io.phasetwo.keycloak.workos.util.JwtTemplate.ATTR);
+          else realm().setAttribute(io.phasetwo.keycloak.workos.util.JwtTemplate.ATTR, template);
+          return Json.obj().with("object", "jwt_template").with("template", template);
+        });
+  }
+
+  /**
+   * The claims a draft template gives a user (the editor's preview): {@code {template, user_id,
+   * organization_id?}}. A user is picked at random when none is given.
+   */
+  @POST
+  @Path("settings/jwt-template/preview")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response previewJwtTemplate(String raw) {
+    perms.requireViewRealm();
+    perms.requireViewUsers();
+    return call.read(
+        () -> {
+          Map<String, Object> b = call.body(raw);
+          Map<String, Object> parsed;
+          try {
+            parsed =
+                io.phasetwo.keycloak.workos.util.JwtTemplate.parse(
+                    b.get("template") == null ? null : String.valueOf(b.get("template")));
+          } catch (io.phasetwo.keycloak.workos.util.JwtTemplate.Invalid e) {
+            throw invalid(Map.of("template", e.getMessage()));
+          }
+          var dir = new io.phasetwo.keycloak.workos.core.Directory(call.ctx);
+          String userId = b.get("user_id") == null ? null : String.valueOf(b.get("user_id"));
+          if (userId == null) {
+            var any =
+                new io.phasetwo.keycloak.workos.core.Users(call.ctx)
+                    .source(null, null, null)
+                    .fetch(null, false, 1);
+            if (!any.isEmpty()) userId = dir.userId(any.get(0).item());
+          }
+          if (userId == null || dir.userByPublicId(userId) == null)
+            throw invalid(Map.of("user_id", "Pick a user of this environment"));
+          String orgId =
+              b.get("organization_id") == null ? null : String.valueOf(b.get("organization_id"));
+          var app = new Invitations(call.ctx).defaultApplication();
+          String clientId = app == null ? null : app.getClientId();
+          var vars =
+              new io.phasetwo.keycloak.workos.core.Tokens(call.ctx)
+                  .variables(clientId, userId, orgId);
+          return Json.obj()
+              .with("object", "jwt_template_preview")
+              .with("user", vars.get("user"))
+              .with("claims", io.phasetwo.keycloak.workos.util.JwtTemplate.render(parsed, vars));
+        });
+  }
+
+  /** Authentication → Analytics (P2): active users and organizations over the last days. */
+  @GET
+  @Path("analytics")
+  public Response analytics(
+      @jakarta.ws.rs.QueryParam("range") Integer range,
+      @jakarta.ws.rs.QueryParam("granularity") String granularity,
+      @jakarta.ws.rs.QueryParam("q") String q) {
+    perms.requireViewUsers();
+    return call.read(
+        () ->
+            new io.phasetwo.keycloak.workos.core.Analytics(call.ctx)
+                .report(range == null ? 7 : range, granularity, q));
   }
 
   @GET

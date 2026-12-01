@@ -32,6 +32,9 @@ is either explained in the admin UI's own help text or listed here (acceptance c
 | Activity Log | Entries are Keycloak admin events, named with WorkOS-style action names by a table in the admin UI; actions with no WorkOS counterpart get names of the same form (`user.updated_branding`), and Keycloak's own admin-console events are `keycloak.<operation>_<type>`. Sign-ins of team members (`user.login_succeeded`) are not listed: they are login events, not admin events. The Source filter offers Dashboard UI, Keycloak admin console and API (no MCP). | D-65 |
 | Team | Revoking access removes the team role and ends the member's sessions; the master user remains unless the invitation was never accepted. Invitations are Keycloak's execute-actions email (set a password, verify the email), valid 7 days. | D-65 |
 | Team | The team name and the Admin Portal support email are saved by an Admin (master `manage-users`); the support email is written to every environment whose settings the Admin can change. | D-65 |
+| Impersonation | The impersonated sign-in goes through the application's Initiate login URI and its own authorize request, so the application must have one; the session lasts 60 minutes and reports `authentication_method: Impersonation`. | D-66 |
+| Analytics | Counted from the application sessions of this server (UTC), not from an analytics pipeline; a user is new in the period their account was created. | D-66 |
+| Emails → Events | Statuses are Submitted, Failed and Not sent (the type is switched off): SMTP gives no delivery feedback. | D-66 |
 
 ## Shown in the UI's help text
 

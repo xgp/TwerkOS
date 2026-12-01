@@ -51,6 +51,15 @@ public class DashboardConnections {
     return call.read(() -> connections().view(connections().require(id)));
   }
 
+  /** The Sessions tab (P2): sign-ins through the connection and failed ones, newest first. */
+  @GET
+  @Path("{id}/sessions")
+  public Response sessions(@PathParam("id") String id) {
+    perms.requireViewIdentityProviders();
+    return call.read(
+        () -> Json.obj().with("object", "list").with("data", connections().sessions(id, 50)));
+  }
+
   /** Rename ({@code name}) and enable or disable ({@code enabled}). */
   @PUT
   @Path("{id}")
@@ -79,6 +88,16 @@ public class DashboardConnections {
   public Response configure(@PathParam("id") String id, String raw) {
     perms.requireManageIdentityProviders();
     return call.write(OperationType.UPDATE, 200, () -> connections().configure(id, call.body(raw)));
+  }
+
+  /** Edit attribute mapping (P2): {@code {idpId, email, firstName, lastName}} → IdP field names. */
+  @PUT
+  @Path("{id}/attribute-mapping")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response attributeMapping(@PathParam("id") String id, String raw) {
+    perms.requireManageIdentityProviders();
+    return call.write(
+        OperationType.UPDATE, 200, () -> connections().editMapping(id, call.body(raw)));
   }
 
   @DELETE

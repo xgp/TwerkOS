@@ -119,6 +119,26 @@ public class DashboardResource {
     return new DashboardAdminPortal(call);
   }
 
+  /**
+   * Search (P2): users, organizations and connections by name, email or ID. Each kind needs its own
+   * read permission; kinds the caller cannot read are left out.
+   */
+  @GET
+  @Path("search")
+  @Produces(MediaType.APPLICATION_JSON)
+  public jakarta.ws.rs.core.Response search(@jakarta.ws.rs.QueryParam("q") String q) {
+    permissions.requireViewRealm();
+    var p = permissions.summary();
+    return call.read(
+        () ->
+            new io.phasetwo.keycloak.workos.core.Search(ctx)
+                .find(
+                    q,
+                    Boolean.TRUE.equals(p.get("view_users")),
+                    Boolean.TRUE.equals(p.get("view_users")),
+                    Boolean.TRUE.equals(p.get("view_identity_providers"))));
+  }
+
   /** The read-only Domains page (dashboard spec §14, implementation spec 9.3). */
   @GET
   @Path("domains")

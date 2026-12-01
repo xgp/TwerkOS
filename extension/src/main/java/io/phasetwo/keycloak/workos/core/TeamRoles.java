@@ -77,7 +77,11 @@ public final class TeamRoles {
     boolean production = WorkOS.ENVIRONMENT_PRODUCTION.equals(new Environment(ctx).type());
 
     Map<String, Set<String>> wanted = new LinkedHashMap<>();
-    wanted.put(ADMIN, union(views, manages));
+    // Admin also impersonates users (admin UI P2), when the environment allows it
+    Set<String> adminGrants = union(views, manages);
+    if (available.contains(AdminRoles.IMPERSONATION))
+      adminGrants = union(adminGrants, Set.of(AdminRoles.IMPERSONATION));
+    wanted.put(ADMIN, adminGrants);
     Set<String> developer = union(views, Set.copyOf(DEVELOPER_MANAGE));
     wanted.put(DEVELOPER, developer);
     wanted.put(SANDBOX_DEVELOPER, production ? views : developer);

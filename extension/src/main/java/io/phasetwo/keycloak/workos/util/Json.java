@@ -50,6 +50,12 @@ public final class Json {
   }
 
   public static class Obj extends LinkedHashMap<String, Object> {
+    /** Puts the key only when {@code cond} holds (an optional field). */
+    public Obj withIf(boolean cond, String k, java.util.function.Supplier<Object> v) {
+      if (cond) put(k, v.get());
+      return this;
+    }
+
     public Obj with(String k, Object v) {
       put(k, v);
       return this;

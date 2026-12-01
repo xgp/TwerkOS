@@ -4,6 +4,7 @@ import com.google.auto.service.AutoService;
 import io.phasetwo.keycloak.themes.theme.FreeMarkerAndMustacheEmailTemplateProvider;
 import io.phasetwo.keycloak.themes.theme.FreeMarkerAndMustacheEmailTemplateProviderFactory;
 import io.phasetwo.keycloak.workos.WorkOS;
+import io.phasetwo.keycloak.workos.core.EmailLog;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -77,9 +78,16 @@ public class WorkOSEmailTemplateProviderFactory
         log.debugf(
             "Email %s is switched off in %s; not sent",
             type, realm == null ? null : realm.getName());
+        EmailLog.record(session, realm, type, bodyTemplate, address, "not_sent", null);
         return;
       }
-      super.send(subjectFormatKey, subjectAttributes, bodyTemplate, bodyAttributes, address);
+      try {
+        super.send(subjectFormatKey, subjectAttributes, bodyTemplate, bodyAttributes, address);
+        EmailLog.record(session, realm, type, bodyTemplate, address, "submitted", null);
+      } catch (EmailException e) {
+        EmailLog.record(session, realm, type, bodyTemplate, address, "failed", rootMessage(e));
+        throw e;
+      }
     }
 
     @Override
@@ -90,13 +98,27 @@ public class WorkOSEmailTemplateProviderFactory
         Map<String, Object> bodyAttributes)
         throws EmailException {
       String type = typeOf(bodyTemplate, subjectFormatKey);
+      String to = user == null ? null : user.getEmail();
       if (!enabled(realm, type)) {
         log.debugf(
             "Email %s is switched off in %s; not sent",
             type, realm == null ? null : realm.getName());
+        EmailLog.record(session, realm, type, bodyTemplate, to, "not_sent", null);
         return;
       }
-      super.send(subjectFormatKey, subjectAttributes, bodyTemplate, bodyAttributes);
+      try {
+        super.send(subjectFormatKey, subjectAttributes, bodyTemplate, bodyAttributes);
+        EmailLog.record(session, realm, type, bodyTemplate, to, "submitted", null);
+      } catch (EmailException e) {
+        EmailLog.record(session, realm, type, bodyTemplate, to, "failed", rootMessage(e));
+        throw e;
+      }
+    }
+
+    private static String rootMessage(Throwable e) {
+      Throwable r = e;
+      while (r.getCause() != null) r = r.getCause();
+      return r.getClass().getSimpleName() + ": " + r.getMessage();
     }
 
     /** Renders a template with these attributes (a draft branding included), without sending it. */

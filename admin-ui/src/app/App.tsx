@@ -27,6 +27,9 @@ import { EventPage, EventsPage } from "./pages/developer/EventsPages";
 import { WebhookPage, WebhooksPage } from "./pages/developer/WebhooksPages";
 import { AdminPortalPage, DomainsPage } from "./pages/developer/PortalDomainsPages";
 import { ConnectionPage } from "./pages/sso/ConnectionPage";
+import { AnalyticsPage } from "./pages/p2/AnalyticsPage";
+import { JwtTemplatePage } from "./pages/p2/JwtTemplatePage";
+import { EmailEventsPage } from "./pages/p2/EmailEventsPage";
 
 /** Sections whose pages are built; the others are placeholders until their step. */
 const BUILT = ["get-started", "organizations", "users", "authorization", "authentication", "applications", "api-keys", "branding", "emails", "events", "webhooks", "admin-portal", "domains"];
@@ -73,7 +76,7 @@ export function App() {
             <Route path="api-keys" element={<ApiKeysPage />} />
             <Route path="branding" element={<BrandingPage />} />
             <Route path="branding/edit" element={<BrandingEditor />} />
-            <Route path="authentication" element={<Navigate to="methods" replace />} />
+            <Route path="authentication" element={<Navigate to="analytics" replace />} />
             <Route path="authentication/methods" element={<MethodsPage />} />
             <Route path="authentication/oauth-providers" element={<ProvidersPage />} />
             <Route path="authentication/features" element={<FeaturesPage />} />
@@ -82,6 +85,9 @@ export function App() {
             <Route path="authorization/configuration" element={<AuthorizationConfigurationPage />} />
             <Route path="emails" element={<Navigate to="providers" replace />} />
             <Route path="emails/providers" element={<EmailProvidersPage />} />
+            <Route path="emails/events" element={<EmailEventsPage />} />
+            <Route path="authentication/analytics" element={<AnalyticsPage />} />
+            <Route path="authentication/edit-jwt-template" element={<JwtTemplatePage />} />
             <Route path="emails/configuration" element={<EmailConfigurationPage />} />
             <Route path="events" element={<EventsPage />} />
             <Route path="events/:eventId" element={<EventPage />} />

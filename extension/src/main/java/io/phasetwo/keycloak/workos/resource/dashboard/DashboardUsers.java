@@ -222,6 +222,37 @@ public class DashboardUsers {
         });
   }
 
+  // ------------------------------------------------------------------ impersonation (P2)
+
+  /**
+   * Starts impersonating the user: {@code {reason, organization_id?}} → a one-time launch URL that
+   * signs the team member in to the default application as the user (60 minutes).
+   */
+  @POST
+  @Path("{id}/impersonate")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response impersonate(@PathParam("id") String id, String raw) {
+    perms.requireManageUsers();
+    return call.write(
+        OperationType.ACTION,
+        201,
+        () -> {
+          UserModel u = user(id);
+          perms.requireImpersonate(u);
+          Map<String, Object> b = call.body(raw);
+          Directory dir = new Directory(call.ctx);
+          String orgId =
+              b.get("organization_id") == null ? null : String.valueOf(b.get("organization_id"));
+          var org = orgId == null || orgId.isBlank() ? null : dir.requireOrg(orgId);
+          return new io.phasetwo.keycloak.workos.core.Impersonation(call.ctx)
+              .start(
+                  u,
+                  org,
+                  b.get("reason") == null ? null : String.valueOf(b.get("reason")),
+                  call.caller);
+        });
+  }
+
   // ------------------------------------------------------------------ authentication methods
 
   @POST

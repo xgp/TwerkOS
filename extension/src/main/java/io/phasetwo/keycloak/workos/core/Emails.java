@@ -50,6 +50,7 @@ public final class Emails {
     String type = WorkOSEmailTemplateProviderFactory.typeOf(template, subjectKey);
     if (!WorkOSEmailTemplateProviderFactory.enabled(ctx.realm, type)) {
       log.debugf("Email %s is switched off in %s; not sent", type, ctx.realm.getName());
+      EmailLog.record(ctx.session, ctx.realm, type, template, email, "not_sent", null);
       return;
     }
     String realmId = ctx.realm.getId();

@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { DropdownMenu } from "radix-ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
-import { Button, Card, Checkbox, ConfirmDialog, CopyChip, DetailHeader, FieldGroup, FormDialog, SelectField, StatusBadge, TextField, useToast } from "../../../ui";
+import { Button, Card, Checkbox, ConfirmDialog, CopyChip, DetailHeader, FieldGroup, FormDialog, SelectField, StatusBadge, Table, TextField, useToast } from "../../../ui";
 import { Can, usePermissions } from "../../permissions";
-import { check, formatDate, useEnvApi, useWrite, type Schemas } from "../../api";
+import { check, formatDate, formatDateTime, useEnvApi, useWrite, type Schemas } from "../../api";
 import { orgKeys } from "../organizations/queries";
 
 type Connection = Schemas["ConnectionDetail"];
@@ -129,7 +129,9 @@ export function ConnectionPage() {
   const toast = useToast();
   const perms = usePermissions();
   const qc = useQueryClient();
-  const [dialog, setDialog] = useState<null | "rename" | "config" | "delete" | "disable">(null);
+  const [dialog, setDialog] = useState<null | "rename" | "config" | "delete" | "disable" | "mapping">(null);
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "sessions" ? "sessions" : "connection";
   const conn = useQuery({ queryKey: key(realm, connectionId), enabled: !!realm, queryFn: async () => check(await api.GET("/dashboard/connections/{id}", { params: { path: { id: connectionId } } })) });
   const write = useWrite(async (fn: () => Promise<unknown>) => fn(), { invalidate: [key(realm, connectionId), orgKeys.all(realm)] });
   if (conn.isPending) return <p className="text-sm text-muted">Loading…</p>;
@@ -184,6 +186,23 @@ export function ConnectionPage() {
           )
         }
       />
+      <nav className="flex gap-5 border-b border-line" aria-label="Connection">
+        {(["connection", "sessions"] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            data-testid={`tab-${t}`}
+            onClick={() => setParams(t === "sessions" ? { tab: "sessions" } : {})}
+            className={`border-b-2 px-1 pb-2 text-sm ${tab === t ? "border-ink font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}
+          >
+            {t === "connection" ? "Connection" : "Sessions"}
+          </button>
+        ))}
+      </nav>
+      {tab === "sessions" ? (
+        <ConnectionSessions id={c.id} />
+      ) : (
+      <>
       <Card
         title="Service Provider Details"
         description={
@@ -254,7 +273,17 @@ export function ConnectionPage() {
               ]
         }
       />
-      <Card title="Attribute mapping" description="How attributes are mapped between the identity provider (IdP) and Single Sign-On profiles. Editing comes later; the IdP's own mappers are shown.">
+      <Card
+        title="Attribute mapping"
+        description="Configure how attributes are mapped between the identity provider (IdP) and Single Sign-On profiles."
+        actions={
+          <Can permission="manage_identity_providers">
+            <Button size="sm" onClick={() => setDialog("mapping")} data-testid="edit-attribute-mapping">
+              Edit attribute mapping
+            </Button>
+          </Can>
+        }
+      >
         <table className="w-full text-sm" data-testid="attribute-mapping">
           <thead className="text-left text-muted">
             <tr>
@@ -272,7 +301,37 @@ export function ConnectionPage() {
           </tbody>
         </table>
       </Card>
+      </>
+      )}
       <EditConfiguration c={c} open={dialog === "config"} onOpenChange={(o) => !o && setDialog(null)} />
+      <FormDialog
+        open={dialog === "mapping"}
+        onOpenChange={(o) => !o && setDialog(null)}
+        title="Edit attribute mapping"
+        description={c.protocol === "saml" ? "The SAML attribute each profile field comes from. idpId may be NameID or an attribute." : "The claim each profile field comes from. An OpenID Connect subject is always sub."}
+        initial={Object.fromEntries(c.attribute_mapping.map((a) => [a.attribute, a.idp_field])) as Record<string, string>}
+        onSave={async (v) => {
+          const body = Object.fromEntries(Object.entries(v).filter(([k]) => c.protocol === "saml" || k !== "idpId"));
+          await write.mutateAsync(async () => check(await api.PUT("/dashboard/connections/{id}/attribute-mapping", { params: { path: { id: c.id } }, body })));
+          toast.show("Attribute mapping saved");
+        }}
+      >
+        {(d, set, errors) => (
+          <>
+            {c.attribute_mapping.map((a) => (
+              <TextField
+                key={a.attribute}
+                label={a.attribute}
+                value={d[a.attribute] ?? ""}
+                disabled={c.protocol !== "saml" && a.attribute === "idpId"}
+                onChange={(e) => set({ ...d, [a.attribute]: e.target.value })}
+                error={errors[a.attribute]}
+                data-testid={`mapping-${a.attribute}`}
+              />
+            ))}
+          </>
+        )}
+      </FormDialog>
       <FormDialog
         open={dialog === "rename"}
         onOpenChange={(o) => !o && setDialog(null)}
@@ -304,5 +363,26 @@ export function ConnectionPage() {
         }}
       />
     </div>
+  );
+}
+
+/** The Sessions tab (P2): sign-ins through the connection, and failed ones with the error explained. */
+function ConnectionSessions({ id }: { id: string }) {
+  const { api, realm } = useEnvApi();
+  const list = useQuery({ queryKey: ["connection-sessions", realm, id], enabled: !!realm, queryFn: async () => check(await api.GET("/dashboard/connections/{id}/sessions", { params: { path: { id } } })) });
+  return (
+    <Table
+      rows={list.data?.data ?? []}
+      loading={list.isPending}
+      rowKey={(r) => r.id}
+      empty="Sessions appear here when sign-in attempts are initiated"
+      columns={[
+        { key: "status", header: "Status", render: (r) => <StatusBadge tone={r.status === "succeeded" ? "success" : "danger"}>{r.status === "succeeded" ? "Succeeded" : "Failed"}</StatusBadge> },
+        { key: "email", header: "Email", render: (r) => r.email ?? "—" },
+        { key: "origin", header: "Origin", render: (r) => <span className="font-mono text-xs">{r.origin ?? "—"}</span> },
+        { key: "date", header: "Date", render: (r) => <span className="text-muted">{formatDateTime(r.created_at)}</span> },
+        { key: "why", header: "Error", render: (r) => (r.explanation ? <span className="text-xs text-muted" title={r.error ?? ""}>{r.explanation}</span> : null) },
+      ]}
+    />
   );
 }

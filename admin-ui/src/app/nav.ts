@@ -44,6 +44,7 @@ export const NAV: NavItem[] = [
   {
     label: "Authentication", path: "authentication", icon: Fingerprint, group: "products", step: 6, description: "How users sign in: methods, providers and features.",
     children: [
+      { label: "Analytics", path: "authentication/analytics" },
       { label: "Methods", path: "authentication/methods" },
       { label: "Providers", path: "authentication/oauth-providers" },
       { label: "Features", path: "authentication/features" },
@@ -66,6 +67,7 @@ export const NAV: NavItem[] = [
   {
     label: "Emails", path: "emails", icon: Mail, group: "developer", step: 9, description: "Which emails are sent, and through which provider.", action: { label: "Edit configuration", permission: "manage_realm" },
     children: [
+      { label: "Events", path: "emails/events" },
       { label: "Providers", path: "emails/providers" },
       { label: "Configuration", path: "emails/configuration" },
     ],

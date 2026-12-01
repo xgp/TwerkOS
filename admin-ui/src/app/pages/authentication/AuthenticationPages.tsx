@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Button, Card, Checkbox, CopyChip, FieldGroup, FormDialog, SelectField, StatusBadge, TextField } from "../../../ui";
 import { Can } from "../../permissions";
@@ -319,7 +320,7 @@ const MFA = [
 /** Features (dashboard spec §6.4): hosted UI, sign-up, invitations, MFA, localization. */
 export function FeaturesPage() {
   const { api, realm } = useEnvApi();
-  const [dialog, setDialog] = useState<null | "signup" | "invitations" | "mfa" | "localization">(null);
+  const [dialog, setDialog] = useState<null | "signup" | "invitations" | "mfa" | "localization" | "impersonation">(null);
   const f = useQuery({ queryKey: keys.features(realm), enabled: !!realm, queryFn: async () => check(await api.GET("/dashboard/settings/features")) });
   const write = useWrite(async (fn: () => Promise<unknown>) => fn(), { invalidate: [keys.features(realm)], success: "Saved" });
   const d = f.data;
@@ -336,6 +337,15 @@ export function FeaturesPage() {
       {d && (
         <div className="space-y-4">
           <Card title="Hosted UI" badge={enabledBadge(true)} description="Sign-in pages are always hosted by this server. The headless API is available too." />
+          <Card
+            title="JWT template"
+            description="Add claims to the access tokens of this environment from the user, organization, membership and application."
+            actions={
+              <Link to="../edit-jwt-template" relative="path" className="inline-flex h-7 items-center rounded-md border border-line bg-well px-2.5 text-xs font-medium hover:bg-subtle" data-testid="edit-jwt-template">
+                Edit
+              </Link>
+            }
+          />
           <Card title="Sign-up" badge={enabledBadge(d.signup.enabled)} description="Allow users to sign up for your app and create their own user accounts. With sign-up off, a valid invitation still allows registration." actions={manage("signup", "manage-signup")} />
           <Card title="Invitations" description="Default invitation expiry." rows={[["Expires after", `${d.invitations.expiry_days} days`]]} actions={manage("invitations", "manage-invitations")} />
           <Card title="Multi-factor auth" badge={<StatusBadge tone={d.mfa.mode === "off" ? "neutral" : "success"}>{MFA.find((x) => x.v === d.mfa.mode)?.label}</StatusBadge>} description="Requires an authenticator app that supports one-time passcodes. Does not apply to SSO users. A passkey counts as MFA." actions={manage("mfa", "manage-mfa")} />
@@ -346,6 +356,21 @@ export function FeaturesPage() {
             rows={[["Fallback language", d.localization.fallback_locale]]}
             actions={manage("localization", "manage-localization")}
           />
+          <Card
+            title="User impersonation"
+            badge={enabledBadge(!!d.impersonation?.enabled)}
+            description="Allow team members in the dashboard to sign in as any user of your app: as the user, with their permissions; the reason is logged with the session; sessions last 60 minutes. Needs the default application's Initiate login URI."
+            actions={manage("impersonation", "manage-impersonation")}
+          />
+          <FormDialog
+            open={dialog === "impersonation"}
+            onOpenChange={(o) => setDialog(o ? "impersonation" : null)}
+            title="User impersonation"
+            initial={{ enabled: !!d.impersonation?.enabled }}
+            onSave={(v) => write.mutateAsync(async () => check(await api.PUT("/dashboard/settings/impersonation", { body: v })))}
+          >
+            {(x, set) => <Checkbox testId="impersonation-enabled" label="Allow team members to sign in as any user of your app" checked={x.enabled} onChange={(v) => set({ enabled: v })} />}
+          </FormDialog>
           <FormDialog open={dialog === "signup"} onOpenChange={(o) => setDialog(o ? "signup" : null)} title="Sign-up" initial={d.signup} onSave={(v) => write.mutateAsync(async () => check(await api.PUT("/dashboard/settings/signup", { body: v })))}>
             {(x, set) => <Checkbox testId="signup-enabled" label="Allow users to sign up for your app and create their own user accounts." checked={x.enabled} onChange={(v) => set({ enabled: v })} />}
           </FormDialog>

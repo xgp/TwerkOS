@@ -46,6 +46,41 @@ public class DashboardEmails {
     return call.write(OperationType.UPDATE, 200, () -> settings().setEmails(call.body(raw)));
   }
 
+  /** Emails → Events (P2): the delivery log of the last 30 days. */
+  @GET
+  @Path("events")
+  public Response events(
+      @jakarta.ws.rs.QueryParam("q") String q,
+      @jakarta.ws.rs.QueryParam("status") java.util.List<String> status,
+      @jakarta.ws.rs.QueryParam("range_start") String from,
+      @jakarta.ws.rs.QueryParam("limit") Integer limit,
+      @jakarta.ws.rs.QueryParam("before") String before,
+      @jakarta.ws.rs.QueryParam("after") String after) {
+    perms.requireViewRealm();
+    return call.read(
+        () -> {
+          Long since = null;
+          if (from != null && !from.isBlank())
+            try {
+              since = java.time.Instant.parse(from.trim()).toEpochMilli();
+            } catch (Exception e) {
+              throw io.phasetwo.keycloak.workos.util.WorkOSException.validation(
+                  "range_start", "range_start must be an ISO 8601 date and time");
+            }
+          java.util.List<String> st = new java.util.ArrayList<>();
+          if (status != null)
+            for (String s : status)
+              for (String x : s.split(",")) if (!x.isBlank()) st.add(x.trim());
+          return call.page(
+              new io.phasetwo.keycloak.workos.core.EmailLog(call.ctx).search(q, st, since),
+              java.util.function.Function.identity(),
+              limit,
+              before,
+              after,
+              "desc");
+        });
+  }
+
   @GET
   @Path("smtp")
   public Response smtp() {
