@@ -57,28 +57,28 @@ export function Shell() {
       data-testid="nav-toggle"
       className="rounded-md p-1.5 text-muted hover:bg-subtle hover:text-ink"
     >
-      <PanelLeft size={18} strokeWidth={1.6} />
+      <PanelLeft size={16} strokeWidth={1.6} />
     </button>
   );
 
   return (
     <div className="flex h-full">
       {navOpen && (
-        <aside className="flex w-64 shrink-0 flex-col border-r border-line bg-chrome" data-testid="sidebar">
-          <div className="flex h-14 shrink-0 items-center justify-between border-b border-line pl-5 pr-3">
+        <aside className="flex w-52 shrink-0 flex-col border-r border-line bg-chrome" data-testid="sidebar">
+          <div className="flex h-14 shrink-0 items-center justify-between border-b border-line pl-4 pr-2.5">
             <Logo />
             {toggle}
           </div>
-          <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 py-4">
+          <nav aria-label="Main" className="flex-1 overflow-y-auto px-2 py-3">
             {envId && <NavGroups envId={envId} active={section} />}
           </nav>
-          <div className="p-3">
+          <div className="px-2 pb-2.5">
             <TeamMenu />
           </div>
         </aside>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-canvas px-6">
+        <header className="flex h-14 shrink-0 items-center gap-1.5 border-b border-line bg-canvas px-4">
           {!navOpen && (
             <>
               {toggle}
@@ -95,7 +95,7 @@ export function Shell() {
         <div className="flex min-h-0 flex-1">
           {envId && section?.children && <SectionColumn envId={envId} section={section} />}
           <main className="min-w-0 flex-1 overflow-y-auto bg-canvas">
-            <div className="mx-auto max-w-6xl px-10 py-8">
+            <div className="mx-auto max-w-6xl px-6 pb-10 pt-7">
               <Outlet />
             </div>
           </main>
@@ -107,7 +107,7 @@ export function Shell() {
 
 const itemClass = (active: boolean) =>
   cx(
-    "flex items-center gap-3 rounded-lg px-3 py-2 text-[15px]",
+    "flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] leading-[19px]",
     active ? "bg-subtle font-medium text-ink" : "text-ink/85 hover:bg-subtle/70 hover:text-ink",
   );
 
@@ -116,15 +116,15 @@ function NavGroups({ envId, active }: { envId: string; active: NavItem | undefin
   return (
     <>
       {groups.map(({ g, items }) => (
-        <div key={g} className="mb-5">
-          {GROUP_LABEL[g] && <div className="px-3 pb-2 text-[13px] font-medium text-muted">{GROUP_LABEL[g]}</div>}
-          <ul className="space-y-0.5">
+        <div key={g} className="mb-4">
+          {GROUP_LABEL[g] && <div className="px-2 pb-1.5 pt-1 text-xs font-medium text-muted">{GROUP_LABEL[g]}</div>}
+          <ul>
             {items.map((n) => {
               const Icon = n.icon;
               return (
                 <li key={n.path}>
                   <Link to={`/${envId}/${entryOf(n)}`} data-testid={`nav-${n.path}`} aria-current={active === n ? "page" : undefined} className={itemClass(active === n)}>
-                    <Icon size={18} strokeWidth={1.6} aria-hidden />
+                    <Icon size={16} strokeWidth={1.6} aria-hidden />
                     {n.label}
                   </Link>
                 </li>
@@ -141,9 +141,9 @@ function NavGroups({ envId, active }: { envId: string; active: NavItem | undefin
 function SectionColumn({ envId, section }: { envId: string; section: NavItem }) {
   const related = (section.related ?? []).map((p) => NAV.find((n) => n.path === p)).filter((n): n is NavItem => !!n);
   return (
-    <nav aria-label={section.label} data-testid="section-column" className="w-60 shrink-0 overflow-y-auto bg-canvas px-4 py-8">
-      <div className="px-3 pb-4 text-xl font-semibold tracking-tight">{section.label}</div>
-      <ul className="space-y-0.5">
+    <nav aria-label={section.label} data-testid="section-column" className="w-56 shrink-0 overflow-y-auto bg-canvas px-3 pt-7">
+      <div className="px-2 pb-3 text-lg font-semibold tracking-tight">{section.label}</div>
+      <ul>
         {section.children!.map((c) => (
           <li key={c.path}>
             <NavLink to={`/${envId}/${c.path}`} end data-testid={`sub-${c.path.replace(/\//g, "-")}`} className={({ isActive }) => itemClass(isActive)}>
@@ -154,8 +154,8 @@ function SectionColumn({ envId, section }: { envId: string; section: NavItem }) 
       </ul>
       {related.length > 0 && (
         <>
-          <div className="px-3 pb-2 pt-6 text-[13px] font-medium text-muted">Related</div>
-          <ul className="space-y-0.5">
+          <div className="px-2 pb-1.5 pt-5 text-xs font-medium text-muted">Related</div>
+          <ul>
             {related.map((r) => (
               <li key={r.path}>
                 <Link to={`/${envId}/${entryOf(r)}`} className={itemClass(false)}>

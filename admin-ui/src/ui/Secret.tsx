@@ -6,7 +6,7 @@ import { useToast } from "./Toast";
 /** A secret as `prefix…last4`, never the whole value. */
 export function MaskedSecret({ prefix, last4 }: { prefix: string; last4: string }) {
   return (
-    <span className="inline-flex items-center rounded-md border border-line bg-well px-2 py-0.5 font-mono text-[13px]" data-testid="masked-secret">
+    <span className="inline-flex items-center rounded-md border border-line bg-well px-2 py-0.5 font-mono text-xs" data-testid="masked-secret">
       {prefix}…{last4}
     </span>
   );
@@ -30,8 +30,8 @@ export function SecretOnceDialog({
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
-        <RadixDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[30rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-surface p-6 shadow-2xl">
-          <RadixDialog.Title className="text-lg font-semibold tracking-tight">{title}</RadixDialog.Title>
+        <RadixDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[30rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-surface p-5 shadow-2xl">
+          <RadixDialog.Title className="text-base font-semibold">{title}</RadixDialog.Title>
           <RadixDialog.Description className="mt-2 rounded-md border border-warning/40 bg-warning/10 p-2 text-sm text-warning">
             Store this in a secure place. It is shown only now: this server keeps a hash, not the value.
           </RadixDialog.Description>

@@ -13,7 +13,7 @@ export function RouteTabs({ tabs }: { tabs: Array<{ label: string; to: string; e
           role="tab"
           className={({ isActive }) =>
             cx(
-              "-mb-px border-b-2 px-0.5 pb-2.5 text-[15px]",
+              "-mb-px border-b-2 px-0.5 pb-2.5 text-sm",
               isActive ? "border-ink font-medium text-ink" : "border-transparent text-muted hover:text-ink",
             )
           }

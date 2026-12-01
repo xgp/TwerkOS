@@ -18,18 +18,18 @@ export function Card({
 }) {
   return (
     <section className="rounded-xl border border-line bg-surface">
-      <div className="flex items-start justify-between gap-4 p-6">
+      <div className="flex items-start justify-between gap-4 px-5 py-4">
         <div className="space-y-1">
-          <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold">
             {title}
             {badge}
           </h2>
-          {description && <p className="text-[15px] text-muted">{description}</p>}
+          {description && <p className="text-sm text-muted">{description}</p>}
         </div>
         {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
       </div>
       {rows && rows.length > 0 && (
-        <dl className="grid grid-cols-[14rem_1fr] gap-x-6 gap-y-3 border-t border-line px-6 py-5 text-[15px]">
+        <dl className="grid grid-cols-[13rem_1fr] gap-x-6 gap-y-2.5 border-t border-line px-5 py-4 text-sm">
           {rows.map(([k, v], i) => (
             <div key={i} className="contents">
               <dt className="text-muted">{k}</dt>
@@ -38,7 +38,7 @@ export function Card({
           ))}
         </dl>
       )}
-      {children && <div className="border-t border-line p-6">{children}</div>}
+      {children && <div className="border-t border-line px-5 py-4">{children}</div>}
     </section>
   );
 }

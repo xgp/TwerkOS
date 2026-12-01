@@ -15,9 +15,9 @@ export function EnvironmentSwitcher({ environments, current }: { environments: E
     <Popover.Root open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQ(""); }}>
       <Popover.Trigger
         data-testid="environment-switcher"
-        className="flex h-9 items-center gap-2 rounded-lg px-2.5 text-[15px] font-medium hover:bg-subtle data-[state=open]:bg-subtle"
+        className="flex h-8 items-center gap-2 rounded-md px-2 text-sm font-medium hover:bg-subtle data-[state=open]:bg-subtle"
       >
-        <CircleDashed size={17} strokeWidth={1.6} className="text-muted" aria-hidden />
+        <CircleDashed size={15} strokeWidth={1.6} className="text-muted" aria-hidden />
         <span>{current?.name ?? "Choose an environment"}</span>
         {current && <TypeBadge type={current.type} />}
         <ChevronsUpDown size={15} strokeWidth={1.6} className="text-muted" aria-hidden />
@@ -32,7 +32,7 @@ export function EnvironmentSwitcher({ environments, current }: { environments: E
               placeholder="Search environments"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              className="h-9 w-full rounded-lg border border-line bg-well pl-8 pr-2 text-[15px] outline-none focus:border-accent"
+              className="h-8 w-full rounded-md border border-line bg-well pl-8 pr-2 text-sm outline-none focus:border-accent"
             />
           </div>
           <ul role="listbox" aria-label="Environments">
@@ -47,7 +47,7 @@ export function EnvironmentSwitcher({ environments, current }: { environments: E
                     setOpen(false);
                     navigate(`/${e.id}`);
                   }}
-                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[15px] hover:bg-subtle"
+                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-subtle"
                 >
                   <span aria-hidden className="w-4">{e.id === current?.id && <Check size={16} strokeWidth={1.8} />}</span>
                   <span className="flex-1">{e.name}</span>
@@ -55,7 +55,7 @@ export function EnvironmentSwitcher({ environments, current }: { environments: E
                 </button>
               </li>
             ))}
-            {shown.length === 0 && <li className="px-2.5 py-2 text-[15px] text-muted">No environment matches.</li>}
+            {shown.length === 0 && <li className="px-2.5 py-2 text-sm text-muted">No environment matches.</li>}
           </ul>
         </Popover.Content>
       </Popover.Portal>

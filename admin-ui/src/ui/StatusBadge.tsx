@@ -8,7 +8,7 @@ export function StatusBadge({ tone = "neutral", children }: { tone?: Tone; child
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[13px] font-medium",
+        "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium",
         tone === "success" && "bg-success/10 text-success",
         tone === "neutral" && "bg-subtle text-muted",
         tone === "warning" && "bg-warning/10 text-warning",

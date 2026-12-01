@@ -39,11 +39,11 @@ export function ConfirmDialog({
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
-        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[28rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-surface p-6 shadow-2xl">
-          <AlertDialog.Title className="text-lg font-semibold tracking-tight">{title}</AlertDialog.Title>
-          <AlertDialog.Description className="mt-2 text-[15px] text-muted">{consequence}</AlertDialog.Description>
+        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[28rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-surface p-5 shadow-2xl">
+          <AlertDialog.Title className="text-base font-semibold">{title}</AlertDialog.Title>
+          <AlertDialog.Description className="mt-2 text-sm text-muted">{consequence}</AlertDialog.Description>
           {phrase && (
-            <label className="mt-4 block space-y-1.5 text-[15px]">
+            <label className="mt-4 block space-y-1.5 text-sm">
               <span>
                 Type <span className="font-mono font-semibold">{phrase}</span> to confirm.
               </span>
@@ -52,7 +52,7 @@ export function ConfirmDialog({
                 data-testid="confirm-phrase"
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
-                className="h-9 w-full rounded-lg border border-line bg-well px-3 font-mono text-[15px] outline-none focus:border-accent"
+                className="h-8 w-full rounded-md border border-line bg-well px-2.5 font-mono text-sm outline-none focus:border-accent"
               />
             </label>
           )}
