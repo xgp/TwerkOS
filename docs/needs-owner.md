@@ -114,7 +114,7 @@ Both providers return the same email for the owner. The second sign-in then meet
 "Account already exists" page and links only after confirmation (D-14); for the recording, the local
 env-c user made by the first sign-in was deleted before the second.
 
-## 8. Apple sign-in: open (owner chose to skip it for now, 2026-11-26)
+## 8. Apple sign-in: open (owner chose to skip it for now, 2026-11-26; confirmed 2026-12-01)
 
 **State.** `provider=AppleOAuth` routes to `appleid.apple.com` (`extras/X4.json`, placeholder client
 on env-b). A real sign-in is not recorded.
@@ -219,7 +219,7 @@ copies Auth.it:
 The phasetwo-ui tokens no longer matter for sign-in pages (implementation spec §6;
 [validation.md](admin-ui/validation.md) §3, owner review).
 
-## 10. Branding display name renames the environment: open (2026-12-01)
+## 10. Branding display name renames the environment: decided (2026-12-01)
 
 **Found (step 8).** The implementation spec maps the branding display name to the realm
 `displayName`. The admin UI's environment switcher, the environment list and the team name also read
@@ -231,3 +231,6 @@ team's display name.
 `_providerConfig.workos.environment-name` written when the environment is created or renamed, and
 read it in `EnvironmentSummaries`, falling back to the realm name. The display name then only
 brands sign-in pages, emails, the portal and the wizard. Built as the spec says until decided.
+
+**Decided:** as recommended. Environments get their own name attribute; the branding display name
+no longer renames the environment. Not built yet.
