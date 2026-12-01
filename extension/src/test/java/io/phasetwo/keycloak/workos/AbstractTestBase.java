@@ -51,16 +51,22 @@ public abstract class AbstractTestBase {
     "io.phasetwo.keycloak:keycloak-events",
     "dnsjava:dnsjava",
     "com.nulab-inc:zxcvbn",
+    "io.phasetwo.keycloak:keycloak-themes",
     "org.wildfly.client:wildfly-client-config",
     "org.jboss.resteasy:resteasy-client",
     "org.jboss.resteasy:resteasy-client-api",
     "org.keycloak:keycloak-admin-client"
   };
 
+  /** The TwerkOS sign-in theme, when it has been built (../login-theme: pnpm build-keycloak-theme). */
+  public static final File LOGIN_THEME =
+      new File("../login-theme/dist_keycloak/twerkos-login-theme.jar");
+
   public static List<File> getDeps(String... more) {
     List<File> out = new ArrayList<>();
     for (String d : deps) out.addAll(resolve(d));
     for (String d : more) out.addAll(resolve(d));
+    if (LOGIN_THEME.isFile()) out.add(LOGIN_THEME);
     return out;
   }
 
@@ -86,6 +92,11 @@ public abstract class AbstractTestBase {
             // the outbox and host bindings at test speed
             .withEnv("KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_HOST_RELOAD_SECONDS", "2")
             .withEnv("KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_OUTBOX_INTERVAL_MILLIS", "500")
+            // the email providers the stack selects (stack/docker-compose.yml, admin UI step 8)
+            .withEnv("KC_SPI_EMAIL_TEMPLATE__PROVIDER", "workos-email")
+            .withEnv("KC_SPI_EMAIL_SENDER__PROVIDER", "ext-email-override")
+            .withEnv("KC_SPI_ATTRIBUTES_BUILDER__PROVIDER", "ext-email-attribute")
+            .withEnv("KC_SPI_MESSAGE_BUILDER__PROVIDER", "ext-email-attachment")
             .withAccessToHost(true)
             .withLogConsumer(
                 f -> {

@@ -1,6 +1,7 @@
 package io.phasetwo.keycloak.workos.model.jpa;
 
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosApiKeyEntity;
+import io.phasetwo.keycloak.workos.model.jpa.entity.WosAssetEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosAuthCodeEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosAuthFactorEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosAuthRequestEntity;
@@ -45,6 +46,7 @@ public class WorkOSEntityProvider implements JpaEntityProvider {
         WosPermissionEntity.class,
         WosOrgRoleEntity.class,
         WosInvitationEntity.class,
+        WosAssetEntity.class,
         WosEventEntity.class,
         WosWebhookEndpointEntity.class,
         WosWebhookDeliveryEntity.class,

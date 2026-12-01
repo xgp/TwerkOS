@@ -242,6 +242,23 @@ public class WorkOSRoot {
         });
   }
 
+  /**
+   * A branding image (admin UI §6.1). Public, on any host: the sign-in pages show it on the
+   * environment's host, and the admin UI previews it on the admin host. Immutable, so cached for a
+   * year; an SVG is served sanitised and may not run anything.
+   */
+  @GET
+  @Path("assets/{id}")
+  public Response asset(@PathParam("id") String id) {
+    var a = new io.phasetwo.keycloak.workos.core.Assets(ctx).find(id);
+    if (a == null) return Response.status(404).build();
+    return Response.ok(a.getBytes(), a.getContentType())
+        .header("Cache-Control", "public, max-age=31536000, immutable")
+        .header("X-Content-Type-Options", "nosniff")
+        .header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+        .build();
+  }
+
   @GET
   @Path("user_management/{clientId}/.well-known/openid-configuration")
   public Response discovery(@PathParam("clientId") String clientId) {

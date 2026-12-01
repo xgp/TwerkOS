@@ -190,6 +190,26 @@ One-time codes, password resets, invitations and Admin Portal setup links are te
 `theme-resources/messages/messages_en.properties`, sent through Keycloak's email template provider
 after the request commits.
 
+The stack selects four providers, as Auth.it does (`--spi-email-template--provider=workos-email`,
+`--spi-email-sender--provider=ext-email-override`,
+`--spi-attributes-builder--provider=ext-email-attribute`,
+`--spi-message-builder--provider=ext-email-attachment`). `workos-email` is Phase Two's
+`freemarker-plus-mustache` provider with the email toggles of the admin UI
+(`_providerConfig.workos.emails.<type>.enabled`) and the email preview. `ext-email-attribute` adds the
+branding JSON (`branding`) and the display name to every template; `ext-email-attachment` attaches
+the light logo inline (`cid:logoLight`) in a `multipart/related` part with the HTML. They need
+keycloak-themes 0.94 on the server.
+
+### Branding
+
+`_providerConfig.branding.login` (JSON) holds the sign-in branding that the `twerkos` theme
+(`../login-theme`) reads; saving it also writes the realm display name and the keys the Admin Portal
+and the SSO wizard read (`_providerConfig.assets.theme.v2.*`,
+`_providerConfig.assets.{logo,favicon,appicon}.url`, `_providerConfig.wizard.appName`). Binding an
+environment sets its login and email themes to `twerkos` when the theme is installed. Logos, icons and
+favicons are stored in the database (`WOS_ASSET`; SVGs sanitised) and served publicly at
+`/realms/<realm>/workos/assets/<id>` with an immutable cache and a sandboxing CSP.
+
 ## Where this extension departs from the Phase Two conventions
 
 | Convention | Here | Why |

@@ -279,6 +279,8 @@ public class DashboardAuthentication extends DashboardAuthorization {
           boolean on = bool(call.body(raw), "enabled", true);
           new Flows(call.ctx).ensure();
           realm().setAttribute(WorkOS.CONFIG_SIGNUP_ENABLED, String.valueOf(on));
+          // the sign-in theme hides its sign-up link from the branding's signupEnabled (§4.6)
+          new io.phasetwo.keycloak.workos.core.Branding(call.ctx).setSignupEnabled(on);
           return features();
         });
   }

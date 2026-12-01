@@ -218,3 +218,16 @@ copies Auth.it:
 
 The phasetwo-ui tokens no longer matter for sign-in pages (implementation spec §6;
 [validation.md](admin-ui/validation.md) §3, owner review).
+
+## 10. Branding display name renames the environment: open (2026-12-01)
+
+**Found (step 8).** The implementation spec maps the branding display name to the realm
+`displayName`. The admin UI's environment switcher, the environment list and the team name also read
+the realm `displayName`, so saving "Acme" as the display name of env-c shows "Acme" in the switcher
+instead of "env-c". In WorkOS the environment names (Production, Staging) are separate from the
+team's display name.
+
+**Recommendation.** Give an environment its own name, a realm attribute
+`_providerConfig.workos.environment-name` written when the environment is created or renamed, and
+read it in `EnvironmentSummaries`, falling back to the realm name. The display name then only
+brands sign-in pages, emails, the portal and the wizard. Built as the spec says until decided.

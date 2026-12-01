@@ -24,7 +24,12 @@ services:
       - --http-enabled=true
       - --proxy-headers=xforwarded
       - --hostname-strict=false
-      - --spi-email-template-provider=freemarker
+      # emails: Phase Two's template provider with the environment's toggles (workos-email) and its sender,
+      # so the branding reaches every email and the logo is attached inline (admin UI §8)
+      - --spi-email-template--provider=workos-email
+      - --spi-email-sender--provider=ext-email-override
+      - --spi-attributes-builder--provider=ext-email-attribute
+      - --spi-message-builder--provider=ext-email-attachment
       - --log-level=INFO,io.phasetwo.twerkos:DEBUG
       - --features-disabled=organization
     environment:
@@ -39,6 +44,7 @@ services:
     volumes:
       - ../extension/target/keycloak-workos-compat.jar:/opt/keycloak/providers/keycloak-workos-compat.jar:ro
       - ../dashboard/target/twerkos-dashboard.jar:/opt/keycloak/providers/twerkos-dashboard.jar:ro
+      - ../login-theme/dist_keycloak/twerkos-login-theme.jar:/opt/keycloak/providers/twerkos-login-theme.jar:ro
     ports:
       - "127.0.0.1:28080:8080"
     healthcheck:

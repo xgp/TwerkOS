@@ -14,6 +14,7 @@ import { UsersTab as OrgUsersTab } from "./pages/organizations/UsersTab";
 import { InvitesTab } from "./pages/organizations/InvitesTab";
 import { RolesTab } from "./pages/organizations/RolesTab";
 import { SettingsTab } from "./pages/organizations/SettingsTab";
+import { BrandingEditor, BrandingPage } from "./pages/branding/BrandingPages";
 import { ApiKeysPage } from "./pages/applications/ApiKeysPage";
 import { AppApiKeysTab, AppDetailsTab, AppRedirectsTab, AppSessionsTab, ApplicationPage, ApplicationsPage } from "./pages/applications/ApplicationsPages";
 import { FeaturesPage, MethodsPage, ProvidersPage } from "./pages/authentication/AuthenticationPages";
@@ -23,7 +24,7 @@ import { UserDetailsTab, UserEventsTab, UserPage, UserSessionsTab } from "./page
 import { NotFound } from "./pages/NotFound";
 
 /** Sections whose pages are built; the others are placeholders until their step. */
-const BUILT = ["get-started", "organizations", "users", "authorization", "authentication", "applications", "api-keys"];
+const BUILT = ["get-started", "organizations", "users", "authorization", "authentication", "applications", "api-keys", "branding"];
 
 export function App() {
   return (
@@ -60,6 +61,8 @@ export function App() {
               <Route path="api-keys" element={<AppApiKeysTab />} />
             </Route>
             <Route path="api-keys" element={<ApiKeysPage />} />
+            <Route path="branding" element={<BrandingPage />} />
+            <Route path="branding/edit" element={<BrandingEditor />} />
             <Route path="authentication" element={<Navigate to="methods" replace />} />
             <Route path="authentication/methods" element={<MethodsPage />} />
             <Route path="authentication/oauth-providers" element={<ProvidersPage />} />

@@ -1,0 +1,17 @@
+diff --git a/src/bin/keycloakify/generateFtl/kcContextDeclarationTemplate.ftl b/src/bin/keycloakify/generateFtl/kcContextDeclarationTemplate.ftl
+index 61c19b6f026b41b895bf0577b77bdeacb28ebbb0..0fabbf4bad7c635e273e6c716cc964488484ec1b 100644
+--- a/src/bin/keycloakify/generateFtl/kcContextDeclarationTemplate.ftl
++++ b/src/bin/keycloakify/generateFtl/kcContextDeclarationTemplate.ftl
+@@ -352,8 +352,10 @@ function decodeHtmlEntities(htmlStr){
+                     key == "entity" &&
+                     areSamePath(path, ["user"])
+                 ) || (
+-                    key == "attributes" &&
+-                    areSamePath(path, ["realm"])
++                    areSamePath(path, ["realm", "attributes"]) &&
++                    ![
++                      "_providerConfig.branding.login"
++                    ]?seq_contains(key)
+                 ) || (
+                     xKeycloakify.pageId == "index.ftl" &&
+                     xKeycloakify.themeType == "account" &&

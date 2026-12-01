@@ -1447,6 +1447,115 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiKey"
+  /dashboard/branding:
+    get:
+      operationId: getBranding
+      summary: The branding (the sign-in theme's JSON) and the display name
+      description: view_realm.
+      responses:
+        "200":
+          description: The branding
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Branding"
+    put:
+      operationId: saveBranding
+      summary: Save the branding; also writes the display name and the Phase Two portal and wizard keys
+      description: manage_realm. Field errors are named after the branding fields.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login]
+              properties:
+                display_name: { type: string }
+                login:
+                  $ref: "#/components/schemas/BrandingFields"
+      responses:
+        "200":
+          description: The branding
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Branding"
+        "422":
+          $ref: "#/components/responses/Invalid"
+    delete:
+      operationId: resetBranding
+      summary: Reset to defaults (the branding and the derived keys go)
+      description: manage_realm.
+      responses:
+        "200":
+          description: The branding
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Branding"
+  /dashboard/branding/assets:
+    post:
+      operationId: uploadBrandingAsset
+      summary: Upload a logo, logo icon or favicon (limits and SVG sanitising of implementation spec 6.1)
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, content_type, data]
+              properties:
+                kind: { type: string, enum: [logo, logo_icon, favicon] }
+                variant: { type: string, enum: [light, dark] }
+                content_type: { type: string }
+                data: { type: string, description: base64 }
+      responses:
+        "201":
+          description: The asset
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, id, url]
+                properties:
+                  object: { type: string, const: asset }
+                  id: { type: string }
+                  kind: { type: string }
+                  variant: { type: string }
+                  content_type: { type: string }
+                  url: { type: string, description: Host-relative path /realms/<realm>/workos/assets/<id> }
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /dashboard/branding/preview/email:
+    post:
+      operationId: previewBrandingEmail
+      summary: Render an email with a draft branding, without sending it
+      description: view_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                template: { type: string, enum: [workos-invitation.ftl, workos-code.ftl, workos-password-reset.ftl] }
+                draft:
+                  $ref: "#/components/schemas/BrandingFields"
+      responses:
+        "200":
+          description: The rendered email
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, subject, html]
+                properties:
+                  object: { type: string, const: email_preview }
+                  subject: { type: string }
+                  html: { type: string }
+                  text: { type: [string, "null"] }
   /dashboard/users:
     get:
       operationId: listUsers
@@ -1985,6 +2094,20 @@ components:
           properties:
             users: { type: integer }
             organizations: { type: integer }
+    BrandingFields:
+      type: object
+      description: Auth.it's field names; colours are six hex digits without '#'; images are asset-store paths
+      additionalProperties: { type: [string, boolean] }
+    Branding:
+      type: object
+      required: [object, display_name, login, theme_installed, theme_active]
+      properties:
+        object: { type: string, const: branding }
+        display_name: { type: string }
+        login:
+          $ref: "#/components/schemas/BrandingFields"
+        theme_installed: { type: boolean }
+        theme_active: { type: boolean }
     Slugs:
       type: object
       required: [slugs]

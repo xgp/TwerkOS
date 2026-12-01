@@ -1,0 +1,35 @@
+/* Copied from Auth.it (auth.it/libs/branding-theme/src/index.css); see ../README.md. */
+/* used for Tailwind compilation in Storybook */
+
+@import "tailwindcss";
+
+/* Scan library components for Tailwind classes */
+@source "./lib/**/*.{js,jsx,ts,tsx}";
+
+:root {
+  --authit-page-background: #f0f0f0;
+  --authit-container-background: #fff;
+  --authit-text-color: #3c474e;
+  --authit-outline-color: #a0adb6;
+  --authit-button-background: #9284c7;
+  --authit-button-hover-background: #a99bd4;
+  --authit-button-text: #fff;
+  --authit-links-color: #765792;
+
+  --authit-border-radius: 0.375rem;
+  --authit-container-radius: 0.375rem;
+
+  --authit-font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times,
+    serif;
+  --authit-font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --authit-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+  --authit-title-font: var(--authit-font-sans);
+  --authit-text-font: var(--authit-font-sans);
+}
+
+[type="checkbox"],
+[type="radio"] {
+  outline-color: var(--authit-button-background);
+}

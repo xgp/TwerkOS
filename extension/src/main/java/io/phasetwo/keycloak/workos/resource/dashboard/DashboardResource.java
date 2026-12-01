@@ -71,6 +71,12 @@ public class DashboardResource {
     return new DashboardAuthentication(call);
   }
 
+  @Path("branding")
+  public DashboardBranding branding() {
+    permissions.requireViewRealm();
+    return new DashboardBranding(call);
+  }
+
   @Path("applications")
   public DashboardApplications applications() {
     permissions.requireViewClients();

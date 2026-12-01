@@ -1,0 +1,123 @@
+/* Copied from Auth.it (auth.it/apps/keycloak-theme/src/login/index.css); see ../README.md. */
+@import "tailwindcss";
+@import "../branding-theme/index.css";
+
+@plugin "@iconify/tailwind4";
+
+:root,
+* {
+  --authit-font-serif:
+    ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  --authit-font-sans:
+    ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol", "Noto Color Emoji";
+  --authit-font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
+}
+
+.kcBodyClass [type="text"]:focus,
+.kcBodyClass input:where(:not([type])):focus,
+.kcBodyClass [type="email"]:focus,
+.kcBodyClass [type="url"]:focus,
+.kcBodyClass [type="password"]:focus,
+.kcBodyClass [type="number"]:focus,
+.kcBodyClass [type="date"]:focus,
+.kcBodyClass [type="datetime-local"]:focus,
+.kcBodyClass [type="month"]:focus,
+.kcBodyClass [type="search"]:focus,
+.kcBodyClass [type="tel"]:focus,
+.kcBodyClass [type="time"]:focus,
+.kcBodyClass [type="week"]:focus,
+.kcBodyClass [multiple]:focus,
+.kcBodyClass textarea:focus,
+.kcBodyClass select:focus {
+  --tw-ring-color: var(--authit-links-color);
+  border-color: var(--authit-links-color);
+}
+
+html.kcHtmlClass,
+body.kcBodyClass {
+  @apply h-full;
+  color: var(--authit-text-color);
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+  @apply overflow-y-auto;
+  background-color: var(--authit-container-background);
+}
+@media (min-width: 640px) {
+  html.kcHtmlClass,
+  body.kcBodyClass {
+    background-color: var(--authit-page-background);
+    background-image: var(--authit-page-background-image);
+  }
+}
+.kcBodyClass {
+  @apply flex flex-col items-center justify-center;
+  color: var(--authit-text-color);
+}
+
+.kcBodyClass > #root {
+  @apply w-full max-w-lg;
+}
+
+.kcLoginClass {
+  @apply w-full max-w-lg space-y-4 p-12 sm:shadow;
+  background: var(--authit-container-background);
+  border-radius: var(--authit-container-radius);
+  color: var(--authit-text-color);
+  font-family: var(--authit-text-font);
+}
+.kcFormCardClass {
+  @apply space-y-8;
+}
+
+.kcAlertClass {
+  @apply flex items-center gap-5;
+  @apply my-2 mb-4 bg-white/20 py-2 font-medium;
+  border-bottom: 4px solid var(--authit-button-background);
+  color: var(--authit-button-background);
+  @apply text-sm/6;
+}
+.pf-c-alert__icon {
+  @apply flex;
+}
+.pf-c-alert__icon > span {
+  color: var(--authit-button-background);
+  @apply h-6 w-6;
+}
+
+a {
+  color: var(--authit-links-color);
+}
+a:hover {
+  text-decoration: none;
+}
+
+.kcFormSocialAccountSectionClass {
+  @apply mb-2 mt-6 space-y-2;
+}
+.kcFormSocialAccountSectionClass > h2 {
+  @apply w-full text-center text-sm/6 font-medium;
+}
+
+.kcFormSocialAccountListClass {
+  @apply flex items-center justify-items-stretch gap-4;
+  @apply grid grid-cols-1;
+}
+.kcFormSocialAccountListClass.kcFormSocialAccountListClass-2 {
+  @apply grid-cols-2;
+}
+.kcFormSocialAccountListClass.kcFormSocialAccountListClass-3 {
+  @apply grid-cols-3;
+}
+.kcFormSocialAccountListClass > li {
+  @apply flex items-center justify-center gap-2;
+}
+.kcFormSocialAccountListButtonClass {
+  @apply w-full;
+}
+#kc-registration-container {
+  border-color: var(--authit-outline-color);
+}

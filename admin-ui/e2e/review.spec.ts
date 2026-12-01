@@ -19,3 +19,83 @@ test("review screenshots (dark)", async ({ page }) => {
   await expect(page.getByTestId("team-summary")).toBeVisible();
   await page.screenshot({ path: "test-results/review-dark-team.png" });
 });
+
+// Steps 3 to 8, for the owner's review: env-a's pages, then env-c branded and its hosted sign-in.
+test("review screenshots of steps 3 to 8 (dark)", async ({ page, browser }) => {
+  // it brands env-c, as e2e/branding.spec.ts does: run it on its own, REVIEW=1 npx playwright test e2e/review.spec.ts
+  test.skip(!process.env.REVIEW, "set REVIEW=1 to take these screenshots");
+  test.setTimeout(120_000);
+  const { readFileSync } = await import("node:fs");
+  const stack = JSON.parse(readFileSync(new URL("../../local/stack.json", import.meta.url), "utf8"));
+  const envC = stack.envs["env-c"] as { origin: string; clientId: string };
+  await signIn(page, team().members["dashboard-admin"]!);
+  const shot = (name: string) => page.screenshot({ path: `test-results/review-dark-${name}.png` });
+  const open = async (name: string) => {
+    await page.getByTestId("environment-switcher").click();
+    await page.getByTestId("environment-option").filter({ hasText: name }).click();
+    await expect(page.getByTestId("environment-title")).toHaveText(name);
+    return new URL(page.url()).pathname.replace(/\/get-started$/, "");
+  };
+  const a = await open("env-a");
+  await page.goto(`${a}/organizations`);
+  await expect(page.getByTestId("table-row").first()).toBeVisible();
+  await shot("organizations");
+  await page.getByTestId("table-row").first().click();
+  await page.waitForURL(/\/organizations\/org_/);
+  await page.waitForLoadState("networkidle");
+  await shot("organization-detail");
+  await page.goto(`${a}/users`);
+  await expect(page.getByTestId("table-row").first()).toBeVisible();
+  await shot("users");
+  await page.goto(`${a}/authentication/methods`);
+  await page.waitForLoadState("networkidle");
+  await shot("authentication-methods");
+  await page.goto(`${a}/applications`);
+  await expect(page.getByTestId("table-row").first()).toBeVisible();
+  await shot("applications");
+  await page.goto(`${a}/api-keys`);
+  await page.waitForLoadState("networkidle");
+  await shot("api-keys");
+
+  const c = await open("env-c");
+  const logo = Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="160" viewBox="0 0 480 160"><rect width="160" height="160" rx="36" fill="#7c3aed"/><path d="M48 112 80 48l32 64z" fill="#fff"/><text x="190" y="104" font-family="Helvetica,Arial,sans-serif" font-size="64" font-weight="700" fill="#7c3aed">Acme</text></svg>',
+  );
+  await page.goto(`${c}/branding/edit`);
+  const editor = page.getByTestId("branding-editor");
+  await expect(editor).toBeVisible();
+  await editor.getByTestId("color-buttonBackgroundLight").fill("7c3aed");
+  await editor.getByTestId("color-buttonBackgroundDark").fill("a78bfa");
+  await editor.getByTestId("color-buttonTextDark").fill("1e1b4b");
+  await editor.getByTestId("color-pageBackgroundLight").fill("f5f3ff");
+  await editor.getByTestId("color-pageBackgroundDark").fill("0f0d1a");
+  await editor.getByTestId("color-linksLight").fill("7c3aed");
+  await editor.getByTestId("color-linksDark").fill("c4b5fd");
+  await editor.getByTestId("radius-medium").click();
+  await editor.getByTestId("upload-logoLight").setInputFiles({ name: "logo.svg", mimeType: "image/svg+xml", buffer: logo });
+  await editor.getByTestId("upload-logoDark").setInputFiles({ name: "logo.svg", mimeType: "image/svg+xml", buffer: logo });
+  await expect(editor.getByTestId("preview-logo")).toBeVisible();
+  await editor.getByTestId("save-branding").click();
+  await expect(page.getByTestId("toast").getByText("Branding saved")).toBeVisible();
+  try {
+    await page.waitForTimeout(500);
+    await shot("branding-editor");
+    const authorize = `${envC.origin}/user_management/authorize?client_id=${envC.clientId}&redirect_uri=${encodeURIComponent("http://localhost:3999/callback")}&response_type=code&provider=authkit&state=review`;
+    for (const colorScheme of ["light", "dark"] as const) {
+      const ctx = await browser.newContext({ colorScheme, viewport: { width: 1260, height: 1460 }, deviceScaleFactor: 1 });
+      const p = await ctx.newPage();
+      await p.goto(authorize);
+      await p.waitForSelector("#username");
+      await p.waitForLoadState("networkidle");
+      const bg = colorScheme === "light" ? "rgb(124, 58, 237)" : "rgb(167, 139, 250)";
+      await expect(p.locator("#kc-login")).toHaveCSS("background-color", bg);
+      await p.screenshot({ path: `test-results/review-sign-in-${colorScheme}.png` });
+      await ctx.close();
+    }
+  } finally {
+    await page.getByTestId("branding-menu").click();
+    await page.getByRole("menuitem", { name: "Reset to defaults" }).click();
+    await page.getByRole("button", { name: "Reset", exact: true }).click();
+    await expect(page.getByTestId("toast").getByText("Branding reset")).toBeVisible();
+  }
+});

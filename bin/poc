@@ -17,6 +17,8 @@ case "$cmd" in
   up)
     (cd "$ROOT/extension" && mvn -q package -DskipTests)
     (cd "$ROOT/dashboard" && mvn -q package -DskipTests)
+    # the sign-in theme (Keycloakify, copied from Auth.it): login-theme/dist_keycloak/twerkos-login-theme.jar
+    (cd "$ROOT/login-theme" && { [ -d node_modules ] || pnpm install --frozen-lockfile; } && pnpm -s build-keycloak-theme >/dev/null && chmod 644 dist_keycloak/twerkos-login-theme.jar)
     [ -f "$ROOT/stack/keycloak-orgs-0.197.jar" ] || (mvn -q dependency:get -Dartifact=io.phasetwo.keycloak:keycloak-orgs:0.197 -Dtransitive=false && cp ~/.m2/repository/io/phasetwo/keycloak/keycloak-orgs/0.197/keycloak-orgs-0.197.jar "$ROOT/stack/")
     (cd "$ROOT/stack" && docker compose up -d --build && docker compose restart keycloak >/dev/null && ./wait-healthy.sh)
     mkdir -p "$ROOT/local" && docker cp twerkos-caddy-1:/data/caddy/pki/authorities/local/root.crt "$ROOT/local/caddy-root.crt"
@@ -25,6 +27,8 @@ case "$cmd" in
     # the admin UI: SPA build (pinned Node, frozen lockfile) packaged as a provider JAR; Keycloak
     # loads a replaced provider JAR only at start
     (cd "$ROOT/dashboard" && mvn -q package -DskipTests)
+    # the sign-in theme (Keycloakify, copied from Auth.it): login-theme/dist_keycloak/twerkos-login-theme.jar
+    (cd "$ROOT/login-theme" && { [ -d node_modules ] || pnpm install --frozen-lockfile; } && pnpm -s build-keycloak-theme >/dev/null && chmod 644 dist_keycloak/twerkos-login-theme.jar)
     (cd "$ROOT/stack" && docker compose restart keycloak >/dev/null && ./wait-healthy.sh)
     echo "admin UI: https://kc.localhost:8443/realms/master/twerkos/"
     ;;

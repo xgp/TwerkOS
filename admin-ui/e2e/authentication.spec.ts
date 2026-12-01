@@ -129,7 +129,10 @@ test("authentication: passkey prompt, a passkey sign-in, and MFA Required (a pas
     await emailStep(tab, email);
     await tab.fill("#password", PASSWORD);
     await tab.click("#kc-login");
-    await tab.waitForSelector("#workos-passkey-add", { timeout: 15_000 });
+    await tab.waitForSelector("#workos-passkey-add", { timeout: 15_000 }).catch(async (e) => {
+      console.log(`passkey prompt missing at ${tab.url()}: ${(await tab.innerText("body")).replace(/\s+/g, " ").slice(0, 300)}`);
+      throw e;
+    });
     await tab.screenshot({ path: "test-results/step6-passkey-prompt.png" });
     await tab.click("#workos-passkey-add");
     await tab.waitForSelector("#registerWebAuthn", { timeout: 15_000 });
@@ -143,7 +146,8 @@ test("authentication: passkey prompt, a passkey sign-in, and MFA Required (a pas
     await tab.goto(authorizeUrl("&prompt=login"));
     await emailStep(tab, email);
     await tab.click("#try-another-way");
-    await tab.click("text=/passkey|security key/i");
+    // the email contains "passkey" too: pick the option in the authenticator list, not the header
+    await tab.locator("#kc-select-credential-form").getByText(/^(passkey|security key)$/i).first().click();
     await tab.waitForSelector("#authenticateWebAuthnButton", { timeout: 15_000 });
     await tab.click("#authenticateWebAuthnButton");
     for (let i = 0; i < 100 && !landed; i++) await tab.waitForTimeout(100);

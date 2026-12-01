@@ -945,3 +945,41 @@ Recorded while building step 7 of [admin-ui/build-plan.md](admin-ui/build-plan.m
   (written at most once a minute), the creating team member and an application; the last four
   characters are stored at creation for the masked display. Keys keep the `sk_test_` prefix in both
   environment types, as before.
+
+## D-62 Admin UI step 8: branding
+
+Recorded while building step 8 of [admin-ui/build-plan.md](admin-ui/build-plan.md).
+
+- **Images are URLs of the environment's asset store**, not data URIs as in Auth.it: `WOS_ASSET`
+  (changelog `jpa-changelog-workos-20261205.xml`; the bytes column is `BYTEA` on PostgreSQL and
+  CockroachDB, `LONGBLOB` on MySQL and MariaDB, `BLOB` elsewhere), served publicly at
+  `/realms/<realm>/workos/assets/<id>` with an immutable cache and a CSP of `default-src 'none';
+  sandbox`. The stored URL is host-relative, so it works on every hostname the realm answers on.
+  Limits: logo and logo icon 400 KB, PNG, JPEG or SVG, at least 160 px high, the icon square; favicon
+  100 KB. SVGs are sanitised (`util/SvgSanitizer`: no scripts, event handlers, `foreignObject` or
+  external references).
+- **The email logo comes from the asset store** (`EmailAttachment` reads the asset by its URL; data
+  URIs are still accepted). Auth.it's `EmailAttachment` added the inline part to the sender's
+  `multipart/alternative` without a Content-Type, where some clients would show it instead of the
+  HTML. Here the HTML and the inline parts go into a `multipart/related` part, and the part has its
+  type.
+- **Email providers are selected in the stack**, as Auth.it does: `workos-email` (the extension's
+  subclass of Phase Two's `freemarker-plus-mustache`, which adds the email toggles and the preview),
+  `ext-email-override`, `ext-email-attribute`, `ext-email-attachment`. The extension's container
+  tests select the same ones.
+- **The email theme** of an environment is set to `twerkos` with the login theme when the theme is
+  installed (`Branding.useTheme`, on bind and on save).
+- **Copy from environment** copies colours, fonts, radius, appearance, page settings and custom CSS,
+  not images (they belong to the other environment's asset store); nothing is saved until Save.
+- **Reset** removes the branding JSON and the derived keys and keeps the sign-up flag
+  (`signupEnabled`), which belongs to the sign-up setting. Uploaded images stay in the store.
+- **The editor's preview is a mock** built from the theme's `data-element` names and defaults; fonts
+  outside the system stacks are loaded from Google Fonts in the preview as on the sign-in page. The
+  Split layout and the last-used sign-in badge are not offered.
+- **Identity-provider buttons are labelled** "Sign in with <provider>" with the icon, one per row.
+  Auth.it showed icons only on the username page, and the hosted page offered "Sign in with Google"
+  before the theme changed (conformance P2).
+- **The editor opens once the saved branding has loaded**, so an edit is never overwritten by the
+  load; field errors without a control of their own are listed in the error toast.
+- **The display name is the realm display name** (implementation spec §6), which is also the
+  environment's name in the admin UI's switcher; see [needs-owner.md](needs-owner.md) §10.

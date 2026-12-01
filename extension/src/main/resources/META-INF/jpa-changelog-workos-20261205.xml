@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.5.xsd">
+  <!-- WHY: admin UI step 8 (docs/admin-ui/keycloak-implementation-spec.md 6.1). Branding images (logos, logo
+       icons, favicons) are stored here and served at /realms/<realm>/workos/assets/<id>, never as base64 in a
+       realm attribute (the Auth.it defect). An asset is immutable: new content is a new row. -->
+  <!-- the image bytes: bytea on PostgreSQL and CockroachDB (a BLOB would be an oid there), LONGBLOB on MySQL and
+       MariaDB (a BLOB holds only 64 KB), BLOB elsewhere -->
+  <property name="workos.bytes.type" value="BYTEA" dbms="postgresql,cockroachdb"/>
+  <property name="workos.bytes.type" value="LONGBLOB" dbms="mysql,mariadb"/>
+  <property name="workos.bytes.type" value="BLOB"/>
+  <changeSet author="phasetwo" id="workos-wos-asset-create-table">
+    <createTable tableName="WOS_ASSET">
+      <column name="ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="KIND" type="VARCHAR(32)"/>
+      <column name="VARIANT" type="VARCHAR(16)"/>
+      <column name="CONTENT_TYPE" type="VARCHAR(64)"/>
+      <column name="BYTES" type="${workos.bytes.type}"/>
+      <column name="SHA256" type="VARCHAR(64)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_ASSET" tableName="WOS_ASSET"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-asset-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_ASSET_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_ASSET_0" tableName="WOS_ASSET"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+</databaseChangeLog>

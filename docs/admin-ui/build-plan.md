@@ -475,6 +475,28 @@ Tests:
   `_providerConfig.branding.login`, and another realm attribute set for the test is absent from the
   page source. This guards the Keycloakify patch across upgrades.
 
+**Done (2026-12-01).** Built as above, with these differences (D-62):
+- images are URLs of the environment's asset store, including the email logo;
+- the inline logo goes in a `multipart/related` part with the HTML;
+- Copy from environment does not copy images; Reset keeps the sign-up flag;
+- the display name is still the realm display name, which also names the environment
+  (needs-owner §10).
+
+Built:
+- **Extension:** `core/Assets` and `util/SvgSanitizer` with `GET /realms/<realm>/workos/assets/{id}`;
+  `core/Branding` (validation, derived keys, theme selection, Reset); `email/` (`EmailAttribute`,
+  `EmailAttachment` copied from Auth.it, `WorkOSEmailTemplateProviderFactory`);
+  `resource/dashboard/DashboardBranding` (branding, uploads, email preview); the three `workos-*`
+  HTML templates branded; changelog `jpa-changelog-workos-20261205.xml`.
+- **login-theme/:** Auth.it's theme and Keycloakify patch, named `twerkos`, with the added fields
+  and `data-element` hooks (`login-theme/README.md`); built by `bin/poc up` and `bin/poc ui`.
+- **SPA:** the Branding page (preview and values) and the full-screen editor (Global styles, Page
+  settings, Custom CSS; five page previews in light and dark; email preview; Copy from environment;
+  Reset; Undo all).
+- **Tests:** `AssetsTest`, `DashboardBrandingTest` (uploads, validation, derived keys, Reset,
+  permissions, and the sign-in page's attributes), `e2e/branding.spec.ts` (editor → hosted sign-in in
+  light and dark, email preview, real email with the inline logo).
+
 ---
 
 ## Step 9: Emails, Events, Webhooks, Admin Portal settings, Domains (dashboard spec §11–§14)
