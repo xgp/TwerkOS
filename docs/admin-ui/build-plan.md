@@ -12,9 +12,14 @@ done until its tests pass in CI (`mvn verify -Pcypress-tests,integration-tests` 
 
 - Read `CLAUDE.md`, `extension/CLAUDE.md`, `extension/README.md`, and the two specs before writing
   code.
-- Follow the extension standards already in place: package layout, AutoService, JBossLog,
-  google-java-format, Liquibase changelogs named `P2-…` with a date, Lombok entities, and admin
-  events on every write.
+- Build every Keycloak extension change, new or existing, to the Phase Two Keycloak extension skill
+  (`.claude/skills/keycloak-extension/` in the bridge-extensions repository).
+  - Read its `SKILL.md` router first, then only the references the step needs.
+  - Tick their checklists before calling a step done.
+  - The skill governs package layout, AutoService, JBossLog, google-java-format, Liquibase
+    changelogs, entities, admin events, settings, tests and the security review.
+  - If the skill is not reachable from the agent's working directory, stop and ask for its path.
+    Do not guess the conventions.
 - Keep the security rules: no weakening of issuer, signature, PKCE, redirect, isolation, hashing or
   encryption checks. A failing test is fixed in the code.
 - Record each decision that departs from the specs in `docs/decisions.md` (next free D-number), and
@@ -39,8 +44,9 @@ specs. Correct the specs where a check fails.
    - Expected: `GET /admin/realms/env-a/users` succeeds; `PUT` fails; and the extension's
      `/admin/realms/env-a/workos/config` returns 403.
 2. **Static SPA from a `RealmResourceProvider` in master.**
+   - Read the skill's `references/web-apps.md`.
    - Check how `phasetwo-admin-portal-0.66.jar` serves `theme/portal/login/resources/index.html`.
-   - Prototype a 10-line provider serving one `index.html` at `/realms/master/twerkos-dashboard/`,
+   - Prototype a 10-line provider serving one `index.html` at `/realms/master/twerkos/`,
      with a SPA fallback (unknown paths return `index.html`).
 3. **The Phase Two attributes theme.** From `keycloak-themes-0.94.jar` (`LoginThemeCss`,
    `AssetsResourceProvider`, `attributes-v2/login/template.ftl`), list:
@@ -85,8 +91,8 @@ question is in `needs-owner.md`.
   `@Path`/method in `DashboardResource` appears in the YAML.
 
 ### New Maven module `dashboard/`
-- Packages `admin-ui/dist` into `theme/twerkos-dashboard/…`.
-- Provides a `RealmResourceProvider` (`twerkos-dashboard`) that serves files, falls back to
+- Packages `admin-ui/dist` into `theme/twerkos/…`.
+- Provides a `RealmResourceProvider` (`twerkos`) that serves files, falls back to
   `index.html`, and sets the headers:
   - `Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'`;
   - `X-Content-Type-Options: nosniff`;
@@ -94,12 +100,12 @@ question is in `needs-owner.md`.
 - Serves only in the master realm (404 elsewhere).
 
 ### New SPA `admin-ui/` (pnpm)
-- React 19, Vite, TypeScript strict, Tailwind 4, Headless UI (or Radix), React Router 7, TanStack
+- React 19, Vite, TypeScript strict, Tailwind 4, Radix UI primitives, React Router 7, TanStack
   Query, and `openapi-typescript` + `openapi-fetch` generated from `dashboard.yaml`.
-- `oidc-spa` against realm master, client `twerkos-dashboard`.
+- `oidc-spa` against realm master, client `twerkos`.
 
 ### Stack and setup
-- `bin/poc setup` creates the `twerkos-dashboard` client and the `dashboard-*` composite roles, and
+- `bin/poc setup` creates the `twerkos` client and the `dashboard-*` composite roles, and
   adds the test team member `admin@team.test` (password in `local/`).
 - `bin/poc ui` builds the SPA and the module.
 
@@ -339,7 +345,7 @@ Each item is built after P1 is accepted, with its own tests:
 
 ## Acceptance for the admin UI as a whole (P1)
 
-1. A team member signs in to `https://kc.localhost:8443/realms/master/twerkos-dashboard/`, picks
+1. A team member signs in to `https://kc.localhost:8443/realms/master/twerkos/`, picks
    env-a, and can do every P1 task of the dashboard spec without opening the Keycloak admin
    console.
 2. Every change made in the UI takes effect in the unchanged example apps (sign-in methods, policy,

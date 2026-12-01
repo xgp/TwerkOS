@@ -17,6 +17,23 @@ is in [authit-review.md](authit-review.md).
    fails is fixed in the code.
 4. **No WorkOS branding.** The UI reproduces WorkOS's layout and terminology, not its name, logo or
    visual identity.
+5. **Extensions follow the Phase Two Keycloak extension skill.** The skill is in the
+   bridge-extensions repository at `.claude/skills/keycloak-extension/`. It applies to new code in
+   `extension/`, to the new `dashboard/` module, and to any change to an existing extension. Read
+   its router (`SKILL.md`) and then the references the task needs:
+
+   | Work | Reference |
+   |---|---|
+   | Dashboard API | `rest-resource.md` |
+   | New tables | `jpa-storage.md` |
+   | Policy authenticators, passkey prompt, flow provisioning | `authenticators.md` |
+   | Password policies, email templates and branding | `email-themes.md` |
+   | Settings | `realm-config.md` |
+   | SPA served by Keycloak | `web-apps.md` |
+   | Tests | `testing.md` |
+   | Before merging | `security-review.md` |
+
+   Tick each reference's checklist before calling the work done.
 
 Decisions are numbered **UI-D1, UI-D2, …** so the build plan and later records in
 [decisions.md](../decisions.md) can refer to them.
@@ -26,8 +43,8 @@ Decisions are numbered **UI-D1, UI-D2, …** so the build plan and later records
 ## 1. Architecture
 
 ```
- Browser ── admin UI SPA (React) ──► https://kc.<host>/realms/master/twerkos-dashboard/   (static files)
-    │  OIDC code + PKCE, public client "twerkos-dashboard" in realm master
+ Browser ── admin UI SPA (React) ──► https://kc.<host>/realms/master/twerkos/   (static files)
+    │  OIDC code + PKCE, public client "twerkos" in realm master
     ▼
  Keycloak 26.8.2 (+ Phase Two providers + keycloak-workos-compat)
     ├─ /admin/realms/master/workos/environments          environment list and creation (new)
@@ -39,14 +56,14 @@ Decisions are numbered **UI-D1, UI-D2, …** so the build plan and later records
 
 **UI-D1: one SPA, served by Keycloak.** The admin UI is a static single-page app packaged in a
 provider JAR (`dashboard/`, new Maven module) and served by a `RealmResourceProvider` at
-`/realms/master/twerkos-dashboard/`. Phase Two's admin portal and idp-wizard are packaged the same
+`/realms/master/twerkos/`. Phase Two's admin portal and idp-wizard are packaged the same
 way. There is no separate web server to run, and the SPA and the APIs share an origin, so no CORS
 configuration is needed. Local development runs the SPA on Vite with a proxy to Keycloak.
 
 **UI-D2: dashboard sign-in through the master realm.**
 - Team members are users of the master realm. The SPA signs in with the public client
-  `twerkos-dashboard` (standard flow, PKCE S256, exact redirect URI
-  `https://kc.<host>/realms/master/twerkos-dashboard/*`, web origin `+`) and calls the admin APIs
+  `twerkos` (standard flow, PKCE S256, exact redirect URI
+  `https://kc.<host>/realms/master/twerkos/*`, web origin `+`) and calls the admin APIs
   with the master access token.
 - Cross-realm administration from master is Keycloak's own mechanism: each realm has a
   `<realm>-realm` client in master whose roles grant administration of that realm.

@@ -14,7 +14,7 @@ These documents are the specification a coding agent builds from.
 ## The shape of the solution
 
 - **One single-page app**, served by Keycloak from the master realm at
-  `/realms/master/twerkos-dashboard/`. Team members sign in to the master realm. Team roles (Admin,
+  `/realms/master/twerkos/`. Team members sign in to the master realm. Team roles (Admin,
   Developer, Sandbox Developer, Support, Support Viewer) are master composite roles over each
   environment realm's admin roles.
 - **One environment is one realm**, as it already is for the WorkOS-compatible API. A new setting
