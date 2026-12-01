@@ -168,7 +168,10 @@ public final class Invitations {
    * which remembers the token and sends the browser to the application's sign-in endpoint.
    */
   public String acceptUrl(String token) {
-    String app = ctx.realm.getAttribute(WorkOS.CONFIG_INVITATION_URL);
+    ClientModel def = defaultApplication();
+    String own = def == null ? null : def.getAttribute(Clients.INVITATION_URL_ATTR);
+    String app =
+        own != null && !own.isBlank() ? own : ctx.realm.getAttribute(WorkOS.CONFIG_INVITATION_URL);
     if (app != null && !app.isBlank())
       return app + (app.contains("?") ? "&" : "?") + "invitation_token=" + token;
     ClientModel c = defaultApplication();

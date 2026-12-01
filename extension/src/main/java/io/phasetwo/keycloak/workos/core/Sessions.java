@@ -60,7 +60,7 @@ public final class Sessions {
     s.setAuthTime(p.authTime());
     s.setCreatedAt(now);
     s.setUpdatedAt(now);
-    s.setExpiresAt(now + maxSessionMs());
+    s.setExpiresAt(now + maxSessionMs(clientId));
     s.setStatus("active");
     s.setIpAddress(ip);
     s.setUserAgent(
@@ -75,6 +75,12 @@ public final class Sessions {
     new Events(ctx)
         .emit("session.created", sessionEvent(s, p.user()), s.getOrganizationId(), clientId);
     return response(s, p.user(), refresh);
+  }
+
+  /** The application's maximum session (client.session.max.lifespan), else the environment's. */
+  long maxSessionMs(String clientId) {
+    Long own = Clients.seconds(new Clients(ctx).find(clientId), Clients.SESSION_MAX_LIFESPAN);
+    return own != null ? own * 1000 : maxSessionMs();
   }
 
   private long maxSessionMs() {
@@ -137,6 +143,16 @@ public final class Sessions {
       s.setStatus("expired");
       throw invalidGrant("Session has expired.");
     }
+    // the application's inactivity timeout (client.session.idle.timeout), measured from the last
+    // refresh or the start
+    Long idle = Clients.seconds(new Clients(ctx).find(clientId), Clients.SESSION_IDLE_TIMEOUT);
+    long last = s.getLastRefreshedAt() != null ? s.getLastRefreshedAt() : s.getCreatedAt();
+    if (idle != null && ctx.now() - last > idle * 1000) {
+      s.setStatus("expired");
+      s.setUpdatedAt(ctx.now());
+      throw invalidGrant("Session has expired.");
+    }
+    s.setLastRefreshedAt(ctx.now());
     UserModel user = ctx.session.users().getUserById(ctx.realm, s.getUserId());
     if (user == null || !user.isEnabled()) throw invalidGrant("Invalid refresh token.");
 

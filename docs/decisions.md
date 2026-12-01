@@ -910,3 +910,38 @@ Recorded while building step 6 of [admin-ui/build-plan.md](admin-ui/build-plan.m
   whose plain-HTTP localhost origin allows WebAuthn): the container image of the extension's tests has
   neither Phase Two's home IdP discovery nor its emailed-code authenticator, so the flows cannot run
   there. The container tests cover the settings API and the flow structure.
+
+## D-61 Admin UI step 7: applications, redirect rules, per-application sessions, API keys
+
+Recorded while building step 7 of [admin-ui/build-plan.md](admin-ui/build-plan.md).
+
+- **Redirect and sign-out URIs follow UI-D10** (`util/RedirectRules`, unit-tested with WorkOS's
+  examples and the attack cases): production takes only `https` (and `http://127.0.0.1`/`[::1]`);
+  a wildcard is one `*` in the left-most label, not on a public suffix, matching `[A-Za-z0-9_-]+`
+  within that label; a port wildcard only on loopback. Matching parses the host from the authority
+  (Java's URI has no host for labels with `_`) and refuses any userinfo. The setting
+  `redirects.wildcards` defaults to on in staging and off in production; it is checked when URIs are
+  saved (`wildcard_disabled`) and again at every sign-in, so a wildcard saved in staging stops
+  matching when the environment becomes production. Keycloak's own redirect URIs stay exact (the
+  bridge callback).
+- **Defaults** are client attributes (`workos.redirect_uri_default`,
+  `workos.logout_redirect_uri_default`); without one, the first URI without a wildcard is the
+  default.
+- **Per-application sessions** are Keycloak's client attributes `access.token.lifespan`,
+  `client.session.max.lifespan` and `client.session.idle.timeout` (seconds), which the extension's
+  issuer now reads before the environment's settings. The inactivity timeout is enforced at refresh
+  against `WOS_SESSION.LAST_REFRESHED_AT` (changelog `jpa-changelog-workos-20261204.xml`), measured
+  from the session's start before its first refresh.
+- **CORS origins** are the client's web origins: exact origins only (no wildcards), checked like
+  redirect URIs.
+- **The application's own pages** (`workos.signup_url`, `workos.invitation_url`,
+  `workos.password_reset_url`) override the environment's `invitation-url` and `password-reset-url`
+  for the default application's links. The sign-up URL is stored and shown; the hosted sign-up page
+  is still used by the bridge (there is no WorkOS API that redirects to it).
+- **The default application is pinned** (`default-client-id`) when the dashboard creates another
+  application, so that a new client ID that sorts first never becomes the default. It cannot be
+  deleted (400 `default_application`); deleting another needs `DELETE APPLICATION`.
+- **API keys** gain an expiry ("Immediately" sets it to now, which revokes the key), the last use
+  (written at most once a minute), the creating team member and an application; the last four
+  characters are stored at creation for the masked display. Keys keep the `sk_test_` prefix in both
+  environment types, as before.

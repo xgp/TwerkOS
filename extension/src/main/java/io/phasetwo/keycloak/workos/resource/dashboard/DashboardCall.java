@@ -40,6 +40,9 @@ public final class DashboardCall {
   public final Ctx ctx;
   private final AdminEventBuilder adminEvent;
 
+  /** The team member (master user) making the call, for "created by". */
+  public org.keycloak.models.UserModel caller;
+
   public DashboardCall(
       KeycloakSession session,
       RealmModel realm,

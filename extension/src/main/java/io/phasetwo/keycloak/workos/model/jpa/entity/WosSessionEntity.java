@@ -62,6 +62,10 @@ public class WosSessionEntity {
   @Column(name = "USER_AGENT", length = 512)
   protected String userAgent;
 
+  /** When the session was last refreshed (null: never), for the inactivity timeout. */
+  @Column(name = "LAST_REFRESHED_AT")
+  protected Long lastRefreshedAt;
+
   @Override
   public boolean equals(Object o) {
     return this == o || (o instanceof WosSessionEntity e && id != null && id.equals(e.id));

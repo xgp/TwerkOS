@@ -44,6 +44,7 @@ public class DashboardResource {
     this.adminEvent = adminEvent;
     this.ctx = new Ctx(session, realm);
     this.call = new DashboardCall(session, realm, permissions, adminEvent);
+    this.call.caller = auth.adminAuth() == null ? null : auth.adminAuth().getUser();
   }
 
   // Sub-resource locators: each route of the sub-resource checks its own permission area first.
@@ -70,6 +71,18 @@ public class DashboardResource {
     return new DashboardAuthentication(call);
   }
 
+  @Path("applications")
+  public DashboardApplications applications() {
+    permissions.requireViewClients();
+    return new DashboardApplications(call);
+  }
+
+  @Path("api-keys")
+  public DashboardApiKeys apiKeys() {
+    permissions.requireViewClients();
+    return new DashboardApiKeys(call);
+  }
+
   @Path("users")
   public DashboardUsers users() {
     permissions.requireViewUsers();
@@ -80,6 +93,27 @@ public class DashboardResource {
    * The environment as the admin UI sees it, and what the caller may do in it. Any team role can
    * read it (all of them hold {@code view-realm}); 404 when the realm is not an environment.
    */
+  /**
+   * The Overview page: the default application's client ID for the .env block (the API key is
+   * created on the API Keys page and shown once), and counts.
+   */
+  @GET
+  @Path("overview")
+  @Produces(MediaType.APPLICATION_JSON)
+  public jakarta.ws.rs.core.Response overview() {
+    permissions.requireViewRealm();
+    return call.read(
+        () -> {
+          var app = new io.phasetwo.keycloak.workos.core.Invitations(ctx).defaultApplication();
+          return io.phasetwo.keycloak.workos.util.Json.obj()
+              .with("object", "overview")
+              .with("default_client_id", app == null ? null : app.getClientId())
+              .with("issuer", app == null ? null : ctx.issuer(app.getClientId()))
+              .with("api_base_url", ctx.origin())
+              .with("counts", new io.phasetwo.keycloak.workos.core.Clients(ctx).counts());
+        });
+  }
+
   @GET
   @Path("ping")
   @Produces(MediaType.APPLICATION_JSON)

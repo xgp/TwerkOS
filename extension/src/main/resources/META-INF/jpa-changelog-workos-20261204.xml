@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.5.xsd">
+  <!-- WHY: admin UI step 7 (docs/admin-ui/keycloak-implementation-spec.md 7). A session's last refresh, for the
+       application's inactivity timeout; API keys gain an expiry, their last use (written at most once a
+       minute), their creator, an application, and the last four characters of the value (the hash cannot
+       give them back). -->
+  <changeSet author="phasetwo" id="workos-wos-session-last-refreshed">
+    <addColumn tableName="WOS_SESSION">
+      <column name="LAST_REFRESHED_AT" type="BIGINT"/>
+    </addColumn>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-api-key-dashboard">
+    <addColumn tableName="WOS_API_KEY">
+      <column name="EXPIRES_AT" type="BIGINT"/>
+      <column name="LAST_USED_AT" type="BIGINT"/>
+      <column name="CREATED_BY_ID" type="VARCHAR(36)"/>
+      <column name="CREATED_BY_NAME" type="VARCHAR(255)"/>
+      <column name="CLIENT_ID" type="VARCHAR(64)"/>
+      <column name="LAST4" type="VARCHAR(8)"/>
+    </addColumn>
+  </changeSet>
+</databaseChangeLog>

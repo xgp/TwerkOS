@@ -414,6 +414,30 @@ Tests:
     fails (new `WOS_SESSION.LAST_REFRESHED_AT`).
 - Regression: `bin/poc test` on both SDK sets and `bin/poc python`.
 
+**Done (2026-12-01).** Built as above, with these differences (D-61):
+- CORS origins are exact (no wildcards);
+- the sign-up URL is stored and shown, not used by the hosted bridge;
+- the default application is pinned when the dashboard creates another.
+
+Built:
+- **Extension:** `util/RedirectRules` (UI-D10), `core/Applications`, defaults, wildcards and the
+  application's own pages in `core/Clients`, client lifetimes in `core/Tokens` and `core/Sessions` with
+  the inactivity timeout, API key expiry, last use, creator and application in `core/ApiKeys`;
+  `resource/dashboard/DashboardApplications`, `DashboardApiKeys`, `GET /dashboard/overview`; changelog
+  `jpa-changelog-workos-20261204.xml`.
+- **SPA:** Applications list and detail (Details with the `.env` block, Redirects with the URI list
+  dialogs and page URLs, Sessions with durations and CORS, API keys), the API Keys page (create with
+  expiry, shown once, edit expiration with Immediately), and the Overview's `.env` block and counts.
+
+Tests:
+- `RedirectRulesTest` (4): schemes, wildcard rules, WorkOS's documented matches, attacks;
+- `DashboardApplicationsTest` (4): production refuses `http` and wildcards, staging accepts both and
+  a wildcard matches at sign-in (and stops matching in production), a wildcard default is refused,
+  the access-token lifetime in `exp`, the maximum session, a refresh after the inactivity timeout
+  fails, an expired key is 401;
+- Playwright `e2e/applications.spec.ts`;
+- `bin/poc test` (both SDK sets and Python): pins 128 passed, 0 failed, 2 skipped; latest 127/0/2; Python 6/0/0.
+
 ---
 
 ## Step 8: Branding (dashboard spec §10; implementation §6)

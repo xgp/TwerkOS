@@ -14,6 +14,8 @@ import { UsersTab as OrgUsersTab } from "./pages/organizations/UsersTab";
 import { InvitesTab } from "./pages/organizations/InvitesTab";
 import { RolesTab } from "./pages/organizations/RolesTab";
 import { SettingsTab } from "./pages/organizations/SettingsTab";
+import { ApiKeysPage } from "./pages/applications/ApiKeysPage";
+import { AppApiKeysTab, AppDetailsTab, AppRedirectsTab, AppSessionsTab, ApplicationPage, ApplicationsPage } from "./pages/applications/ApplicationsPages";
 import { FeaturesPage, MethodsPage, ProvidersPage } from "./pages/authentication/AuthenticationPages";
 import { AuthorizationConfigurationPage, PermissionsPage, RolesPage } from "./pages/authorization/AuthorizationPages";
 import { InvitationsTab, UsersPage, UsersTab } from "./pages/users/UsersPage";
@@ -21,7 +23,7 @@ import { UserDetailsTab, UserEventsTab, UserPage, UserSessionsTab } from "./page
 import { NotFound } from "./pages/NotFound";
 
 /** Sections whose pages are built; the others are placeholders until their step. */
-const BUILT = ["get-started", "organizations", "users", "authorization", "authentication"];
+const BUILT = ["get-started", "organizations", "users", "authorization", "authentication", "applications", "api-keys"];
 
 export function App() {
   return (
@@ -50,6 +52,14 @@ export function App() {
               <Route path="sessions" element={<UserSessionsTab />} />
               <Route path="events" element={<UserEventsTab />} />
             </Route>
+            <Route path="applications" element={<ApplicationsPage />} />
+            <Route path="applications/:clientId" element={<ApplicationPage />}>
+              <Route index element={<AppDetailsTab />} />
+              <Route path="redirects" element={<AppRedirectsTab />} />
+              <Route path="sessions" element={<AppSessionsTab />} />
+              <Route path="api-keys" element={<AppApiKeysTab />} />
+            </Route>
+            <Route path="api-keys" element={<ApiKeysPage />} />
             <Route path="authentication" element={<Navigate to="methods" replace />} />
             <Route path="authentication/methods" element={<MethodsPage />} />
             <Route path="authentication/oauth-providers" element={<ProvidersPage />} />

@@ -91,6 +91,7 @@ Realm attributes named `_providerConfig.workos.<key>`, written through `config` 
 | `mfa.mode` | `off` | `off`, `optional` or `required`; Required makes password and emailed-code users enrol an authenticator app |
 | `passkeys.progressive` | `false` | `true` offers users with a password to add a passkey after signing in |
 | `invitations.expiry-days` | `7` | Default invitation expiry, 1 to 30 |
+| `redirects.wildcards` | on in staging, off in production | Wildcard redirect and sign-out URIs (one `*` in the left-most label) |
 | `environment-type` | `staging` | `staging` or `production`; drives the admin UI's staging and production rules, and the Sandbox Developer team role |
 
 `_providerConfig.workos.hostname` is the binding itself and is set by `PUT environment`;
@@ -139,6 +140,15 @@ the public ID of the user they are about (`WOS_EVENT.USER_ID`), which the user p
 
 Attributes named `workos.*` on users, organizations, roles, clients and identity providers are not
 settings: they hold the WorkOS data kept on those objects (`../docs/data-model.md`).
+
+### Applications
+
+An application's redirect and sign-out URIs follow WorkOS's rules (production: `https` or loopback
+`http`; wildcards per `redirects.wildcards`), each list with a default. Keycloak's client attributes
+`access.token.lifespan`, `client.session.max.lifespan` and `client.session.idle.timeout` set the
+application's access-token duration, maximum session and inactivity timeout, ahead of the
+environment's settings. API keys can expire, record their last use and their creator, and are
+revoked by expiring them.
 
 ### Sign-in flows and policies
 

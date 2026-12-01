@@ -59,10 +59,19 @@ public final class Tokens {
         .with("aud", clientId)
         .with("auth_time", c.authTime())
         .with("iat", iat)
-        .with("exp", iat + lifetimeSeconds());
+        .with("exp", iat + lifetimeSeconds(clientId));
     KeyWrapper key = ctx.session.keys().getActiveKey(ctx.realm, KeyUse.SIG, Algorithm.RS256);
     SignatureProvider sp = ctx.session.getProvider(SignatureProvider.class, Algorithm.RS256);
     return new JWSBuilder().type("JWT").kid(key.getKid()).jsonContent(claims).sign(sp.signer(key));
+  }
+
+  /**
+   * The application's access-token duration (Keycloak client attribute {@code
+   * access.token.lifespan}), else the environment's.
+   */
+  public long lifetimeSeconds(String clientId) {
+    Long own = Clients.seconds(new Clients(ctx).find(clientId), Clients.ACCESS_TOKEN_LIFESPAN);
+    return own != null ? own : lifetimeSeconds();
   }
 
   /** The environment's access-token duration (WorkOS dashboard setting); default 300 s. */

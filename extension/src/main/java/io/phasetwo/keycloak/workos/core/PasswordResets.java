@@ -8,6 +8,7 @@ import io.phasetwo.keycloak.workos.util.WorkOSException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.keycloak.models.ClientModel;
 import org.keycloak.models.ModelException;
 import org.keycloak.models.UserCredentialModel;
 import org.keycloak.models.UserModel;
@@ -43,7 +44,12 @@ public final class PasswordResets {
     e.setExpiresAt(ctx.now() + LIFETIME_MS);
     ctx.em.persist(e);
     ctx.em.flush();
-    String base = ctx.realm.getAttribute(WorkOS.CONFIG_PASSWORD_RESET_URL);
+    ClientModel app = new Invitations(ctx).defaultApplication();
+    String own = app == null ? null : app.getAttribute(Clients.PASSWORD_RESET_URL_ATTR);
+    String base =
+        own != null && !own.isBlank()
+            ? own
+            : ctx.realm.getAttribute(WorkOS.CONFIG_PASSWORD_RESET_URL);
     String url = base == null ? null : base + (base.contains("?") ? "&" : "?") + "token=" + token;
     Map<String, Object> mail = new HashMap<>();
     mail.put("minutes", LIFETIME_MS / 60_000);

@@ -1205,6 +1205,248 @@ paths:
                 $ref: "#/components/schemas/OAuthProvider"
         "422":
           $ref: "#/components/responses/Invalid"
+  /dashboard/overview:
+    get:
+      operationId: getOverview
+      summary: The default application's client ID and counts, for the Overview page
+      description: view_realm.
+      responses:
+        "200":
+          description: The overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Overview"
+  /dashboard/applications:
+    get:
+      operationId: listApplications
+      summary: The environment's applications
+      description: view_clients.
+      parameters:
+        - $ref: "#/components/parameters/Search"
+      responses:
+        "200":
+          description: Applications
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, data]
+                properties:
+                  object: { type: string, const: list }
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Application"
+    post:
+      operationId: createApplication
+      summary: Create an application (a new client_… ID)
+      description: manage_clients (and manage_realm).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        "201":
+          description: The application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Application"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /dashboard/applications/{clientId}:
+    parameters:
+      - $ref: "#/components/parameters/ClientId"
+    get:
+      operationId: getApplication
+      summary: An application with its redirects, sessions and CORS origins
+      description: view_clients.
+      responses:
+        "200":
+          description: The application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Application"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: renameApplication
+      summary: Rename the application
+      description: manage_clients (and manage_realm).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        "200":
+          description: The application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Application"
+    delete:
+      operationId: deleteApplication
+      summary: Delete an application that is not the default
+      description: 'manage_clients (and manage_realm). The body must carry confirm: "DELETE APPLICATION"; 400 default_application for the default.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Confirm"
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /dashboard/applications/{clientId}/redirects:
+    parameters:
+      - $ref: "#/components/parameters/ClientId"
+    put:
+      operationId: setApplicationRedirects
+      summary: Redirect and sign-out URIs with defaults, the initiate login URI and the page URLs
+      description: manage_clients (and manage_realm). UI-D10 rules; field errors redirect_uris.<i>, logout_uris.<i>.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplicationRedirects"
+      responses:
+        "200":
+          description: The application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Application"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /dashboard/applications/{clientId}/sessions:
+    parameters:
+      - $ref: "#/components/parameters/ClientId"
+    put:
+      operationId: setApplicationSessions
+      summary: Session lifetimes (seconds; null uses the environment's) and CORS origins
+      description: manage_clients (and manage_realm).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                max_session_seconds: { type: [integer, "null"] }
+                access_token_seconds: { type: [integer, "null"] }
+                idle_timeout_seconds: { type: [integer, "null"] }
+                cors_origins:
+                  type: array
+                  items: { type: string }
+      responses:
+        "200":
+          description: The application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Application"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /dashboard/applications/{clientId}/api-keys:
+    parameters:
+      - $ref: "#/components/parameters/ClientId"
+    get:
+      operationId: listApplicationApiKeys
+      summary: The application's API keys
+      description: view_clients.
+      responses:
+        "200":
+          description: Keys
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiKeyList"
+  /dashboard/api-keys:
+    get:
+      operationId: listApiKeys
+      summary: The environment's API keys, newest first (masked)
+      description: view_clients.
+      parameters:
+        - name: client_id
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Keys
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiKeyList"
+    post:
+      operationId: createApiKey
+      summary: Create an API key; the response is the only place its value appears
+      description: manage_clients (and manage_realm).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                expires_in: { type: string, enum: [never, 1h, 24h, 3d, 7d] }
+                client_id: { type: string }
+      responses:
+        "201":
+          description: The key and its value
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [key, value]
+                properties:
+                  key:
+                    $ref: "#/components/schemas/ApiKey"
+                  value: { type: string }
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /dashboard/api-keys/{id}/expiration:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: setApiKeyExpiration
+      summary: Change a key's expiration; immediately revokes it
+      description: manage_clients (and manage_realm).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expires_in]
+              properties:
+                expires_in: { type: string, enum: [immediately, current, never, 1h, 24h, 3d, 7d] }
+      responses:
+        "200":
+          description: The key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiKey"
   /dashboard/users:
     get:
       operationId: listUsers
@@ -1490,6 +1732,12 @@ components:
       in: path
       required: true
       schema: { type: string }
+    ClientId:
+      name: clientId
+      in: path
+      required: true
+      description: The application's client_… ID
+      schema: { type: string }
     Search:
       name: search
       in: query
@@ -1632,6 +1880,111 @@ components:
         team_id: { type: [string, "null"] }
         key_id: { type: [string, "null"] }
         needs_migration: { type: boolean }
+    UriEntry:
+      type: object
+      required: [uri, default]
+      properties:
+        uri: { type: string }
+        default: { type: boolean }
+    ApplicationRedirects:
+      type: object
+      required: [redirect_uris]
+      properties:
+        redirect_uris:
+          type: array
+          items:
+            $ref: "#/components/schemas/UriEntry"
+        logout_uris:
+          type: array
+          items:
+            $ref: "#/components/schemas/UriEntry"
+        initiate_login_uri: { type: [string, "null"] }
+        signup_url: { type: [string, "null"] }
+        invitation_url: { type: [string, "null"] }
+        password_reset_url: { type: [string, "null"] }
+    Application:
+      type: object
+      required: [object, client_id, name, default, redirect_uris, logout_uris, sessions, cors_origins, rules]
+      properties:
+        object: { type: string, const: application }
+        client_id: { type: string }
+        name: { type: string }
+        default: { type: boolean }
+        created_at: { type: [string, "null"] }
+        redirect_uris:
+          type: array
+          items:
+            $ref: "#/components/schemas/UriEntry"
+        logout_uris:
+          type: array
+          items:
+            $ref: "#/components/schemas/UriEntry"
+        initiate_login_uri: { type: [string, "null"] }
+        signup_url: { type: [string, "null"] }
+        invitation_url: { type: [string, "null"] }
+        password_reset_url: { type: [string, "null"] }
+        sessions:
+          type: object
+          required: [environment_max_session_seconds, environment_access_token_seconds]
+          properties:
+            max_session_seconds: { type: [integer, "null"] }
+            access_token_seconds: { type: [integer, "null"] }
+            idle_timeout_seconds: { type: [integer, "null"] }
+            environment_max_session_seconds: { type: integer }
+            environment_access_token_seconds: { type: integer }
+        cors_origins:
+          type: array
+          items: { type: string }
+        rules:
+          type: object
+          required: [production, wildcards]
+          properties:
+            production: { type: boolean }
+            wildcards: { type: boolean }
+    ApiKey:
+      type: object
+      required: [object, id, name, masked, status, created_at]
+      properties:
+        object: { type: string, const: api_key }
+        id: { type: string }
+        name: { type: string }
+        masked: { type: string }
+        status: { type: string, enum: [active, expired] }
+        created_at: { type: string }
+        expires_at: { type: [string, "null"] }
+        last_used_at: { type: [string, "null"] }
+        created_by:
+          oneOf:
+            - type: object
+              required: [id, name]
+              properties:
+                id: { type: [string, "null"] }
+                name: { type: string }
+            - type: "null"
+        client_id: { type: [string, "null"] }
+    ApiKeyList:
+      type: object
+      required: [object, data]
+      properties:
+        object: { type: string, const: list }
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiKey"
+    Overview:
+      type: object
+      required: [object, default_client_id, api_base_url, counts]
+      properties:
+        object: { type: string, const: overview }
+        default_client_id: { type: [string, "null"] }
+        issuer: { type: [string, "null"] }
+        api_base_url: { type: string }
+        counts:
+          type: object
+          required: [users, organizations]
+          properties:
+            users: { type: integer }
+            organizations: { type: integer }
     Slugs:
       type: object
       required: [slugs]

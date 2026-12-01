@@ -94,6 +94,9 @@ public final class WorkOS {
   public static final String CONFIG_INVITATION_EXPIRY_DAYS =
       CONFIG_PREFIX + ".invitations.expiry-days";
 
+  /** Wildcard redirect and sign-out URIs: default on in staging, off in production (owner §11.3). */
+  public static final String CONFIG_REDIRECT_WILDCARDS = CONFIG_PREFIX + ".redirects.wildcards";
+
   // provider IDs of the sign-in extensions of the admin UI (implementation spec §4)
   public static final String SIGNUP_GATE_ID = "ext-workos-signup-gate";
   public static final String SIGNUP_GATE_FORM_ID = "ext-workos-signup-gate-form";
@@ -118,5 +121,6 @@ public final class WorkOS {
           "signup.enabled",
           "mfa.mode",
           "passkeys.progressive",
-          "invitations.expiry-days");
+          "invitations.expiry-days",
+          "redirects.wildcards");
 }

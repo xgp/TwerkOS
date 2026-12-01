@@ -1,13 +1,19 @@
+import { useQuery } from "@tanstack/react-query";
 import { useCurrentEnvironment } from "../environment";
+import { check, useEnvApi } from "../api";
+import { EnvBlock } from "./applications/ApplicationsPages";
 import { usePermissions } from "../permissions";
 import { Card, CopyChip, StatusBadge } from "../../ui";
 import { PageHeader } from "./PageHeader";
 
-/** Overview (dashboard spec §3); the .env block and onboarding come in step 7. */
+/** Overview (dashboard spec §3): the environment, the .env block of the default application, counts. */
 export function Overview() {
   const env = useCurrentEnvironment();
   const perms = usePermissions();
+  const { api, realm } = useEnvApi();
+  const overview = useQuery({ queryKey: ["overview", realm], enabled: !!realm, queryFn: async () => check(await api.GET("/dashboard/overview")) });
   if (!env) return null;
+  const o = overview.data;
   return (
     <>
       <PageHeader title="Overview" description="This environment at a glance." />
@@ -21,6 +27,17 @@ export function Overview() {
             ["Realm", <span key="r" className="font-mono">{env.realm}</span>],
           ]}
         />
+        {o && (
+          <Card title="Copy environment variables" description="Point an application using the WorkOS SDKs at this environment.">
+            {o.default_client_id ? <EnvBlock clientId={o.default_client_id} apiBase={o.api_base_url} /> : <p className="text-sm text-muted">Create an application first.</p>}
+          </Card>
+        )}
+        {o && (
+          <div className="grid grid-cols-2 gap-4">
+            <Card title={<span data-testid="count-users">{o.counts.users}</span>} description="Users" />
+            <Card title={<span data-testid="count-organizations">{o.counts.organizations}</span>} description="Organizations" />
+          </div>
+        )}
         <Card
           title="Your access"
           description="What your team role allows in this environment. The server checks every change."

@@ -38,7 +38,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   - `resource/dashboard/`: the admin UI's API (`DashboardResource` at `…/workos/dashboard`,
     `DashboardPermissions` for the areas of the admin UI spec §2.2, `DashboardList`,
     `DashboardError`, `DashboardCall` for error mapping, rollback and admin events; one class per
-    area: `DashboardOrganizations`, `DashboardInvitations`, `DashboardUsers`, `DashboardAuthorization`
+    area: `DashboardOrganizations`, `DashboardInvitations`, `DashboardUsers`, `DashboardApplications`,
+    `DashboardApiKeys`, `DashboardAuthorization`
     and `DashboardAuthentication`, which extends it (mounted with `@Path("")`: roles, permissions,
     settings, providers)). Every route is in
     `src/main/resources/openapi/dashboard.yaml`; `DashboardContractTest` checks it.
@@ -48,7 +49,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `PasswordResets`, `OneTimeCodes`, `Factors`, `Idempotency`, `Environment`, `ApiKeys`, `Clients`,
   `TeamRoles` for the admin UI's master composites, `OrgPolicies` for organization policies and
   JIT, `UserViews` for the admin UI's user fields, `Flows`, `PasswordPolicies`, `Providers`,
-  `SignInPolicies` for the authentication settings),
+  `SignInPolicies` for the authentication settings, `Applications` for the admin UI's
+  application settings),
   plus `Keyset` (cursor pagination), `Background` (after-commit jobs), `Emails`, `Reconcile`,
   `Cleanup`, `Purge`.
 - `auth/` — the sign-in extensions of the admin UI: `ext-workos-signup-gate` (+ form action),
@@ -59,7 +61,7 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
 - `model/jpa/` — `WorkOSEntityProviderFactory` (id `workos-entity-provider`), `WorkOSEntityProvider`;
   `model/jpa/entity/` — the `Wos*Entity` classes.
 - `util/` — `Ids`, `Json`, `Crypto`, `Params`, `WorkOSException`, `DomainNames` (the admin UI's
-  domain validation).
+  domain validation), `RedirectRules` (redirect, sign-out and CORS rules, UI-D10).
 
 ## Key Design Constraints
 
@@ -105,7 +107,7 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
 ## Test Infrastructure
 
 - Unit: `KeysetTest`, `IdsTest`, `JsonTest`, `DomainNamesTest`, `RolesOrderTest`,
-  `PasswordPoliciesTest`, `PasswordPolicyProvidersTest`.
+  `PasswordPoliciesTest`, `PasswordPolicyProvidersTest`, `RedirectRulesTest`.
 - Container: `AbstractTestBase` (Keycloak with this extension from `target/classes` and the sibling
   libraries in `deps[]`; no context path, because `/auth` is a WorkOS root). `createEnvironment()`
   gives a realm bound to its own hostname with an API key; `workos(env, path)` sends the `Host`
@@ -113,7 +115,7 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `WorkOSAdminResourceTest`, `WorkOSApiTest`, `WebhookDeliveryTest`; the dashboard tests extend
   `AbstractDashboardTest` (team-member tokens built from `<realm>-realm` composites):
   `DashboardResourceTest`, `DashboardOrganizationsTest`, `DashboardUsersTest`,
-  `DashboardAuthorizationTest`, `DashboardAuthenticationTest`. The test image has no Phase Two
+  `DashboardAuthorizationTest`, `DashboardAuthenticationTest`, `DashboardApplicationsTest`. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.
 - Acceptance: `../conformance` (node:test and Playwright through the unchanged WorkOS SDKs and
