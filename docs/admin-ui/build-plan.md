@@ -653,3 +653,17 @@ Each item is built after P1 is accepted, with its own tests:
 6. Public-repository hygiene holds:
    - no owner names, home paths, tenant IDs or WorkOS environment IDs in tracked files;
    - no WorkOS logos or assets in the SPA.
+
+**Result (2026-12-01, after step 10).** Every criterion passes:
+
+| # | Criterion | Result | Evidence |
+|---|---|---|---|
+| 1 | Every P1 task without Keycloak's admin console | PASS | The P1 pages of dashboard spec §3–§15 are built (steps 3 to 10). Two things stay in Keycloak's own consoles by design and say so in the UI: the dashboard's own SSO and required MFA (Team settings → Authentication) and a team member's own password and MFA (Account, Keycloak's account console, not the admin console). Playwright `shell.spec.ts` opens every P1 route. |
+| 2 | UI changes take effect in the unchanged example apps | PASS | Playwright: `authentication.spec.ts` (methods, MFA, passkeys, domain policy, sign-up), `branding.spec.ts` (hosted sign-in in light and dark, email), `applications.spec.ts` (redirects, sessions), `authorization.spec.ts` (roles), `users.spec.ts` (session revoke), `organizations.spec.ts`, `developer.spec.ts` (webhooks, SSO wizard). |
+| 3 | The acceptance suites pass on both SDK sets and Python, default settings | PASS | After step 10: pins 128/0/2, latest 128/0/2, Python 6/0/0 (the two skips are the owner's own sign-ins). |
+| 4 | A Support Viewer reads and cannot write, server-side | PASS | `SupportViewerWritesTest` sends every write route of `dashboard.yaml` (83 routes, unknown IDs) as a Support Viewer: all 403, so each checks its permission before any lookup. The one POST that writes nothing (the email preview) is a read. Each step's container tests also check its reads. |
+| 5 | Every "Differs from WorkOS" line is in the UI or in `differences.md` | PASS | [differences.md](differences.md): 12 not shown in the UI, 12 shown (with where), and the departures decided while building. |
+| 6 | Public-repository hygiene | PASS | No owner names, home paths, tenant IDs or WorkOS environment IDs in tracked files (`git grep`; the conformance evidence a run writes is restored after it); the SPA has no image assets of its own besides its mark (`Logo.tsx`), and none of WorkOS's. |
+
+The owner's go-ahead for step 11 was given with the request that built steps 9 and 10.
+
