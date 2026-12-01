@@ -479,8 +479,9 @@ Tests:
 - images are URLs of the environment's asset store, including the email logo;
 - the inline logo goes in a `multipart/related` part with the HTML;
 - Copy from environment does not copy images; Reset keeps the sign-up flag;
-- the display name is still the realm display name, which also names the environment
-  (needs-owner §10).
+- the display name is still the realm display name, which also named the environment
+  (needs-owner §10). Since D-63 the environment has its own name,
+  `_providerConfig.workos.environment-name`.
 
 Built:
 - **Extension:** `core/Assets` and `util/SvgSanitizer` with `GET /realms/<realm>/workos/assets/{id}`;

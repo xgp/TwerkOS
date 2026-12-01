@@ -32,11 +32,47 @@ public final class Environment {
     if (host == null || host.isBlank()) return null;
     return EnvironmentRepresentation.builder()
         .id(ctx.realm.getAttribute(WorkOS.CONFIG_ENVIRONMENT_ID))
+        .name(name())
         .type(type())
         .realm(ctx.realm.getName())
         .hostname(host)
         .origin(ctx.origin())
         .build();
+  }
+
+  /** The environment's own name (needs-owner §10), or the realm name when it has none. */
+  public String name() {
+    String n = ctx.realm.getAttribute(WorkOS.CONFIG_ENVIRONMENT_NAME);
+    return n == null || n.isBlank() ? ctx.realm.getName() : n;
+  }
+
+  /**
+   * Renames the environment. The realm display name, which brands the sign-in pages, is not
+   * touched.
+   *
+   * @throws IllegalArgumentException for a blank or over-long name
+   */
+  public void rename(String name) {
+    if (name == null || name.isBlank()) throw new IllegalArgumentException("name is required");
+    String n = name.trim();
+    if (n.length() > 64) throw new IllegalArgumentException("name is at most 64 characters");
+    ctx.realm.setAttribute(WorkOS.CONFIG_ENVIRONMENT_NAME, n);
+  }
+
+  /**
+   * Gives a bound realm its own environment name if it has none, from the realm display name as it
+   * was before the name existed (or the realm name). Returns true when it set one. Idempotent.
+   */
+  public boolean ensureName() {
+    String host = ctx.realm.getAttribute(WorkOS.CONFIG_HOSTNAME);
+    if (host == null || host.isBlank()) return false;
+    String n = ctx.realm.getAttribute(WorkOS.CONFIG_ENVIRONMENT_NAME);
+    if (n != null && !n.isBlank()) return false;
+    String dn = ctx.realm.getDisplayName();
+    ctx.realm.setAttribute(
+        WorkOS.CONFIG_ENVIRONMENT_NAME,
+        dn == null || dn.isBlank() ? ctx.realm.getName() : dn.trim());
+    return true;
   }
 
   /** {@code staging} or {@code production}; staging when unset. */
@@ -67,6 +103,15 @@ public final class Environment {
    *     bound to another realm
    */
   public EnvironmentRepresentation bind(String hostname, String origin) {
+    return bind(hostname, origin, null);
+  }
+
+  /**
+   * As {@link #bind(String, String)}, and names the environment: {@code name} renames it; without
+   * one, an environment that has no name yet is named after the realm display name or realm name.
+   */
+  public EnvironmentRepresentation bind(String hostname, String origin, String name) {
+    if (name != null) rename(name);
     if (hostname == null || hostname.isBlank())
       throw new IllegalArgumentException("hostname is required");
     String host = hostname.trim().toLowerCase();
@@ -92,6 +137,7 @@ public final class Environment {
       throw new IllegalArgumentException("hostname " + host + " is bound to another realm");
     ctx.realm.setAttribute(WorkOS.CONFIG_HOSTNAME, host);
     ensureId();
+    ensureName();
     ctx.realm.setAttribute("frontendUrl", o.getScheme() + "://" + o.getAuthority());
     // the listener that reconciles changes made outside the WorkOS API (NS-02)
     Set<String> listeners = new LinkedHashSet<>(ctx.realm.getEventsListenersStream().toList());

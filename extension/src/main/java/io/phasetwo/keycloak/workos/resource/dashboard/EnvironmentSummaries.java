@@ -18,7 +18,8 @@ public final class EnvironmentSummaries {
 
   public static EnvironmentSummaryRepresentation of(
       RealmModel realm, EnvironmentRepresentation env) {
-    String name = realm.getDisplayName();
+    // the environment's own name (needs-owner §10), not the display name that brands sign-in
+    String name = env.getName();
     return EnvironmentSummaryRepresentation.builder()
         .object("environment")
         .id(env.getId())

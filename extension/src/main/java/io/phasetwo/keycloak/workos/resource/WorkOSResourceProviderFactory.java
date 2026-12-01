@@ -84,8 +84,9 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
   }
 
   /**
-   * Gives every bound realm an environment ID if it has none: realms bound before the admin UI's
-   * environment IDs existed. Idempotent; one transaction.
+   * Gives every bound realm an environment ID and its own name if it has none: realms bound before
+   * the admin UI's environment IDs and names existed. The name is taken from the realm display name
+   * (needs-owner §10). Idempotent; one transaction.
    */
   private static void backfillEnvironmentIds(KeycloakSessionFactory factory) {
     try {
@@ -97,8 +98,11 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
                   .getRealmsStream()
                   .forEach(
                       realm -> {
-                        if (new Environment(new Ctx(session, realm)).ensureId())
+                        Environment env = new Environment(new Ctx(session, realm));
+                        if (env.ensureId())
                           log.infof("Gave environment %s its environment ID", realm.getName());
+                        if (env.ensureName())
+                          log.infof("Gave environment %s its own name", realm.getName());
                       }));
     } catch (Throwable e) {
       log.warn("Environment ID back-fill failed; it runs again at the next start", e);

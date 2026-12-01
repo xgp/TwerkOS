@@ -106,7 +106,7 @@ Operator API: table in README. WorkOS API: `../docs/supported-operations.md`.
 file; add `jpa-changelog-workos-<yyyymmdd>.xml`. Index and constraint names are prefixed
 `IDX_P2_`/`PK_P2_`, each index has a precondition, there are no foreign keys to Keycloak tables.
 Every entity must be listed in `WorkOSEntityProvider`. Data back-fills run on `PostMigrationEvent`
-in `WorkOSResourceProviderFactory` (environment IDs, organization policies), idempotently. Rows are
+in `WorkOSResourceProviderFactory` (environment IDs and names, organization policies), idempotently. Rows are
 removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `core/Cleanup`).
 
 ## Test Infrastructure
@@ -121,7 +121,7 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `AbstractDashboardTest` (team-member tokens built from `<realm>-realm` composites):
   `DashboardResourceTest`, `DashboardOrganizationsTest`, `DashboardUsersTest`,
   `DashboardAuthorizationTest`, `DashboardAuthenticationTest`, `DashboardApplicationsTest`,
-  `DashboardBrandingTest`. The container also loads keycloak-themes, zxcvbn and, when it is built,
+  `DashboardBrandingTest`, `EnvironmentNameTest`. The container also loads keycloak-themes, zxcvbn and, when it is built,
   the login theme (`../login-theme/dist_keycloak`), and selects the stack's email providers. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.

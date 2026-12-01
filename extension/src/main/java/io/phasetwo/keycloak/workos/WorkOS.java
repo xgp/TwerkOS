@@ -43,6 +43,13 @@ public final class WorkOS {
    */
   public static final String CONFIG_ENVIRONMENT_TYPE = CONFIG_PREFIX + ".environment-type";
 
+  /**
+   * The environment's name in the admin UI (switcher, environment list), written when the
+   * environment is created or renamed. Separate from the realm display name, which brands sign-in
+   * pages and emails. Falls back to the realm name.
+   */
+  public static final String CONFIG_ENVIRONMENT_NAME = CONFIG_PREFIX + ".environment-name";
+
   public static final String ENVIRONMENT_STAGING = "staging";
   public static final String ENVIRONMENT_PRODUCTION = "production";
 

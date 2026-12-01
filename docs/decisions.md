@@ -983,3 +983,21 @@ Recorded while building step 8 of [admin-ui/build-plan.md](admin-ui/build-plan.m
   load; field errors without a control of their own are listed in the error toast.
 - **The display name is the realm display name** (implementation spec §6), which is also the
   environment's name in the admin UI's switcher; see [needs-owner.md](needs-owner.md) §10.
+
+## D-63 Environments have their own name (needs-owner §10)
+
+Decided by the owner on 2026-12-01; built before step 9 of [admin-ui/build-plan.md](admin-ui/build-plan.md).
+
+- **The realm attribute `_providerConfig.workos.environment-name`** is the environment's name in the
+  admin UI (switcher, environment list, `ping`). `EnvironmentSummaries` reads it and falls back to the
+  realm name.
+- **Written when the environment is created or renamed**: `PUT /admin/realms/{realm}/workos/environment`
+  takes an optional `name` (trimmed, 1–64 characters). Without one, a realm bound for the first time is
+  named after its display name, or its realm name.
+- **Back-filled** on `PostMigrationEvent`, with the environment IDs: a bound realm without the attribute
+  takes its current display name, once (`Environment.ensureName`, idempotent).
+- **The branding display name** still writes the realm `displayName`, which brands the sign-in pages,
+  emails, the Admin Portal and the wizard, and no longer renames the environment. This supersedes the
+  last line of D-62.
+- The implementation spec's UI-D4 return shape `{id, name, type, realm, hostname}` is unchanged; only
+  the source of `name` moved.

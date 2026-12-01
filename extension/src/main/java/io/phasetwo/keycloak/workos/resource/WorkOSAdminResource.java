@@ -107,7 +107,7 @@ public class WorkOSAdminResource {
     if (body == null) throw new BadRequestException("A body is required");
     try {
       EnvironmentRepresentation env =
-          new Environment(ctx).bind(body.getHostname(), body.getOrigin());
+          new Environment(ctx).bind(body.getHostname(), body.getOrigin(), body.getName());
       event(WorkOSResourceType.WORKOS_ENVIRONMENT, OperationType.UPDATE, env);
       return Response.noContent().build();
     } catch (IllegalArgumentException e) {

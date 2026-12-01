@@ -219,7 +219,7 @@ copies Auth.it:
 The phasetwo-ui tokens no longer matter for sign-in pages (implementation spec §6;
 [validation.md](admin-ui/validation.md) §3, owner review).
 
-## 10. Branding display name renames the environment: decided (2026-12-01)
+## 10. Branding display name renames the environment: decided and built (2026-12-01)
 
 **Found (step 8).** The implementation spec maps the branding display name to the realm
 `displayName`. The admin UI's environment switcher, the environment list and the team name also read
@@ -233,4 +233,4 @@ read it in `EnvironmentSummaries`, falling back to the realm name. The display n
 brands sign-in pages, emails, the portal and the wizard. Built as the spec says until decided.
 
 **Decided:** as recommended. Environments get their own name attribute; the branding display name
-no longer renames the environment. Not built yet.
+no longer renames the environment. Built (D-63): `_providerConfig.workos.environment-name`.

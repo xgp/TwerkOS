@@ -56,8 +56,8 @@ answers on no other host. Applications (client IDs) and API keys belong to one e
 
 | Method | Path | Description | Success |
 |---|---|---|---|
-| GET | `environment` | The environment: `{id, type, realm, hostname, origin}`; 404 when the realm is not an environment | 200 |
-| PUT | `environment` | Bind the realm: `{"hostname", "origin"}`. Gives it an `environment_…` ID (once), enables the event listener, creates the default role and the admin UI's team role grants. Safe to repeat | 204 |
+| GET | `environment` | The environment: `{id, name, type, realm, hostname, origin}`; 404 when the realm is not an environment | 200 |
+| PUT | `environment` | Bind the realm: `{"hostname", "origin", "name"?}`. Gives it an `environment_…` ID (once) and a name (`name` renames it; without one, a new environment is named after the realm display name or realm name), enables the event listener, creates the default role and the admin UI's team role grants. Safe to repeat | 204 |
 | GET | `config` | The settings that are set: `{"config": {...}}` | 200 |
 | PUT | `config` | Set settings. A null value removes a key; absent keys are left alone; an unknown key is refused | 204 |
 | DELETE | `config` | Remove every setting | 204 |
@@ -96,6 +96,9 @@ Realm attributes named `_providerConfig.workos.<key>`, written through `config` 
 
 `_providerConfig.workos.hostname` is the binding itself and is set by `PUT environment`;
 `_providerConfig.workos.environment-id` is the environment's ID, set once at the first binding.
+`_providerConfig.workos.environment-name` is the environment's name in the admin UI, written by `PUT
+environment` and back-filled at start-up from the realm display name; the branding display name does
+not change it.
 
 ### Team roles of the admin UI
 

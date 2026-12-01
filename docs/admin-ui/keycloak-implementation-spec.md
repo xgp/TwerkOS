@@ -127,6 +127,9 @@ roles:
 - The SPA's URL carries the WorkOS environment ID (`/{environment_id}/organizations`), as WorkOS's
   does. `GET /admin/realms/master/workos/environments` returns `{id, name, type, realm, hostname}`
   for each environment the caller may view.
+- (needs-owner §10, D-63) `name` is the realm attribute `_providerConfig.workos.environment-name`,
+  written when the environment is created or renamed and back-filled from the realm display name;
+  the realm display name only brands sign-in pages and emails.
 
 **UI-D5: the SPA speaks WorkOS objects through a dashboard API.**
 - The dashboard API is a new sub-resource of the extension's admin resource:

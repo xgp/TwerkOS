@@ -17,6 +17,13 @@ public class EnvironmentRepresentation {
   @JsonProperty("id")
   private String id;
 
+  /**
+   * The environment's name in the admin UI. Optional on {@code PUT}: given, it renames the
+   * environment; absent, a new environment is named after the realm display name or realm name.
+   */
+  @JsonProperty("name")
+  private String name;
+
   /** {@code staging} or {@code production}, from the {@code environment-type} setting. Read-only. */
   @JsonProperty("type")
   private String type;
