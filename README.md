@@ -19,6 +19,7 @@ missing is in [docs/not-implemented.md](docs/not-implemented.md).
 | [docs/decisions.md](docs/decisions.md) | Where the plan was open or wrong, and what was done instead |
 | [docs/needs-owner.md](docs/needs-owner.md) | What only the owner can do |
 | [conformance/evidence/RESULTS.md](conformance/evidence/RESULTS.md) | The last recorded runs: regression pins, latest SDK set, Python |
+| [docs/admin-ui/](docs/admin-ui/README.md) | The next phase, not built yet: a WorkOS-style admin UI on Keycloak. The specifications and the build plan |
 | [docs/implementation-plan.md](docs/implementation-plan.md), `research-output/` | The plan and research this was built from |
 | [docs/next-scope-analysis.md](docs/next-scope-analysis.md), [docs/next-scope-decisions.md](docs/next-scope-decisions.md), [docs/next-scope-agent-prompt.md](docs/next-scope-agent-prompt.md) | The next scope (management writes, roles, invitations, Admin Portal, events and webhooks), now built: the analysis, the owner's decisions with their outcome, and the brief the work was done to |
 

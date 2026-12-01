@@ -1,0 +1,354 @@
+# Admin UI: build plan
+
+The order of work for a coding agent building the WorkOS-style admin UI. What to build is in
+[workos-dashboard-spec.md](workos-dashboard-spec.md), and how to build it in
+[keycloak-implementation-spec.md](keycloak-implementation-spec.md). Each step lists its
+deliverables and the tests that prove it is done. Steps are in dependency order. A step is not
+done until its tests pass in CI (`mvn verify -Pcypress-tests,integration-tests` for the extension,
+`pnpm test` plus Playwright for the SPA) and the existing acceptance suites still pass
+(`bin/poc test`, `bin/poc python`).
+
+## Working rules for the agent
+
+- Read `CLAUDE.md`, `extension/CLAUDE.md`, `extension/README.md`, and the two specs before writing
+  code.
+- Follow the extension standards already in place: package layout, AutoService, JBossLog,
+  google-java-format, Liquibase changelogs named `P2-…` with a date, Lombok entities, and admin
+  events on every write.
+- Keep the security rules: no weakening of issuer, signature, PKCE, redirect, isolation, hashing or
+  encryption checks. A failing test is fixed in the code.
+- Record each decision that departs from the specs in `docs/decisions.md` (next free D-number), and
+  each owner question in `docs/needs-owner.md`.
+- Git: commit as `xgp <244253+xgp@users.noreply.github.com>`, with no AI attribution. Commit at the
+  end of each step; push only when the owner asks.
+- Secrets stay in `local/` and `.env`, which are untracked.
+- Do not run `mvn clean` while the stack is serving tests.
+- Out-of-scope pages are not built, and their navigation items are not shown.
+
+---
+
+## Step 0: validate the assumptions (PoC checks, no product code)
+
+Run each check against the local stack (`bin/poc up && bin/poc setup`). Write the results to
+`docs/admin-ui/validation.md` as: the check, what was run, the result, and the consequence for the
+specs. Correct the specs where a check fails.
+
+1. **Cross-realm admin from master.**
+   - Setup: create a master user with only the composite `dashboard-support-viewer` built from
+     `env-a-realm` client roles.
+   - Expected: `GET /admin/realms/env-a/users` succeeds; `PUT` fails; and the extension's
+     `/admin/realms/env-a/workos/config` returns 403.
+2. **Static SPA from a `RealmResourceProvider` in master.**
+   - Check how `phasetwo-admin-portal-0.66.jar` serves `theme/portal/login/resources/index.html`.
+   - Prototype a 10-line provider serving one `index.html` at `/realms/master/twerkos-dashboard/`,
+     with a SPA fallback (unknown paths return `index.html`).
+3. **The Phase Two attributes theme.** From `keycloak-themes-0.94.jar` (`LoginThemeCss`,
+   `AssetsResourceProvider`, `attributes-v2/login/template.ftl`), list:
+   - the exact attribute keys for colours (light and dark), radius, font, logo, favicon and custom
+     CSS;
+   - whether appearance and logo display are supported.
+
+   Set them on env-a and screenshot the login page.
+4. **Admin portal and idp-wizard branding.** Which realm attributes do they read? Can the wizard be
+   opened at a given provider (deep link)? Which return or success URL parameters does it honour?
+5. **keycloak-orgs.**
+   - Is there an IdP mapper that assigns org roles from a claim or attribute?
+   - Which realm-management roles do its admin endpoints check, and do they accept a master-realm
+     admin?
+6. **Invite-only registration.** With `registrationAllowed=false`, does accepting a hosted
+   invitation for a new email still create the account? Run through the extension's invitation
+   bridge.
+7. **Invitation side effects.** Does `POST /user_management/invitations` with an `organization_id`
+   create the user and a pending membership at once, as WorkOS does (observed)? Record the
+   difference if not.
+8. **Flow toggles.** Set `auth-password-form` to DISABLED in `workos browser` and check that the
+   hosted sign-in still offers the passkey and email code. Then restore it.
+9. **Per-client session settings.** Set `client.session.max.lifespan` and `access.token.lifespan` on
+   an application's client and check what Keycloak and the extension's token issuer use today.
+10. **Email templates per hosted flow.** List every email Keycloak or the extension sends during
+    hosted sign-up, verification, reset, Magic Auth and invitation, and which provider sends each.
+11. **Broker redirect URI on the environment host.** Is
+    `https://env-a.localhost:8443/realms/env-a/broker/google/endpoint` routed?
+
+**Done when** `validation.md` covers all 11 checks, the specs are corrected, and any new owner
+question is in `needs-owner.md`.
+
+---
+
+## Step 1: skeletons
+
+### Extension
+- `DashboardResource` under `WorkOSAdminResource` (`@Path("dashboard")`), with the permission
+  helper of spec §2.2 and the list/error conventions of §2.1.
+- Master-realm resource: `GET /admin/realms/master/workos/environments`.
+- `dashboard.yaml` (OpenAPI) with the first routes. A contract test checks that every
+  `@Path`/method in `DashboardResource` appears in the YAML.
+
+### New Maven module `dashboard/`
+- Packages `admin-ui/dist` into `theme/twerkos-dashboard/…`.
+- Provides a `RealmResourceProvider` (`twerkos-dashboard`) that serves files, falls back to
+  `index.html`, and sets the headers:
+  - `Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'`;
+  - `X-Content-Type-Options: nosniff`;
+  - `Referrer-Policy: no-referrer`.
+- Serves only in the master realm (404 elsewhere).
+
+### New SPA `admin-ui/` (pnpm)
+- React 19, Vite, TypeScript strict, Tailwind 4, Headless UI (or Radix), React Router 7, TanStack
+  Query, and `openapi-typescript` + `openapi-fetch` generated from `dashboard.yaml`.
+- `oidc-spa` against realm master, client `twerkos-dashboard`.
+
+### Stack and setup
+- `bin/poc setup` creates the `twerkos-dashboard` client and the `dashboard-*` composite roles, and
+  adds the test team member `admin@team.test` (password in `local/`).
+- `bin/poc ui` builds the SPA and the module.
+
+**Tests**
+- Extension: a container test calls `GET /dashboard/ping` as a Support Viewer (200) and without a
+  token (401).
+- SPA: Playwright signs in and sees the shell with the environment switcher listing env-a to env-d.
+
+---
+
+## Step 2: shell and shared components
+
+- **Layout**:
+  - top bar with the environment switcher and avatar menu;
+  - left navigation with only the P1 items of dashboard spec §2;
+  - footer team menu;
+  - routes `/:environmentId/...`.
+- **Components**, adapted from Auth.it where noted in [authit-review.md](authit-review.md):
+  - Table: search, filter chips, sort, cursor pagination, row menu, empty state.
+  - DetailHeader: avatar initials, title, ID chip with copy, extra chips.
+  - Tabs that follow the URL.
+  - Card: title, description, summary rows, actions.
+  - StatusBadge.
+  - Dialog: dirty tracking, Save disabled until changed, field-level server errors.
+  - ConfirmDialog with type-to-confirm.
+  - SecretOnce dialog.
+  - MaskedSecret chip.
+  - JsonViewer: read-only, line numbers, copy.
+  - MasterDetail list.
+  - Toasts.
+- Theming: neutral palette, light/dark, own logo and name ("TwerkOS"). No WorkOS assets.
+- Role-aware controls: hide write controls the token's roles cannot use. The server still enforces.
+
+**Tests**
+- Component unit tests (Vitest + Testing Library) for Table paging, Dialog dirty state and
+  ConfirmDialog.
+- Playwright: navigate every P1 route, and confirm that a Support Viewer sees no write buttons.
+
+---
+
+## Step 3: Organizations (dashboard spec §4; implementation §5.1, §5.3–§5.5, §5.8)
+
+- **API**: organizations (list with filters, create, get, update, delete with confirm), domains
+  (add verified, delete with confirm, validation), metadata, domain policy, organization policy,
+  JIT, members (list, add existing users, edit role, deactivate, reactivate, remove), invitations
+  (list, create, resend, revoke), and setup links (create, get, revoke, invite by email).
+- **Runtime**: replace D-14's fixed rule with the domain-policy, organization-policy and JIT
+  settings. Defaults keep today's behaviour, so the existing suites pass unchanged.
+- **UI**: list, Features tab, Users tab, Invites tab, Settings tab, and the IT contact dialog.
+
+**Tests**
+- Extension: unit tests for domain validation (public suffix, reserved TLDs, consumer domains).
+- Extension: container tests for each policy and JIT combination:
+  - domain auto-membership on and off;
+  - SSO JIT on and off;
+  - guest SSO required;
+  - domain policy method restrictions;
+  - one-domain-per-policy conflict (409).
+- Playwright: create an org, add a domain (verified), edit both policies, invite a user (pending
+  membership shows), resend, revoke, add an existing user, change role, deactivate, delete the org.
+- Events: the expected WorkOS events appear in the event store for each action.
+
+---
+
+## Step 4: Users (dashboard spec §5; implementation §5.2)
+
+- **Event listener**: sign-in count and last sign-in attributes.
+- **API**: list, search, create (policy-checked password), get, update, delete (confirm),
+  authentication methods (list, send reset, mark compromised, delete passkey or TOTP), sessions
+  (list, revoke), and events.
+- **UI**: Users tab, Invitations tab, user detail with the Details, Sessions and Events tabs, and
+  memberships.
+
+**Tests**
+- Container: sign-in increments the count; "Inactive" before the first sign-in.
+- Container: service-account users are absent from the list.
+- Playwright: create a user, sign in as them through the example app, then check Active, the
+  sign-in count and the session listed. Revoke the session and check that the app's refresh fails.
+
+---
+
+## Step 5: Authorization (dashboard spec §7; implementation §5.6)
+
+- **Roles**: CRUD, set default, priority (environment and organization), delete (holders move to the
+  default role; `role.deleted` fires).
+- **Permissions**: CRUD.
+- **Organization custom roles**: CRUD with the `org-` prefix and a per-organization priority list.
+- **Multiple roles toggle.**
+- **UI**: Authorization pages, the organization Roles tab, and the Edit membership role dialog
+  (radio or checkboxes).
+
+**Tests**
+- Container: deleting a role reassigns its holders.
+- Container: priority decides the role when SSO groups map to several (once group mapping exists;
+  until then, a unit test of the resolver).
+- Regression: the existing role suites pass.
+- Update `docs/not-implemented.md` (role deletion and priority are no longer gaps) and record a
+  decision superseding D-34.
+
+---
+
+## Step 6: Authentication settings (dashboard spec §6; implementation §4)
+
+1. **Flow ownership** (UI-D7): create and repair the flow, toggle executions, and validate that at
+   least one method stays enabled.
+2. **Password**:
+   - presets and custom rules mapped to the Keycloak policy string;
+   - the `workos-zxcvbn` and `workos-pwned` policy providers, with a stub HIBP server in tests.
+3. **Passkeys**: WebAuthn passwordless policy from the environment hostname; the
+   `ext-workos-passkey-prompt` required action.
+4. **Magic Auth** toggle.
+5. **MFA** Off, Optional and Required, through `ext-workos-policy-check`.
+6. **Domain and organization policy authenticators** (`ext-workos-policy-gate` and
+   `ext-workos-policy-check`), and the theme attribute `workosAllowedMethods`.
+7. **Providers**: Google, Microsoft, GitHub, Apple (migrate to the `apple` provider), GitLab,
+   LinkedIn. The broker redirect URI is shown.
+8. **Features**: sign-up, invitation expiry, localization, and the read-only Hosted UI card.
+9. **UI**: the Methods, Providers and Features pages with every dialog of the dashboard spec.
+
+**Tests**
+- Unit: policy-string round trips for every preset and custom combination.
+- Unit: zxcvbn thresholds.
+- Unit: pwned fail-open and the k-anonymity request format (only a 5-character prefix leaves the
+  server).
+- Container: each method toggled off disappears from sign-in, and using it is refused by the check.
+- Container: MFA Required enrols at the next sign-in; a passkey satisfies MFA.
+- Container: an SSO-only domain policy redirects to the IdP; organization `guestSso` refuses a guest
+  password sign-in with `sso_required`.
+- Playwright: the example app signs in with password, Magic Auth and passkey (virtual
+  authenticator) under the settings set through the UI.
+- Regression: all existing acceptance suites, run with the default settings.
+
+---
+
+## Step 7: Applications and API keys (dashboard spec §8–§9; implementation §7)
+
+- **Applications**: CRUD (default protected), redirect URIs with a default, sign-out URIs with a
+  default, initiate login URI, sign-up/invitation/reset URLs, per-application session settings
+  (Keycloak client attributes read by the token issuer), and CORS origins.
+- **Redirect matcher** (UI-D10) with the staging/production rules, plus the wildcards setting.
+- **API keys**: list, create with expiry, edit expiry (Immediately = revoke), last used, created by,
+  application, last four characters stored.
+- **UI**: application pages, the API Keys page, and the Overview `.env` block.
+
+**Tests**
+- Unit: matcher tests, with the WorkOS documented examples and the attack cases of implementation
+  §7.
+- Container:
+  - production refuses an `http` redirect;
+  - staging accepts `http://localhost:3000/callback`;
+  - a wildcard default is refused;
+  - a wildcard URI is accepted in staging and refused in production (`wildcard_disabled`);
+  - an expired key returns 401;
+  - per-application access-token lifetime appears in `exp`.
+- Regression: `bin/poc test` on both SDK sets and `bin/poc python`.
+
+---
+
+## Step 8: Branding (dashboard spec §10; implementation §6)
+
+- **Asset store**: table, upload endpoint with limits and SVG sanitising, and serving endpoint.
+- **Branding settings**: mapping to Phase Two attributes, `loginTheme=attributes-v2` on the
+  environment, display name, logo display, legal links (overlay template if step 0 requires it),
+  and custom CSS.
+- **Email branding**: the Mustache templates receive the display name, logo (CID-inline) and colours.
+- **UI**: the overview page and the full-screen editor with the mock preview of five pages and the
+  email preview; Copy from environment; Reset.
+
+**Tests**
+- Unit: asset limits and SVG sanitising (scripts and external references removed).
+- Playwright: change the colours and logo in the editor, save, then open the example app's sign-in
+  and compare computed styles. Switch to dark mode and compare.
+- Snapshot: email HTML contains the logo CID and the display name.
+
+---
+
+## Step 9: Emails, Events, Webhooks, Admin Portal settings, Domains (dashboard spec §11–§14)
+
+- **Emails**: configuration toggles (mailer and template-provider wrapper), the SMTP provider card,
+  and the test email.
+- **Events**: filters, detail pane, export.
+- **Webhooks**: endpoint CRUD, deliveries list and detail, resend, test events from captured
+  samples, disable/enable, secret reveal (audited), delete with confirm.
+- **Admin Portal settings**: logo redirect and success URLs passed through to the portal and wizard.
+- **Domains**: the read-only page.
+- **SSO connection page** (implementation §5.7): read view, rename, enable/disable, delete, Edit
+  configuration, and Configure manually opening idp-wizard.
+
+**Tests**
+- Container: an email toggle off means no mail in Mailpit and the WorkOS event still emitted.
+- Container: test event delivery is marked test; resend creates a new delivery; secret reveal is in
+  the admin events.
+- Playwright: create an endpoint pointing at the existing outbound observer, send a test event, and
+  see "Delivered" with the response; disable the endpoint and see no delivery.
+- Playwright: Configure manually opens the wizard; after completing the stand-in corporate IdP
+  setup, the connection shows Active.
+
+---
+
+## Step 10: Team settings and the Activity Log (dashboard spec §15; implementation §9.4, §10)
+
+- **Team**: members list, invite (master user with `executeActionsEmail`), change role, reset MFA,
+  revoke access (type the email), and last-Admin protection.
+- **Activity log**: admin events from master and the environments, with the mapping table to
+  WorkOS-style action names.
+- **Environment creation** (Admin): create the realm, the environment record, the flow and the
+  roles, with admin events enabled.
+
+**Tests**
+- Container: removing the last Admin is refused.
+- Playwright: invite a member (mail in Mailpit), accept, sign in as Support Viewer, and confirm the
+  member is read-only.
+- The activity log lists the actions taken in the earlier steps' tests with the mapped names.
+
+---
+
+## Step 11 (P2): the rest of the in-scope list
+
+Each item is built after P1 is accepted, with its own tests:
+- user impersonation;
+- JWT templates (editor and token issuer);
+- the real-theme branding preview;
+- Split layout;
+- last-used badge;
+- SSO sign-in consent;
+- attribute mapping editing;
+- groups → roles mapping;
+- SSO sessions tab;
+- the Emails → Events log;
+- Analytics (from Keycloak login events);
+- IdP Attributes page;
+- Test SSO page (using the stand-in corporate IdP as the Test Provider);
+- Search;
+- the other OAuth providers (Intuit, Salesforce, Slack, Vercel, Xero).
+
+---
+
+## Acceptance for the admin UI as a whole (P1)
+
+1. A team member signs in to `https://kc.localhost:8443/realms/master/twerkos-dashboard/`, picks
+   env-a, and can do every P1 task of the dashboard spec without opening the Keycloak admin
+   console.
+2. Every change made in the UI takes effect in the unchanged example apps (sign-in methods, policy,
+   branding, redirects, sessions, roles), shown by the Playwright suites of steps 3 to 9.
+3. The existing acceptance suites pass on both SDK sets and on Python, with the default settings.
+4. A Support Viewer can read and cannot write, enforced server-side (container tests for each write
+   route).
+5. Each "Differs from WorkOS" line of the implementation spec is either in the UI's help text or in
+   `docs/admin-ui/differences.md`, written at the end.
+6. Public-repository hygiene holds:
+   - no owner names, home paths, tenant IDs or WorkOS environment IDs in tracked files;
+   - no WorkOS logos or assets in the SPA.
