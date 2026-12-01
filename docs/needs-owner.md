@@ -3,7 +3,8 @@
 Only things the agent could not do itself. Each item says what is needed and what it unblocks.
 Everything else is built and recorded in `progress.md`.
 
-**Open now:** §8, a real Apple sign-in (skipped for now by the owner). Optional: §5, removing what
+**Open now:** §9, five admin UI questions from step 0 (each with a recommendation). §8, a real
+Apple sign-in (skipped for now by the owner). Optional: §5, removing what
 the captures left in the WorkOS Demo environment. Everything else below is done and kept as a record
 of what was set up in the owner's accounts.
 
@@ -133,3 +134,70 @@ name, and bound to that name. The agent did not expose the local stack on its ow
 4. `enterprise-owner-browser.mjs` gains `Apple`, and the sign-in is recorded as the others were.
 
 **Unblocks.** The last part of X4.
+
+## 9. Admin UI: questions from step 0 (2026-12-01)
+
+From [admin-ui/validation.md](admin-ui/validation.md). Each has a recommendation; the specs are
+written to it, so a "yes" needs no further change.
+
+### 9.1 The admin UI answers on every environment hostname
+
+**Found (check 2).** Caddy proxies each environment hostname to the whole server, so
+`https://env-a.localhost:8443/realms/master/twerkos/` and `/admin/master/console/` answer there too.
+A customer-facing hostname then serves the team's admin UI and Keycloak's admin console.
+
+**Recommendation.** The `twerkos` provider answers 404 when the request's host is an
+environment hostname (the extension's `HostRealmResolver` already knows them). The operator guide
+gains a reverse-proxy rule that sends `/admin/` and `/realms/master/` only on the admin host. The
+local Caddyfile gets that rule in step 1.
+
+### 9.2 Invite-only sign-up
+
+**Found (check 6).** With `registrationAllowed=false`, an invited person without an account cannot
+accept: Keycloak refuses `prompt=create` with "Registration not allowed".
+
+**Recommendation.** Keep `registrationAllowed=true` and gate registration with a new authenticator,
+`ext-workos-signup-gate`, which lets a registration through only when sign-up is on or the session
+carries a pending invitation for that email (implementation spec §4.6). The "Sign up" link stays
+visible unless the branding overlay hides it.
+
+**Alternative.** Create the user when the invitation is accepted, and send Keycloak's set-password
+action. That reverses D-31 and adds an email round trip before the first sign-in.
+
+### 9.3 Return and success URLs of the Admin Portal and the SSO wizard
+
+**Found (check 4).** phasetwo-admin-portal 0.66 and idp-wizard 0.63 accept no return or success
+URL. The wizard ends on "Setup is complete — you can close this window." WorkOS's `return_url` and
+`success_url` and the dashboard's Admin Portal settings therefore have no effect.
+
+**Recommendation.** Add an optional `return_url` to both apps, in the Phase Two repositories:
+- the wizard shows a "Back to <app>" button on its completion step and in the header;
+- the portal shows the same in its header;
+- the URL travels in the portal-link token, so it cannot be injected through the query string.
+
+The extension then passes the stored URL. Until then the dashboard marks the settings "not yet
+used".
+
+### 9.4 Organization SSO requirement in a Phase Two attribute
+
+**Found (reading keycloak-orgs 0.197, not exercised).** Phase Two lets anyone holding the
+organization role `manage-organization` rewrite organization attributes (`PUT
+/realms/{realm}/orgs/{id}`). That includes the `org-admin-<orgId>` user that portal sessions run as.
+D-14's `workos.require_sso` is such an attribute, so an organization's own admin could turn its SSO
+requirement off through the Phase Two API.
+
+**Recommendation.** Move the policy into the extension's `WOS_ORG` table in step 3, as the
+implementation spec now says (§5.3). Confirm whether a fix is also wanted before then, for example
+by ignoring the attribute when its last writer was not a realm admin.
+
+### 9.5 Radius and font tokens in the phasetwo-ui login theme
+
+**Found (check 3).** keycloak-themes 0.94 emits `--radius` and `--font-sans` from
+`_providerConfig.assets.theme.v2.radius` and `fontFamily`. The admin portal uses them; the
+`phasetwo-ui` login theme does not (compiled Tailwind values). The older `attributes-v2` theme uses
+none of the v2 tokens.
+
+**Recommendation.** Fix phasetwo-ui in keycloak-themes to read both variables, as the portal does.
+Until a release carries it, the extension writes overlay CSS for radius and font (implementation
+spec §6), and removes it when the theme catches up.
+

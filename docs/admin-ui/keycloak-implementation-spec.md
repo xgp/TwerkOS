@@ -60,6 +60,25 @@ provider JAR (`dashboard/`, new Maven module) and served by a `RealmResourceProv
 way. There is no separate web server to run, and the SPA and the APIs share an origin, so no CORS
 configuration is needed. Local development runs the SPA on Vite with a proxy to Keycloak.
 
+Serving details (validated in step 0, [validation.md](validation.md) §2):
+- The files live in a login theme named `twerkos` (`theme/twerkos/login/resources/…`, declared in
+  `META-INF/keycloak-themes.json`).
+- The provider reads them with `Theme.getResourceAsStream`, routes by hand
+  (`@GET @Path("{path:.+}")`), and returns `index.html` for any path outside `assets/`.
+- `index.html` is a static resource: no FreeMarker template and no reflection into
+  `FreeMarkerLoginFormsProvider` (the admin portal's way). The SPA's environment (realm, auth server
+  URL, base URL) is served as JSON by the same provider (`GET /realms/master/twerkos/env.json`).
+- Keycloak's security-headers filter overwrites a response's `Content-Security-Policy` with the
+  realm's default. The provider therefore calls
+  `session.getProvider(SecurityHeadersProvider.class).options().skipHeaders()` and sets every header
+  itself: the CSP, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`,
+  `Strict-Transport-Security` and `X-Robots-Tag: none`.
+- The new module declares AutoService under `annotationProcessorPaths`, as the extension does: JDK
+  23+ does not run processors found on the class path.
+- Keycloak answers `/realms/master/…` and `/admin/…` on every hostname it is proxied for, including
+  the environment hostnames. Whether to restrict the admin UI to the admin host is an owner question
+  (`docs/needs-owner.md`).
+
 **UI-D2: dashboard sign-in through the master realm.**
 - Team members are users of the master realm. The SPA signs in with the public client
   `twerkos` (standard flow, PKCE S256, exact redirect URI
@@ -83,6 +102,17 @@ roles:
 
 - The SPA reads the roles from the token only to hide controls. The dashboard API enforces every
   check with `AdminPermissionEvaluator` (§2.2).
+- (validated in step 0) Keycloak evaluates the composite per request. A role change applies to the
+  next call, and the token's `resource_access` held no `<realm>-realm` roles. The SPA therefore keys
+  its controls on the `dashboard-*` master role (realm role, through the `roles` scope on `twerkos`;
+  step 1 tests the claim) and the environment's type, not on per-realm client roles.
+- (validated in step 0) Reads of the existing operator API (`GET …/workos/config`,
+  `…/environment`) need only `view-realm`, so every team role can read them. Writes need
+  `manage-realm`.
+- (validated in step 0) Phase Two's own admin endpoints (`/realms/{realm}/orgs/…`) check the
+  `<realm>-realm` roles `view-organizations`, `manage-organizations` and `create-organization`, and
+  answer 401 without them. The composites above do not include them, because the SPA never calls
+  Phase Two directly (UI-D5). Add them only if a later feature does.
 - Differs from WorkOS: Keycloak also grants the master realm's own administration to `dashboard-admin`.
   The owner may prefer a dedicated "team" realm with no master rights; see the open questions in
   §11.
@@ -169,15 +199,15 @@ source of truth.
 | `magic_auth` | enabled | flow execution (§4.1) |
 | `sso` | signin_consent | `_providerConfig.workos.sso.signin-consent` (P2) |
 | `providers/{slug}` | enabled, credentials (`own`), client_id, client_secret (write-only), scopes[], return_tokens; Apple: team_id, service_id (client_id), key_id, private_key (write-only) | the Keycloak identity provider with alias = slug; `return_tokens` → `storeToken` |
-| `signup` | enabled | realm `registrationAllowed` |
+| `signup` | enabled | `_providerConfig.workos.signup.enabled` (new, default true), enforced by `ext-workos-signup-gate` (§4.6). Realm `registrationAllowed` stays `true` so that invitations can register (validated in step 0) |
 | `invitations` | expiry_days (1–30) | `_providerConfig.workos.invitations.expiry-days` (new; the extension uses it as the default) |
 | `mfa` | mode (`off` \| `optional` \| `required`) | the flow's OTP subflow and required action (§4.3); `_providerConfig.workos.mfa.mode` |
 | `localization` | enabled, fallback_locale | realm `internationalizationEnabled`, `supportedLocales` (every locale Keycloak ships), `defaultLocale` |
 | `impersonation` | enabled | `_providerConfig.workos.impersonation.enabled` (P2) |
 | `roles` | multiple_roles | existing `_providerConfig.workos.multiple-roles` |
-| `emails` | magic_auth, invitation, email_verification, password_reset (booleans) | `_providerConfig.workos.emails.<type>.enabled` (new; default true) |
+| `emails` | magic_auth, invitation, email_verification, password_reset (booleans) | `_providerConfig.workos.emails.<type>.enabled` (new; default true). The templates each type covers are listed in §8 (validated in step 0) |
 | `smtp` | host, port, from, from_display_name, reply_to, auth, user, password (write-only), starttls, ssl | realm `smtpServer` |
-| `admin_portal` | logo_redirect_url, success_url_sso, success_url_domain_verification | `_providerConfig.workos.portal.*` (new; the portal-link code uses them as defaults) |
+| `admin_portal` | logo_redirect_url, success_url_sso, success_url_domain_verification | `_providerConfig.workos.portal.*` (new; the portal-link code uses them as defaults). Neither the admin portal (0.66) nor idp-wizard (0.63) honours a return or success URL (validated in step 0, §5.8) |
 | `branding` | §6 | §6 |
 
 Rules:
@@ -225,7 +255,7 @@ workos browser
 | WorkOS method | Keycloak mechanism | Notes and differences |
 |---|---|---|
 | Email + Password | `auth-password-form` execution; realm password policy | Turning it off also removes the password field from registration: the realm's registration flow `workos registration` gets its "Password validation" form action set to DISABLED. *Differs:* the policy applies at registration, reset **and** admin-set passwords. |
-| Passkeys | `webauthn-authenticator-passwordless` execution; realm `webAuthnPolicyPasswordless*`: RP ID = environment hostname, user verification `required`, resident key `required`, attestation `none` | Progressive enrollment: a new required action `ext-workos-passkey-prompt`, adapted from Auth.it's `AddPasskeyRequiredAction`. It is triggered for users with a password and no passkey when the setting is on. It offers "Add passkey", "Not now" (re-prompt after 14 days, user attribute `workos.passkey-prompt-at`) and "Don't ask again". |
+| Passkeys | `webauthn-authenticator-passwordless` execution; realm `webAuthnPolicyPasswordless*`: RP ID = environment hostname, user verification `required`, resident key `required`, attestation `none` | Progressive enrollment: a new required action `ext-workos-passkey-prompt`, adapted from Auth.it's `AddPasskeyRequiredAction`. It is triggered for users with a password and no passkey when the setting is on. It offers "Add passkey", "Not now" (re-prompt after 14 days, user attribute `workos.passkey-prompt-at`) and "Don't ask again". Keycloak lists the passkey alternative only for a user who already has a passkey credential (`configuredFor`); enrolment happens only through this required action (validated in step 0). Toggling any method is a requirement change on its execution and takes effect on the next sign-in. |
 | Magic Auth | `ext-email-otp` execution (the six-digit code already used by the hosted bridge, NS-15) | Code lifetime stays 10 minutes. |
 | Single Sign-On | Phase Two Home IdP Discovery plus org IdPs (keycloak-orgs) | The "Redirect URI is missing" warning is computed from the default application (§7). Sign-in consent is P2: a new authenticator `ext-workos-sso-consent` in the post-broker-login flow shows the IdP email and origin, and Deny returns `error=signin_consent_denied` to the application. |
 
@@ -297,8 +327,9 @@ workos browser
 | Intuit, Salesforce, Slack, Vercel, Xero | `oidc` with the provider's discovery URL (Slack, Salesforce, Xero, Intuit) or `oauth2` | P2. Each needs a tested template. |
 
 - The provider row shows the Keycloak broker redirect URI
-  `https://<env-host>/realms/<realm>/broker/<slug>/endpoint`. The environment hostname is expected
-  to route `/realms/<realm>/…` through the extension's routing filter; step 0 checks this.
+  `https://<env-host>/realms/<realm>/broker/<slug>/endpoint`. This URL is routed on the environment
+  hostname: the routing filter leaves `/realms/…` alone, and the realm's `frontendUrl` makes Keycloak
+  build broker and SAML ACS URLs on that host (validated in step 0).
 - **"Demo credentials" do not exist.** The radio is replaced by a note: "This server has no shared
   demo credentials; enter your app's credentials." *Differs.*
 - The name and picture refresh on each sign-in: the IdP `syncMode` is `FORCE` for `firstName`,
@@ -310,7 +341,7 @@ workos browser
 | WorkOS feature | Implementation |
 |---|---|
 | Hosted UI | Always on. The card is read-only: "Sign-in pages are always hosted by this server." *Differs:* there is no headless-only mode switch. The headless API is always available too. |
-| Sign-up | `registrationAllowed`. An invite-only app: with sign-up off, the hosted invitation acceptance still registers the invited email. The extension's invitation bridge must create the user before Keycloak's registration check; the build plan checks this in step 0. |
+| Sign-up | `_providerConfig.workos.signup.enabled` (validated in step 0). With realm `registrationAllowed=false`, Keycloak refuses `prompt=create` before any registration flow runs ("We are sorry... Registration not allowed"), which breaks hosted invitation acceptance for new addresses. So: realm `registrationAllowed` stays `true` on every environment. A new authenticator `ext-workos-signup-gate` is the first REQUIRED execution of the environment's registration flow (`workos registration`, created by UI-D7 with the browser flow). It passes when sign-up is on, or when the authentication session belongs to a bridge request (`WOS_AUTH_REQUEST`, looked up by the session's `state` client note) whose `INVITATION_ID` names a pending invitation for the same email. Otherwise it shows "Sign-up is disabled for this application" (`signup_disabled`). The "Sign up" link stays in the page unless the branding overlay hides it (`workosSignupEnabled` login attribute); *differs*: a visitor can reach the refusal page. |
 | Invitations expiry | `_providerConfig.workos.invitations.expiry-days`; the API's `expires_in_days` overrides it per call. |
 | MFA | §4.3 |
 | Localization | Keycloak internationalization. Fallback = `defaultLocale`. *Differs:* the hosted pages and emails use Keycloak's message bundles plus the extension's three templates. Locales Keycloak has no bundle for fall back to English. |
@@ -342,12 +373,19 @@ Everything here goes through the extension's `core` services and keycloak-orgs.
 
 ### 5.2 Users
 - List and search: `core/Users`. Keycloak's user search already excludes service-account users
-  (`UserModel.INCLUDE_SERVICE_ACCOUNT` defaults to false). The dashboard API also excludes users
-  marked internal (`workos.internal=true`), such as the idp-wizard's helper accounts if any are
-  found in step 0.
+  (`UserModel.INCLUDE_SERVICE_ACCOUNT` defaults to false). The dashboard API also excludes the
+  helper accounts with the extension's existing `Directory.isInternal(UserModel)` (validated in
+  step 0). Two kinds exist:
+  - Phase Two's per-organization admin `org-admin-<orgId>` (username
+    `org-admin-<orgId>@noreply.phasetwo.io` where email is the username), which the portal and
+    wizard sessions run as (D-44);
+  - the extension's `workos-api-internal`.
+
+  They carry no marking attribute, so no `workos.internal` attribute is introduced.
 - **Status Active/Inactive, sign-in count, last sign-in**: the extension's event listener
   (`ext-event-workos`) updates the user attributes `workos.sign-in-count` and
-  `workos.last-sign-in-at` on every successful `LOGIN`, `CODE_TO_TOKEN` of the hosted bridge, and
+  `workos.last_sign_in_at` (the attribute `core/Sessions` already writes, `Directory.LAST_SIGN_IN_ATTR`;
+  validated in step 0) on every successful `LOGIN`, `CODE_TO_TOKEN` of the hosted bridge, and
   headless grant. "Inactive" = no sign-in recorded. *Differs:* users who signed in before this
   change show "Inactive" until their next sign-in.
 - **Create user**:
@@ -367,9 +405,21 @@ Everything here goes through the extension's `core` services and keycloak-orgs.
 - **Delete**: `confirm: "DELETE USER"`.
 
 ### 5.3 Organization policies and JIT
-Stored per organization in the extension's organization record. Add columns to `WosOrgEntity`
-through a new changelog, or use keycloak-orgs organization attributes if the record has no place;
-step 0 decides.
+Stored in the extension's tables, not in keycloak-orgs organization attributes (validated in step
+0). Phase Two lets anyone holding the organization role `manage-organization` rewrite those
+attributes through `PUT /realms/{realm}/orgs/{id}`. That includes the organization's
+`org-admin-<orgId>` user, whom portal and wizard sessions run as (D-44). A security policy must not
+be editable by the organization it constrains.
+- New columns on `WOS_ORG` (one row per organization already, keyed by `ORG_ID` with `REALM_ID`), in
+  a new dated changelog: `DOMAIN_POLICY_MFA`, `DOMAIN_POLICY_AUTO_MEMBERSHIP`,
+  `DOMAIN_POLICY_METHODS` (comma-separated method slugs), `DOMAIN_SSO_REQUIRED`,
+  `GUEST_SSO_REQUIRED`, `MFA_REQUIRED`, `SSO_JIT`.
+- New column `IN_DOMAIN_POLICY` on `WOS_ORG_DOMAIN`. The one-organization-per-domain rule is checked
+  in `core/Orgs` under the same pessimistic lock as domain verification. A partial unique index is
+  not portable across the database matrix.
+- The existing keycloak-orgs attribute `workos.require_sso` (D-14) is read once into
+  `DOMAIN_SSO_REQUIRED`/`GUEST_SSO_REQUIRED` by a `PostMigrationEvent` back-fill, then ignored.
+  Owner question on the attribute in the meantime (`docs/needs-owner.md`).
 
 | Policy | Fields | Default |
 |---|---|---|
@@ -395,9 +445,15 @@ Runtime:
 ### 5.5 Invitations
 `core/Invitations`.
 - The dashboard sends invitations for the **default application**, as WorkOS does.
-- An invitation with an organization creates the pending membership and the user, as observed in
-  WorkOS. The extension's current behaviour is checked in step 0, and aligned if it creates them
-  only at acceptance.
+- (validated in step 0) Sending an invitation creates only the `WOS_INVITATION` row and, for an
+  organization, its Phase Two mirror row. No user and no membership exist until acceptance, as D-31
+  decided. WorkOS creates both at once (captured), and that difference stays: a pre-created user
+  without credentials could not use Keycloak's sign-up page (step 0 check 6 confirms the sign-up
+  path is the one invitees take).
+- The organization's Users tab lists open invitations of addresses without an account as
+  **Pending** rows built from `WOS_INVITATION` (no user link; the row menu offers Resend and
+  Revoke). Invitations of existing users appear as their pending membership, which the extension
+  already derives. *Differs*: the user's own page does not exist until the invitation is accepted.
 - Resend and revoke (pending only, otherwise 400 `invite_not_pending`).
 - Staging quota: 100 sends per 24 h per environment, 429 `rate_limit_exceeded`, counted in the
   existing idempotency/rate tables.
@@ -427,8 +483,19 @@ a few direct edits.**
      (intent `sso`, the existing D-44 mechanism).
   2. The SPA opens it in a new tab.
   3. The provider picked in the dialog is passed through to the wizard so it opens at that
-     provider's wizard where one exists (step 0 checks the wizard's deep-link parameter).
-  4. The provider list is the set of wizards in the idp-wizard JAR, not WorkOS's list.
+     provider's wizard (validated in step 0, idp-wizard 0.63, wizard v2):
+     - the portal link records `provider` and `protocol`;
+     - `Portal.launch` makes the token's target
+       `/realms/{realm}/wizard/wizard/{providerId}/{protocol}?org_id={phaseTwoOrgUuid}` instead of
+       `/realms/{realm}/wizard/`;
+     - `org_id` is the Phase Two organization UUID, not the WorkOS `org_…` ID; without it the wizard
+       asks the user to pick an organization;
+     - `…/wizard/wizard/{providerId}` alone opens that provider's protocol picker;
+     - an unknown provider ID falls back to the provider list.
+  4. The provider list is the set of wizards in the idp-wizard JAR (`data/providers`: `entraid`,
+     `okta`, `google`, `auth0`, `adfs`, `pingfederate`, `onelogin`, `jumpcloud`, generic `saml`,
+     `openid`, …), not WorkOS's list. The dashboard ships that list as a static table, checked
+     against the JAR on a version bump.
 - **Connection page**, read from the Keycloak identity provider of the organization:
 
 | WorkOS field | Keycloak source |
@@ -441,7 +508,7 @@ a few direct edits.**
 | OIDC auth method, algorithm, userinfo, PKCE | `clientAuthMethod`, `validateSignature`/algorithm, `disableUserInfo`, `pkceEnabled` and `pkceMethod=S256` |
 | Status Active/Inactive | IdP enabled **and** configuration complete (SSO URL and certificate, or issuer and client ID) |
 | Attribute mapping | the IdP's attribute-importer mappers for `email`, `firstName`, `lastName` and the NameID or `sub` subject (P2 editing; P1 read-only) |
-| Groups → roles | P2. IdP mappers that set org roles; step 0 checks what keycloak-orgs provides for org-role mapping from IdP claims |
+| Groups → roles | P2. keycloak-orgs 0.197 mappers (validated in step 0): `oidc-advanced-org-role-idp-mapper` (config `claims` = JSON list of `{key, value}`, `are.claim.values.regex`), `saml-advanced-org-role-idp-mapper` (`attributes`, `are.attribute.values.regex`), `oidc-hardcoded-org-role-idp-mapper`; all with `org` (organization **name**), `org_role`, `org_add`. One mapper grants one role and revokes it on a later sign-in that no longer matches. The dashboard API owns these mappers: it writes one per group → role row, renames `org` with the organization, and emits `organization_membership.updated` for the grant, because the mapper writes Phase Two's role model directly and no WorkOS event follows (observed). Role priority and the multiple-roles setting are applied by the dashboard's post-broker step, not by the mapper |
 | Sessions tab | P2: Keycloak `IDENTITY_PROVIDER_LOGIN` and `…_ERROR` events for the alias, with the error explained |
 
 - **Direct edits in P1**: rename (IdP `displayName`), enable/disable, delete (`confirm:
@@ -458,43 +525,64 @@ a few direct edits.**
 - Revoking also ends portal sessions started from the link (Keycloak user sessions of the portal
   client for that link's helper user; see D-44).
 - Inviting an IT contact sends the link by email with the extension's mailer (new template
-  `portal-setup-link`). The link is shown in full only at creation; afterwards the dashboard shows
+  `workos-portal-setup-link`). The link is shown in full only at creation; afterwards the dashboard shows
   its state, expiry and Revoke. This matches WorkOS's announced "shown once" change.
 - Environment Admin Portal settings (logo redirect, success URLs) are the `admin_portal` group
-  (§3). They are passed to the portal and the idp-wizard as their return URLs; step 0 checks which
-  parameters they accept.
+  (§3). (validated in step 0) Neither the admin portal 0.66 nor idp-wizard 0.63 reads a return,
+  redirect or success URL. The wizard ends on "Setup is complete — you can close this window."; the
+  portal has no exit link. The extension already stores the WorkOS `return_url`/`success_url` on the
+  portal link (`WosPortalLinkEntity`) but does not use them. Until the portal and wizard accept a
+  return URL (owner question, `docs/needs-owner.md`), the settings are stored and shown with the
+  note: "Not yet used by the setup pages on this server" (*differs*).
 
 ---
 
 ## 6. Branding
 
-**UI-D9: branding uses Phase Two's attributes login theme, with WorkOS-named controls on top.**
-- Phase Two's `keycloak-themes` (0.94, in the image) provides:
-  - the login theme `attributes-v2`, whose CSS is generated from realm attributes
-    (`_providerConfig.assets.login.*` design tokens with light and dark values and derived colours,
-    class `LoginThemeCss`);
-  - logo and favicon attributes (`_providerConfig.assets.logo.url`, …);
-  - custom login CSS;
-  - Mustache email templates with branding attributes.
-- Setting the environment's `loginTheme` to `attributes-v2` and writing those attributes gives a
-  branded login without new theme code.
+**UI-D9: branding uses Phase Two's `phasetwo-ui` login theme and its realm attributes, with
+WorkOS-named controls on top.** (validated in step 0, [validation.md](validation.md) §3)
+- Phase Two's `keycloak-themes` (0.94, in the image) serves `GET /realms/{realm}/assets/css/login.css`
+  (`AssetsResourceProvider`). The CSS holds:
+  - design tokens generated by `LoginThemeCss` from `_providerConfig.assets.theme.v2.*`, under
+    `:root` (light) and `.dark`;
+  - the legacy PatternFly variables from `_providerConfig.assets.login.{primaryColor,secondaryColor,backgroundColor}`;
+  - the custom CSS `_providerConfig.assets.login.css`, appended last.
+- `GET /realms/{realm}/assets/img/{logo,favicon,appicon}` answers 303 to
+  `_providerConfig.assets.{logo,favicon,appicon}.url`, or to the theme's default.
+- The login theme that consumes the tokens is **`phasetwo-ui`** (Keycloakify):
+  - it loads `login.css` and puts `dark` on `<html>` from `prefers-color-scheme`, with a toggle;
+  - the older `attributes-v2` theme loads the same CSS, but its styles use only the PatternFly
+    variables, so the v2 tokens have no effect there;
+  - the environment's `loginTheme` is `phasetwo-ui`.
+- The v2 tokens cover colours only in practice. `--radius` and `--font-sans` are emitted but
+  phasetwo-ui's compiled classes do not read them (buttons stay `rounded-md`, the font stays
+  "Inter var"). So radius, font, appearance and logo display are applied by **the extension's
+  overlay CSS**: the branding save writes rules against phasetwo-ui's DOM into the custom-CSS
+  attribute, after the team member's own custom CSS, between marker comments.
+- Phase Two's Mustache email theme receives no branding variables, and the stack runs the plain
+  FreeMarker email provider; email branding is in §8.
 
 | WorkOS control | Attribute(s) | Notes |
 |---|---|---|
-| Page background (light, dark) | token `background` (light, dark) | step 0 pins the exact attribute key names from `LoginThemeCss` |
-| Button background | token `primary` | |
-| Button text | token `primary-foreground` | |
-| Links | token `accent` (or `ring` if links use it; step 0) | |
-| Corner radius None…Full | token `radius` = 0, 0.25, 0.5, 0.75, 9999 rem | |
-| Font family | token `font`, plus a Google Fonts `<link>` | the font list is a fixed allow-list (no arbitrary URLs) |
-| Preferred appearance | token `appearance` (`light`, `dark`, `system`) | if the theme has no switch: the extension serves a small CSS overlay |
-| Logo, Logo icon, Favicon (light, dark) | the extension's asset store (§6.1); `_providerConfig.assets.logo.url` = the served URL | |
-| Logo display | `_providerConfig.workos.branding.logo-display` | theme template option; step 0 checks support, otherwise an overlay template |
-| Display name | realm `displayName` (and `displayNameHtml` cleared) | used by Keycloak pages and emails |
-| Terms, Privacy URLs | `_providerConfig.workos.branding.terms-url`, `privacy-url` | rendered by the overlay template |
-| Custom CSS (per element) | concatenated into Phase Two's custom-CSS attribute | element selectors are documented for the Keycloak theme (§6.2); WorkOS's `data-hak-page` selectors do not exist (*differs*) |
-| Layout Split, content panel | P2 | needs an overlay template |
+| Page background (light, dark) | `_providerConfig.assets.theme.v2.background`, `…darkBackground` | phasetwo-ui paints the form side with `primary` and the logo side with `background` (split layout) |
+| Button background | `…theme.v2.primary`, `…darkPrimary` | a dark value falls back to the light one |
+| Button text | `…theme.v2.primaryForeground`, `…darkPrimaryForeground` | computed for contrast when unset |
+| Links | `…theme.v2.primary` (links and the focus ring use `primary`; `ring` derives from it) | |
+| Other surfaces | `foreground`, `secondary`, `secondaryForeground`, `muted`, `mutedForeground`, `border`, and derived `card`, `cardForeground`, `accent`, `accentForeground`, `input`, `ring`; each with a `dark…` key | values must be hex, a CSS keyword or a colour function; others are dropped |
+| Corner radius None…Full | `…theme.v2.radius` (kept for the portal, which reads it) **and** overlay rules for `button`, `input` and the card | 0, 0.25, 0.5, 0.75 rem, 9999px |
+| Font family | `…theme.v2.fontFamily` (portal) **and** overlay `font-family` on `body`, with `@font-face` rules for the allow-listed fonts | an `@import` cannot follow the generated rules in `login.css` |
+| Preferred appearance | overlay: `light` and `dark` pin the token set by repeating the chosen values under both `:root` and `.dark`, and hide the toggle; `system` writes nothing | no attribute exists for it |
+| Logo, Logo icon, Favicon | the extension's asset store (§6.1); `_providerConfig.assets.logo.url`, `…appicon.url`, `…favicon.url` = the served URLs | one URL each; dark variants are an overlay rule, checked in step 8 |
+| Logo display | `_providerConfig.workos.branding.logo-display`, applied by overlay rules | the theme has no option |
+| Display name | realm `displayName` (and `displayNameHtml` cleared) | used by Keycloak pages, the portal, the wizard and emails |
+| Terms, Privacy URLs | `_providerConfig.workos.branding.terms-url`, `privacy-url` | needs a template change in phasetwo-ui (it has a `terms.ftl` page, not footer links): P2, or an owner-approved Phase Two theme change |
+| Custom CSS (per element) | the team member's CSS goes into `_providerConfig.assets.login.css` before the overlay block | selectors target phasetwo-ui's DOM: `#kc-form-login`, `#username`, `#kc-registration`, `#kc-social-providers`, `#social-<alias>`; there is no `#kc-page-title`. WorkOS's `data-hak-page` selectors do not exist (*differs*) |
+| Layout Split / Centered | phasetwo-ui is split by default; Centered is an overlay rule | Split moves from P2 to P1 at no cost; the content panel stays P2 |
 | Last used sign-in badge | P2 | needs a cookie and template support |
+
+- phasetwo-ui lists every enabled identity provider of the realm as a button, including
+  organization IdPs. The overlay hides `#social-<alias>` for organization IdPs; the policy gate
+  (§4.4) keeps refusing them.
 
 ### 6.1 Assets
 - A new table `WOS_ASSET` holds `id`, `realm`, `kind`, `variant` (light/dark), `content_type`,
@@ -520,9 +608,15 @@ a few direct edits.**
 - "Copy from environment": `GET` another environment's branding (the caller needs view-realm
   there), shown as a diff, then saved.
 - "Reset to defaults": deletes the attributes.
-- Admin Portal branding: the Phase Two admin portal and idp-wizard read realm branding; step 0 checks
-  which attributes they honour. Until then the dashboard shows the Admin Portal tab with a note on
-  what applies.
+- Admin Portal branding (validated in step 0):
+  - The admin portal 0.66 applies every `_providerConfig.assets.theme.v2.*` token: background,
+    primary, radius and font were all visible. It also takes the logo, favicon and app-icon URLs
+    and the realm `displayName`.
+  - idp-wizard 0.63 takes only `_providerConfig.assets.logo.url`, the realm `displayName` and
+    `_providerConfig.wizard.appName` (shown as its title), and keeps Phase Two's palette.
+  - The Admin Portal tab therefore says "Colours and fonts apply to the portal; the SSO setup
+    wizard shows your logo and name only" (*differs*). The branding save also writes
+    `_providerConfig.wizard.appName` = the display name.
 
 ---
 
@@ -539,7 +633,7 @@ Applications are the extension's existing model: a Keycloak client per WorkOS cl
 | Initiate login URI | existing `initiate_login_uri` | |
 | Sign-out URIs + default | existing `logout_redirect_uris`, plus a `default` flag | |
 | Sign-up URL, User invitation URL, Password reset URL | new per-application fields; fall back to the existing environment settings (`invitation-url`, `password-reset-url`) and the hosted defaults | the radio "hosted / custom" = null / URL |
-| Maximum session length, inactivity timeout, access token duration | client attributes `client.session.max.lifespan`, `client.session.idle.timeout`, `access.token.lifespan` (Keycloak-native); the extension's token issuer reads them, falling back to `session-max-seconds` and `access-token-seconds` | > 0; token ≤ max session; idle < max session |
+| Maximum session length, inactivity timeout, access token duration | client attributes `client.session.max.lifespan`, `client.session.idle.timeout`, `access.token.lifespan` (Keycloak-native). (validated in step 0) Keycloak's own token endpoint honours them, but today the extension's issuer, which issues every application token, ignores them: it uses only `_providerConfig.workos.access-token-seconds` and `session-max-seconds`, and has no inactivity timeout. New work in step 7: `core/Tokens.lifetimeSeconds()` and `core/Sessions.maxSessionMs()` read the client attribute first, then the environment setting. The inactivity timeout is enforced at refresh against a new `WOS_SESSION.LAST_REFRESHED_AT` column | > 0; token ≤ max session; idle < max session |
 | CORS allowed web origins | client `webOrigins` | as for redirect URIs below |
 
 **UI-D10: redirect and CORS rules follow WorkOS, implemented in the extension.**
@@ -575,10 +669,23 @@ Applications are the extension's existing model: a Keycloak client per WorkOS cl
 
 | Dashboard | Implementation |
 |---|---|
-| Configuration toggles | `_providerConfig.workos.emails.<type>.enabled`. The extension's mailer (`core/Emails`) checks the toggle before sending invitation, Magic Auth, email-verification and password-reset mail. The WorkOS event is always emitted. Keycloak-native emails (Keycloak's own verify-email and reset actions when used by the hosted pages) follow the same toggle through a wrapper `EmailTemplateProvider` that skips the send when the toggle is off. Step 0 lists which templates Keycloak sends in each hosted flow. |
+| Configuration toggles | `_providerConfig.workos.emails.<type>.enabled`. The extension's mailer (`core/Emails`) checks the toggle before sending invitation, Magic Auth, email-verification and password-reset mail. The WorkOS event is always emitted. Emails sent by Keycloak or keycloak-magic-link during hosted flows follow the same toggle through a wrapper `EmailTemplateProvider` (FreeMarker-based) that skips the send when the toggle is off. The template list is below (validated in step 0). |
 | Provider | **SMTP only** (realm `smtpServer`), shown as one provider card "SMTP" plus "Default (installation)" when the realm has no SMTP. "Send test email" = Keycloak's `testSMTPConnection` to the signed-in team member's email. *Differs:* the SES, Postmark, Resend, SendGrid, Mailgun and Cloudflare API providers are not offered; each of them offers SMTP credentials that work here. |
-| Templates | Content comes from branding (display name, logo, colours) through Phase Two's Mustache email theme. Template HTML is not editable, as in WorkOS. |
+| Templates | (validated in step 0) Phase Two's Mustache email theme passes no branding variables (only `realmName`, `user`, `url`, `locale`) and has no `workos-*` templates, and the stack runs `--spi-email-template-provider=freemarker`. Branding (display name, logo as an inline CID attachment, primary colour) therefore reaches every template through the same wrapper `EmailTemplateProvider`, which adds the attributes `brandName`, `brandLogoCid`, `brandPrimary`. The extension's three FreeMarker templates and overlay copies of the four Keycloak/magic-link templates (in `theme-resources`, named as Keycloak's) use them. `freemarker-plus-mustache` stays off. Template HTML is not editable, as in WorkOS. |
 | Events (P2) | A new `WOS_EMAIL_LOG` table, written by the mailer and the wrapper: type, recipient, template, status `submitted` or `failed` with the error, and time. 30-day retention, purged by the existing purge job. *Differs:* no Delivered/Bounced status and no suppressions, because SMTP gives no delivery feedback. |
+
+Emails per hosted flow and the toggle that governs each (validated in step 0):
+
+| Flow | Template | Sent by | Toggle (`emails.<type>`) |
+|---|---|---|---|
+| Hosted sign-up, invitation sign-up (`verifyEmail=true`) | `email-verification.ftl` | Keycloak, VERIFY_EMAIL required action | `email_verification` |
+| Hosted "Forgot password?" | `password-reset.ftl` | Keycloak, reset-credentials flow | `password_reset` |
+| Hosted Magic Auth code | `otp-email.ftl` (`otpSubject`) | keycloak-magic-link, `ext-email-otp` | `magic_auth` |
+| First broker sign-in onto an existing account (D-14) | `identity-provider-link.ftl` | Keycloak, `idp-email-verification` | none (security mail, always sent) |
+| API Magic Auth and email-verification codes | `workos-code.ftl` | extension, `core/OneTimeCodes` | `magic_auth`, `email_verification` |
+| API password reset | `workos-password-reset.ftl` | extension, `core/PasswordResets` | `password_reset` |
+| Invitation | `workos-invitation.ftl` | extension, `core/Invitations` | `invitation` |
+| Admin Portal setup link (new, §5.8) | `workos-portal-setup-link.ftl` | extension | none |
 
 ---
 

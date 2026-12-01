@@ -9,6 +9,7 @@ These documents are the specification a coding agent builds from.
 | [workos-dashboard-spec.md](workos-dashboard-spec.md) | What the WorkOS dashboard does, page by page: fields, defaults, rules, confirmations. Observed in a WorkOS staging environment and checked against the WorkOS docs. Each area is marked P1, P2 or Out. |
 | [keycloak-implementation-spec.md](keycloak-implementation-spec.md) | How each part is built on Keycloak, Phase Two's extensions and this repository's extension. Decisions UI-D1 to UI-D10, every "Differs from WorkOS" point, and the owner's decisions on the open questions. |
 | [build-plan.md](build-plan.md) | Ordered steps with deliverables and tests, starting with step 0, which validates the assumptions on the local stack. |
+| [validation.md](validation.md) | Step 0: the eleven assumptions checked on the local stack, with evidence, and the spec corrections they caused. |
 | [authit-review.md](authit-review.md) | What the earlier Auth.it UI and extensions contribute, and the defects not to repeat. |
 
 ## The shape of the solution

@@ -41,8 +41,9 @@ specs. Correct the specs where a check fails.
 1. **Cross-realm admin from master.**
    - Setup: create a master user with only the composite `dashboard-support-viewer` built from
      `env-a-realm` client roles.
-   - Expected: `GET /admin/realms/env-a/users` succeeds; `PUT` fails; and the extension's
-     `/admin/realms/env-a/workos/config` returns 403.
+   - Expected: `GET /admin/realms/env-a/users` succeeds; `PUT` fails; and a `PUT` to the extension's
+     `/admin/realms/env-a/workos/config` returns 403. (validated in step 0: the `GET` returns 200,
+     because the operator API grants reads to `view-realm`.)
 2. **Static SPA from a `RealmResourceProvider` in master.**
    - Read the skill's `references/web-apps.md`.
    - Check how `phasetwo-admin-portal-0.66.jar` serves `theme/portal/login/resources/index.html`.
@@ -79,6 +80,10 @@ specs. Correct the specs where a check fails.
 **Done when** `validation.md` covers all 11 checks, the specs are corrected, and any new owner
 question is in `needs-owner.md`.
 
+**Done (2026-12-01).** Results in [validation.md](validation.md): 6 PASS, 4 PARTIAL, 1 FAIL
+(invite-only registration). The corrections are in the implementation spec and in the steps below,
+marked "(validated in step 0)".
+
 ---
 
 ## Step 1: skeletons
@@ -92,11 +97,17 @@ question is in `needs-owner.md`.
 
 ### New Maven module `dashboard/`
 - Packages `admin-ui/dist` into `theme/twerkos/…`.
-- Provides a `RealmResourceProvider` (`twerkos`) that serves files, falls back to
-  `index.html`, and sets the headers:
+- Provides a `RealmResourceProvider` (`twerkos`) that serves files from the login theme `twerkos`,
+  falls back to `index.html` (a static resource, no FreeMarker, no reflection), serves the SPA's
+  environment as `env.json`, and sets the headers:
   - `Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'`;
   - `X-Content-Type-Options: nosniff`;
-  - `Referrer-Policy: no-referrer`.
+  - `Referrer-Policy: no-referrer`;
+  - `X-Frame-Options: DENY`, `Strict-Transport-Security` and `X-Robots-Tag: none`.
+
+  (validated in step 0) Keycloak's security-headers filter overwrites the CSP unless the provider
+  calls `SecurityHeadersProvider.options().skipHeaders()`, after which it must set all six headers
+  itself. Declare AutoService in `annotationProcessorPaths` (JDK 23+).
 - Serves only in the master realm (404 elsewhere).
 
 ### New SPA `admin-ui/` (pnpm)
@@ -113,6 +124,10 @@ question is in `needs-owner.md`.
 - Extension: a container test calls `GET /dashboard/ping` as a Support Viewer (200) and without a
   token (401).
 - SPA: Playwright signs in and sees the shell with the environment switcher listing env-a to env-d.
+- Module: a container test loads `/realms/master/twerkos/`, a deep route and an asset, checks the six
+  headers (the CSP exactly), and gets 404 on `/realms/env-a/twerkos/` and on a `..` path
+  (validated in step 0).
+- The access token of a team member carries the `dashboard-*` role the SPA keys its controls on.
 
 ---
 
@@ -154,6 +169,11 @@ question is in `needs-owner.md`.
   (list, create, resend, revoke), and setup links (create, get, revoke, invite by email).
 - **Runtime**: replace D-14's fixed rule with the domain-policy, organization-policy and JIT
   settings. Defaults keep today's behaviour, so the existing suites pass unchanged.
+- **Storage** (validated in step 0): new columns on `WOS_ORG` and `IN_DOMAIN_POLICY` on
+  `WOS_ORG_DOMAIN` in a new dated changelog (implementation §5.3), not keycloak-orgs attributes;
+  a `PostMigrationEvent` back-fill reads `workos.require_sso`.
+- **Invitations** (validated in step 0): D-31 stands. The Users tab shows invitations of addresses
+  without an account as Pending rows built from `WOS_INVITATION`.
 - **UI**: list, Features tab, Users tab, Invites tab, Settings tab, and the IT contact dialog.
 
 **Tests**
@@ -223,6 +243,9 @@ question is in `needs-owner.md`.
 7. **Providers**: Google, Microsoft, GitHub, Apple (migrate to the `apple` provider), GitLab,
    LinkedIn. The broker redirect URI is shown.
 8. **Features**: sign-up, invitation expiry, localization, and the read-only Hosted UI card.
+   (validated in step 0) Sign-up off is `_providerConfig.workos.signup.enabled=false` plus the new
+   authenticator `ext-workos-signup-gate` in the `workos registration` flow; realm
+   `registrationAllowed` stays `true` (implementation §4.6).
 9. **UI**: the Methods, Providers and Features pages with every dialog of the dashboard spec.
 
 **Tests**
@@ -236,6 +259,8 @@ question is in `needs-owner.md`.
   password sign-in with `sso_required`.
 - Playwright: the example app signs in with password, Magic Auth and passkey (virtual
   authenticator) under the settings set through the UI.
+- Container (validated in step 0): with sign-up off, an invited new address registers through the
+  hosted invitation, and a visitor without an invitation gets `signup_disabled`.
 - Regression: all existing acceptance suites, run with the default settings.
 
 ---
@@ -259,7 +284,10 @@ question is in `needs-owner.md`.
   - a wildcard default is refused;
   - a wildcard URI is accepted in staging and refused in production (`wildcard_disabled`);
   - an expired key returns 401;
-  - per-application access-token lifetime appears in `exp`.
+  - per-application access-token lifetime appears in `exp`;
+  - (validated in step 0: the extension's issuer ignores client attributes today) the
+    per-application maximum session ends the session, and a refresh after the inactivity timeout
+    fails (new `WOS_SESSION.LAST_REFRESHED_AT`).
 - Regression: `bin/poc test` on both SDK sets and `bin/poc python`.
 
 ---
@@ -267,10 +295,14 @@ question is in `needs-owner.md`.
 ## Step 8: Branding (dashboard spec §10; implementation §6)
 
 - **Asset store**: table, upload endpoint with limits and SVG sanitising, and serving endpoint.
-- **Branding settings**: mapping to Phase Two attributes, `loginTheme=attributes-v2` on the
-  environment, display name, logo display, legal links (overlay template if step 0 requires it),
-  and custom CSS.
-- **Email branding**: the Mustache templates receive the display name, logo (CID-inline) and colours.
+- **Branding settings** (validated in step 0): `loginTheme=phasetwo-ui` on the environment; colours
+  to `_providerConfig.assets.theme.v2.*` (light and `dark…` keys); radius, font, appearance, logo
+  display and the Centered layout as the extension's overlay CSS, written into
+  `_providerConfig.assets.login.css` after the team member's custom CSS; display name, also written
+  to `_providerConfig.wizard.appName`. Legal links are P2 (phasetwo-ui has no footer slot).
+- **Email branding** (validated in step 0): a wrapper `EmailTemplateProvider` around FreeMarker adds
+  the display name, the logo (CID-inline) and the primary colour to every template. Phase Two's
+  Mustache theme passes no branding and stays off.
 - **UI**: the overview page and the full-screen editor with the mock preview of five pages and the
   email preview; Copy from environment; Reset.
 
@@ -289,10 +321,14 @@ question is in `needs-owner.md`.
 - **Events**: filters, detail pane, export.
 - **Webhooks**: endpoint CRUD, deliveries list and detail, resend, test events from captured
   samples, disable/enable, secret reveal (audited), delete with confirm.
-- **Admin Portal settings**: logo redirect and success URLs passed through to the portal and wizard.
+- **Admin Portal settings**: logo redirect and success URLs stored and shown. (validated in step 0)
+  The portal 0.66 and wizard 0.63 accept no return or success URL, so they are not applied until the
+  owner decides (needs-owner).
 - **Domains**: the read-only page.
 - **SSO connection page** (implementation §5.7): read view, rename, enable/disable, delete, Edit
-  configuration, and Configure manually opening idp-wizard.
+  configuration, and Configure manually opening idp-wizard at
+  `/realms/{realm}/wizard/wizard/{providerId}/{protocol}?org_id={phaseTwoOrgUuid}`, the target of
+  `Portal.launch` (validated in step 0).
 
 **Tests**
 - Container: an email toggle off means no mail in Mailpit and the WorkOS event still emitted.
@@ -332,7 +368,9 @@ Each item is built after P1 is accepted, with its own tests:
 - last-used badge;
 - SSO sign-in consent;
 - attribute mapping editing;
-- groups → roles mapping;
+- groups → roles mapping, with keycloak-orgs' `oidc-advanced-org-role-idp-mapper` and
+  `saml-advanced-org-role-idp-mapper` managed by the dashboard API, which also emits the
+  membership event the mappers do not (validated in step 0);
 - SSO sessions tab;
 - the Emails → Events log;
 - Analytics (from Keycloak login events);
