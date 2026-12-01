@@ -103,6 +103,7 @@ public final class Environment {
     new Directory(ctx).internalUser();
     relaxNames();
     new TeamRoles(ctx).sync();
+    new Flows(ctx).ensure(); // the environment's sign-in and registration flows (UI-D7)
     HostRealmResolver.reload(ctx.session.getKeycloakSessionFactory());
     return get();
   }

@@ -87,6 +87,10 @@ Realm attributes named `_providerConfig.workos.<key>`, written through `config` 
 | `access-token-seconds` | `300` | Lifetime of a session access token |
 | `session-max-seconds` | `2592000` (30 days) | Maximum lifetime of a session |
 | `password-reset-url` | none | Application URL a password reset link points at; the token is appended |
+| `signup.enabled` | `true` | `false` makes sign-up invite-only (the sign-up gate in the registration flow) |
+| `mfa.mode` | `off` | `off`, `optional` or `required`; Required makes password and emailed-code users enrol an authenticator app |
+| `passkeys.progressive` | `false` | `true` offers users with a password to add a passkey after signing in |
+| `invitations.expiry-days` | `7` | Default invitation expiry, 1 to 30 |
 | `environment-type` | `staging` | `staging` or `production`; drives the admin UI's staging and production rules, and the Sandbox Developer team role |
 
 `_providerConfig.workos.hostname` is the binding itself and is set by `PUT environment`;
@@ -136,6 +140,15 @@ the public ID of the user they are about (`WOS_EVENT.USER_ID`), which the user p
 Attributes named `workos.*` on users, organizations, roles, clients and identity providers are not
 settings: they hold the WorkOS data kept on those objects (`../docs/data-model.md`).
 
+### Sign-in flows and policies
+
+Binding an environment builds (or repairs) its flows: `workos browser` (email step with home IdP
+discovery, the domain-policy gate `ext-workos-policy-gate`, a password, passkey or emailed code, the
+conditional OTP step, the policy check `ext-workos-policy-check`) and `workos registration` (the
+sign-up gate `ext-workos-signup-gate` first). Required action `ext-workos-passkey-prompt` offers a
+passkey. Password policies `workos-zxcvbn(n)` and `workos-pwned` are available to every realm; the
+latter calls Have I Been Pwned with a five-character hash prefix and fails open.
+
 ### Server settings
 
 | Environment variable | Default | Description |
@@ -144,6 +157,7 @@ settings: they hold the WorkOS data kept on those objects (`../docs/data-model.m
 | `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_HOST_RELOAD_SECONDS` | `15` | How often host bindings are re-read |
 | `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_OUTBOX_INTERVAL_MILLIS` | `1000` | Pause between webhook outbox runs |
 | `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_PURGE_INTERVAL_SECONDS` | `3600` | Pause between purge runs |
+| `KC_SPI_PASSWORD_POLICY_WORKOS_PWNED_PWNED_URL` | `https://api.pwnedpasswords.com` | Base URL of the breached-password range API |
 
 ### WorkOS API
 

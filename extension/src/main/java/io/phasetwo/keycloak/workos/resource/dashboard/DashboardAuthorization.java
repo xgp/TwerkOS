@@ -26,8 +26,8 @@ import org.keycloak.events.admin.OperationType;
  */
 @Produces(MediaType.APPLICATION_JSON)
 public class DashboardAuthorization {
-  private final DashboardCall call;
-  private final DashboardPermissions perms;
+  protected final DashboardCall call;
+  protected final DashboardPermissions perms;
 
   public DashboardAuthorization(DashboardCall call) {
     this.call = call;

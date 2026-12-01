@@ -81,6 +81,26 @@ public final class WorkOS {
   public static final String CONFIG_PASSWORD_RESET_URL = CONFIG_PREFIX + ".password-reset-url";
 
   /** Keys an operator may set through the config endpoint (the hostname has its own call). */
+  /** Sign-up open to everyone (default true); off, only invitations register (admin UI §4.6). */
+  public static final String CONFIG_SIGNUP_ENABLED = CONFIG_PREFIX + ".signup.enabled";
+
+  /** MFA mode: off, optional or required (admin UI §4.3). */
+  public static final String CONFIG_MFA_MODE = CONFIG_PREFIX + ".mfa.mode";
+
+  /** Prompt users with a password to add a passkey (admin UI §4.1). */
+  public static final String CONFIG_PASSKEYS_PROGRESSIVE = CONFIG_PREFIX + ".passkeys.progressive";
+
+  /** Default invitation expiry in days, 1 to 30 (admin UI §4.6). */
+  public static final String CONFIG_INVITATION_EXPIRY_DAYS =
+      CONFIG_PREFIX + ".invitations.expiry-days";
+
+  // provider IDs of the sign-in extensions of the admin UI (implementation spec §4)
+  public static final String SIGNUP_GATE_ID = "ext-workos-signup-gate";
+  public static final String SIGNUP_GATE_FORM_ID = "ext-workos-signup-gate-form";
+  public static final String POLICY_GATE_ID = "ext-workos-policy-gate";
+  public static final String POLICY_CHECK_ID = "ext-workos-policy-check";
+  public static final String PASSKEY_PROMPT_ID = "ext-workos-passkey-prompt";
+
   public static final List<String> CONFIG_KEYS =
       List.of(
           "default-role",
@@ -94,5 +114,9 @@ public final class WorkOS {
           "access-token-seconds",
           "session-max-seconds",
           "password-reset-url",
-          "environment-type");
+          "environment-type",
+          "signup.enabled",
+          "mfa.mode",
+          "passkeys.progressive",
+          "invitations.expiry-days");
 }

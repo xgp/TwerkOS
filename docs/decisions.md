@@ -869,3 +869,44 @@ replace its fixed priority and its "an environment role cannot be deleted".
 - **Turning multiple roles off** keeps each membership's highest-priority role and reports every
   membership it changes.
 - **Not built:** group-to-role mapping (P2) — the resolver is unit-tested for when it comes.
+
+## D-60 Admin UI step 6: the extension owns the sign-in flows; how the authenticators decide
+
+Recorded while building step 6 of [admin-ui/build-plan.md](admin-ui/build-plan.md).
+
+- **Binding an environment builds its flows** (UI-D7): `workos browser` as the stack's setup built it
+  (email step with home IdP discovery, then a password, a passkey or an emailed code, the conditional
+  OTP step) plus `ext-workos-policy-gate` after the email step and `ext-workos-policy-check` last; and
+  `workos registration`, a copy of Keycloak's with `ext-workos-signup-gate` first and the form action
+  `ext-workos-signup-gate-form` in its form. An existing flow is repaired, not rebuilt.
+  `stack/setup/setup.mjs` now leaves the flow to the extension and keeps its own code only for an
+  extension that does not build it.
+- **The sign-up gate has two parts.** The authenticator refuses a registration with sign-up off unless
+  the sign-in comes from the hosted bridge accepting a pending invitation; the form action then
+  refuses any address but the invited one, so an invitation cannot be used to register someone else.
+- **Keycloak 26.8 asks an invitee for the password after the email is verified** (realm
+  `verifyEmail`): the registration form has no password field. Unchanged here.
+- **The policy check decides after use.** A method the domain policy does not allow is refused once
+  used (`policy_method_not_allowed`); the gate's `workosAllowedMethods` form attribute lives only for
+  the request that renders the email step, so Keycloak's own theme still lists every method. The
+  branded theme (step 8) can hide them; until then the refusal is the enforcement (implementation
+  spec §4.4 *differs*).
+- **MFA:** Off and Optional leave the flow as it is (D-27: an enrolled user is still challenged);
+  Required, a domain policy's MFA or the organization policy's MFA (for the organization named in the
+  bridge request) add `CONFIGURE_TOTP` for a password or emailed-code sign-in of a user without an
+  authenticator app. A passkey sign-in satisfies MFA.
+- **Password policies** are two `PasswordPolicyProvider`s: `workos-zxcvbn(n)` (zxcvbn4j 1.9.0, MIT,
+  bundled and relocated in the provider JAR) and `workos-pwned` (Have I Been Pwned range API,
+  five-character prefix, two-second timeout, fails open with a warning; base URL
+  `KC_SPI_PASSWORD_POLICY_WORKOS_PWNED_PWNED_URL`). The dashboard's settings map to the policy string
+  and keep every rule they do not manage.
+- **Providers** are Keycloak identity providers with the WorkOS slug as alias, `syncMode FORCE`, and
+  write-only secrets (`********`). Saving Apple replaces an Apple provider made with generic OIDC by the
+  `apple` provider of the Phase Two image. Sign-in with Apple's client secret is the private key.
+- **Two more internal Keycloak APIs** (`// KC 26.8:` comments): `AuthenticationProcessor.getClientData`
+  for the gate's redirect to a connection, as Keycloak's IdP redirector builds it, and
+  `AuthenticationManagementResource.copyFlow` for the registration flow.
+- **The browser-level checks are Playwright tests** (`admin-ui/e2e/authentication.spec.ts`, on env-c,
+  whose plain-HTTP localhost origin allows WebAuthn): the container image of the extension's tests has
+  neither Phase Two's home IdP discovery nor its emailed-code authenticator, so the flows cannot run
+  there. The container tests cover the settings API and the flow structure.

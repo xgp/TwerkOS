@@ -69,7 +69,8 @@ class DashboardContractTest {
   /** Collects "verb /path" for resource methods, following sub-resource locators. */
   private static void walk(Class<?> type, String prefix, Set<String> out, int depth) {
     if (depth > 6) return;
-    for (Method m : type.getDeclaredMethods()) {
+    for (Method m :
+        type.getMethods()) { // public, inherited included (settings classes extend each other)
       Path p = m.getAnnotation(Path.class);
       String path = p == null ? prefix : join(prefix, p.value());
       String verb = null;

@@ -60,11 +60,14 @@ public class DashboardResource {
     return new DashboardInvitations(call);
   }
 
-  /** Roles, permissions and the multiple-roles setting: each route checks the Settings area. */
+  /**
+   * Settings: roles, permissions, authentication methods, providers and features (each route
+   * checks the Settings area; {@link DashboardAuthentication} extends {@link DashboardAuthorization}).
+   */
   @Path("")
-  public DashboardAuthorization authorization() {
+  public DashboardAuthentication settings() {
     permissions.requireViewRealm();
-    return new DashboardAuthorization(call);
+    return new DashboardAuthentication(call);
   }
 
   @Path("users")

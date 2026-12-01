@@ -50,6 +50,7 @@ public abstract class AbstractTestBase {
     "io.phasetwo.keycloak:keycloak-orgs",
     "io.phasetwo.keycloak:keycloak-events",
     "dnsjava:dnsjava",
+    "com.nulab-inc:zxcvbn",
     "org.wildfly.client:wildfly-client-config",
     "org.jboss.resteasy:resteasy-client",
     "org.jboss.resteasy:resteasy-client-api",

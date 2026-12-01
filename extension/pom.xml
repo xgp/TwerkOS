@@ -72,6 +72,27 @@
         </configuration>
       </plugin>
       <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-jar-plugin</artifactId></plugin>
+      <!-- zxcvbn4j (MIT) for the workos-zxcvbn password policy: Keycloak does not ship it, so it is
+           bundled into the provider JAR, relocated so it cannot clash with another provider's copy -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.6.0</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals><goal>shade</goal></goals>
+            <configuration>
+              <createDependencyReducedPom>false</createDependencyReducedPom>
+              <artifactSet><includes><include>com.nulab-inc:zxcvbn</include></includes></artifactSet>
+              <relocations>
+                <relocation><pattern>com.nulabinc.zxcvbn</pattern><shadedPattern>io.phasetwo.keycloak.workos.shaded.zxcvbn</shadedPattern></relocation>
+              </relocations>
+              <filters><filter><artifact>com.nulab-inc:zxcvbn</artifact><excludes><exclude>META-INF/MANIFEST.MF</exclude><exclude>META-INF/versions/**</exclude></excludes></filter></filters>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-javadoc-plugin</artifactId>
@@ -158,6 +179,7 @@
     <dependency><groupId>jakarta.persistence</groupId><artifactId>jakarta.persistence-api</artifactId><version>3.1.0</version><scope>provided</scope></dependency>
     <dependency><groupId>org.jboss.logging</groupId><artifactId>jboss-logging</artifactId><version>3.6.1.Final</version><scope>provided</scope></dependency>
     <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId><version>2.19.2</version><scope>provided</scope></dependency>
+    <dependency><groupId>com.nulab-inc</groupId><artifactId>zxcvbn</artifactId><version>1.9.0</version></dependency>
     <dependency><groupId>com.google.guava</groupId><artifactId>guava</artifactId><version>33.0.0-jre</version><scope>provided</scope></dependency>
 
     <!-- test -->

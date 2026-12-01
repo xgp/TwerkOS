@@ -355,6 +355,38 @@ Tests:
   hosted invitation, and a visitor without an invitation gets `signup_disabled`.
 - Regression: all existing acceptance suites, run with the default settings.
 
+**Done (2026-12-01).** Built as above, with these differences (D-60):
+- binding builds the flows (`stack/setup/setup.mjs` leaves them to the extension);
+- the sign-up gate is an authenticator plus a form action that admits only the invited address;
+- a method a domain policy does not allow is refused after use; Keycloak's theme still lists it until
+  step 8's theme hides it;
+- the browser-level tests are Playwright tests on env-c, because the extension's test image lacks the
+  Phase Two authenticators the flow uses.
+
+Built:
+- **Extension:** `core/Flows` (UI-D7), `core/PasswordPolicies`, `core/Providers`, `core/SignInPolicies`;
+  `auth/` (`SignupGateAuthenticatorFactory`, `SignupGateFormActionFactory`,
+  `PolicyGateAuthenticatorFactory`, `PolicyCheckAuthenticatorFactory`,
+  `PasskeyPromptRequiredActionFactory` with `workos-passkey-prompt.ftl`); `policy/`
+  (`ZxcvbnPasswordPolicyProviderFactory`, `PwnedPasswordPolicyProviderFactory`);
+  `resource/dashboard/DashboardAuthentication` (methods, password, passkeys, Magic Auth, flow repair,
+  providers, sign-up, invitation expiry, MFA, localization). zxcvbn4j is shaded into the JAR.
+- **SPA:** the Methods, Providers and Features pages with their dialogs (password presets and custom
+  rules with the complexity buttons, passkeys with progressive enrolment, provider credentials with the
+  redirect URI, Apple's fields, MFA modes, localization).
+
+Tests:
+- Unit: `PasswordPoliciesTest` (5: every preset and custom combination round-trips),
+  `PasswordPolicyProvidersTest` (3: zxcvbn thresholds, the five-character prefix, fail-open);
+- `DashboardAuthenticationTest` (5): the flows at bind and an idempotent repair, toggles with
+  `at_least_one_method`, the policy string, write-only provider secrets, features;
+- Playwright `e2e/authentication.spec.ts` (5): Magic Auth off and password off change the hosted
+  sign-in; the passkey prompt registers a passkey (virtual authenticator) and a passkey sign-in passes
+  MFA Required while a password user must enrol; a domain policy refuses a password; SSO-only sends
+  the browser to the connection; sign-up off refuses a visitor (`signup_disabled`) and lets an invitee
+  register;
+- `bin/poc test` (after `bin/poc setup`, so the extension built every flow): pins 128 passed, 0 failed, 2 skipped; latest 127/0/2; Python 6/0/0.
+
 ---
 
 ## Step 7: Applications and API keys (dashboard spec §8–§9; implementation §7)

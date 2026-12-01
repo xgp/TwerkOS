@@ -165,46 +165,53 @@ for (const env of ENVS) {
   const corpDana = await userId('corp', 'dana@acme.test');
   await kc('POST', `/admin/realms/${env.realm}/users/${users.dana}/federated-identity/globex-oidc`, { identityProvider: 'globex-oidc', userId: corpDana, userName: 'dana@acme.test' });
 
-  // Browser flow with Phase Two home-IdP discovery: an email in an SSO organization's verified domain goes to its IdP
-  await kc('POST', `/admin/realms/${env.realm}/authentication/flows/browser/copy`, { newName: 'workos browser' });
-  const F = `/admin/realms/${env.realm}/authentication/flows`;
-  let execs = await kc('GET', `${F}/workos%20browser/executions`);
-  const forms = execs.find((x) => x.displayName === 'workos browser forms');
-  const formsAlias = encodeURIComponent('workos browser forms');
-  for (const x of await kc('GET', `${F}/${formsAlias}/executions`)) if (x.level === 0 && x.providerId === 'auth-username-password-form') await kc('DELETE', `/admin/realms/${env.realm}/authentication/executions/${x.id}`);
-  await kc('POST', `${F}/${formsAlias}/executions/execution`, { provider: 'ext-auth-home-idp-discovery' });
-  await kc('POST', `${F}/${formsAlias}/executions/execution`, { provider: 'auth-password-form' });
-  execs = await kc('GET', `${F}/${formsAlias}/executions`);
-  // order: home-idp-discovery, password, then the conditional OTP subflow
-  for (const p of ['auth-password-form', 'ext-auth-home-idp-discovery']) {
-    let list = await kc('GET', `${F}/${formsAlias}/executions`);
-    let x = list.find((y) => y.providerId === p && y.level === 0);
-    while (list.filter((y) => y.level === 0).indexOf(x) > 0) {
-      await kc('POST', `/admin/realms/${env.realm}/authentication/executions/${x.id}/raise-priority`);
-      list = await kc('GET', `${F}/${formsAlias}/executions`); x = list.find((y) => y.providerId === p && y.level === 0);
+  // The sign-in flow 'workos browser' (email step with Phase Two home-IdP discovery, then a password, a
+  // passkey or an emailed code, the conditional OTP step and the policy checks) is made by the
+  // extension when the environment is bound (admin UI UI-D7). The code below builds the same flow
+  // for an extension that does not make it yet.
+  const flowsNow = await kc('GET', `/admin/realms/${env.realm}/authentication/flows`);
+  if (!flowsNow.some((f) => f.alias === 'workos browser')) {
+    // Browser flow with Phase Two home-IdP discovery: an email in an SSO organization's verified domain goes to its IdP
+    await kc('POST', `/admin/realms/${env.realm}/authentication/flows/browser/copy`, { newName: 'workos browser' });
+    const F = `/admin/realms/${env.realm}/authentication/flows`;
+    let execs = await kc('GET', `${F}/workos%20browser/executions`);
+    const forms = execs.find((x) => x.displayName === 'workos browser forms');
+    const formsAlias = encodeURIComponent('workos browser forms');
+    for (const x of await kc('GET', `${F}/${formsAlias}/executions`)) if (x.level === 0 && x.providerId === 'auth-username-password-form') await kc('DELETE', `/admin/realms/${env.realm}/authentication/executions/${x.id}`);
+    await kc('POST', `${F}/${formsAlias}/executions/execution`, { provider: 'ext-auth-home-idp-discovery' });
+    await kc('POST', `${F}/${formsAlias}/executions/execution`, { provider: 'auth-password-form' });
+    execs = await kc('GET', `${F}/${formsAlias}/executions`);
+    // order: home-idp-discovery, password, then the conditional OTP subflow
+    for (const p of ['auth-password-form', 'ext-auth-home-idp-discovery']) {
+      let list = await kc('GET', `${F}/${formsAlias}/executions`);
+      let x = list.find((y) => y.providerId === p && y.level === 0);
+      while (list.filter((y) => y.level === 0).indexOf(x) > 0) {
+        await kc('POST', `/admin/realms/${env.realm}/authentication/executions/${x.id}/raise-priority`);
+        list = await kc('GET', `${F}/${formsAlias}/executions`); x = list.find((y) => y.providerId === p && y.level === 0);
+      }
     }
-  }
-  for (const x of await kc('GET', `${F}/${formsAlias}/executions`)) {
-    if (x.level === 0 && (x.providerId === 'ext-auth-home-idp-discovery' || x.providerId === 'auth-password-form')) {
+    for (const x of await kc('GET', `${F}/${formsAlias}/executions`)) {
+      if (x.level === 0 && (x.providerId === 'ext-auth-home-idp-discovery' || x.providerId === 'auth-password-form')) {
+        await kc('PUT', `${F}/${formsAlias}/executions`, { ...x, requirement: 'REQUIRED' });
+        if (x.providerId === 'ext-auth-home-idp-discovery')
+          await kc('POST', `/admin/realms/${env.realm}/authentication/executions/${x.id}/config`, { alias: `${env.realm}-home-idp`, config: { forwardToLinkedIdp: 'false', bypassLoginPage: 'true', userAttribute: 'email', forwardUnlinkedUsers: 'true' } });
+      }
+    }
+    // First factor (NS-15): after the email step, a password, a passkey or a code sent by email (hosted Magic Auth).
+    // Keycloak shows the first one the user can use and offers the others under "Try another way".
+    for (const x of await kc('GET', `${F}/${formsAlias}/executions`)) if (x.level === 0 && x.providerId === 'auth-password-form') await kc('DELETE', `/admin/realms/${env.realm}/authentication/executions/${x.id}`);
+    await kc('POST', `${F}/${formsAlias}/executions/flow`, { alias: 'workos first factor', type: 'basic-flow', description: 'Password, passkey or emailed code', provider: 'registration-page-form' });
+    const ffAlias = encodeURIComponent('workos first factor');
+    for (const provider of ['auth-password-form', 'webauthn-authenticator-passwordless', 'ext-email-otp']) await kc('POST', `${F}/${ffAlias}/executions/execution`, { provider });
+    for (const x of await kc('GET', `${F}/${ffAlias}/executions`)) await kc('PUT', `${F}/${ffAlias}/executions`, { ...x, requirement: 'ALTERNATIVE' });
+    {
+      let list = await kc('GET', `${F}/${formsAlias}/executions`);
+      let x = list.find((y) => y.displayName === 'workos first factor');
       await kc('PUT', `${F}/${formsAlias}/executions`, { ...x, requirement: 'REQUIRED' });
-      if (x.providerId === 'ext-auth-home-idp-discovery')
-        await kc('POST', `/admin/realms/${env.realm}/authentication/executions/${x.id}/config`, { alias: `${env.realm}-home-idp`, config: { forwardToLinkedIdp: 'false', bypassLoginPage: 'true', userAttribute: 'email', forwardUnlinkedUsers: 'true' } });
-    }
-  }
-  // First factor (NS-15): after the email step, a password, a passkey or a code sent by email (hosted Magic Auth).
-  // Keycloak shows the first one the user can use and offers the others under "Try another way".
-  for (const x of await kc('GET', `${F}/${formsAlias}/executions`)) if (x.level === 0 && x.providerId === 'auth-password-form') await kc('DELETE', `/admin/realms/${env.realm}/authentication/executions/${x.id}`);
-  await kc('POST', `${F}/${formsAlias}/executions/flow`, { alias: 'workos first factor', type: 'basic-flow', description: 'Password, passkey or emailed code', provider: 'registration-page-form' });
-  const ffAlias = encodeURIComponent('workos first factor');
-  for (const provider of ['auth-password-form', 'webauthn-authenticator-passwordless', 'ext-email-otp']) await kc('POST', `${F}/${ffAlias}/executions/execution`, { provider });
-  for (const x of await kc('GET', `${F}/${ffAlias}/executions`)) await kc('PUT', `${F}/${ffAlias}/executions`, { ...x, requirement: 'ALTERNATIVE' });
-  {
-    let list = await kc('GET', `${F}/${formsAlias}/executions`);
-    let x = list.find((y) => y.displayName === 'workos first factor');
-    await kc('PUT', `${F}/${formsAlias}/executions`, { ...x, requirement: 'REQUIRED' });
-    while (list.filter((y) => y.level === 0).indexOf(x) > 1) { // directly after the email step, before the conditional second factor
-      await kc('POST', `/admin/realms/${env.realm}/authentication/executions/${x.id}/raise-priority`);
-      list = await kc('GET', `${F}/${formsAlias}/executions`); x = list.find((y) => y.displayName === 'workos first factor');
+      while (list.filter((y) => y.level === 0).indexOf(x) > 1) { // directly after the email step, before the conditional second factor
+        await kc('POST', `/admin/realms/${env.realm}/authentication/executions/${x.id}/raise-priority`);
+        list = await kc('GET', `${F}/${formsAlias}/executions`); x = list.find((y) => y.displayName === 'workos first factor');
+      }
     }
   }
   await kc('PUT', `/admin/realms/${env.realm}`, { browserFlow: 'workos browser' });

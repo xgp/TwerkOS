@@ -952,6 +952,259 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RoleSettings"
+  /dashboard/settings/methods:
+    get:
+      operationId: getAuthenticationMethods
+      summary: The sign-in methods and the password policy
+      description: view_realm.
+      responses:
+        "200":
+          description: The methods
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthenticationMethods"
+  /dashboard/settings/password:
+    put:
+      operationId: setPasswordSettings
+      summary: Email + Password on or off, and the password policy (Strong or Custom); 422 at_least_one_method when it would leave none
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordSettings"
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthenticationMethods"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /dashboard/settings/passkeys:
+    put:
+      operationId: setPasskeySettings
+      summary: Passkeys on or off, and progressive enrolment
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled: { type: boolean }
+                progressive_enrollment: { type: boolean }
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthenticationMethods"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /dashboard/settings/magic-auth:
+    put:
+      operationId: setMagicAuthSettings
+      summary: Magic Auth on or off
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled: { type: boolean }
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthenticationMethods"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /dashboard/settings/flow/repair:
+    post:
+      operationId: repairFlows
+      summary: Create or repair the environment's sign-in and registration flows (UI-D7)
+      description: manage_realm.
+      responses:
+        "200":
+          description: The methods
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthenticationMethods"
+  /dashboard/settings/features:
+    get:
+      operationId: getAuthenticationFeatures
+      summary: Hosted UI, sign-up, invitation expiry, MFA and localization
+      description: view_realm.
+      responses:
+        "200":
+          description: The features
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthenticationFeatures"
+  /dashboard/settings/signup:
+    put:
+      operationId: setSignupSettings
+      summary: Sign-up on, or off (invite-only through the sign-up gate)
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled: { type: boolean }
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthenticationFeatures"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /dashboard/settings/invitations:
+    put:
+      operationId: setInvitationSettings
+      summary: Default invitation expiry, 1 to 30 days
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expiry_days: { type: integer, minimum: 1, maximum: 30 }
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthenticationFeatures"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /dashboard/settings/mfa:
+    put:
+      operationId: setMfaSettings
+      summary: MFA off, optional or required
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode: { type: string, enum: [off, optional, required] }
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthenticationFeatures"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /dashboard/settings/localization:
+    put:
+      operationId: setLocalizationSettings
+      summary: Localization and the fallback language
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled: { type: boolean }
+                fallback_locale: { type: string }
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthenticationFeatures"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /dashboard/providers:
+    get:
+      operationId: listProviders
+      summary: The social sign-in providers
+      description: view_realm.
+      responses:
+        "200":
+          description: Providers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, data]
+                properties:
+                  object: { type: string, const: list }
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/OAuthProvider"
+  /dashboard/providers/{slug}:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    get:
+      operationId: getProvider
+      summary: A social provider
+      description: view_realm.
+      responses:
+        "200":
+          description: The provider
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthProvider"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: saveProvider
+      summary: Save a provider; a secret sent back as ******** is kept; Apple made with generic OIDC is migrated
+      description: manage_realm and manage_identity_providers.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled: { type: boolean }
+                client_id: { type: string }
+                client_secret: { type: string }
+                scopes: { type: array, items: { type: string } }
+                return_tokens: { type: boolean }
+                team_id: { type: string }
+                key_id: { type: string }
+                private_key: { type: string }
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthProvider"
+        "422":
+          $ref: "#/components/responses/Invalid"
   /dashboard/users:
     get:
       operationId: listUsers
@@ -1292,6 +1545,93 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
   schemas:
+    PasswordSettings:
+      type: object
+      required: [enabled, preset, min_length, require_upper, require_lower, require_number, require_symbol, min_complexity, reject_breached, history_enabled, history_size]
+      properties:
+        enabled: { type: boolean }
+        preset: { type: string, enum: [strong, custom] }
+        min_length: { type: integer }
+        require_upper: { type: boolean }
+        require_lower: { type: boolean }
+        require_number: { type: boolean }
+        require_symbol: { type: boolean }
+        min_complexity: { type: integer, minimum: 0, maximum: 4, description: zxcvbn score; 0 is none }
+        reject_breached: { type: boolean }
+        history_enabled: { type: boolean }
+        history_size: { type: integer, minimum: 1, maximum: 10 }
+    AuthenticationMethods:
+      type: object
+      required: [object, password, passkeys, magic_auth, flow_managed]
+      properties:
+        object: { type: string, const: authentication_methods }
+        password:
+          $ref: "#/components/schemas/PasswordSettings"
+        passkeys:
+          type: object
+          required: [enabled, progressive_enrollment]
+          properties:
+            enabled: { type: boolean }
+            progressive_enrollment: { type: boolean }
+        magic_auth:
+          type: object
+          required: [enabled]
+          properties:
+            enabled: { type: boolean }
+        flow_managed: { type: boolean }
+    AuthenticationFeatures:
+      type: object
+      required: [object, hosted_ui, signup, invitations, mfa, localization]
+      properties:
+        object: { type: string, const: authentication_features }
+        hosted_ui:
+          type: object
+          required: [enabled]
+          properties:
+            enabled: { type: boolean }
+        signup:
+          type: object
+          required: [enabled]
+          properties:
+            enabled: { type: boolean }
+        invitations:
+          type: object
+          required: [expiry_days]
+          properties:
+            expiry_days: { type: integer }
+        mfa:
+          type: object
+          required: [mode]
+          properties:
+            mode: { type: string, enum: [off, optional, required] }
+        localization:
+          type: object
+          required: [enabled, fallback_locale, locales]
+          properties:
+            enabled: { type: boolean }
+            fallback_locale: { type: string }
+            locales:
+              type: array
+              items: { type: string }
+    OAuthProvider:
+      type: object
+      required: [object, slug, name, enabled, configured, redirect_uri, scopes, return_tokens]
+      properties:
+        object: { type: string, const: oauth_provider }
+        slug: { type: string }
+        name: { type: string }
+        enabled: { type: boolean }
+        configured: { type: boolean }
+        redirect_uri: { type: string }
+        client_id: { type: [string, "null"] }
+        client_secret: { type: [string, "null"], description: "******** when set" }
+        scopes:
+          type: array
+          items: { type: string }
+        return_tokens: { type: boolean }
+        team_id: { type: [string, "null"] }
+        key_id: { type: [string, "null"] }
+        needs_migration: { type: boolean }
     Slugs:
       type: object
       required: [slugs]

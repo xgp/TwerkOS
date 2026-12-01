@@ -51,6 +51,17 @@ public final class Invitations {
     }
   }
 
+  /** The environment's default expiry (setting {@code invitations.expiry-days}), else 7 days. */
+  public int defaultDays() {
+    try {
+      String v = ctx.realm.getAttribute(WorkOS.CONFIG_INVITATION_EXPIRY_DAYS);
+      int d = v == null ? DEFAULT_DAYS : Integer.parseInt(v.trim());
+      return d >= 1 && d <= 30 ? d : DEFAULT_DAYS;
+    } catch (NumberFormatException e) {
+      return DEFAULT_DAYS;
+    }
+  }
+
   public String state(WosInvitationEntity i) {
     return "pending".equals(i.getState())
             && i.getExpiresAt() != null
@@ -194,7 +205,7 @@ public final class Invitations {
         b.get("inviter_user_id") == null
             ? null
             : dir.requireUser(String.valueOf(b.get("inviter_user_id")));
-    int days = DEFAULT_DAYS;
+    int days = defaultDays();
     if (b.get("expires_in_days") != null) {
       try {
         days = Integer.parseInt(String.valueOf(b.get("expires_in_days")));
