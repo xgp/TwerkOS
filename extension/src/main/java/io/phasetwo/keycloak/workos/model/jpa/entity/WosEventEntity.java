@@ -35,6 +35,10 @@ public class WosEventEntity {
   @Column(name = "CONTEXT", length = 1000000)
   protected String context;
 
+  /** Public ID of the user the event is about, when there is one. */
+  @Column(name = "USER_ID", length = 64)
+  protected String userId;
+
   @Column(name = "CREATED_AT")
   protected Long createdAt;
 

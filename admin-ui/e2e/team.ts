@@ -21,3 +21,12 @@ export async function signIn(page: Page, email: string) {
   await page.click("#kc-login");
   await expect(page.getByTestId("environment-switcher")).toBeVisible({ timeout: 20_000 });
 }
+
+/** Opens env-a and returns the environment's base path (/…/twerkos/environment_…). */
+export async function openEnvironment(page: Page, name = "env-a"): Promise<string> {
+  await page.getByTestId("environment-switcher").click();
+  await page.getByTestId("environment-option").filter({ hasText: name }).click();
+  await expect(page.getByTestId("environment-title")).toHaveText(name);
+  return new URL(page.url()).pathname.replace(/\/get-started$/, "");
+}
+

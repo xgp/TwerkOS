@@ -211,6 +211,13 @@ public final class Members {
 
   /** Memberships by creation time, of a user and/or an organization, in the wanted statuses. */
   public Keyset.Source<Item> source(UserModel user, OrganizationModel org, Set<String> statuses) {
+    return source(user, org, statuses, null);
+  }
+
+  /** As above, narrowed to members whose email, first or last name contains {@code search}. */
+  public Keyset.Source<Item> source(
+      UserModel user, OrganizationModel org, Set<String> statuses, String search) {
+    String q = search == null || search.isBlank() ? null : "%" + search.trim().toLowerCase() + "%";
     boolean wantActive = statuses.contains("active"),
         wantInactive = statuses.contains("inactive"),
         wantPending = statuses.contains("pending");
@@ -257,6 +264,11 @@ public final class Members {
               "exists (select 1 from OrganizationMemberAttributeEntity a where a.organizationMember = m and a.name = '"
                   + Directory.STATUS_ATTR
                   + "' and a.value = 'inactive')";
+          if (q != null) {
+            where +=
+                " and exists (select 1 from UserEntity s where s.id = m.userId and (lower(s.email) like :q or lower(s.firstName) like :q or lower(s.lastName) like :q))";
+            p.put("q", q);
+          }
           if (!wantInactive) where += " and not " + inactive;
           if (!wantActive) where += " and " + inactive;
           for (Object[] r :
@@ -296,6 +308,11 @@ public final class Members {
             where += " and i.orgId = :o";
             p.put("o", org.getId());
           }
+          if (q != null) {
+            where +=
+                " and (lower(u.email) like :q or lower(u.firstName) like :q or lower(u.lastName) like :q)";
+            p.put("q", q);
+          }
           for (Object[] r :
               Keyset.query(
                   ctx.em,
@@ -325,5 +342,75 @@ public final class Members {
         return out;
       }
     };
+  }
+
+  /**
+   * Open invitations of an organization for addresses with no account yet (D-31: no user exists
+   * before acceptance). The admin UI lists them as pending rows of the organization's users; the key
+   * is the membership ID the invitation will give.
+   */
+  public Keyset.Source<WosInvitationEntity> invitedWithoutAccount(
+      OrganizationModel org, String search) {
+    String q = search == null || search.isBlank() ? null : "%" + search.trim().toLowerCase() + "%";
+    return new Keyset.Source<>() {
+      @Override
+      public Keyset.Key cursor(String publicId) {
+        WosInvitationEntity i = new Invitations(ctx).pendingByMembershipId(publicId);
+        return i == null || !org.getId().equals(i.getOrgId())
+            ? null
+            : new Keyset.Key(i.getCreatedAt(), i.getMembershipId());
+      }
+
+      @Override
+      public List<Keyset.Row<WosInvitationEntity>> fetch(Keyset.Key bound, boolean asc, int n) {
+        Map<String, Object> p = new HashMap<>();
+        p.put("r", ctx.realm.getId());
+        p.put("o", org.getId());
+        p.put("now", ctx.now());
+        String where =
+            "i.realmId = :r and i.orgId = :o and i.state = 'pending' and i.expiresAt > :now and not exists (select 1 from UserEntity u where u.realmId = :r and u.email = i.email)";
+        if (q != null) {
+          where += " and lower(i.email) like :q";
+          p.put("q", q);
+        }
+        List<Keyset.Row<WosInvitationEntity>> out = new ArrayList<>();
+        for (Object[] r :
+            Keyset.query(
+                ctx.em,
+                "select i from WosInvitationEntity i",
+                where,
+                "i.createdAt",
+                "i.membershipId",
+                p,
+                bound == null ? null : bound.t(),
+                bound == null ? null : bound.id(),
+                asc,
+                n)) {
+          WosInvitationEntity i = (WosInvitationEntity) r[0];
+          out.add(new Keyset.Row<>(i, new Keyset.Key(i.getCreatedAt(), i.getMembershipId())));
+        }
+        return out;
+      }
+    };
+  }
+
+  /** A pending row of an invited address with no account, shaped like a membership (user null). */
+  public Map<String, Object> invitedJson(OrganizationModel o, WosInvitationEntity i) {
+    List<String> slugs = Invitations.roleSlugs(i);
+    List<String> rs = slugs.isEmpty() ? List.of(roles.defaultRole()) : slugs;
+    return Json.obj()
+        .with("object", "organization_membership")
+        .with("id", i.getMembershipId())
+        .with("organization_id", dir.orgId(o))
+        .with("organization_name", dir.orgName(o))
+        .with("user_id", null)
+        .with("status", "pending")
+        .with("role", Json.obj().with("slug", rs.get(0)))
+        .with("roles", rs.stream().map(r -> (Object) Json.obj().with("slug", r)).toList())
+        .with("created_at", Json.iso(i.getCreatedAt()))
+        .with("updated_at", Json.iso(i.getUpdatedAt()))
+        .with("user", null)
+        .with("email", i.getEmail())
+        .with("invitation_id", i.getId());
   }
 }

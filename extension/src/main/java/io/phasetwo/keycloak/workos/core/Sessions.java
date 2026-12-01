@@ -70,6 +70,7 @@ public final class Sessions {
     p.user()
         .setSingleAttribute(
             Directory.LAST_SIGN_IN_ATTR, io.phasetwo.keycloak.workos.util.Json.iso(now));
+    UserViews.countSignIn(p.user());
     String refresh = newRefreshToken(s);
     new Events(ctx)
         .emit("session.created", sessionEvent(s, p.user()), s.getOrganizationId(), clientId);
@@ -206,7 +207,8 @@ public final class Sessions {
    * field authkit-nextjs 4.6.3 acts on with node 12; Appendix A §6.8).
    */
   private void requireSsoSatisfied(WosSessionEntity s, OrganizationModel target) {
-    if (!dir.requiresSso(target)) return;
+    UserModel user = ctx.session.users().getUserById(ctx.realm, s.getUserId());
+    if (!dir.requiresSso(target, user)) return;
     List<IdentityProviderModel> conns = dir.enterpriseConnections(target).toList();
     if ("SSO".equals(s.getAuthMethod())
         && s.getIdpAlias() != null

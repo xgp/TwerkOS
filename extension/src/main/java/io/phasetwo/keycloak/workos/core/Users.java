@@ -31,6 +31,86 @@ public final class Users {
     return e != null && e.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
   }
 
+  /** Creates a user as {@code POST /user_management/users} does (captured errors and all). */
+  public Map<String, Object> create(Map<String, Object> b) {
+
+    String email = Params.str(b, "email");
+    if (email == null || email.isBlank() || !email.contains("@"))
+      throw new WorkOSException(
+          422,
+          Json.obj()
+              .with("message", "Validation failed")
+              .with("code", "invalid_request_parameters")
+              .with(
+                  "errors",
+                  List.of(Json.obj().with("field", "email").with("code", "email is required"))));
+    email = email.trim().toLowerCase();
+    Directory d = dir;
+    if (d.userByEmail(email) != null
+        || ctx.session.users().getUserByUsername(ctx.realm, email) != null)
+      // as real WorkOS (captures/workos-real/authenticated/create-user-errors.json): 400,
+      // nested email_not_available
+      throw new WorkOSException(
+          400,
+          Json.obj()
+              .with("message", "Could not create user.")
+              .with("code", "user_creation_error")
+              .with(
+                  "errors",
+                  List.of(
+                      Json.obj()
+                          .with("code", "email_not_available")
+                          .with("message", "This email is not available."))));
+    String password = Params.str(b, "password");
+    if (password != null) {
+      PolicyError pe =
+          ctx.session.getProvider(PasswordPolicyManagerProvider.class).validate(email, password);
+      if (pe != null)
+        throw passwordError(
+            "password_strength_error", "Password does not meet strength requirements.", pe);
+    }
+    Map<String, String> metadata = Directory.metadataIn(b.get("metadata"), true);
+    if (Params.str(b, "external_id") != null
+        && d.userByExternalId(Params.str(b, "external_id")) != null)
+      throw WorkOSException.coded(
+          400,
+          "external_id_already_used",
+          "The external_id provided has already been assigned to another user.");
+    UserModel u = ctx.session.users().addUser(ctx.realm, email);
+    u.setEmail(email);
+    u.setEnabled(true);
+    u.setEmailVerified(Boolean.TRUE.equals(b.get("email_verified")));
+    if (Params.str(b, "first_name") != null) u.setFirstName(Params.str(b, "first_name"));
+    if (Params.str(b, "last_name") != null) u.setLastName(Params.str(b, "last_name"));
+    if (Params.str(b, "external_id") != null)
+      u.setSingleAttribute(Directory.EXTERNAL_ID_ATTR, Params.str(b, "external_id"));
+    if (metadata != null)
+      metadata.forEach(
+          (k, v) -> {
+            if (v != null) u.setSingleAttribute(Directory.METADATA_PREFIX + k, v);
+          });
+    if (password != null) {
+      try {
+        u.credentialManager().updateCredential(UserCredentialModel.password(password, false));
+      } catch (ModelException e) {
+        throw new WorkOSException(
+            400,
+            Json.obj()
+                .with("code", "password_strength_error")
+                .with("message", "Password does not meet strength requirements.")
+                .with(
+                    "errors",
+                    List.of(
+                        Json.obj()
+                            .with("code", "password_too_weak")
+                            .with("message", e.getMessage()))));
+      }
+    }
+    d.userId(u);
+    new Events(ctx).emit("user.created", d.userJson(u));
+    return d.userJson(u);
+  }
+
   public Map<String, Object> update(UserModel u, Map<String, Object> b) {
     Map<String, String> md = Directory.metadataIn(b.get("metadata"), true);
     String email =
@@ -149,6 +229,21 @@ public final class Users {
 
   /** Users by creation time. Filters: exact email, active membership of an organization. */
   public Keyset.Source<UserModel> source(String email, OrganizationModel org) {
+    return source(email, org, null);
+  }
+
+  /** As above, narrowed to users whose email, first or last name contains {@code search}. */
+  public Keyset.Source<UserModel> source(String email, OrganizationModel org, String search) {
+    return source(email, org, search, null);
+  }
+
+  /**
+   * As above; {@code signedIn} true keeps users who have signed in (Active), false those who never
+   * have (Inactive), null both.
+   */
+  public Keyset.Source<UserModel> source(
+      String email, OrganizationModel org, String search, Boolean signedIn) {
+    String q = search == null || search.isBlank() ? null : "%" + search.trim().toLowerCase() + "%";
     return new Keyset.Source<>() {
       @Override
       public Keyset.Key cursor(String publicId) {
@@ -170,6 +265,18 @@ public final class Users {
         if (email != null) {
           where += " and u.email = :email";
           p.put("email", email.trim().toLowerCase());
+        }
+        if (q != null) {
+          where +=
+              " and (lower(u.email) like :q or lower(u.firstName) like :q or lower(u.lastName) like :q)";
+          p.put("q", q);
+        }
+        if (signedIn != null) {
+          where +=
+              (signedIn ? " and" : " and not")
+                  + " exists (select 1 from UserAttributeEntity a where a.user = u and a.name = '"
+                  + Directory.LAST_SIGN_IN_ATTR
+                  + "')";
         }
         if (org != null) {
           where +=

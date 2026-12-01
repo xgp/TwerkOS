@@ -767,3 +767,79 @@ Recorded while building step 1 of [admin-ui/build-plan.md](admin-ui/build-plan.m
   - Sections with sub-pages (Authentication, Authorization) open a second column, with "Related"
     links, instead of nesting in the navigation.
 
+
+## D-57 Admin UI step 3: organization policies, JIT and setup links
+
+Recorded while building step 3 of [admin-ui/build-plan.md](admin-ui/build-plan.md).
+
+- **Automatic membership is off by default, and needs a verified email.** WorkOS turns the domain
+  policy's automatic membership on when the first domain is verified. Here it stays off until a team
+  member turns it on, so that existing environments keep D-14's behaviour (only SSO sign-ins create
+  memberships) and the acceptance suites pass unchanged. When on, a sign-in (hosted or headless) of a
+  user whose **verified** email is on an included domain creates an active membership with the
+  default role; an unverified address could be anyone's.
+- **D-14 is replaced by the organization's settings.**
+  - SSO just-in-time provisioning (`SSO_JIT`, default on) decides whether a first sign-in through the
+    organization's connection creates the membership. Off: `access_denied` with
+    `organization_membership_required`. Guests (an email outside the verified domains) are refused
+    with `profile_not_allowed_outside_organization` either way, as before.
+  - The SSO requirement is the organization policy: `domain_sso_required` for users on a verified
+    domain, `guest_sso_required` for the others, and only while the organization has a connection.
+    An authorization request that names an organization starts at its connection when domain members
+    must use it.
+  - `workos.require_sso` is read once into both flags: when the organization's `WOS_ORG` row is made,
+    and by the start-up back-fill for rows made before the columns existed. Afterwards it is
+    ignored. The acceptance tests W7 and W9 now set the policy through the dashboard API.
+- **Methods and MFA of the policies are stored, not yet enforced.** The domain policy's allowed
+  methods and the MFA flags are enforced by the policy authenticators of step 6. Until then they are
+  shown and saved only. When no methods were chosen, the policy allows every method of the
+  environment, SSO only while the organization has a connection. WorkOS switches an organization to
+  SSO-only when its first connection becomes active; this server does not do that by itself.
+- **Setup links are reusable for 30 days and shown once.** A setup link (`WOS_PORTAL_LINK.KIND =
+  'setup'`) can be followed many times until it expires or is revoked, unlike the five-minute
+  one-time links of `POST /portal/generate_link`. With both features chosen, the link first asks
+  which one to set up. Its token is kept encrypted only so that the IT-contact email can carry it;
+  the dashboard never shows it after creation. Revoking ends the sessions of the organization's
+  portal user, which every portal and wizard session of that organization runs as (D-44), so it also
+  ends sessions not started from the link. The link is not revoked when setup completes (WorkOS does
+  that); the portal and wizard report no completion.
+- **Dashboard objects are WorkOS-shaped maps.** The dashboard API returns the same ordered maps as
+  the WorkOS API, with dashboard fields added (`user_count`, `connections`, the policies,
+  `authentication_methods`, `sign_in_count`), not Lombok representations; the README already lists
+  this departure for the WorkOS API. Request bodies are read as JSON objects and validated field by
+  field, so a dialog can show each error under its field.
+- **The organization list filters by search only.** Search matches the name or a domain. WorkOS's
+  SSO provider, SSO status and user-count filters are not built: connections are identity providers
+  whose organization is a config value, which a list query cannot filter on.
+- **Domains added from the dashboard are validated more strictly than through the API.** Reserved
+  top-level domains (`.example`, `.test`, `.invalid`, `.localhost`, `.local`), public suffixes and
+  consumer mail domains are refused with field errors (`util/DomainNames`, Guava's public-suffix
+  list). The WorkOS API keeps its captured rules, so the stack's `acme.test` fixtures still work.
+
+## D-58 Admin UI step 4: sign-ins are counted per session, events record their user
+
+Recorded while building step 4 of [admin-ui/build-plan.md](admin-ui/build-plan.md).
+
+- **The sign-in count is kept where sessions start, not in the event listener.** Every application
+  sign-in (hosted, headless, SSO, Magic Auth, passkey) ends in `core/Sessions.start`, which already
+  writes `workos.last_sign_in_at`; it now also increments the user attribute
+  `workos.sign-in-count`. Counting Keycloak `LOGIN` events as well would count a hosted sign-in twice,
+  and headless sign-ins raise no Keycloak event. A refresh is not a sign-in. Keycloak's own logins
+  that issue no application session (the account console) are not counted. Users who signed in before
+  this change count from their next sign-in; "Inactive" still means no sign-in recorded at all.
+- **Events record the user they are about.** `WOS_EVENT.USER_ID` (new column) holds the public user
+  ID of a user object's event, or the `user_id` of a membership, session or other object's event, so
+  the user page lists a user's events with one indexed query. Events written before the column have
+  none and do not appear there.
+- **User creation moved into `core/Users.create`**, unchanged, so the dashboard and
+  `POST /user_management/users` share it. The dashboard creates users unverified, as WorkOS's
+  dashboard does, and puts the API's errors under the dialog's fields (`email`, `password`,
+  `external_id`).
+- **"Send password reset email" emits no WorkOS event**, as the WorkOS API's password reset does not
+  here (`password_reset.created` is in the event catalogue but the extension has never emitted it).
+- **Deleting an authentication method** covers passkeys and authenticator apps. A password is marked
+  compromised (Keycloak's `UPDATE_PASSWORD` required action plus `workos.password-compromised-at`),
+  never deleted; linked identities are shown only.
+- **Steps 3 and 4 share one commit**: the step 4 work was built on the uncommitted step 3 tree and
+  the shared files (`Users`, `UserViews`, `DashboardUsers`, `DashboardInvitations`, the OpenAPI file)
+  could not be split without guesswork. Both steps' tests and the regression ran on the combined code.

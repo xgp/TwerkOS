@@ -1,6 +1,7 @@
 package io.phasetwo.keycloak.workos.core;
 
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosPortalLinkEntity;
+import io.phasetwo.keycloak.workos.util.Crypto;
 import io.phasetwo.keycloak.workos.util.Ids;
 import io.phasetwo.keycloak.workos.util.Json;
 import io.phasetwo.keycloak.workos.util.Params;
@@ -12,6 +13,13 @@ import jakarta.persistence.LockModeType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriBuilder;
 import java.net.URI;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.keycloak.common.util.Time;
@@ -76,14 +84,25 @@ public final class Portal {
   }
 
   public Response launch(String token) {
+    return launch(token, null);
+  }
+
+  /**
+   * Follows a portal link. A one-time link is spent here. A setup link (kind {@code setup}) stays
+   * valid until it expires or is revoked; with several intents, the page asks which one, and the
+   * choice comes back as {@code intent}.
+   */
+  public Response launch(String token, String chosenIntent) {
     WosPortalLinkEntity e =
         token == null
             ? null
             : ctx.em.find(
                 WosPortalLinkEntity.class, Ids.sha256(token), LockModeType.PESSIMISTIC_WRITE);
+    boolean setup = e != null && SETUP.equals(e.getKind());
     if (e == null
         || !ctx.realm.getId().equals(e.getRealmId())
-        || e.getUsedAt() != null
+        || (!setup && e.getUsedAt() != null)
+        || (setup && e.getRevokedAt() != null)
         || e.getExpiresAt() < ctx.now())
       return Pages.error(
           400,
@@ -95,8 +114,17 @@ public final class Portal {
           400,
           "portal_link_invalid",
           "This link has expired or was already used. Ask for a new one.");
+    String intent = e.getIntent();
+    if (setup) {
+      List<String> intents = intents(e);
+      if (chosenIntent != null && intents.contains(chosenIntent)) intent = chosenIntent;
+      else if (intents.size() == 1) intent = intents.get(0);
+      else
+        return Pages.setupChooser(
+            ctx.origin() + "/portal/launch/" + token, dir.orgName(o), intents);
+    }
     e.setUsedAt(ctx.now());
-    boolean sso = "sso".equals(e.getIntent());
+    boolean sso = "sso".equals(intent);
     ClientModel client =
         ctx.session.clients().getClientByClientId(ctx.realm, sso ? WIZARD_CLIENT : PORTAL_CLIENT);
     if (client == null)
@@ -134,6 +162,135 @@ public final class Portal {
         .header("Cache-Control", "no-store")
         .header("Referrer-Policy", "no-referrer")
         .build();
+  }
+
+  // ------------------------------------------------------------------ setup links (admin UI)
+
+  public static final String SETUP = "setup";
+  public static final long SETUP_LINK_MS = 30L * 24 * 3600 * 1000;
+
+  private static List<String> intents(WosPortalLinkEntity e) {
+    return e.getIntents() == null
+        ? List.of()
+        : Arrays.stream(e.getIntents().split(",")).filter(x -> !x.isBlank()).toList();
+  }
+
+  private WosPortalLinkEntity activeSetupLink(OrganizationModel o) {
+    return ctx.em
+        .createQuery(
+            "select l from WosPortalLinkEntity l where l.realmId = :r and l.orgId = :o and l.kind = :k and l.revokedAt is null and l.expiresAt > :now order by l.createdAt desc",
+            WosPortalLinkEntity.class)
+        .setParameter("r", ctx.realm.getId())
+        .setParameter("o", o.getId())
+        .setParameter("k", SETUP)
+        .setParameter("now", ctx.now())
+        .setMaxResults(1)
+        .getResultStream()
+        .findFirst()
+        .orElse(null);
+  }
+
+  private Json.Obj setupJson(WosPortalLinkEntity e) {
+    return Json.obj()
+        .with("object", "setup_link")
+        .with("state", e == null ? "none" : "active")
+        .with("intents", e == null ? List.of() : intents(e))
+        .with("created_at", e == null ? null : Json.iso(e.getCreatedAt()))
+        .with("expires_at", e == null ? null : Json.iso(e.getExpiresAt()))
+        .with("last_used_at", e == null ? null : Json.iso(e.getUsedAt()));
+  }
+
+  /** The organization's setup link as the dashboard shows it after creation: state, intents, expiry; never the link. */
+  public Map<String, Object> setupLink(OrganizationModel o) {
+    return setupJson(activeSetupLink(o));
+  }
+
+  /**
+   * Creates the organization's setup link (implementation spec 5.8): 30 days, reusable, for the given
+   * intents. One active link per organization: 409 {@code setup_link_exists} until it is revoked. The
+   * response is the only place the link appears.
+   */
+  public Map<String, Object> createSetupLink(OrganizationModel o, List<String> wanted) {
+    List<String> intents = new ArrayList<>();
+    for (String i : wanted == null ? List.<String>of() : wanted) {
+      if (!SUPPORTED.contains(i))
+        throw WorkOSException.validation("intents", "Unsupported feature " + i);
+      if (!intents.contains(i)) intents.add(i);
+    }
+    if (intents.isEmpty())
+      throw WorkOSException.validation("intents", "Choose at least one feature");
+    if (activeSetupLink(o) != null)
+      throw WorkOSException.coded(
+          409,
+          "setup_link_exists",
+          "This organization already has a setup link. Revoke it to create a new one.");
+    String token = Ids.secret(32);
+    WosPortalLinkEntity e = new WosPortalLinkEntity();
+    e.setTokenHash(Ids.sha256(token));
+    e.setRealmId(ctx.realm.getId());
+    e.setOrgId(o.getId());
+    e.setKind(SETUP);
+    e.setIntent(intents.get(0));
+    e.setIntents(String.join(",", intents));
+    e.setTokenEnc(Crypto.encrypt(ctx.session, ctx.realm, token));
+    e.setCreatedAt(ctx.now());
+    e.setExpiresAt(ctx.now() + SETUP_LINK_MS);
+    ctx.em.persist(e);
+    ctx.em.flush();
+    return setupJson(e).with("link", ctx.origin() + "/portal/launch/" + token);
+  }
+
+  /**
+   * Revokes the active setup link and ends the portal and wizard sessions of the organization's
+   * portal user, which sessions started from the link run as.
+   */
+  public boolean revokeSetupLink(OrganizationModel o) {
+    WosPortalLinkEntity e = activeSetupLink(o);
+    if (e == null) return false;
+    e.setRevokedAt(ctx.now());
+    e.setTokenEnc(null);
+    UserModel admin = existingPortalUser(o);
+    if (admin != null)
+      ctx.session
+          .sessions()
+          .getUserSessionsStream(ctx.realm, admin)
+          .toList()
+          .forEach(us -> ctx.session.sessions().removeUserSession(ctx.realm, us));
+    return true;
+  }
+
+  /** Emails the active setup link to an IT contact (template workos-portal-setup-link). */
+  public void inviteContact(OrganizationModel o, String email) {
+    WosPortalLinkEntity e = activeSetupLink(o);
+    if (e == null || e.getTokenEnc() == null)
+      throw WorkOSException.coded(
+          400, "setup_link_missing", "Create a setup link before inviting a contact.");
+    String token = Crypto.decrypt(ctx.session, ctx.realm, e.getTokenEnc());
+    Map<String, Object> attrs = new HashMap<>();
+    attrs.put("link", ctx.origin() + "/portal/launch/" + token);
+    attrs.put("target", dir.orgName(o));
+    attrs.put(
+        "expires",
+        DateTimeFormatter.ofPattern("d MMMM uuuu")
+            .withZone(ZoneOffset.UTC)
+            .format(Instant.ofEpochMilli(e.getExpiresAt())));
+    UserModel to = dir.userByEmail(email);
+    Emails.send(
+        ctx,
+        to == null ? null : to.getId(),
+        email,
+        "workos-portal-setup-link.ftl",
+        "workosPortalSetupSubject",
+        List.of(dir.orgName(o)),
+        attrs);
+  }
+
+  private UserModel existingPortalUser(OrganizationModel o) {
+    String name = Directory.P2_ADMIN_PREFIX + o.getId();
+    UserModel u = ctx.session.users().getUserByUsername(ctx.realm, name);
+    return u != null
+        ? u
+        : ctx.session.users().getUserByEmail(ctx.realm, name + "@noreply.phasetwo.io");
   }
 
   /**

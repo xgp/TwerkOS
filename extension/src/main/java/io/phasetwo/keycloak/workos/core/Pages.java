@@ -75,6 +75,35 @@ public final class Pages {
         .build();
   }
 
+  /** A setup link with several features: which one to set up now. */
+  public static Response setupChooser(String launchUrl, String orgName, List<String> intents) {
+    StringBuilder sb =
+        new StringBuilder("<h1>Set up ")
+            .append(esc(orgName))
+            .append("</h1><p>Choose what to set up.</p>");
+    for (String i : intents) {
+      String label =
+          switch (i) {
+            case "sso" -> "Single Sign-On";
+            case "domain_verification" -> "Domain Verification";
+            default -> i;
+          };
+      sb.append("<form method=\"get\" action=\"")
+          .append(esc(launchUrl))
+          .append("\"><button type=\"submit\" name=\"intent\" value=\"")
+          .append(esc(i))
+          .append("\">")
+          .append(esc(label))
+          .append("</button></form>");
+    }
+    return Response.ok(
+            page("Set up " + orgName, sb.toString()), MediaType.TEXT_HTML_TYPE.withCharset("utf-8"))
+        .header("Cache-Control", "no-store")
+        .header("X-Frame-Options", "DENY")
+        .header("Referrer-Policy", "no-referrer")
+        .build();
+  }
+
   public static Response signedOut() {
     return Response.ok(
             page("Signed out", "<h1>You are signed out.</h1>"),

@@ -37,19 +37,22 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
     operator API, plus `environments` (master only) for the admin UI.
   - `resource/dashboard/`: the admin UI's API (`DashboardResource` at `…/workos/dashboard`,
     `DashboardPermissions` for the areas of the admin UI spec §2.2, `DashboardList`,
-    `DashboardError`). Every route is in `src/main/resources/openapi/dashboard.yaml`;
-    `DashboardContractTest` checks it.
+    `DashboardError`, `DashboardCall` for error mapping, rollback and admin events; one class per
+    area: `DashboardOrganizations`, `DashboardInvitations`, `DashboardUsers`). Every route is in
+    `src/main/resources/openapi/dashboard.yaml`; `DashboardContractTest` checks it.
 - `representation/` — Lombok DTOs of the operator API.
 - `core/` — services, one per subject (`Sessions`, `Tokens`, `Hosted`, `Headless`, `Directory`,
   `Users`, `Orgs`, `Members`, `Roles`, `Invitations`, `Events`, `Webhooks`, `Portal`, `SsoApi`,
   `PasswordResets`, `OneTimeCodes`, `Factors`, `Idempotency`, `Environment`, `ApiKeys`, `Clients`,
-  `TeamRoles` for the admin UI's master composites),
+  `TeamRoles` for the admin UI's master composites, `OrgPolicies` for organization policies and
+  JIT, `UserViews` for the admin UI's user fields),
   plus `Keyset` (cursor pagination), `Background` (after-commit jobs), `Emails`, `Reconcile`,
   `Cleanup`, `Purge`.
 - `events/` — `WorkOSEventListenerFactory` (id `ext-event-workos`) and `WorkOSEventListener`.
 - `model/jpa/` — `WorkOSEntityProviderFactory` (id `workos-entity-provider`), `WorkOSEntityProvider`;
   `model/jpa/entity/` — the `Wos*Entity` classes.
-- `util/` — `Ids`, `Json`, `Crypto`, `Params`, `WorkOSException`.
+- `util/` — `Ids`, `Json`, `Crypto`, `Params`, `WorkOSException`, `DomainNames` (the admin UI's
+  domain validation).
 
 ## Key Design Constraints
 
@@ -87,18 +90,20 @@ Operator API: table in README. WorkOS API: `../docs/supported-operations.md`.
 `META-INF/jpa-changelog-workos-master.xml` includes one dated file per change. Never edit a shipped
 file; add `jpa-changelog-workos-<yyyymmdd>.xml`. Index and constraint names are prefixed
 `IDX_P2_`/`PK_P2_`, each index has a precondition, there are no foreign keys to Keycloak tables.
-Every entity must be listed in `WorkOSEntityProvider`. Rows are removed on realm, user and
-organization removal (`WorkOSEventListenerFactory`, `core/Cleanup`).
+Every entity must be listed in `WorkOSEntityProvider`. Data back-fills run on `PostMigrationEvent`
+in `WorkOSResourceProviderFactory` (environment IDs, organization policies), idempotently. Rows are
+removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `core/Cleanup`).
 
 ## Test Infrastructure
 
-- Unit: `KeysetTest`, `IdsTest`, `JsonTest`.
+- Unit: `KeysetTest`, `IdsTest`, `JsonTest`, `DomainNamesTest`.
 - Container: `AbstractTestBase` (Keycloak with this extension from `target/classes` and the sibling
   libraries in `deps[]`; no context path, because `/auth` is a WorkOS root). `createEnvironment()`
   gives a realm bound to its own hostname with an API key; `workos(env, path)` sends the `Host`
   header. Use `await(...)` for anything asynchronous; never sleep then assert.
-  `WorkOSAdminResourceTest`, `WorkOSApiTest`, `WebhookDeliveryTest`, `DashboardResourceTest`
-  (team-member tokens built from `<realm>-realm` composites).
+  `WorkOSAdminResourceTest`, `WorkOSApiTest`, `WebhookDeliveryTest`; the dashboard tests extend
+  `AbstractDashboardTest` (team-member tokens built from `<realm>-realm` composites):
+  `DashboardResourceTest`, `DashboardOrganizationsTest`, `DashboardUsersTest`.
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.
 - Acceptance: `../conformance` (node:test and Playwright through the unchanged WorkOS SDKs and
   example apps, pytest for the Python SDK). It needs the stack; it is the test of the wire contract.

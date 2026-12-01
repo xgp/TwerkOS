@@ -31,6 +31,7 @@ public class DashboardResource {
   private final DashboardPermissions permissions;
   private final AdminEventBuilder adminEvent;
   private final Ctx ctx;
+  private final DashboardCall call;
 
   public DashboardResource(
       KeycloakSession session,
@@ -42,6 +43,27 @@ public class DashboardResource {
     this.permissions = new DashboardPermissions(auth);
     this.adminEvent = adminEvent;
     this.ctx = new Ctx(session, realm);
+    this.call = new DashboardCall(session, realm, permissions, adminEvent);
+  }
+
+  // Sub-resource locators: each route of the sub-resource checks its own permission area first.
+
+  @Path("organizations")
+  public DashboardOrganizations organizations() {
+    permissions.requireViewUsers();
+    return new DashboardOrganizations(call);
+  }
+
+  @Path("invitations")
+  public DashboardInvitations invitations() {
+    permissions.requireViewUsers();
+    return new DashboardInvitations(call);
+  }
+
+  @Path("users")
+  public DashboardUsers users() {
+    permissions.requireViewUsers();
+    return new DashboardUsers(call);
   }
 
   /**

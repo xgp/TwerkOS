@@ -7,7 +7,19 @@ import { Overview } from "./pages/Overview";
 import { Placeholder } from "./pages/Placeholder";
 import { TeamSettings } from "./pages/TeamSettings";
 import { Gallery } from "./pages/Gallery";
+import { OrganizationsPage } from "./pages/organizations/OrganizationsPage";
+import { OrganizationPage } from "./pages/organizations/OrganizationPage";
+import { FeaturesTab } from "./pages/organizations/FeaturesTab";
+import { UsersTab as OrgUsersTab } from "./pages/organizations/UsersTab";
+import { InvitesTab } from "./pages/organizations/InvitesTab";
+import { RolesTab } from "./pages/organizations/RolesTab";
+import { SettingsTab } from "./pages/organizations/SettingsTab";
+import { InvitationsTab, UsersPage, UsersTab } from "./pages/users/UsersPage";
+import { UserDetailsTab, UserEventsTab, UserPage, UserSessionsTab } from "./pages/users/UserPage";
 import { NotFound } from "./pages/NotFound";
+
+/** Sections whose pages are built; the others are placeholders until their step. */
+const BUILT = ["get-started", "organizations", "users"];
 
 export function App() {
   return (
@@ -19,7 +31,24 @@ export function App() {
           <Route path=":environmentId" element={<EnvironmentGate />}>
             <Route index element={<Navigate to="get-started" replace />} />
             <Route path="get-started" element={<Overview />} />
-            {NAV.filter((n) => n.path !== "get-started").map((n) => (
+            <Route path="organizations" element={<OrganizationsPage />} />
+            <Route path="organizations/:orgId" element={<OrganizationPage />}>
+              <Route index element={<FeaturesTab />} />
+              <Route path="users" element={<OrgUsersTab />} />
+              <Route path="invites" element={<InvitesTab />} />
+              <Route path="roles" element={<RolesTab />} />
+              <Route path="settings" element={<SettingsTab />} />
+            </Route>
+            <Route path="users" element={<UsersPage />}>
+              <Route index element={<UsersTab />} />
+              <Route path="invitations" element={<InvitationsTab />} />
+            </Route>
+            <Route path="users/:userId" element={<UserPage />}>
+              <Route index element={<UserDetailsTab />} />
+              <Route path="sessions" element={<UserSessionsTab />} />
+              <Route path="events" element={<UserEventsTab />} />
+            </Route>
+            {NAV.filter((n) => !BUILT.includes(n.path)).map((n) => (
               <Route key={n.path} path={`${n.path}/*`} element={<Placeholder item={n} />} />
             ))}
             <Route path="_ui/*" element={<Gallery />} />

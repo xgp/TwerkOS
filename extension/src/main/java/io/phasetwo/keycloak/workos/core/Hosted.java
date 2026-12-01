@@ -158,7 +158,9 @@ public final class Hosted {
             "organization_invalid",
             "The organization '" + organizationId + "' does not exist in this environment.");
       if (idpHint == null
-          && (provider == null || !"authkit".equals(provider) || dir.requiresSso(org))) {
+          && (provider == null
+              || !"authkit".equals(provider)
+              || dir.requiresSsoForDomainMembers(org))) {
         idpHint =
             dir.enterpriseConnections(org)
                 .map(IdentityProviderModel::getAlias)
@@ -303,7 +305,7 @@ public final class Hosted {
     String domain = email.substring(email.indexOf('@') + 1).toLowerCase();
     OrganizationModel o =
         dir.orgForVerifiedDomain(domain); // none when several organizations verified it (NS-14)
-    if (o == null || !dir.requiresSso(o)) return null;
+    if (o == null || !dir.requiresSso(o, email)) return null;
     return dir.enterpriseConnections(o)
         .map(IdentityProviderModel::getAlias)
         .findFirst()
@@ -481,6 +483,9 @@ public final class Hosted {
       return issue(r, owner);
     }
 
+    // Automatic membership of the domain policy (off unless an organization turns it on).
+    new OrgPolicies(ctx).autoJoin(user);
+
     // An invitation redeemed by the person it was sent to decides the organization.
     if (r.getInvitationId() != null) {
       Invitations invitations = new Invitations(ctx);
@@ -498,21 +503,24 @@ public final class Hosted {
             r.getRedirectUri(), r.getState(), "access_denied", "organization_membership_inactive");
       }
       if (!dir.isActiveMember(org, user)) {
-        // Just-in-time membership for the connection's organization, only for its verified domains.
-        String email = user.getEmail();
-        String domain =
-            email != null && email.contains("@")
-                ? email.substring(email.indexOf('@') + 1).toLowerCase()
-                : null;
-        boolean domainOk =
-            domain != null && org.getDomain(domain) != null && org.getDomain(domain).isVerified();
-        if (!domainOk) {
+        // Just-in-time provisioning (organization JIT setting, implementation spec 5.3): only users
+        // on a verified domain of the connection's organization; guests are never provisioned.
+        OrgPolicies policies = new OrgPolicies(ctx);
+        if (!policies.isDomainMember(org, user.getEmail())) {
           r.setStatus("used");
           return back(
               r.getRedirectUri(),
               r.getState(),
               "access_denied",
               "profile_not_allowed_outside_organization");
+        }
+        if (!policies.ssoJit(org)) {
+          r.setStatus("used");
+          return back(
+              r.getRedirectUri(),
+              r.getState(),
+              "access_denied",
+              "organization_membership_required");
         }
         new Members(ctx).add(org, user, List.of(new Roles(ctx).defaultRole()), null);
       }
@@ -555,7 +563,9 @@ public final class Hosted {
 
   private Response complete(WosAuthRequestEntity r, OrganizationModel org) {
     // An organization that requires SSO is entered only through its own connection.
-    if (org != null && dir.requiresSso(org)) {
+    UserModel signingIn =
+        r.getUserId() == null ? null : ctx.session.users().getUserById(ctx.realm, r.getUserId());
+    if (org != null && dir.requiresSso(org, signingIn)) {
       boolean viaOwnConnection =
           r.getIdpAlias() != null
               && dir.enterpriseConnections(org).anyMatch(i -> i.getAlias().equals(r.getIdpAlias()));
@@ -712,7 +722,7 @@ public final class Hosted {
             ? null
             : dir.orgs().getOrganizationById(ctx.realm, c.getOrganizationId());
     OrganizationModel invited = new Invitations(ctx).redeem(invitation, user);
-    if (invited != null && !dir.requiresSso(invited)) org = invited;
+    if (invited != null && !dir.requiresSso(invited, user)) org = invited;
     if (org != null && !dir.isActiveMember(org, user))
       org = null; // membership ended or was deactivated since the code was issued
     return new Sessions(ctx)

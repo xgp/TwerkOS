@@ -44,6 +44,21 @@ public class WosPortalLinkEntity {
   @Column(name = "USED_AT")
   protected Long usedAt;
 
+  /** null for a one-time portal link; "setup" for an Admin Portal setup link (30 days, reusable). */
+  @Column(name = "KIND", length = 16)
+  protected String kind;
+
+  /** Setup links: comma-separated intents (sso, domain_verification). */
+  @Column(name = "INTENTS", length = 255)
+  protected String intents;
+
+  /** Setup links: the token, encrypted, so that the IT contact email can carry it. */
+  @Column(name = "TOKEN_ENC", length = 1024)
+  protected String tokenEnc;
+
+  @Column(name = "REVOKED_AT")
+  protected Long revokedAt;
+
   @Override
   public boolean equals(Object o) {
     return this == o

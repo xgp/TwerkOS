@@ -41,6 +41,10 @@ public class WosOrgDomainEntity {
   @Column(name = "UPDATED_AT")
   protected Long updatedAt;
 
+  /** Whether the domain policy covers this domain (null: yes, once verified). */
+  @Column(name = "IN_DOMAIN_POLICY")
+  protected Boolean inDomainPolicy;
+
   @Override
   public boolean equals(Object o) {
     return this == o || (o instanceof WosOrgDomainEntity e && id != null && id.equals(e.id));

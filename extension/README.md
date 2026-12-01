@@ -100,6 +100,31 @@ the master realm: `dashboard-admin`, `dashboard-developer`, `dashboard-sandbox-d
 `<realm>-realm` client roles (`core/TeamRoles`, admin UI spec UI-D3). A master user holding one is a
 team member of the admin UI (`../dashboard`).
 
+### Organization policies
+
+Each organization has a domain policy (included domains, allowed methods, MFA, automatic
+membership), an organization policy (SSO for domain members, SSO for guests, MFA) and a
+just-in-time setting, kept in this extension's tables (`WOS_ORG`, `WOS_ORG_DOMAIN`) and edited
+through the admin UI (`dashboard/organizations/{id}/…`). They are not Phase Two organization
+attributes, because an organization's own admin can rewrite those.
+
+- SSO JIT (default on): a first sign-in through the organization's connection, by a user on one of
+  its verified domains, creates the membership; off, the sign-in ends with
+  `organization_membership_required`. Guests are never provisioned.
+- SSO required: a domain member (guest) signing in to the organization must come through its
+  connection when `domain_sso_required` (`guest_sso_required`) is set and a connection exists.
+- Automatic membership (default off): a sign-in of a user whose verified email is on an included
+  domain makes them an active member with the default role.
+- Allowed methods and MFA are stored; the policy authenticators enforce them.
+- The legacy organization attribute `workos.require_sso` is read once into both SSO flags, when the
+  organization is first seen and by a start-up back-fill, then ignored.
+
+### Users in the admin UI
+
+Every application session that starts records the user's last sign-in (`workos.last_sign_in_at`)
+and increments `workos.sign-in-count`; a user with no sign-in recorded is "Inactive". Events record
+the public ID of the user they are about (`WOS_EVENT.USER_ID`), which the user page lists.
+
 Attributes named `workos.*` on users, organizations, roles, clients and identity providers are not
 settings: they hold the WorkOS data kept on those objects (`../docs/data-model.md`).
 
@@ -128,7 +153,7 @@ outside the WorkOS API (admin console, Phase Two API and portal).
 
 ### Email
 
-One-time codes, password resets and invitations are template pairs under
+One-time codes, password resets, invitations and Admin Portal setup links are template pairs under
 `theme-resources/templates/{html,text}/workos-*.ftl` with strings in
 `theme-resources/messages/messages_en.properties`, sent through Keycloak's email template provider
 after the request commits.

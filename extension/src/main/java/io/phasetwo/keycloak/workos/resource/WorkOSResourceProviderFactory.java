@@ -5,10 +5,13 @@ import com.google.common.util.concurrent.MoreExecutors;
 import io.phasetwo.keycloak.workos.WorkOS;
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.Environment;
+import io.phasetwo.keycloak.workos.core.OrgPolicies;
 import io.phasetwo.keycloak.workos.core.Purge;
 import io.phasetwo.keycloak.workos.core.Reconcile;
 import io.phasetwo.keycloak.workos.core.Webhooks;
 import io.phasetwo.keycloak.workos.routing.HostRealmResolver;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -16,6 +19,7 @@ import lombok.extern.jbosslog.JBossLog;
 import org.keycloak.Config;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.KeycloakSessionFactory;
+import org.keycloak.models.RealmModel;
 import org.keycloak.models.utils.KeycloakModelUtils;
 import org.keycloak.models.utils.PostMigrationEvent;
 import org.keycloak.services.resource.RealmResourceProvider;
@@ -101,6 +105,40 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
     }
   }
 
+  /**
+   * Reads the legacy organization attribute {@code workos.require_sso} into the organization policy
+   * of every environment, once (admin UI implementation spec 5.3). Idempotent; one transaction per
+   * environment.
+   */
+  private static void backfillOrgPolicies(KeycloakSessionFactory factory) {
+    List<String> realms = new ArrayList<>();
+    KeycloakModelUtils.runJobInTransaction(
+        factory,
+        session ->
+            session
+                .realms()
+                .getRealmsStream()
+                .filter(r -> r.getAttribute(WorkOS.CONFIG_HOSTNAME) != null)
+                .forEach(r -> realms.add(r.getId())));
+    for (String id : realms) {
+      try {
+        KeycloakModelUtils.runJobInTransaction(
+            factory,
+            session -> {
+              RealmModel realm = session.realms().getRealm(id);
+              if (realm == null) return;
+              int n = new OrgPolicies(new Ctx(session, realm)).backfill();
+              if (n > 0)
+                log.infof(
+                    "Organization policies of %s: back-filled %d organizations",
+                    realm.getName(), n);
+            });
+      } catch (Throwable e) {
+        log.warn("Organization policy back-fill failed; it runs again at the next start", e);
+      }
+    }
+  }
+
   @Override
   public void postInit(KeycloakSessionFactory factory) {
     // the first load waits for the database: in postInit the JPA provider is not ready yet
@@ -109,6 +147,7 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
           if (event instanceof PostMigrationEvent) {
             HostRealmResolver.reload(factory);
             backfillEnvironmentIds(factory);
+            backfillOrgPolicies(factory);
           }
         });
     executor.scheduleWithFixedDelay(

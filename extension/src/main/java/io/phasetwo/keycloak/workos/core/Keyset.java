@@ -70,6 +70,32 @@ public final class Keyset {
     };
   }
 
+  /**
+   * Two sources as one list, ordered by the same key. A cursor is looked up in either; a page takes
+   * the first {@code n} rows of both pages merged. Keys of the two must not collide.
+   */
+  public static <T> Source<T> merge(Source<? extends T> a, Source<? extends T> b) {
+    return new Source<>() {
+      @Override
+      public Key cursor(String publicId) {
+        Key k = a.cursor(publicId);
+        return k != null ? k : b.cursor(publicId);
+      }
+
+      @Override
+      public List<Row<T>> fetch(Key bound, boolean asc, int n) {
+        List<Row<T>> out = new ArrayList<>();
+        for (Row<? extends T> r : a.fetch(bound, asc, n)) out.add(new Row<>(r.item(), r.key()));
+        for (Row<? extends T> r : b.fetch(bound, asc, n)) out.add(new Row<>(r.item(), r.key()));
+        java.util.Comparator<Row<T>> c =
+            java.util.Comparator.<Row<T>>comparingLong(r -> r.key().t())
+                .thenComparing(r -> r.key().id());
+        out.sort(asc ? c : c.reversed());
+        return out.size() > n ? new ArrayList<>(out.subList(0, n)) : out;
+      }
+    };
+  }
+
   public static int limit(String s) {
     if (s == null || s.isBlank()) return 10;
     int n;

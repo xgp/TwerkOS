@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.5.xsd">
+  <!-- WHY: admin UI step 3 (docs/admin-ui/keycloak-implementation-spec.md 5.3, 5.8). Organization policies
+       and JIT live here, not in Phase Two organization attributes, because an organization's own admin can
+       rewrite those through Phase Two's API. A null policy column means "not set yet": the back-fill reads the
+       legacy attribute workos.require_sso into DOMAIN_SSO_REQUIRED and GUEST_SSO_REQUIRED once.
+       IN_DOMAIN_POLICY null means "included" (WorkOS's default when a domain is verified).
+       Admin Portal setup links (KIND = 'setup') are reusable for 30 days and carry their intents; the token is
+       kept encrypted only so that the "invite an IT contact" email can carry it. -->
+  <changeSet author="phasetwo" id="workos-wos-org-policies">
+    <addColumn tableName="WOS_ORG">
+      <column name="DOMAIN_POLICY_MFA" type="BOOLEAN"/>
+      <column name="DOMAIN_POLICY_AUTO_MEMBERSHIP" type="BOOLEAN"/>
+      <column name="DOMAIN_POLICY_METHODS" type="VARCHAR(512)"/>
+      <column name="DOMAIN_SSO_REQUIRED" type="BOOLEAN"/>
+      <column name="GUEST_SSO_REQUIRED" type="BOOLEAN"/>
+      <column name="MFA_REQUIRED" type="BOOLEAN"/>
+      <column name="SSO_JIT" type="BOOLEAN"/>
+    </addColumn>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-org-domain-in-policy">
+    <addColumn tableName="WOS_ORG_DOMAIN">
+      <column name="IN_DOMAIN_POLICY" type="BOOLEAN"/>
+    </addColumn>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-org-domain-index-2">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_ORG_DOMAIN_2"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_ORG_DOMAIN_2" tableName="WOS_ORG_DOMAIN"><column name="REALM_ID"/><column name="DOMAIN"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-portal-link-setup">
+    <addColumn tableName="WOS_PORTAL_LINK">
+      <column name="KIND" type="VARCHAR(16)"/>
+      <column name="INTENTS" type="VARCHAR(255)"/>
+      <column name="TOKEN_ENC" type="VARCHAR(1024)"/>
+      <column name="REVOKED_AT" type="BIGINT"/>
+    </addColumn>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-portal-link-index-1">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_PORTAL_LINK_1"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_PORTAL_LINK_1" tableName="WOS_PORTAL_LINK"><column name="ORG_ID"/><column name="KIND"/></createIndex>
+  </changeSet>
+</databaseChangeLog>

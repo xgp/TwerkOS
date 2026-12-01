@@ -32,6 +32,34 @@ public class WosOrgEntity {
   @Column(name = "UPDATED_AT")
   protected Long updatedAt;
 
+  /** Domain policy: require MFA for non-SSO users of included domains (null: not set, off). */
+  @Column(name = "DOMAIN_POLICY_MFA")
+  protected Boolean domainPolicyMfa;
+
+  /** Domain policy: add users of included domains as members at sign-in (null: off, D-57). */
+  @Column(name = "DOMAIN_POLICY_AUTO_MEMBERSHIP")
+  protected Boolean domainPolicyAutoMembership;
+
+  /** Domain policy: comma-separated method slugs (null: every method of the environment). */
+  @Column(name = "DOMAIN_POLICY_METHODS", length = 512)
+  protected String domainPolicyMethods;
+
+  /** Organization policy: members on a verified domain must sign in through the connection. */
+  @Column(name = "DOMAIN_SSO_REQUIRED")
+  protected Boolean domainSsoRequired;
+
+  /** Organization policy: guest members must sign in through the connection. */
+  @Column(name = "GUEST_SSO_REQUIRED")
+  protected Boolean guestSsoRequired;
+
+  /** Organization policy: non-SSO members must be enrolled in MFA. */
+  @Column(name = "MFA_REQUIRED")
+  protected Boolean mfaRequired;
+
+  /** JIT-provision users of the connection (null: on). */
+  @Column(name = "SSO_JIT")
+  protected Boolean ssoJit;
+
   @Override
   public boolean equals(Object o) {
     return this == o || (o instanceof WosOrgEntity e && orgId != null && orgId.equals(e.orgId));

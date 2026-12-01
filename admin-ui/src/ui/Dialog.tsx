@@ -27,6 +27,8 @@ export function FormDialog<T>({
   initial,
   onSave,
   saveLabel = "Save changes",
+  wide = false,
+  alwaysSavable = false,
   children,
 }: {
   open: boolean;
@@ -34,8 +36,12 @@ export function FormDialog<T>({
   title: string;
   description?: ReactNode;
   initial: T;
-  onSave: (value: T) => Promise<void>;
+  onSave: (value: T) => Promise<unknown>;
   saveLabel?: string;
+  /** A wider dialog, for forms with lists. */
+  wide?: boolean;
+  /** Creation dialogs whose defaults are already valid may save unchanged. */
+  alwaysSavable?: boolean;
   children: (draft: T, set: (next: T) => void, errors: FieldErrors) => ReactNode;
 }) {
   const [draft, setDraft] = useState<T>(initial);
@@ -50,7 +56,8 @@ export function FormDialog<T>({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(initial), [draft, initial]);
+  const changed = useMemo(() => JSON.stringify(draft) !== JSON.stringify(initial), [draft, initial]);
+  const dirty = changed || alwaysSavable;
 
   async function save() {
     setSaving(true);
@@ -73,7 +80,7 @@ export function FormDialog<T>({
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
-        <RadixDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[28rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-surface p-5 shadow-2xl">
+        <RadixDialog.Content className={`fixed left-1/2 top-1/2 z-50 ${wide ? "w-[34rem]" : "w-[28rem]"} max-h-[calc(100vh-4rem)] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-line bg-surface p-5 shadow-2xl`}>
           <RadixDialog.Title className="text-base font-semibold">{title}</RadixDialog.Title>
           {description ? (
             <RadixDialog.Description className="mt-1 text-sm text-muted">{description}</RadixDialog.Description>

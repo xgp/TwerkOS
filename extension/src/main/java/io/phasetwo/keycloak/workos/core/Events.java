@@ -93,6 +93,7 @@ public final class Events {
     e.setRealmId(ctx.realm.getId());
     e.setEvent(name);
     e.setOrgId(orgInternalId);
+    e.setUserId(userOf(data));
     e.setData(Json.write(data));
     e.setContext(Json.write(clientId == null ? Map.of() : Map.of("client_id", clientId)));
     e.setCreatedAt(ctx.now());
@@ -118,6 +119,13 @@ public final class Events {
       ctx.em.persist(d);
       ctx.em.flush();
     }
+  }
+
+  /** The public ID of the user an event's data is about: a user object's id, else its user_id. */
+  static String userOf(Map<String, Object> data) {
+    if (data == null) return null;
+    if ("user".equals(data.get("object")) && data.get("id") instanceof String id) return id;
+    return data.get("user_id") instanceof String u ? u : null;
   }
 
   @SuppressWarnings("unchecked")
@@ -176,6 +184,38 @@ public final class Events {
             bt,
             bid,
             true,
+            limit + 1);
+    boolean more = rows.size() > limit;
+    List<Map<String, Object>> data = new ArrayList<>();
+    for (Object[] r : more ? rows.subList(0, limit) : rows)
+      data.add(eventJson((WosEventEntity) r[0]));
+    return new Page(data, more);
+  }
+
+  /**
+   * The events about one user (public ID), newest first, before the event with ID {@code before}
+   * (null: from the newest), at most {@code limit}. For the admin UI's user page.
+   */
+  public Page forUser(String userPublicId, String before, int limit) {
+    Long bt = null;
+    String bid = null;
+    if (before != null) {
+      WosEventEntity c = ctx.em.find(WosEventEntity.class, before);
+      if (c == null || !ctx.realm.getId().equals(c.getRealmId())) return new Page(List.of(), false);
+      bt = c.getCreatedAt();
+      bid = c.getId();
+    }
+    List<Object[]> rows =
+        Keyset.query(
+            ctx.em,
+            "select e from WosEventEntity e",
+            "e.realmId = :r and e.userId = :u",
+            "e.createdAt",
+            "e.id",
+            Map.of("r", ctx.realm.getId(), "u", userPublicId),
+            bt,
+            bid,
+            false,
             limit + 1);
     boolean more = rows.size() > limit;
     List<Map<String, Object>> data = new ArrayList<>();

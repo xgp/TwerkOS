@@ -254,6 +254,12 @@ public final class Orgs {
   }
 
   public Keyset.Source<OrganizationModel> source(List<String> domains) {
+    return source(domains, null);
+  }
+
+  /** As above, narrowed to organizations whose name or a domain contains {@code search}. */
+  public Keyset.Source<OrganizationModel> source(List<String> domains, String search) {
+    String q = search == null || search.isBlank() ? null : "%" + search.trim().toLowerCase() + "%";
     dir.syncOrgShadows();
     return new Keyset.Source<>() {
       @Override
@@ -280,6 +286,11 @@ public final class Orgs {
               " and exists (select 1 from DomainEntity d where d.organization.id = w.orgId and d.domain in :domains)";
           p.put("domains", domains.stream().map(String::toLowerCase).toList());
         }
+        if (q != null) {
+          where +=
+              " and exists (select 1 from ExtOrganizationEntity o where o.id = w.orgId and (lower(o.displayName) like :q or lower(o.name) like :q or exists (select 1 from DomainEntity d2 where d2.organization.id = o.id and d2.domain like :q)))";
+          p.put("q", q);
+        }
         List<Keyset.Row<OrganizationModel>> out = new ArrayList<>();
         for (Object[] r :
             Keyset.query(
@@ -301,6 +312,53 @@ public final class Orgs {
         return out;
       }
     };
+  }
+
+  /** Members of the organization (active and inactive), without Phase Two's helper accounts. */
+  public long memberCount(OrganizationModel o) {
+    return ctx.em
+        .createQuery(
+            "select count(m) from OrganizationMemberEntity m where m.organization.id = :o and not exists (select 1 from UserEntity x where x.id = m.userId and x.username like :admin)",
+            Long.class)
+        .setParameter("o", o.getId())
+        .setParameter("admin", Directory.P2_ADMIN_PREFIX + "%")
+        .getSingleResult();
+  }
+
+  /**
+   * Adds domains as verified (the admin UI's rule, implementation spec 5.1): the WorkOS objects are
+   * created with the {@code manual} strategy, and the uniqueness setting applies.
+   */
+  public List<Map<String, Object>> addVerifiedDomains(OrganizationModel o, List<String> domains) {
+    for (String d : domains) {
+      if (o.getDomains().contains(d))
+        throw WorkOSException.coded(
+            409, "domain_already_exists", "The domain " + d + " is already in this organization.");
+      requireNotVerifiedElsewhere(d, o);
+    }
+    Set<String> names = new LinkedHashSet<>(o.getDomains());
+    names.addAll(domains);
+    o.setDomains(names);
+    List<Map<String, Object>> out = new ArrayList<>();
+    for (String d : domains) {
+      DomainModel dm = o.getDomain(d);
+      if (dm != null) dm.setVerified(true);
+      WosOrgDomainEntity e = dir.domainRow(o, d);
+      e.setStrategy("manual");
+      Map<String, Object> json = dir.domainJson(o, d);
+      events.emit("organization_domain.created", json, o.getId(), null);
+      out.add(json);
+    }
+    dir.touchOrg(o);
+    return out;
+  }
+
+  /** The organization's domain object with this public ID, or 404. */
+  public String domainName(OrganizationModel o, String domainId) {
+    Object[] d = requireDomain(domainId);
+    if (!((OrganizationModel) d[0]).getId().equals(o.getId()))
+      throw WorkOSException.notFound("Organization Domain", domainId);
+    return ((WosOrgDomainEntity) d[1]).getDomain();
   }
 
   // ------------------------------------------------------------------ organization domains

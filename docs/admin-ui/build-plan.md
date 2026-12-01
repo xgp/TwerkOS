@@ -213,6 +213,30 @@ Tests:
   membership shows), resend, revoke, add an existing user, change role, deactivate, delete the org.
 - Events: the expected WorkOS events appear in the event store for each action.
 
+**Done (2026-12-01).** Built as above, with these differences (D-57):
+- automatic membership is off by default and needs a verified email, so D-14's behaviour stays the
+  default;
+- the domain policy's methods and the MFA flags are stored and shown; step 6's authenticators enforce
+  them;
+- setup links last 30 days, are reusable until revoked, and are shown once;
+- the organization list filters by search (name or domain) only;
+- the acceptance tests W7 and W9 set the SSO requirement through the dashboard API, and providers P7
+  tests SSO JIT off and on through the stand-in corporate IdP.
+
+Built:
+- **Extension:** `resource/dashboard/DashboardOrganizations`, `DashboardInvitations`,
+  `DashboardUsers` (search for the Add user dialog), `DashboardCall` (error mapping, rollback, admin
+  events); `core/OrgPolicies`, `core/UserViews`; setup links in `core/Portal`; `util/DomainNames`;
+  changelog `jpa-changelog-workos-20261201.xml` with the start-up back-fill.
+- **SPA:** the Organizations list and the organization page with the Features, Users, Invites, Roles
+  (read-only until step 5) and Settings tabs, and every dialog of dashboard spec §4.3–§4.9 and §4.13.
+
+Tests:
+- `DomainNamesTest` (5), `DashboardOrganizationsTest` (9), `DashboardContractTest`;
+- Vitest (12);
+- Playwright `e2e/organizations.spec.ts` (2);
+- `bin/poc test`: pins 128 passed, 0 failed, 2 skipped (the new P7 included); latest 127/0/2; Python 6/0/0.
+
 ---
 
 ## Step 4: Users (dashboard spec §5; implementation §5.2)
@@ -229,6 +253,31 @@ Tests:
 - Container: service-account users are absent from the list.
 - Playwright: create a user, sign in as them through the example app, then check Active, the
   sign-in count and the session listed. Revoke the session and check that the app's refresh fails.
+
+**Done (2026-12-01).** Built as above, with these differences (D-58):
+- the sign-in count is incremented where every application session starts, not by the event
+  listener, so a hosted sign-in counts once;
+- events record the public ID of their user (`WOS_EVENT.USER_ID`, changelog
+  `jpa-changelog-workos-20261202.xml`), for the user's Events tab;
+- a password reset sent from the dashboard emits no WorkOS event, as through the API;
+- steps 3 and 4 are one commit.
+
+Built:
+- **Extension:** `resource/dashboard/DashboardUsers` (list with Active/Inactive, create, get, edit,
+  metadata, delete with `DELETE USER`, password reset, mark compromised, delete passkey or TOTP,
+  memberships, sessions with revoke, events), the environment's invitations in
+  `DashboardInvitations`; `core/Users.create` (moved from the WorkOS resource), `core/UserViews`
+  (methods, sign-in count), `Events.forUser`.
+- **SPA:** the Users page with the Users and Invitations tabs, Create user (Generate, shown once),
+  Invite user, and the user page with the Details, Sessions and Events tabs.
+
+Tests:
+- `DashboardUsersTest` (5): the count and Inactive before the first sign-in, service accounts absent,
+  create/edit/metadata/methods/delete, session revoke with the refresh failing, memberships and the
+  environment's invitations;
+- Playwright `e2e/users.spec.ts` (3): create a user, sign in through the example app, Active with one
+  sign-in and the session listed, revoke it and the app shows the user signed out;
+- `bin/poc test` (steps 3 and 4 together): pins 128 passed, 0 failed, 2 skipped; latest 127/0/2; Python 6/0/0.
 
 ---
 

@@ -234,7 +234,7 @@ public final class Headless {
     if (org == null || !dir.isActiveMember(org, user))
       throw WorkOSException.oauth(
           400, "organization_membership_not_found", "User is not a member of the organization.");
-    if (dir.requiresSso(org)) throw ssoRequired(user, List.of(org));
+    if (dir.requiresSso(org, user)) throw ssoRequired(user, List.of(org));
     p.setUsedAt(ctx.now());
     return sessions.start(
         c.clientId(),
@@ -292,9 +292,10 @@ public final class Headless {
 
   private Map<String, Object> afterMfa(
       Caller c, UserModel user, String method, long authTime, OrganizationModel invited) {
+    new OrgPolicies(ctx).autoJoin(user); // domain policy, off unless an organization turns it on
     // an invitation accepted in this sign-in decides the organization (captured: the session is in
     // the invitation's organization)
-    if (invited != null && dir.isActiveMember(invited, user) && !dir.requiresSso(invited))
+    if (invited != null && dir.isActiveMember(invited, user) && !dir.requiresSso(invited, user))
       return sessions.start(
           c.clientId(),
           new Sessions.Principal(user, invited, method, authTime, null, null),
@@ -318,7 +319,7 @@ public final class Headless {
               .with("user", dir.userJson(user)));
     }
     OrganizationModel org = orgs.isEmpty() ? null : orgs.get(0);
-    if (org != null && dir.requiresSso(org)) throw ssoRequired(user, List.of(org));
+    if (org != null && dir.requiresSso(org, user)) throw ssoRequired(user, List.of(org));
     return sessions.start(
         c.clientId(),
         new Sessions.Principal(user, org, method, authTime, null, null),
@@ -395,9 +396,9 @@ public final class Headless {
     // one organization per verified domain; a domain verified by several (out of band, NS-14)
     // routes to none
     OrganizationModel byDomain = domain == null ? null : dir.orgForVerifiedDomain(domain);
-    if (byDomain != null && dir.requiresSso(byDomain)) covering.add(byDomain);
+    if (byDomain != null && dir.requiresSso(byDomain, user)) covering.add(byDomain);
     List<OrganizationModel> orgs = dir.activeOrgs(user);
-    if (orgs.size() == 1 && dir.requiresSso(orgs.get(0))) covering.add(orgs.get(0));
+    if (orgs.size() == 1 && dir.requiresSso(orgs.get(0), user)) covering.add(orgs.get(0));
     if (!covering.isEmpty()) throw ssoRequired(user, new ArrayList<>(covering));
   }
 

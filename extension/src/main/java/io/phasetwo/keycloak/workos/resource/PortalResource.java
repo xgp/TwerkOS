@@ -27,13 +27,14 @@ public class PortalResource {
   /** Opened by a browser: no API key. The token in the path is the credential, once, for five minutes. */
   @GET
   @Path("launch/{token}")
-  public Response launch(@PathParam("token") String token) {
+  public Response launch(
+      @PathParam("token") String token, @jakarta.ws.rs.QueryParam("intent") String intent) {
     try {
       api.requireHost();
     } catch (io.phasetwo.keycloak.workos.util.WorkOSException e) {
       return e.toResponse();
     }
-    return new Portal(api.ctx).launch(token);
+    return new Portal(api.ctx).launch(token, intent);
   }
 
   @GET

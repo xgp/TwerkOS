@@ -164,7 +164,8 @@ test('W7 a domain verified through its DNS TXT record becomes verified, and rout
     assert.equal(dom.verified, true);
     assert.equal(dom.record_value ?? dom.recordValue, d.verificationToken, "the token is the value Phase Two's own verify screen expects");
     // routing follows it: with SSO required and a connection, a password sign-in from that domain is sent to the connection
-    await kc('PUT', `/realms/env-a/orgs/${p2[0].id}`, { ...p2[0], attributes: { ...p2[0].attributes, 'workos.require_sso': ['true'] } });
+    // the organization policy (admin UI step 3; the legacy attribute workos.require_sso is read once at first sight)
+    await kc('PUT', `/admin/realms/env-a/workos/dashboard/organizations/${d.organizationId}/organization-policy`, { domain_sso_required: true, guest_sso_required: true, mfa_required: false });
     await kc('POST', '/admin/realms/env-a/identity-provider/instances', { alias: `idp-${t}`, providerId: 'oidc', enabled: true, hideOnLogin: true,
       config: { authorizationUrl: 'https://idp.invalid/auth', tokenUrl: 'https://idp.invalid/token', clientId: 'x', clientSecret: 'x', 'home.idp.discovery.org': p2[0].id } });
     const u = await um.createUser({ email: `someone@dns-${t}.example.test`, password: PASSWORD, emailVerified: true });
@@ -216,7 +217,7 @@ test('W9 a conflict made out of band in Phase Two is logged, and domain routing 
   const domain = `clash-${t}.example.test`;
   const a = await w.organizations.createOrganization({ name: `Org a ${t}`, domainData: [{ domain, state: 'verified' }] });
   const pa = (await kc('GET', `/realms/env-a/orgs?search=${encodeURIComponent(`Org a ${t}`)}`))[0];
-  await kc('PUT', `/realms/env-a/orgs/${pa.id}`, { ...pa, attributes: { ...pa.attributes, 'workos.require_sso': ['true'] } });
+  await kc('PUT', `/admin/realms/env-a/workos/dashboard/organizations/${a.id}/organization-policy`, { domain_sso_required: true, guest_sso_required: true, mfa_required: false });
   await kc('POST', '/admin/realms/env-a/identity-provider/instances', { alias: `idp-${t}`, providerId: 'oidc', enabled: true, hideOnLogin: true,
     config: { authorizationUrl: 'https://idp.invalid/auth', tokenUrl: 'https://idp.invalid/token', clientId: 'x', clientSecret: 'x', 'home.idp.discovery.org': pa.id } });
   const u = await um.createUser({ email: `someone@${domain}`, password: PASSWORD, emailVerified: true });

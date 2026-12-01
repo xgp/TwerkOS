@@ -212,6 +212,7 @@ public final class Directory {
         }
       w.setCreatedAt(t);
       w.setUpdatedAt(t);
+      OrgPolicies.initFromLegacy(w, o);
       ctx.em.persist(w);
       ctx.em.flush();
     }
@@ -304,9 +305,18 @@ public final class Directory {
         : o.getName();
   }
 
-  public boolean requiresSso(OrganizationModel o) {
-    return "true".equalsIgnoreCase(o.getFirstAttribute(REQUIRE_SSO_ATTR))
-        && enterpriseConnections(o).findAny().isPresent();
+  /** Whether this user must enter the organization through its connection (organization policy, OrgPolicies). */
+  public boolean requiresSso(OrganizationModel o, UserModel u) {
+    return new OrgPolicies(ctx).requiresSso(o, u == null ? null : u.getEmail());
+  }
+
+  public boolean requiresSso(OrganizationModel o, String email) {
+    return new OrgPolicies(ctx).requiresSso(o, email);
+  }
+
+  /** Whether domain members must use the connection: decides where sign-in for the organization starts. */
+  public boolean requiresSsoForDomainMembers(OrganizationModel o) {
+    return new OrgPolicies(ctx).requiresSsoForDomainMembers(o);
   }
 
   // ---------- organization domains ----------

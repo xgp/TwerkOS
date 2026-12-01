@@ -131,6 +131,28 @@ test('P5 listConnections shows each enterprise connection with its organization,
   wire.save(new URL('providers/P5.json', EVIDENCE));
 });
 
+test('P7 just-in-time provisioning off (admin UI): a new SSO user of the verified domain is refused with organization_membership_required; on again, provisioned', async () => {
+  const env = await environment('env-a');
+  const c = (await connections(env)).globex;
+  const jit = (on) => kc('PUT', `/admin/realms/env-a/workos/dashboard/organizations/${c.organizationId}/jit`, { sso_jit: on });
+  const who = uniqueEmail('jit', 'globex.test');
+  await createUser('corp', { email: who, password: PASSWORD, first: 'Jit', last: 'User' });
+  await jit(false);
+  try {
+    const { url } = await env.workos.userManagement.getAuthorizationUrlWithPKCE({ connectionId: c.id, redirectUri: CB, clientId: env.clientId });
+    const off = await run(url, corpLogin(who));
+    assert.equal(off.landed?.searchParams.get('error'), 'access_denied');
+    assert.equal(off.landed?.searchParams.get('error_description'), 'organization_membership_required');
+    assert.equal(off.landed?.searchParams.get('code'), null);
+  } finally { await jit(true); }
+  const { url, codeVerifier } = await env.workos.userManagement.getAuthorizationUrlWithPKCE({ connectionId: c.id, redirectUri: CB, clientId: env.clientId });
+  const on = await run(url, corpLogin(who));
+  assert.ok(on.landed?.searchParams.get('code'), `code issued (${on.html ?? ''})`);
+  const res = await env.workos.userManagement.authenticateWithCode({ clientId: env.clientId, code: on.landed.searchParams.get('code'), codeVerifier });
+  assert.equal(res.organizationId, c.organizationId);
+  save('P7-jit', { off: 'organization_membership_required', on: res.organizationId });
+});
+
 // ------------------------------------------------------------------ negative cases
 
 test('N-P enterprise sign-in with an email outside the organization\'s verified domains is not joined to it', async () => {

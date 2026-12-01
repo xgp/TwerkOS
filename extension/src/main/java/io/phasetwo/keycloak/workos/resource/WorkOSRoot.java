@@ -48,10 +48,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.keycloak.models.ClientModel;
 import org.keycloak.models.KeycloakSession;
-import org.keycloak.models.ModelException;
-import org.keycloak.models.UserCredentialModel;
 import org.keycloak.models.UserModel;
-import org.keycloak.policy.PasswordPolicyManagerProvider;
 import org.keycloak.policy.PolicyError;
 
 /**
@@ -470,86 +467,7 @@ public class WorkOSRoot {
   @Path("user_management/users")
   @Consumes(MediaType.WILDCARD)
   public Response createUser(String raw) {
-    return api(
-        201,
-        () -> {
-          Map<String, Object> b = body(raw);
-          String email = str(b, "email");
-          if (email == null || email.isBlank() || !email.contains("@"))
-            throw new WorkOSException(
-                422,
-                Json.obj()
-                    .with("message", "Validation failed")
-                    .with("code", "invalid_request_parameters")
-                    .with(
-                        "errors",
-                        List.of(
-                            Json.obj().with("field", "email").with("code", "email is required"))));
-          email = email.trim().toLowerCase();
-          Directory d = new Directory(ctx);
-          if (d.userByEmail(email) != null
-              || session.users().getUserByUsername(ctx.realm, email) != null)
-            // as real WorkOS (captures/workos-real/authenticated/create-user-errors.json): 400,
-            // nested email_not_available
-            throw new WorkOSException(
-                400,
-                Json.obj()
-                    .with("message", "Could not create user.")
-                    .with("code", "user_creation_error")
-                    .with(
-                        "errors",
-                        List.of(
-                            Json.obj()
-                                .with("code", "email_not_available")
-                                .with("message", "This email is not available."))));
-          String password = str(b, "password");
-          if (password != null) {
-            PolicyError pe =
-                session.getProvider(PasswordPolicyManagerProvider.class).validate(email, password);
-            if (pe != null)
-              throw passwordError(
-                  "password_strength_error", "Password does not meet strength requirements.", pe);
-          }
-          Map<String, String> metadata = Directory.metadataIn(b.get("metadata"), true);
-          if (str(b, "external_id") != null && d.userByExternalId(str(b, "external_id")) != null)
-            throw WorkOSException.coded(
-                400,
-                "external_id_already_used",
-                "The external_id provided has already been assigned to another user.");
-          UserModel u = session.users().addUser(ctx.realm, email);
-          u.setEmail(email);
-          u.setEnabled(true);
-          u.setEmailVerified(Boolean.TRUE.equals(b.get("email_verified")));
-          if (str(b, "first_name") != null) u.setFirstName(str(b, "first_name"));
-          if (str(b, "last_name") != null) u.setLastName(str(b, "last_name"));
-          if (str(b, "external_id") != null)
-            u.setSingleAttribute(Directory.EXTERNAL_ID_ATTR, str(b, "external_id"));
-          if (metadata != null)
-            metadata.forEach(
-                (k, v) -> {
-                  if (v != null) u.setSingleAttribute(Directory.METADATA_PREFIX + k, v);
-                });
-          if (password != null) {
-            try {
-              u.credentialManager().updateCredential(UserCredentialModel.password(password, false));
-            } catch (ModelException e) {
-              throw new WorkOSException(
-                  400,
-                  Json.obj()
-                      .with("code", "password_strength_error")
-                      .with("message", "Password does not meet strength requirements.")
-                      .with(
-                          "errors",
-                          List.of(
-                              Json.obj()
-                                  .with("code", "password_too_weak")
-                                  .with("message", e.getMessage()))));
-            }
-          }
-          d.userId(u);
-          new Events(ctx).emit("user.created", d.userJson(u));
-          return d.userJson(u);
-        });
+    return api(201, () -> new Users(ctx).create(body(raw)));
   }
 
   @PUT

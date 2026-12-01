@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.5.xsd">
+  <!-- WHY: admin UI step 4 (docs/admin-ui/keycloak-implementation-spec.md 5.2, 9.1). The user page lists the
+       user's events, and the Events page filters by user: each event records the public ID of the user it
+       is about (the user object's id, or the user_id of a membership, session, invitation ...). Events
+       written before this change have none. -->
+  <changeSet author="phasetwo" id="workos-wos-event-user">
+    <addColumn tableName="WOS_EVENT">
+      <column name="USER_ID" type="VARCHAR(64)"/>
+    </addColumn>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-event-index-user">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_EVENT_USER"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_EVENT_USER" tableName="WOS_EVENT"><column name="REALM_ID"/><column name="USER_ID"/><column name="CREATED_AT"/></createIndex>
+  </changeSet>
+</databaseChangeLog>
