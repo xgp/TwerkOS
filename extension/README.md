@@ -119,6 +119,14 @@ attributes, because an organization's own admin can rewrite those.
 - The legacy organization attribute `workos.require_sso` is read once into both SSO flags, when the
   organization is first seen and by a start-up back-fill, then ignored.
 
+### Roles in the admin UI
+
+Role priority can be reordered for the environment (realm role attribute `workos.priority`) or for
+one organization (`WOS_ORG.ROLE_PRIORITY`); a membership's `role` is its first role by that list.
+Until a list is saved, environment roles rank oldest first, organization roles next, the default
+role last. The admin UI deletes environment and custom roles, moving members who held only that role
+to the default role; the WorkOS API still answers 501 for environment-role deletion.
+
 ### Users in the admin UI
 
 Every application session that starts records the user's last sign-in (`workos.last_sign_in_at`)

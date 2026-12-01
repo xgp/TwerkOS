@@ -38,7 +38,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   - `resource/dashboard/`: the admin UI's API (`DashboardResource` at `…/workos/dashboard`,
     `DashboardPermissions` for the areas of the admin UI spec §2.2, `DashboardList`,
     `DashboardError`, `DashboardCall` for error mapping, rollback and admin events; one class per
-    area: `DashboardOrganizations`, `DashboardInvitations`, `DashboardUsers`). Every route is in
+    area: `DashboardOrganizations`, `DashboardInvitations`, `DashboardUsers`, `DashboardAuthorization`
+    (mounted with `@Path("")`: roles, permissions, settings)). Every route is in
     `src/main/resources/openapi/dashboard.yaml`; `DashboardContractTest` checks it.
 - `representation/` — Lombok DTOs of the operator API.
 - `core/` — services, one per subject (`Sessions`, `Tokens`, `Hosted`, `Headless`, `Directory`,
@@ -96,14 +97,15 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
 
 ## Test Infrastructure
 
-- Unit: `KeysetTest`, `IdsTest`, `JsonTest`, `DomainNamesTest`.
+- Unit: `KeysetTest`, `IdsTest`, `JsonTest`, `DomainNamesTest`, `RolesOrderTest`.
 - Container: `AbstractTestBase` (Keycloak with this extension from `target/classes` and the sibling
   libraries in `deps[]`; no context path, because `/auth` is a WorkOS root). `createEnvironment()`
   gives a realm bound to its own hostname with an API key; `workos(env, path)` sends the `Host`
   header. Use `await(...)` for anything asynchronous; never sleep then assert.
   `WorkOSAdminResourceTest`, `WorkOSApiTest`, `WebhookDeliveryTest`; the dashboard tests extend
   `AbstractDashboardTest` (team-member tokens built from `<realm>-realm` composites):
-  `DashboardResourceTest`, `DashboardOrganizationsTest`, `DashboardUsersTest`.
+  `DashboardResourceTest`, `DashboardOrganizationsTest`, `DashboardUsersTest`,
+  `DashboardAuthorizationTest`.
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.
 - Acceptance: `../conformance` (node:test and Playwright through the unchanged WorkOS SDKs and
   example apps, pytest for the Python SDK). It needs the stack; it is the test of the wire contract.

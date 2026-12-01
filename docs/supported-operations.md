@@ -112,7 +112,7 @@ Grants refused with `invalid_request` ("not supported by this server"): device c
 | `createPermission`, `listPermissions`, `getPermission`, `updatePermission`, `deletePermission` | `/authorization/permissions[/{slug}]` |
 | (older route) | `GET /organizations/{id}/roles` |
 
-Environment roles cannot be deleted (WorkOS has no such route).
+Environment roles cannot be deleted through the API (WorkOS has no such route); the admin UI deletes them (D-59).
 
 ## Invitations
 
@@ -139,7 +139,7 @@ Environment roles cannot be deleted (WorkOS has no such route).
 Events produced: `user.created/updated/deleted`, `organization.created/updated/deleted`,
 `organization_domain.created/updated/deleted/verified`,
 `organization_membership.created/updated/deleted`, `invitation.created/accepted/revoked/resent`,
-`role.created/updated`, `organization_role.created/updated/deleted`,
+`role.created/updated/deleted`, `organization_role.created/updated/deleted`,
 `permission.created/updated/deleted`, `session.created/revoked`,
 `authentication.password_succeeded/_failed`, `authentication.magic_auth_succeeded/_failed`,
 `authentication.sso_succeeded`, `authentication.oauth_succeeded`, `authentication.passkey_succeeded`,
@@ -174,8 +174,8 @@ Differences from real WorkOS that an application can observe.
 
 **Roles**
 - Several roles per membership are on by default; in WorkOS it is off until enabled (D-33).
-- Role priority is fixed: environment roles oldest first, then organization roles, the default role last. It cannot be reordered (D-34).
-- Environment roles cannot be deleted through the API (as in WorkOS) and there is no dashboard to do it in; remove the realm role in Keycloak.
+- Role priority: environment roles oldest first, then organization roles, the default role last, until a team member reorders them in the admin UI, for the environment or for one organization (D-59).
+- Environment roles cannot be deleted through the API (as in WorkOS); the admin UI deletes them, moving their holders to the default role and emitting `role.deleted` (D-59).
 
 **Invitations and status**
 - No user and no pending membership exists for an invited address until it has an account (D-31).

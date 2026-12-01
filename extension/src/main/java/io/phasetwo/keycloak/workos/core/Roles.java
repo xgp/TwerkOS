@@ -43,6 +43,10 @@ public final class Roles {
   public static final String PERMISSIONS = "workos.permissions";
   public static final String CREATED = "workos.created_at";
   public static final String UPDATED = "workos.updated_at";
+
+  /** Position in the environment's priority list, 0 highest (set by the admin UI; D-59). */
+  public static final String PRIORITY = "workos.priority";
+
   // keycloak-orgs 0.197: the built-in organization roles are a constant of a resource class, not
   // of the model. They are hidden from the WorkOS roles API (D-33).
   private static final Set<String> P2_ADMIN_ROLES = Set.of(OrganizationAdminAuth.DEFAULT_ORG_ROLES);
@@ -77,7 +81,11 @@ public final class Roles {
     return isEnvRole(r) ? r : null;
   }
 
-  /** Environment roles by priority: oldest first, the default role last. */
+  /**
+   * Environment roles by priority, highest first. Once a priority list was saved (admin UI), its
+   * order; roles made since follow, oldest first. Before that, D-34's order: oldest first, the
+   * default role last.
+   */
   public List<RoleModel> envRoles() {
     String def = defaultRole();
     return ctx.session
@@ -85,10 +93,89 @@ public final class Roles {
         .getRealmRolesStream(ctx.realm)
         .filter(Roles::isEnvRole)
         .sorted(
-            Comparator.comparing((RoleModel r) -> r.getName().equals(def))
+            Comparator.comparing(Roles::priority)
+                .thenComparing((RoleModel r) -> r.getName().equals(def))
                 .thenComparing(r -> created(r))
                 .thenComparing(RoleModel::getName))
         .collect(Collectors.toList());
+  }
+
+  private static int priority(RoleModel r) {
+    String p = r.getFirstAttribute(PRIORITY);
+    try {
+      return p == null ? Integer.MAX_VALUE : Integer.parseInt(p);
+    } catch (NumberFormatException e) {
+      return Integer.MAX_VALUE;
+    }
+  }
+
+  /**
+   * The role resolver: {@code held} ordered by {@code priority} (highest first); roles not in the
+   * list follow in their own order. The first is the membership's {@code role}.
+   */
+  public static List<String> order(List<String> held, List<String> priority) {
+    List<String> out = new ArrayList<>(held);
+    out.sort(
+        Comparator.comparingInt(
+            (String s) -> {
+              int i = priority.indexOf(s);
+              return i < 0 ? Integer.MAX_VALUE : i;
+            }));
+    return out;
+  }
+
+  /** The environment's priority list, highest first. */
+  public List<String> envPriority() {
+    return envRoles().stream().map(RoleModel::getName).toList();
+  }
+
+  /** Saves the environment's priority list: every environment role, once each. */
+  public List<String> setEnvPriority(List<String> slugs) {
+    List<String> current = envPriority();
+    if (slugs == null
+        || slugs.size() != current.size()
+        || !new java.util.HashSet<>(slugs).equals(new java.util.HashSet<>(current)))
+      throw WorkOSException.validation("slugs", "List every environment role once");
+    for (int i = 0; i < slugs.size(); i++)
+      ctx.realm.getRole(slugs.get(i)).setSingleAttribute(PRIORITY, String.valueOf(i));
+    return envPriority();
+  }
+
+  /** The organization's own priority list (environment roles and its own), or null when it follows the environment. */
+  public List<String> orgPriority(OrganizationModel o) {
+    String p = new Directory(ctx).shadow(o).getRolePriority();
+    return p == null || p.isBlank() ? null : List.of(p.split(","));
+  }
+
+  /** The priority list that applies in the organization, highest first. */
+  public List<String> effectivePriority(OrganizationModel o) {
+    List<String> own = orgPriority(o);
+    List<String> all = new ArrayList<>(envPriority());
+    o.getRolesStream()
+        .map(OrganizationRoleModel::getName)
+        .filter(n -> isOrgRole(o, n))
+        .sorted()
+        .forEach(
+            n -> {
+              // without an own list, organization roles rank just above the default role (D-34)
+              int def = all.indexOf(defaultRole());
+              if (def >= 0) all.add(def, n);
+              else all.add(n);
+            });
+    return own == null ? all : order(all, own);
+  }
+
+  /** Saves the organization's own priority list: every role a member can hold there, once each. */
+  public List<String> setOrgPriority(OrganizationModel o, List<String> slugs) {
+    List<String> all = effectivePriority(o);
+    if (slugs == null
+        || slugs.size() != all.size()
+        || !new java.util.HashSet<>(slugs).equals(new java.util.HashSet<>(all)))
+      throw WorkOSException.validation("slugs", "List every role of the organization once");
+    var w = new Directory(ctx).shadow(o);
+    w.setRolePriority(String.join(",", slugs));
+    w.setUpdatedAt(ctx.now());
+    return effectivePriority(o);
   }
 
   private static String created(RoleModel r) {
@@ -207,6 +294,127 @@ public final class Roles {
         .with("updated_at", j.get("updated_at"))
         .with("permissions", j.get("permissions"))
         .with("resource_type_slug", "organization");
+  }
+
+  /** Makes another environment role the default role of new memberships (admin UI). */
+  public Map<String, Object> setDefaultRole(String slug) {
+    RoleModel r = requireEnvRole(slug);
+    ctx.realm.setAttribute(WorkOS.CONFIG_DEFAULT_ROLE, slug);
+    return envRoleJson(r);
+  }
+
+  /**
+   * Deletes an environment role (admin UI; the WorkOS API has no such route). Its holders move to
+   * the default role in the same transaction, each move an {@code organization_membership.updated};
+   * then {@code role.deleted}. The default role cannot be deleted.
+   */
+  public void deleteEnvRole(String slug) {
+    RoleModel r = requireEnvRole(slug);
+    if (slug.equals(defaultRole()))
+      throw WorkOSException.coded(
+          400,
+          "default_role",
+          "The default role cannot be deleted. Make another role the default first.");
+    Map<String, Object> ev = roleEvent(r);
+    Directory dir = new Directory(ctx);
+    // holders first, organization by organization; then the mirrored roles in one statement (an
+    // environment role is mirrored into every organization, and there can be many)
+    for (String orgId :
+        ctx.em
+            .createQuery(
+                "select distinct m.role.organization.id from UserOrganizationRoleMappingEntity m where m.role.name = :n and m.role.organization.realmId = :r",
+                String.class)
+            .setParameter("n", slug)
+            .setParameter("r", ctx.realm.getId())
+            .getResultList()) {
+      OrganizationModel o = dir.orgs().getOrganizationById(ctx.realm, orgId);
+      if (o != null) removeFromOrganization(o, slug);
+    }
+    ctx.em.flush();
+    ctx.em
+        .createQuery(
+            "delete from OrganizationRoleEntity x where x.name = :n and x.organization.id in (select o.id from ExtOrganizationEntity o where o.realmId = :r)")
+        .setParameter("n", slug)
+        .setParameter("r", ctx.realm.getId())
+        .executeUpdate();
+    ctx.realm.removeRole(r);
+    events.emit("role.deleted", ev);
+  }
+
+  /** Moves the holders of a role of one organization to the default role, then removes the role there. */
+  private void removeFromOrganization(OrganizationModel o, String slug) {
+    OrganizationRoleModel pr = o.getRoleByName(slug);
+    if (pr == null) return;
+    Directory dir = new Directory(ctx);
+    String def = defaultRole();
+    for (UserModel u : pr.getUserMappingsStream().toList()) {
+      boolean keepsAnother =
+          o.getRolesByUserStream(u)
+              .map(OrganizationRoleModel::getName)
+              .anyMatch(n -> !n.equals(slug) && (envRole(n) != null || isOrgRole(o, n)));
+      pr.revokeRole(u);
+      if (!keepsAnother) {
+        mirror(o, def, envRole(def) == null ? null : envRole(def).getDescription());
+        o.getRoleByName(def).grantRole(u);
+      }
+      if (o.hasMembership(u)) {
+        dir.touchMembership(o, u);
+        events.emit(
+            "organization_membership.updated",
+            Events.without(dir.membershipJson(o, u), "organization_name", "user"),
+            o.getId(),
+            null);
+      }
+    }
+    o.removeRole(slug);
+  }
+
+  /**
+   * The multiple-roles setting. Turning it off keeps each membership's highest-priority role and
+   * reports every membership it changes ({@code organization_membership.updated}).
+   *
+   * @return how many memberships changed
+   */
+  public int setMultipleRoles(boolean on) {
+    ctx.realm.setAttribute(WorkOS.CONFIG_MULTIPLE_ROLES, String.valueOf(on));
+    if (on) return 0;
+    Directory dir = new Directory(ctx);
+    int[] n = {0};
+    dir.orgs()
+        .searchForOrganizationStream(ctx.realm, Map.of(), null, null, Optional.empty(), false)
+        .forEach(
+            o ->
+                o.getMembersStream()
+                    .filter(u -> !Directory.isInternal(u))
+                    .forEach(
+                        u -> {
+                          List<String> held = rolesOf(o, u);
+                          if (held.size() < 2) return;
+                          setRoles(o, u, List.of(held.get(0)), 422);
+                          dir.touchMembership(o, u);
+                          events.emit(
+                              "organization_membership.updated",
+                              Events.without(dir.membershipJson(o, u), "organization_name", "user"),
+                              o.getId(),
+                              null);
+                          n[0]++;
+                        }));
+    return n[0];
+  }
+
+  /** Deletes an organization's own role; its holders move to the default role first (admin UI). */
+  public void deleteOrgRoleMovingHolders(OrganizationModel o, String slug) {
+    requireOrgRole(o, slug);
+    Map<String, Object> ev = orgRoleEvent(o, slug);
+    ctx.em.remove(orgRoleRow(o, slug));
+    removeFromOrganization(o, slug);
+    List<String> own = orgPriority(o);
+    if (own != null) {
+      List<String> next = new ArrayList<>(own);
+      next.remove(slug);
+      new Directory(ctx).shadow(o).setRolePriority(String.join(",", next));
+    }
+    events.emit("organization_role.deleted", ev, o.getId(), null);
   }
 
   // ------------------------------------------------------------------ mirroring into organizations
@@ -414,6 +622,13 @@ public final class Roles {
   public List<String> rolesOf(OrganizationModel o, UserModel u) {
     Set<String> held =
         o.getRolesByUserStream(u).map(OrganizationRoleModel::getName).collect(Collectors.toSet());
+    List<String> own = orgPriority(o);
+    if (own != null) {
+      List<String> roles =
+          held.stream().filter(n -> envRole(n) != null || isOrgRole(o, n)).sorted().toList();
+      List<String> out = order(roles, effectivePriority(o));
+      return out.isEmpty() ? List.of(defaultRole()) : out;
+    }
     List<String> out = new ArrayList<>();
     for (RoleModel r : envRoles()) if (held.contains(r.getName())) out.add(r.getName());
     String def = defaultRole();

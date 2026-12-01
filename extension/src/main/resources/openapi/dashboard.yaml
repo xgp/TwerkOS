@@ -495,6 +495,91 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RoleChoices"
+    post:
+      operationId: createOrganizationRole
+      summary: Create a custom role of the organization (slug prefixed org-)
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                slug: { type: string }
+                description: { type: [string, "null"] }
+                permissions:
+                  type: array
+                  items: { type: string }
+      responses:
+        "201":
+          description: The role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Role"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /dashboard/organizations/{id}/roles/{slug}:
+    parameters:
+      - $ref: "#/components/parameters/OrgId"
+      - $ref: "#/components/parameters/Slug"
+    put:
+      operationId: updateOrganizationRole
+      summary: Edit a custom role
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                slug: { type: string }
+                description: { type: [string, "null"] }
+                permissions:
+                  type: array
+                  items: { type: string }
+      responses:
+        "200":
+          description: The role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Role"
+    delete:
+      operationId: deleteOrganizationRole
+      summary: Delete a custom role; its holders move to the default role
+      description: manage_realm.
+      responses:
+        "204":
+          description: Deleted
+  /dashboard/organizations/{id}/roles-priority:
+    parameters:
+      - $ref: "#/components/parameters/OrgId"
+    put:
+      operationId: setOrganizationRolePriority
+      summary: The organization's own priority list, highest first (every role of the organization once)
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Slugs"
+      responses:
+        "200":
+          description: Roles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleChoices"
+        "422":
+          $ref: "#/components/responses/Invalid"
   /dashboard/organizations/{id}/setup-link:
     parameters:
       - $ref: "#/components/parameters/OrgId"
@@ -651,6 +736,222 @@ paths:
                 $ref: "#/components/schemas/Invitation"
         "400":
           $ref: "#/components/responses/BadRequest"
+  /dashboard/roles:
+    get:
+      operationId: listRoles
+      summary: The environment roles by priority, highest first, with the default marked
+      description: view_realm.
+      responses:
+        "200":
+          description: Roles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleList"
+    post:
+      operationId: createRole
+      summary: Create an environment role (slug fixed once created)
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                slug: { type: string }
+                description: { type: [string, "null"] }
+                permissions:
+                  type: array
+                  items: { type: string }
+      responses:
+        "201":
+          description: The role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Role"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /dashboard/roles/{slug}:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    put:
+      operationId: updateRole
+      summary: Edit a role's name, description and permissions
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                slug: { type: string }
+                description: { type: [string, "null"] }
+                permissions:
+                  type: array
+                  items: { type: string }
+      responses:
+        "200":
+          description: The role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Role"
+        "422":
+          $ref: "#/components/responses/Invalid"
+    delete:
+      operationId: deleteRole
+      summary: Delete a role; its holders move to the default role (role.deleted)
+      description: manage_realm. 400 default_role for the default role.
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /dashboard/roles/{slug}/default:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    put:
+      operationId: setDefaultRole
+      summary: Make the role the default of new memberships
+      description: manage_realm.
+      responses:
+        "200":
+          description: Roles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleList"
+  /dashboard/roles-priority:
+    put:
+      operationId: setRolePriority
+      summary: The environment's priority list, highest first (every environment role once)
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Slugs"
+      responses:
+        "200":
+          description: Roles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleList"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /dashboard/permissions:
+    get:
+      operationId: listPermissions
+      summary: The environment's permissions, oldest first
+      description: view_realm.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Before"
+        - $ref: "#/components/parameters/After"
+      responses:
+        "200":
+          description: Permissions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionList"
+    post:
+      operationId: createPermission
+      summary: Create a permission (slug fixed once created)
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, slug]
+              properties:
+                name: { type: string }
+                slug: { type: string }
+                description: { type: string }
+      responses:
+        "201":
+          description: The permission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Permission"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /dashboard/permissions/{slug}:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    put:
+      operationId: updatePermission
+      summary: Edit a permission's name and description
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                description: { type: [string, "null"] }
+      responses:
+        "200":
+          description: The permission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Permission"
+    delete:
+      operationId: deletePermission
+      summary: Delete a permission and take it off every role
+      description: manage_realm.
+      responses:
+        "204":
+          description: Deleted
+  /dashboard/settings/roles:
+    get:
+      operationId: getRoleSettings
+      summary: The multiple-roles setting
+      description: view_realm.
+      responses:
+        "200":
+          description: The setting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleSettings"
+    put:
+      operationId: setRoleSettings
+      summary: Turn multiple roles on or off; off keeps each membership's highest-priority role
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [multiple_roles]
+              properties:
+                multiple_roles: { type: boolean }
+      responses:
+        "200":
+          description: The setting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleSettings"
   /dashboard/users:
     get:
       operationId: listUsers
@@ -931,6 +1232,11 @@ components:
       required: true
       description: The user's user_… ID
       schema: { type: string }
+    Slug:
+      name: slug
+      in: path
+      required: true
+      schema: { type: string }
     Search:
       name: search
       in: query
@@ -986,6 +1292,68 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
   schemas:
+    Slugs:
+      type: object
+      required: [slugs]
+      properties:
+        slugs:
+          type: array
+          items: { type: string }
+    Role:
+      type: object
+      required: [object, id, slug, name, type, permissions, default, priority]
+      properties:
+        object: { type: string, const: role }
+        id: { type: string }
+        slug: { type: string }
+        name: { type: string }
+        description: { type: [string, "null"] }
+        type: { type: string }
+        permissions:
+          type: array
+          items: { type: string }
+        default: { type: boolean }
+        priority: { type: integer }
+        created_at: { type: [string, "null"] }
+        updated_at: { type: [string, "null"] }
+    RoleList:
+      type: object
+      required: [object, data, multiple_roles]
+      properties:
+        object: { type: string, const: list }
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Role"
+        multiple_roles: { type: boolean }
+    RoleSettings:
+      type: object
+      required: [multiple_roles]
+      properties:
+        multiple_roles: { type: boolean }
+        memberships_updated: { type: integer }
+    Permission:
+      type: object
+      required: [object, id, slug, name]
+      properties:
+        object: { type: string, const: permission }
+        id: { type: string }
+        slug: { type: string }
+        name: { type: string }
+        description: { type: [string, "null"] }
+        created_at: { type: string }
+        updated_at: { type: string }
+    PermissionList:
+      type: object
+      required: [object, data, list_metadata]
+      properties:
+        object: { type: string, const: list }
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Permission"
+        list_metadata:
+          $ref: "#/components/schemas/ListMetadata"
     Confirm:
       type: object
       required: [confirm]
@@ -1297,6 +1665,7 @@ components:
           type: array
           items: { type: string }
         default: { type: boolean }
+        priority: { type: integer, description: 0 is the highest }
     RoleChoices:
       type: object
       required: [object, data, multiple_roles]
@@ -1307,6 +1676,7 @@ components:
           items:
             $ref: "#/components/schemas/RoleChoice"
         multiple_roles: { type: boolean }
+        own_priority: { type: boolean, description: The organization has its own priority list }
     Environment:
       type: object
       required: [object, id, name, type, realm, hostname]

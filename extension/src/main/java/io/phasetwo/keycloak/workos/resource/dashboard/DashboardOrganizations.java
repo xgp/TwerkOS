@@ -577,27 +577,107 @@ public class DashboardOrganizations {
     return j;
   }
 
-  /** The roles a member of this organization can hold: environment roles, then its own, default marked. */
+  /** The roles a member of this organization can hold, by the priority that applies there. */
+  private Map<String, Object> rolesJson(OrganizationModel o) {
+    Roles roles = new Roles(call.ctx);
+    roles.mirrorInto(o);
+    String def = roles.defaultRole();
+    List<String> priority = roles.effectivePriority(o);
+    List<Map<String, Object>> data = new ArrayList<>();
+    for (Map<String, Object> r : roles.rolesOf(o))
+      data.add(DashboardAuthorization.withPriority(r, priority, def));
+    data.sort(java.util.Comparator.comparingInt(r -> (Integer) r.get("priority")));
+    return Json.obj()
+        .with("object", "list")
+        .with("data", data)
+        .with("multiple_roles", roles.multipleRoles())
+        .with("own_priority", roles.orgPriority(o) != null);
+  }
+
   @GET
   @Path("{id}/roles")
   public Response roles(@PathParam("id") String id) {
     perms.requireViewUsers();
-    return call.read(
+    return call.read(() -> rolesJson(org(id)));
+  }
+
+  // ------------------------------------------------------------------ custom roles (step 5)
+
+  /** Create custom role: the slug starts with org-; permissions optional. Settings area (§2.2). */
+  @POST
+  @Path("{id}/roles")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response createRole(@PathParam("id") String id, String raw) {
+    perms.requireManageRealm();
+    return call.write(
+        OperationType.CREATE,
+        201,
         () -> {
           OrganizationModel o = org(id);
+          Map<String, Object> b = call.body(raw);
           Roles roles = new Roles(call.ctx);
-          roles.mirrorInto(o);
-          String def = roles.defaultRole();
-          List<Map<String, Object>> data = new ArrayList<>();
-          for (Map<String, Object> r : roles.rolesOf(o)) {
-            Map<String, Object> j = new LinkedHashMap<>(r);
-            j.put("default", def.equals(r.get("slug")));
-            data.add(j);
-          }
-          return Json.obj()
-              .with("object", "list")
-              .with("data", data)
-              .with("multiple_roles", roles.multipleRoles());
+          Map<String, Object> in = new LinkedHashMap<>();
+          in.put("slug", b.get("slug"));
+          in.put("name", b.get("name"));
+          in.put("description", b.get("description"));
+          Map<String, Object> r = roles.createOrgRole(o, in);
+          List<String> ps = strings(b.get("permissions"));
+          if (!ps.isEmpty())
+            r = roles.changeOrgRolePermissions(o, (String) r.get("slug"), ps, "set");
+          return r;
+        });
+  }
+
+  @PUT
+  @Path("{id}/roles/{slug}")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response updateRole(
+      @PathParam("id") String id, @PathParam("slug") String slug, String raw) {
+    perms.requireManageRealm();
+    return call.write(
+        OperationType.UPDATE,
+        200,
+        () -> {
+          OrganizationModel o = org(id);
+          Map<String, Object> b = call.body(raw);
+          Roles roles = new Roles(call.ctx);
+          Map<String, Object> in = new LinkedHashMap<>();
+          if (b.get("name") != null) in.put("name", b.get("name"));
+          if (b.containsKey("description")) in.put("description", b.get("description"));
+          Map<String, Object> r = roles.updateOrgRole(o, slug, in);
+          if (b.containsKey("permissions"))
+            r = roles.changeOrgRolePermissions(o, slug, strings(b.get("permissions")), "set");
+          return r;
+        });
+  }
+
+  /** Deletes a custom role; its holders move to the default role. */
+  @DELETE
+  @Path("{id}/roles/{slug}")
+  public Response deleteRole(@PathParam("id") String id, @PathParam("slug") String slug) {
+    perms.requireManageRealm();
+    return call.write(
+        OperationType.DELETE,
+        204,
+        () -> {
+          new Roles(call.ctx).deleteOrgRoleMovingHolders(org(id), slug);
+          return null;
+        });
+  }
+
+  /** The organization's own priority list: every role a member can hold there, highest first. */
+  @PUT
+  @Path("{id}/roles-priority")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response rolePriority(@PathParam("id") String id, String raw) {
+    perms.requireManageRealm();
+    return call.write(
+        OperationType.UPDATE,
+        200,
+        () -> {
+          OrganizationModel o = org(id);
+          new Roles(call.ctx).setOrgPriority(o, strings(call.body(raw).get("slugs")));
+          return rolesJson(o);
         });
   }
 

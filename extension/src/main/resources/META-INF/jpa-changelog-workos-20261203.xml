@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.5.xsd">
+  <!-- WHY: admin UI step 5 (docs/admin-ui/keycloak-implementation-spec.md 5.6, D-59). An organization can have
+       its own role priority list (environment roles and its own roles, highest first); null means it follows
+       the environment's list, which is kept on the realm roles (attribute workos.priority). -->
+  <changeSet author="phasetwo" id="workos-wos-org-role-priority">
+    <addColumn tableName="WOS_ORG">
+      <column name="ROLE_PRIORITY" type="VARCHAR(4000)"/>
+    </addColumn>
+  </changeSet>
+</databaseChangeLog>

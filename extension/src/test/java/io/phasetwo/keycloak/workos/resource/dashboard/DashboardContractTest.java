@@ -80,6 +80,8 @@ class DashboardContractTest {
   }
 
   private static String join(String prefix, String segment) {
+    if (segment.isEmpty() || segment.equals("/"))
+      return prefix; // a locator for several first segments
     String s = segment.startsWith("/") ? segment : "/" + segment;
     if (s.endsWith("/") && s.length() > 1) s = s.substring(0, s.length() - 1);
     return prefix + s;

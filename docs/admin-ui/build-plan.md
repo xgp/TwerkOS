@@ -299,6 +299,24 @@ Tests:
 - Update `docs/not-implemented.md` (role deletion and priority are no longer gaps) and record a
   decision superseding D-34.
 
+**Done (2026-12-01).** Built as above (D-59):
+- **Extension:** `resource/dashboard/DashboardAuthorization` (roles, default, priority, delete,
+  permissions, multiple roles), custom-role routes in `DashboardOrganizations`; `core/Roles` gains
+  the priority lists, the resolver `Roles.order`, `setDefaultRole`, `deleteEnvRole`,
+  `deleteOrgRoleMovingHolders`, `setMultipleRoles`; changelog `jpa-changelog-workos-20261203.xml`.
+- **SPA:** Roles (Create role with Create more, Edit role, Set as default, Delete role, Edit priority by
+  drag and drop or arrows), Permissions, Configuration, and the organization Roles tab with custom
+  roles and its own priority.
+- **Docs:** `not-implemented.md` and `supported-operations.md` no longer list role deletion and
+  priority as gaps; D-59 supersedes D-34's priority and deletion rules.
+
+Tests:
+- `RolesOrderTest` (3, the resolver), `DashboardAuthorizationTest` (3): deleting a role reassigns its
+  holders and emits `role.deleted`, priority changes the membership's role, the organization's own
+  list, custom roles, multiple roles off;
+- Playwright `e2e/authorization.spec.ts`;
+- `bin/poc test`: pins 128 passed, 0 failed, 2 skipped; latest 127/0/2; Python 6/0/0.
+
 ---
 
 ## Step 6: Authentication settings (dashboard spec §6; implementation §4)

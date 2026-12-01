@@ -14,12 +14,13 @@ import { UsersTab as OrgUsersTab } from "./pages/organizations/UsersTab";
 import { InvitesTab } from "./pages/organizations/InvitesTab";
 import { RolesTab } from "./pages/organizations/RolesTab";
 import { SettingsTab } from "./pages/organizations/SettingsTab";
+import { AuthorizationConfigurationPage, PermissionsPage, RolesPage } from "./pages/authorization/AuthorizationPages";
 import { InvitationsTab, UsersPage, UsersTab } from "./pages/users/UsersPage";
 import { UserDetailsTab, UserEventsTab, UserPage, UserSessionsTab } from "./pages/users/UserPage";
 import { NotFound } from "./pages/NotFound";
 
 /** Sections whose pages are built; the others are placeholders until their step. */
-const BUILT = ["get-started", "organizations", "users"];
+const BUILT = ["get-started", "organizations", "users", "authorization"];
 
 export function App() {
   return (
@@ -48,6 +49,9 @@ export function App() {
               <Route path="sessions" element={<UserSessionsTab />} />
               <Route path="events" element={<UserEventsTab />} />
             </Route>
+            <Route path="authorization" element={<RolesPage />} />
+            <Route path="authorization/permissions" element={<PermissionsPage />} />
+            <Route path="authorization/configuration" element={<AuthorizationConfigurationPage />} />
             {NAV.filter((n) => !BUILT.includes(n.path)).map((n) => (
               <Route key={n.path} path={`${n.path}/*`} element={<Placeholder item={n} />} />
             ))}

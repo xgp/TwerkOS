@@ -843,3 +843,29 @@ Recorded while building step 4 of [admin-ui/build-plan.md](admin-ui/build-plan.m
 - **Steps 3 and 4 share one commit**: the step 4 work was built on the uncommitted step 3 tree and
   the shared files (`Users`, `UserViews`, `DashboardUsers`, `DashboardInvitations`, the OpenAPI file)
   could not be split without guesswork. Both steps' tests and the regression ran on the combined code.
+
+## D-59 Admin UI step 5: role priority, the default role and role deletion (supersedes D-34's priority and deletion rules)
+
+Recorded while building step 5 of [admin-ui/build-plan.md](admin-ui/build-plan.md). D-34's model of
+roles stands (realm roles with `workos.*` attributes, mirrored into every organization); these rules
+replace its fixed priority and its "an environment role cannot be deleted".
+
+- **Priority can be reordered.** The environment's list is kept on the realm roles (attribute
+  `workos.priority`, 0 highest), written by `PUT /dashboard/roles-priority` with every environment
+  role once. Until it is first saved, D-34's order applies (oldest first, the default role last), so
+  existing environments behave as before. An organization can have its own list
+  (`WOS_ORG.ROLE_PRIORITY`, changelog `jpa-changelog-workos-20261203.xml`) over the environment roles
+  and its own roles; without one, its own roles rank just above the default role. The membership's
+  `role` and the token's `role` are the first held role by the list that applies (`Roles.order`, unit
+  tested); `roles` and the permission union are unchanged.
+- **Set as default** writes the existing `default-role` setting.
+- **Deleting an environment role** (dashboard only; the WorkOS API stays 501, as WorkOS has no such
+  route) moves members who held only that role to the default role, reports each changed membership
+  (`organization_membership.updated`), removes the role and its mirrors in one transaction, and emits
+  `role.deleted`. The default role cannot be deleted (400 `default_role`). The mirrors are deleted in
+  one statement: an environment role is mirrored into every organization.
+- **Deleting a custom role** from the dashboard moves its holders the same way, where the WorkOS API's
+  `deleteOrganizationRole` refuses a role with holders (409, as captured); the API keeps that rule.
+- **Turning multiple roles off** keeps each membership's highest-priority role and reports every
+  membership it changes.
+- **Not built:** group-to-role mapping (P2) — the resolver is unit-tested for when it comes.

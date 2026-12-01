@@ -60,6 +60,10 @@ public class WosOrgEntity {
   @Column(name = "SSO_JIT")
   protected Boolean ssoJit;
 
+  /** The organization's role priority, highest first (comma-separated slugs); null: the environment's. */
+  @Column(name = "ROLE_PRIORITY", length = 4000)
+  protected String rolePriority;
+
   @Override
   public boolean equals(Object o) {
     return this == o || (o instanceof WosOrgEntity e && orgId != null && orgId.equals(e.orgId));
