@@ -20,7 +20,7 @@ export function CopyChip({ value, label }: { value: string; label?: string }) {
           toast.show("Could not copy", "danger");
         }
       }}
-      className="inline-flex max-w-full items-center gap-1 rounded-md border border-line bg-subtle px-1.5 py-0.5 font-mono text-xs text-muted hover:text-ink"
+      className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-line bg-well px-2 py-0.5 font-mono text-[13px] text-muted hover:text-ink"
     >
       <span className="truncate">{value}</span>
       <span aria-hidden>{copied ? "✓" : "⧉"}</span>

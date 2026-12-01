@@ -5,6 +5,7 @@ import { useApp } from "./context";
 
 export type Environment = components["schemas"]["Environment"];
 export type Ping = components["schemas"]["DashboardPing"];
+export type Team = components["schemas"]["Team"];
 
 /** The environments the team member can see (master realm). */
 export function useEnvironments() {
@@ -22,5 +23,14 @@ export function usePing(realm: string | undefined) {
     queryKey: ["ping", realm],
     enabled: !!realm,
     queryFn: async () => unwrap(await apiFor(oidc, realm!).GET("/dashboard/ping")),
+  });
+}
+
+/** The team (name and member count), for the team menu. */
+export function useTeam() {
+  const { oidc, env } = useApp();
+  return useQuery({
+    queryKey: ["team"],
+    queryFn: async () => unwrap(await apiFor(oidc, env.realm).GET("/team")),
   });
 }

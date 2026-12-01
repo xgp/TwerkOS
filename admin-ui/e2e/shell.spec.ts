@@ -6,12 +6,12 @@ const P1_ROUTES: Array<[string, string]> = [
   ["organizations", "Organizations"],
   ["users", "Users"],
   ["applications", "Applications"],
-  ["authentication/methods", "Authentication: Methods"],
-  ["authentication/oauth-providers", "Authentication: Providers"],
-  ["authentication/features", "Authentication: Features"],
-  ["authorization", "Authorization"],
-  ["authorization/permissions", "Authorization: Permissions"],
-  ["authorization/configuration", "Authorization: Configuration"],
+  ["authentication/methods", "Methods"],
+  ["authentication/oauth-providers", "Providers"],
+  ["authentication/features", "Features"],
+  ["authorization", "Roles"],
+  ["authorization/permissions", "Permissions"],
+  ["authorization/configuration", "Configuration"],
   ["admin-portal", "Admin Portal"],
   ["domains", "Domains"],
   ["api-keys", "API Keys"],
@@ -71,7 +71,7 @@ test("a Support Viewer sees every route and no write controls", async ({ page })
   }
   await page.getByTestId("team-menu").click();
   await expect(page.getByText("Invite team members")).toHaveCount(0);
-  await expect(page.getByText("Support Viewer")).toBeVisible();
+  await expect(page.getByTestId("team-summary")).toContainText("Support Viewer");
 });
 
 test("components: the type-to-confirm dialog, the form dialog and dark mode", async ({ page }) => {
@@ -107,7 +107,7 @@ test("components: the type-to-confirm dialog, the form dialog and dark mode", as
   await page.getByTestId("appearance-dark").click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Secondary" })).toHaveCSS("background-color", "rgb(24, 24, 27)");
+  await expect(page.getByRole("button", { name: "Secondary" })).toHaveCSS("background-color", "rgb(11, 11, 12)");
   await page.screenshot({ path: "test-results/step2-components-dark.png" });
   await page.getByTestId("account-menu").click();
   await page.getByTestId("appearance-system").click();
@@ -118,5 +118,47 @@ test("a deep link survives a reload (SPA fallback and session restore)", async (
   const base = await environmentBase(page, "env-a");
   await page.goto(`${base}/authentication/features`);
   await page.reload();
-  await expect(page.getByTestId("page-title")).toHaveText("Authentication: Features", { timeout: 20_000 });
+  await expect(page.getByTestId("page-title")).toHaveText("Features", { timeout: 20_000 });
+});
+
+test("sections with sub-pages open a second column; the main navigation lists sections only", async ({ page }) => {
+  await signIn(page, team().members["dashboard-admin"]!);
+  const base = await environmentBase(page, "env-a");
+  await page.getByTestId("nav-authentication").click();
+  await expect(page).toHaveURL(new RegExp(`${base}/authentication/methods$`));
+  const column = page.getByTestId("section-column");
+  await expect(column).toContainText("Authentication");
+  await expect(column.getByRole("link", { name: "Providers" })).toBeVisible();
+  await expect(column).toContainText("Related");
+  const main = page.getByRole("navigation", { name: "Main" });
+  await expect(main.getByRole("link", { name: "Methods" })).toHaveCount(0);
+  await expect(main.getByTestId("nav-authentication")).toHaveAttribute("aria-current", "page");
+  await column.getByRole("link", { name: "Providers" }).click();
+  await expect(page.getByTestId("page-title")).toHaveText("Providers");
+  await page.screenshot({ path: "test-results/step2-section-column.png" });
+  await page.getByTestId("nav-organizations").click();
+  await expect(page.getByTestId("section-column")).toHaveCount(0);
+});
+
+test("the navigation hides with the toggle next to the logo and stays hidden after a reload", async ({ page }) => {
+  await signIn(page, team().members["dashboard-admin"]!);
+  await expect(page.getByTestId("sidebar")).toBeVisible();
+  await page.getByTestId("nav-toggle").click();
+  await expect(page.getByTestId("sidebar")).toHaveCount(0);
+  await page.screenshot({ path: "test-results/step2-nav-hidden.png" });
+  await page.reload();
+  await expect(page.getByTestId("environment-switcher")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("sidebar")).toHaveCount(0);
+  await page.getByTestId("nav-toggle").click();
+  await expect(page.getByTestId("sidebar")).toBeVisible();
+});
+
+test("the team picker shows the team, its member count and the Admin's actions", async ({ page }) => {
+  await signIn(page, team().members["dashboard-admin"]!);
+  await page.getByTestId("team-menu").click();
+  await expect(page.getByTestId("team-summary")).toContainText("TwerkOS (local)");
+  await expect(page.getByTestId("team-summary")).toContainText(/\d+ members?/);
+  await expect(page.getByText("Invite team members")).toBeVisible();
+  await expect(page.getByText("Team settings")).toBeVisible();
+  await page.screenshot({ path: "test-results/step2-team-menu.png" });
 });

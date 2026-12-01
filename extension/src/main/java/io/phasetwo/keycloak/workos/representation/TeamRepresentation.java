@@ -1,0 +1,25 @@
+package io.phasetwo.keycloak.workos.representation;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/** The admin UI's team: the admin realm's display name and how many members hold a team role. */
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class TeamRepresentation {
+  /** Always {@code team}. */
+  @JsonProperty("object")
+  private String object;
+
+  @JsonProperty("name")
+  private String name;
+
+  /** Users of the admin realm holding one of the {@code dashboard-*} roles directly. */
+  @JsonProperty("member_count")
+  private long memberCount;
+}

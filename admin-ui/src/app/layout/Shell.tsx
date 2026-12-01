@@ -1,6 +1,7 @@
-import { useEffect } from "react";
-import { NavLink, Outlet, useLocation } from "react-router";
-import { NAV, GROUP_LABEL, type NavItem } from "../nav";
+import { useEffect, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useParams } from "react-router";
+import { PanelLeft } from "lucide-react";
+import { NAV, GROUP_LABEL, entryOf, sectionOf, type NavItem } from "../nav";
 import { useEnvironments } from "../queries";
 import { lastEnvironmentId, rememberEnvironment, useCurrentEnvironment } from "../environment";
 import { EnvironmentSwitcher } from "./EnvironmentSwitcher";
@@ -9,55 +10,126 @@ import { TeamMenu } from "./TeamMenu";
 import { Logo } from "./Logo";
 import { cx } from "../../ui";
 
-/** Top bar, left navigation (P1 items only), footer team menu, and the page. */
+const NAV_KEY = "twerkos.nav";
+
+function useNavOpen(): [boolean, () => void] {
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(NAV_KEY) !== "closed";
+    } catch {
+      return true;
+    }
+  });
+  const toggle = () =>
+    setOpen((o) => {
+      try {
+        localStorage.setItem(NAV_KEY, o ? "closed" : "open");
+      } catch {
+        /* ignore */
+      }
+      return !o;
+    });
+  return [open, toggle];
+}
+
+/**
+ * The frame: a hideable left navigation (logo and toggle on top, team menu at the bottom), the top
+ * bar, a second column for sections with sub-pages, and the page.
+ */
 export function Shell() {
   const envs = useEnvironments();
   const current = useCurrentEnvironment();
+  const [navOpen, toggleNav] = useNavOpen();
   useEffect(() => {
     if (current) rememberEnvironment(current.id);
   }, [current]);
   const envId = current?.id ?? lastEnvironmentId();
+  const { pathname } = useLocation();
+  const { environmentId } = useParams();
+  const relative = environmentId ? pathname.replace(new RegExp(`^.*?/${environmentId}/?`), "") : "";
+  const section = environmentId ? sectionOf(relative) : undefined;
+
+  const toggle = (
+    <button
+      type="button"
+      onClick={toggleNav}
+      aria-label={navOpen ? "Hide navigation" : "Show navigation"}
+      data-testid="nav-toggle"
+      className="rounded-md p-1.5 text-muted hover:bg-subtle hover:text-ink"
+    >
+      <PanelLeft size={18} strokeWidth={1.6} />
+    </button>
+  );
+
   return (
     <div className="flex h-full">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-surface">
-        <div className="flex h-14 items-center px-4">
-          <Logo />
-        </div>
-        <nav aria-label="Main" className="flex-1 overflow-y-auto px-2 pb-4">
-          {envId && <NavGroups envId={envId} />}
-        </nav>
-        <div className="border-t border-line p-2">
-          <TeamMenu />
-        </div>
-      </aside>
+      {navOpen && (
+        <aside className="flex w-64 shrink-0 flex-col border-r border-line bg-chrome" data-testid="sidebar">
+          <div className="flex h-14 shrink-0 items-center justify-between border-b border-line pl-5 pr-3">
+            <Logo />
+            {toggle}
+          </div>
+          <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 py-4">
+            {envId && <NavGroups envId={envId} active={section} />}
+          </nav>
+          <div className="p-3">
+            <TeamMenu />
+          </div>
+        </aside>
+      )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-6">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-canvas px-6">
+          {!navOpen && (
+            <>
+              {toggle}
+              <span className="mr-2">
+                <Logo />
+              </span>
+            </>
+          )}
           {envs.data && <EnvironmentSwitcher environments={envs.data} current={current} />}
           <div className="ml-auto">
             <AccountMenu />
           </div>
         </header>
-        <main className="min-w-0 flex-1 overflow-y-auto bg-canvas">
-          <div className="mx-auto max-w-6xl px-8 py-6">
-            <Outlet />
-          </div>
-        </main>
+        <div className="flex min-h-0 flex-1">
+          {envId && section?.children && <SectionColumn envId={envId} section={section} />}
+          <main className="min-w-0 flex-1 overflow-y-auto bg-canvas">
+            <div className="mx-auto max-w-6xl px-10 py-8">
+              <Outlet />
+            </div>
+          </main>
+        </div>
       </div>
     </div>
   );
 }
 
-function NavGroups({ envId }: { envId: string }) {
+const itemClass = (active: boolean) =>
+  cx(
+    "flex items-center gap-3 rounded-lg px-3 py-2 text-[15px]",
+    active ? "bg-subtle font-medium text-ink" : "text-ink/85 hover:bg-subtle/70 hover:text-ink",
+  );
+
+function NavGroups({ envId, active }: { envId: string; active: NavItem | undefined }) {
   const groups = (["main", "products", "developer"] as const).map((g) => ({ g, items: NAV.filter((n) => n.group === g) }));
   return (
     <>
       {groups.map(({ g, items }) => (
-        <div key={g} className="mt-3 first:mt-0">
-          {GROUP_LABEL[g] && <div className="px-2 pb-1 text-xs font-medium text-muted">{GROUP_LABEL[g]}</div>}
+        <div key={g} className="mb-5">
+          {GROUP_LABEL[g] && <div className="px-3 pb-2 text-[13px] font-medium text-muted">{GROUP_LABEL[g]}</div>}
           <ul className="space-y-0.5">
-            {items.map((n) => (
-              <NavEntry key={n.path} envId={envId} item={n} />
-            ))}
+            {items.map((n) => {
+              const Icon = n.icon;
+              return (
+                <li key={n.path}>
+                  <Link to={`/${envId}/${entryOf(n)}`} data-testid={`nav-${n.path}`} aria-current={active === n ? "page" : undefined} className={itemClass(active === n)}>
+                    <Icon size={18} strokeWidth={1.6} aria-hidden />
+                    {n.label}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ))}
@@ -65,37 +137,35 @@ function NavGroups({ envId }: { envId: string }) {
   );
 }
 
-function NavEntry({ envId, item }: { envId: string; item: NavItem }) {
-  const { pathname } = useLocation();
-  const base = `/${envId}/${item.path}`;
-  const open = pathname.startsWith(base);
-  const link = (to: string, label: string, end: boolean, nested = false) => (
-    <NavLink
-      to={to}
-      end={end}
-      data-testid={`nav-${to.split("/").slice(2).join("-")}`}
-      className={({ isActive }) =>
-        cx(
-          "block rounded-md px-2 py-1.5 text-sm",
-          nested && "ml-3",
-          isActive ? "bg-subtle font-medium text-ink" : "text-muted hover:bg-subtle hover:text-ink",
-        )
-      }
-    >
-      {label}
-    </NavLink>
-  );
-  if (!item.children) return <li>{link(base, item.label, false)}</li>;
+/** A section's own column: its title, its sub-pages, then related sections (WorkOS layout). */
+function SectionColumn({ envId, section }: { envId: string; section: NavItem }) {
+  const related = (section.related ?? []).map((p) => NAV.find((n) => n.path === p)).filter((n): n is NavItem => !!n);
   return (
-    <li>
-      {link(`/${envId}/${item.children[0]!.path}`, item.label, false)}
-      {open && (
-        <ul className="mt-0.5 space-y-0.5">
-          {item.children.map((c) => (
-            <li key={c.path}>{link(`/${envId}/${c.path}`, c.label, true, true)}</li>
-          ))}
-        </ul>
+    <nav aria-label={section.label} data-testid="section-column" className="w-60 shrink-0 overflow-y-auto bg-canvas px-4 py-8">
+      <div className="px-3 pb-4 text-xl font-semibold tracking-tight">{section.label}</div>
+      <ul className="space-y-0.5">
+        {section.children!.map((c) => (
+          <li key={c.path}>
+            <NavLink to={`/${envId}/${c.path}`} end data-testid={`sub-${c.path.replace(/\//g, "-")}`} className={({ isActive }) => itemClass(isActive)}>
+              {c.label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+      {related.length > 0 && (
+        <>
+          <div className="px-3 pb-2 pt-6 text-[13px] font-medium text-muted">Related</div>
+          <ul className="space-y-0.5">
+            {related.map((r) => (
+              <li key={r.path}>
+                <Link to={`/${envId}/${entryOf(r)}`} className={itemClass(false)}>
+                  {r.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
-    </li>
+    </nav>
   );
 }

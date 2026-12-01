@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { DropdownMenu, Popover } from "radix-ui";
+import { ChevronRight, Ellipsis, Plus, Search, X } from "lucide-react";
 import { Button } from "./Button";
 import { cx } from "./cx";
 
@@ -61,15 +62,18 @@ export function Table<T>({
       {(search || filters.length > 0 || toolbar) && (
         <div className="flex flex-wrap items-center gap-2">
           {search && (
-            <input
-              type="search"
-              aria-label="Search"
-              data-testid="table-search"
-              value={search.value}
-              placeholder={search.placeholder ?? "Search"}
-              onChange={(e) => search.onChange(e.target.value)}
-              className="h-8 w-64 rounded-md border border-line bg-surface px-2.5 text-sm"
-            />
+            <div className="relative w-80">
+              <Search size={17} strokeWidth={1.6} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
+              <input
+                type="search"
+                aria-label="Search"
+                data-testid="table-search"
+                value={search.value}
+                placeholder={search.placeholder ?? "Search"}
+                onChange={(e) => search.onChange(e.target.value)}
+                className="h-10 w-full rounded-lg border border-line bg-well pl-9 pr-3 text-[15px] outline-none focus:border-accent"
+              />
+            </div>
           )}
           {filters.map((f) => (
             <FilterChip key={f.key} filter={f} />
@@ -77,12 +81,12 @@ export function Table<T>({
           {toolbar && <div className="ml-auto flex gap-2">{toolbar}</div>}
         </div>
       )}
-      <div className="overflow-hidden rounded-lg border border-line bg-surface">
-        <table className="w-full text-sm">
-          <thead className="border-b border-line bg-subtle text-left text-xs text-muted">
+      <div className="overflow-hidden rounded-xl border border-line bg-well">
+        <table className="w-full text-[15px]">
+          <thead className="border-b border-line bg-surface text-left">
             <tr>
               {columns.map((c) => (
-                <th key={c.key} className={cx("px-4 py-2 font-medium", c.className)}>
+                <th key={c.key} className={cx("px-5 py-3.5 font-semibold", c.className)}>
                   {c.sortable && onSortChange ? (
                     <button
                       type="button"
@@ -93,30 +97,30 @@ export function Table<T>({
                           direction: sort?.key === c.key && sort.direction === "desc" ? "asc" : "desc",
                         })
                       }
-                      className="inline-flex items-center gap-1 hover:text-ink"
+                      className="inline-flex items-center gap-1.5 hover:text-muted"
                     >
                       {c.header}
-                      <span aria-hidden>{sort?.key === c.key ? (sort.direction === "desc" ? "↓" : "↑") : ""}</span>
+                      <span aria-hidden className="text-muted">{sort?.key === c.key ? (sort.direction === "desc" ? "↓" : "↑") : ""}</span>
                     </button>
                   ) : (
                     c.header
                   )}
                 </th>
               ))}
-              {rowActions && <th className="w-10" aria-label="Actions" />}
+              {(rowActions || onRowClick) && <th className="w-12" aria-label="Actions" />}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {loading && rows.length === 0 && (
               <tr>
-                <td colSpan={columns.length + (rowActions ? 1 : 0)} className="px-4 py-8 text-center text-muted">
+                <td colSpan={columns.length + (rowActions || onRowClick ? 1 : 0)} className="px-5 py-10 text-center text-muted">
                   Loading…
                 </td>
               </tr>
             )}
             {!loading && rows.length === 0 && (
               <tr>
-                <td colSpan={columns.length + (rowActions ? 1 : 0)} className="px-4 py-8 text-center text-muted" data-testid="table-empty">
+                <td colSpan={columns.length + (rowActions || onRowClick ? 1 : 0)} className="px-5 py-10 text-center text-muted" data-testid="table-empty">
                   {empty ?? "No results"}
                 </td>
               </tr>
@@ -129,13 +133,13 @@ export function Table<T>({
                 className={cx(onRowClick && "cursor-pointer hover:bg-subtle")}
               >
                 {columns.map((c) => (
-                  <td key={c.key} className={cx("px-4 py-2.5", c.className)}>
+                  <td key={c.key} className={cx("px-5 py-3.5", c.className)}>
                     {c.render(r)}
                   </td>
                 ))}
-                {rowActions && (
-                  <td className="px-2 text-right" onClick={(e) => e.stopPropagation()}>
-                    <RowMenu row={r} actions={rowActions(r).filter((a) => !a.hidden)} />
+                {(rowActions || onRowClick) && (
+                  <td className="px-3 text-right text-muted" onClick={rowActions ? (e) => e.stopPropagation() : undefined}>
+                    {rowActions ? <RowMenu row={r} actions={rowActions(r).filter((a) => !a.hidden)} /> : <ChevronRight size={17} strokeWidth={1.6} className="ml-auto" aria-hidden />}
                   </td>
                 )}
               </tr>
@@ -164,21 +168,23 @@ function FilterChip({ filter }: { filter: Filter }) {
       <Popover.Trigger
         data-testid={`filter-${filter.key}`}
         className={cx(
-          "inline-flex h-8 items-center gap-1 rounded-full border px-3 text-xs",
-          n > 0 ? "border-ink text-ink" : "border-dashed border-line text-muted hover:text-ink",
+          "inline-flex h-10 items-center gap-1.5 rounded-lg border bg-well px-3.5 text-[15px]",
+          n > 0 ? "border-accent text-ink" : "border-line text-ink/85 hover:bg-subtle",
         )}
       >
+        {n > 0 ? <X size={15} strokeWidth={1.7} aria-hidden /> : <Plus size={16} strokeWidth={1.6} aria-hidden />}
         {filter.label}
-        {n > 0 && <span className="rounded-full bg-subtle px-1.5">{n}</span>}
+        {n > 0 && <span className="rounded-md bg-accent/15 px-1.5 text-[13px] text-accent">{n}</span>}
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="start" sideOffset={4} className="z-50 w-56 rounded-md border border-line bg-surface p-1 shadow-md">
+        <Popover.Content align="start" sideOffset={6} className="z-50 w-60 rounded-xl border border-line bg-surface p-1.5 shadow-xl">
           {filter.options.map((o) => {
             const on = filter.selected.includes(o.value);
             return (
-              <label key={o.value} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-subtle">
+              <label key={o.value} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-[15px] hover:bg-subtle">
                 <input
                   type="checkbox"
+                  className="accent-accent"
                   checked={on}
                   onChange={() =>
                     filter.onChange(on ? filter.selected.filter((v) => v !== o.value) : [...filter.selected, o.value])
@@ -189,7 +195,7 @@ function FilterChip({ filter }: { filter: Filter }) {
             );
           })}
           {n > 0 && (
-            <button type="button" onClick={() => filter.onChange([])} className="w-full rounded px-2 py-1.5 text-left text-xs text-muted hover:bg-subtle">
+            <button type="button" onClick={() => filter.onChange([])} className="w-full rounded-md px-2.5 py-2 text-left text-[13px] text-muted hover:bg-subtle">
               Clear
             </button>
           )}
@@ -203,16 +209,16 @@ function RowMenu<T>({ row, actions }: { row: T; actions: Array<RowAction<T>> }) 
   if (actions.length === 0) return null;
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger aria-label="Row actions" data-testid="row-menu" className="rounded px-2 py-1 text-muted hover:bg-subtle hover:text-ink">
-        …
+      <DropdownMenu.Trigger aria-label="Row actions" data-testid="row-menu" className="rounded-md p-1.5 text-muted hover:bg-subtle hover:text-ink">
+        <Ellipsis size={17} strokeWidth={1.6} />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="end" sideOffset={4} className="z-50 min-w-40 rounded-md border border-line bg-surface p-1 shadow-md">
+        <DropdownMenu.Content align="end" sideOffset={4} className="z-50 min-w-44 rounded-xl border border-line bg-surface p-1.5 shadow-xl">
           {actions.map((a) => (
             <DropdownMenu.Item
               key={a.label}
               onSelect={() => a.onSelect(row)}
-              className={cx("rounded px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-subtle", a.danger && "text-danger")}
+              className={cx("rounded-md px-2.5 py-2 text-[15px] outline-none data-[highlighted]:bg-subtle", a.danger && "text-danger")}
             >
               {a.label}
             </DropdownMenu.Item>

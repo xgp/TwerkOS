@@ -3,31 +3,39 @@
 /* Dark mode follows the .dark class on <html> (system by default, see src/ui/theme.ts). */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* TwerkOS's own neutral palette: semantic tokens, light and dark. No WorkOS assets or colours. */
+/* TwerkOS's own palette: semantic tokens, light and dark. The layout and weights follow the
+   WorkOS dashboard; the colours are TwerkOS's own (no WorkOS assets). */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-chrome: var(--tw-chrome);
   --color-canvas: var(--tw-canvas);
   --color-surface: var(--tw-surface);
+  --color-well: var(--tw-well);
   --color-subtle: var(--tw-subtle);
   --color-line: var(--tw-line);
   --color-ink: var(--tw-ink);
   --color-muted: var(--tw-muted);
   --color-accent: var(--tw-accent);
+  --color-accent-hover: var(--tw-accent-hover);
   --color-accent-ink: var(--tw-accent-ink);
   --color-danger: var(--tw-danger);
   --color-success: var(--tw-success);
   --color-warning: var(--tw-warning);
 }
 
+/* chrome: sidebar; canvas: content; surface: cards, menus, table header; well: table body, inputs */
 :root {
-  --tw-canvas: #fafafa;
+  --tw-chrome: #f7f7f8;
+  --tw-canvas: #f2f2f4;
   --tw-surface: #ffffff;
-  --tw-subtle: #f4f4f5;
-  --tw-line: #e4e4e7;
+  --tw-well: #ffffff;
+  --tw-subtle: #ececef;
+  --tw-line: #e2e2e6;
   --tw-ink: #18181b;
-  --tw-muted: #71717a;
-  --tw-accent: #3f3f46;
+  --tw-muted: #6b6b76;
+  --tw-accent: #6559f0;
+  --tw-accent-hover: #5648e6;
   --tw-accent-ink: #ffffff;
   --tw-danger: #dc2626;
   --tw-success: #16a34a;
@@ -36,14 +44,17 @@
 }
 
 .dark {
-  --tw-canvas: #09090b;
-  --tw-surface: #18181b;
-  --tw-subtle: #27272a;
-  --tw-line: #3f3f46;
-  --tw-ink: #fafafa;
-  --tw-muted: #a1a1aa;
-  --tw-accent: #e4e4e7;
-  --tw-accent-ink: #18181b;
+  --tw-chrome: #1b1b1e;
+  --tw-canvas: #121214;
+  --tw-surface: #1a1a1d;
+  --tw-well: #0b0b0c;
+  --tw-subtle: #26262a;
+  --tw-line: #2c2c31;
+  --tw-ink: #ececef;
+  --tw-muted: #8e8e98;
+  --tw-accent: #7166f5;
+  --tw-accent-hover: #8279f7;
+  --tw-accent-ink: #ffffff;
   --tw-danger: #f87171;
   --tw-success: #4ade80;
   --tw-warning: #fbbf24;
@@ -59,6 +70,11 @@ body,
 body {
   background: var(--tw-canvas);
   color: var(--tw-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
 }
 
 .theme-switching,

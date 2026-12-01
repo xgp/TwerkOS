@@ -6,11 +6,13 @@ import io.phasetwo.keycloak.workos.core.Environment;
 import io.phasetwo.keycloak.workos.core.Orgs;
 import io.phasetwo.keycloak.workos.core.Purge;
 import io.phasetwo.keycloak.workos.core.Reconcile;
+import io.phasetwo.keycloak.workos.core.TeamRoles;
 import io.phasetwo.keycloak.workos.representation.ApiKeyRepresentation;
 import io.phasetwo.keycloak.workos.representation.ApplicationRepresentation;
 import io.phasetwo.keycloak.workos.representation.ConfigRepresentation;
 import io.phasetwo.keycloak.workos.representation.EnvironmentRepresentation;
 import io.phasetwo.keycloak.workos.representation.EnvironmentSummaryRepresentation;
+import io.phasetwo.keycloak.workos.representation.TeamRepresentation;
 import io.phasetwo.keycloak.workos.resource.dashboard.DashboardList;
 import io.phasetwo.keycloak.workos.resource.dashboard.DashboardResource;
 import io.phasetwo.keycloak.workos.resource.dashboard.EnvironmentSummaries;
@@ -19,6 +21,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
@@ -220,6 +223,26 @@ public class WorkOSAdminResource {
     // does, the list is filtered per realm (any administrative role there); a team member without
     // one gets an empty list, not 403.
     return DashboardList.of(EnvironmentSummaries.visibleTo(session, auth.adminAuth()), null, null);
+  }
+
+  /**
+   * The team, for the admin UI's team menu: the admin realm's display name and its member count.
+   * Admin realm only; 403 for a caller who holds no team role.
+   */
+  @GET
+  @Path("team")
+  @Produces(MediaType.APPLICATION_JSON)
+  public TeamRepresentation team() {
+    if (!Config.getAdminRealm().equals(realm.getName()))
+      throw new NotFoundException("The team is on the admin realm only");
+    if (!TeamRoles.isMember(realm, auth.adminAuth().getUser()))
+      throw new ForbiddenException("Not a member of the team");
+    String name = realm.getDisplayName();
+    return TeamRepresentation.builder()
+        .object("team")
+        .name(name == null || name.isBlank() ? realm.getName() : name)
+        .memberCount(TeamRoles.memberCount(session, realm))
+        .build();
   }
 
   // ------------------------------------------------------------------ maintenance

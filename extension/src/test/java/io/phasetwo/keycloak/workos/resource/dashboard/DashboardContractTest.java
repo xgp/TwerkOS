@@ -40,7 +40,8 @@ class DashboardContractTest {
   void everyRouteIsInTheOpenApiFileAndNothingElse() throws Exception {
     Set<String> code = new TreeSet<>();
     walk(WorkOSAdminResource.class, "", code, 0);
-    code.removeIf(r -> !(r.contains(" /dashboard") || r.contains(" /environments")));
+    code.removeIf(
+        r -> !(r.contains(" /dashboard") || r.contains(" /environments") || r.endsWith(" /team")));
 
     Set<String> spec = new TreeSet<>();
     try (InputStream in = getClass().getResourceAsStream("/openapi/dashboard.yaml")) {

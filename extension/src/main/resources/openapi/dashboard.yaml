@@ -32,6 +32,24 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           description: Not the admin realm
+  /team:
+    get:
+      operationId: getTeam
+      summary: The team (admin realm only)
+      description: The admin realm's display name and how many users hold a team role. 403 for a caller without a team role.
+      responses:
+        "200":
+          description: The team
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Team"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not the admin realm
   /dashboard/ping:
     get:
       operationId: ping
@@ -80,6 +98,17 @@ components:
           type: string
         hostname:
           type: string
+    Team:
+      type: object
+      required: [object, name, member_count]
+      properties:
+        object:
+          type: string
+          const: team
+        name:
+          type: string
+        member_count:
+          type: integer
     ListMetadata:
       type: object
       required: [before, after]

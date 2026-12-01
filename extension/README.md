@@ -67,6 +67,7 @@ answers on no other host. Applications (client IDs) and API keys belong to one e
 | POST | `purge` | Run the purge now; returns rows deleted per table | 200 |
 | POST | `reconcile` | Settle invitations and organizations against Phase Two now | 204 |
 | GET | `environments` | On the admin realm only (`/admin/realms/master/workos/environments`): the environments the caller can see, `{object: "list", data: [{id, name, type, realm, hostname}]}`. Any admin token; filtered as Keycloak filters its realm list | 200 |
+| GET | `team` | On the admin realm only: `{object: "team", name, member_count}` for the admin UI's team menu; 403 for a caller without a `dashboard-*` role | 200 |
 | * | `dashboard/…` | The admin UI's API (`src/main/resources/openapi/dashboard.yaml`); each route checks one permission area of `../docs/admin-ui/keycloak-implementation-spec.md` §2.2 | |
 
 ### Settings of an environment

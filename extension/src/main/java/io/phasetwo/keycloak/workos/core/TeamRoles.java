@@ -10,8 +10,10 @@ import lombok.extern.jbosslog.JBossLog;
 import org.keycloak.Config;
 import org.keycloak.models.AdminRoles;
 import org.keycloak.models.ClientModel;
+import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.RoleModel;
+import org.keycloak.models.UserModel;
 
 /**
  * The admin UI's team roles (implementation spec UI-D3): composite realm roles of the master realm
@@ -108,6 +110,22 @@ public final class TeamRoles {
       }
     }
     log.debugf("Team roles synced for environment %s", ctx.realm.getName());
+  }
+
+  /** True when the user holds one of the team roles (directly or through a group). */
+  public static boolean isMember(RealmModel master, UserModel user) {
+    return ROLES.keySet().stream().map(master::getRole).anyMatch(r -> r != null && user.hasRole(r));
+  }
+
+  /** Distinct users holding one of the team roles directly. */
+  public static long memberCount(KeycloakSession session, RealmModel master) {
+    return ROLES.keySet().stream()
+        .map(master::getRole)
+        .filter(java.util.Objects::nonNull)
+        .flatMap(r -> session.users().getRoleMembersStream(master, r))
+        .map(UserModel::getId)
+        .distinct()
+        .count();
   }
 
   private static RoleModel teamRole(RealmModel master, String name) {

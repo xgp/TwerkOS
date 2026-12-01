@@ -12,7 +12,7 @@ export function TextField({
   const id = useId();
   return (
     <div className={cx("space-y-1", className)}>
-      <label htmlFor={id} className="block text-sm font-medium">
+      <label htmlFor={id} className="block text-[15px] font-medium">
         {label}
       </label>
       <input
@@ -20,17 +20,17 @@ export function TextField({
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
         className={cx(
-          "h-8 w-full rounded-md border bg-surface px-2.5 text-sm outline-none focus:ring-2 focus:ring-accent/30",
+          "h-9 w-full rounded-lg border bg-well px-3 text-[15px] outline-none focus:border-accent focus:ring-2 focus:ring-accent/25",
           error ? "border-danger" : "border-line",
         )}
         {...input}
       />
       {error ? (
-        <p id={`${id}-error`} className="text-xs text-danger">
+        <p id={`${id}-error`} className="text-[13px] text-danger">
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="text-xs text-muted">
+        <p id={`${id}-hint`} className="text-[13px] text-muted">
           {hint}
         </p>
       ) : null}

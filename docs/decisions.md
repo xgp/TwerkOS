@@ -756,3 +756,14 @@ Recorded while building step 1 of [admin-ui/build-plan.md](admin-ui/build-plan.m
   newer themes, wizard and magic-link builds. `stack/Dockerfile` pins
   `sha256:c114619e…`, the build step 0 validated, and removes any bundled keycloak-orgs before
   adding 0.197.
+- **The team menu reads `GET /admin/realms/master/workos/team`.** It returns the master realm's
+  display name and how many users hold a `dashboard-*` role, to any team member (a Support Viewer
+  may not list master users through Keycloak), and answers 403 to anyone else.
+- **The look follows the owner's review of step 2.**
+  - Inter, self-hosted through `@fontsource-variable/inter` (OFL), because the CSP allows no font
+    host; icons from `lucide-react` (ISC).
+  - A hideable navigation with the toggle next to the logo.
+  - Dark grey content with near-black tables and inputs, and a purple accent of TwerkOS's own.
+  - Sections with sub-pages (Authentication, Authorization) open a second column, with "Related"
+    links, instead of nesting in the navigation.
+

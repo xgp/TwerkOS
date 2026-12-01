@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import "@fontsource-variable/inter";
 import "./index.css";
 import { loadEnv } from "./lib/env";
 import { signIn, teamMember } from "./lib/auth";

@@ -164,6 +164,30 @@ class DashboardResourceTest extends AbstractTestBase {
         .statusCode(403);
   }
 
+  @Test
+  void teamIsForTeamMembersOnly() {
+    createEnvironment();
+    String member = teamMemberWithRole("dashboard-support-viewer");
+    JsonPath team =
+        adminAs(member, REALM, "team").get().then().statusCode(200).extract().jsonPath();
+    assertThat(team.getString("object"), is("team"));
+    assertThat(team.getLong("member_count") >= 1, is(true));
+    // an admin-realm user without a team role
+    String outsider =
+        token(
+            keycloak
+                .realms()
+                .realm(REALM)
+                .users()
+                .get(
+                    createMasterUser(
+                        "t-" + UUID.randomUUID().toString().substring(0, 8) + "@team.test"))
+                .toRepresentation()
+                .getUsername());
+    adminAs(outsider, REALM, "team").get().then().statusCode(403);
+    adminAs(null, REALM, "team").get().then().statusCode(401);
+  }
+
   // ------------------------------------------------------------------ helpers
 
   private String teamMemberWithRole(String role) {

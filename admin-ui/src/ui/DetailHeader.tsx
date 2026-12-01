@@ -23,7 +23,7 @@ export function DetailHeader({
 }) {
   return (
     <header className="space-y-3">
-      <nav aria-label="Breadcrumb" className="text-sm text-muted">
+      <nav aria-label="Breadcrumb" className="text-[15px] text-muted">
         {crumbs.map((c, i) => (
           <span key={i}>
             {i > 0 && <span className="mx-1.5">/</span>}
@@ -38,11 +38,11 @@ export function DetailHeader({
         ))}
       </nav>
       <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-subtle text-sm font-semibold">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-line bg-well text-base font-semibold">
           {initials(title)}
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-semibold">{title}</h1>
+          <h1 className="truncate text-2xl font-semibold tracking-tight">{title}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             {id && <CopyChip value={id} label="ID" />}
             {chips}
