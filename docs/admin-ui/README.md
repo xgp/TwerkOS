@@ -25,12 +25,14 @@ These documents are the specification a coding agent builds from.
   Keycloak admin tokens, never with API keys.
 - **Configuration before code.** Sign-in methods are switched in the environment's Keycloak browser
   flow. The password policy, registration, locales, SMTP, client session lifetimes and CORS are
-  Keycloak's own settings. Branding uses Phase Two's attributes login theme. SSO setup uses Phase
-  Two's idp-wizard.
+  Keycloak's own settings. Branding uses the Keycloakify login theme copied from Auth.it, driven by
+  one JSON realm attribute. SSO setup uses Phase Two's idp-wizard.
 - **Small extensions where needed:**
   - two policy authenticators (domain and organization policies, MFA);
   - two password-policy providers (zxcvbn score, breached passwords);
   - a passkey-prompt required action;
+  - a sign-up gate authenticator (invite-only sign-up);
+  - the login theme and email branding providers copied from Auth.it;
   - an asset store;
   - the redirect wildcard matcher;
   - dashboard-only views over data the extension already keeps (events, webhook deliveries, API

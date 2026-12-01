@@ -3,8 +3,8 @@
 Only things the agent could not do itself. Each item says what is needed and what it unblocks.
 Everything else is built and recorded in `progress.md`.
 
-**Open now:** §9, five admin UI questions from step 0 (each with a recommendation). §8, a real
-Apple sign-in (skipped for now by the owner). Optional: §5, removing what
+**Open now:** §8, a real Apple sign-in (skipped for now by the owner). §9, the admin UI questions
+from step 0, were decided on 2026-12-01 and are kept as a record. Optional: §5, removing what
 the captures left in the WorkOS Demo environment. Everything else below is done and kept as a record
 of what was set up in the owner's accounts.
 
@@ -135,10 +135,11 @@ name, and bound to that name. The agent did not expose the local stack on its ow
 
 **Unblocks.** The last part of X4.
 
-## 9. Admin UI: questions from step 0 (2026-12-01)
+## 9. Admin UI: questions from step 0: decided (2026-12-01)
 
-From [admin-ui/validation.md](admin-ui/validation.md). Each has a recommendation; the specs are
-written to it, so a "yes" needs no further change.
+From [admin-ui/validation.md](admin-ui/validation.md). The owner took the recommendation for 9.1 to
+9.4. 9.5 was withdrawn when the owner moved branding to Auth.it's theme. The specs are written to
+these answers.
 
 ### 9.1 The admin UI answers on every environment hostname
 
@@ -151,6 +152,8 @@ environment hostname (the extension's `HostRealmResolver` already knows them). T
 gains a reverse-proxy rule that sends `/admin/` and `/realms/master/` only on the admin host. The
 local Caddyfile gets that rule in step 1.
 
+**Decided:** as recommended.
+
 ### 9.2 Invite-only sign-up
 
 **Found (check 6).** With `registrationAllowed=false`, an invited person without an account cannot
@@ -159,7 +162,9 @@ accept: Keycloak refuses `prompt=create` with "Registration not allowed".
 **Recommendation.** Keep `registrationAllowed=true` and gate registration with a new authenticator,
 `ext-workos-signup-gate`, which lets a registration through only when sign-up is on or the session
 carries a pending invitation for that email (implementation spec §4.6). The "Sign up" link stays
-visible unless the branding overlay hides it.
+visible unless the theme hides it.
+
+**Decided:** the sign-up gate, as recommended.
 
 **Alternative.** Create the user when the invitation is accepted, and send Keycloak's set-password
 action. That reverses D-31 and adds an email round trip before the first sign-in.
@@ -178,6 +183,8 @@ URL. The wizard ends on "Setup is complete — you can close this window." WorkO
 The extension then passes the stored URL. Until then the dashboard marks the settings "not yet
 used".
 
+**Decided:** as recommended. The change is made in the Phase Two repositories.
+
 ### 9.4 Organization SSO requirement in a Phase Two attribute
 
 **Found (reading keycloak-orgs 0.197, not exercised).** Phase Two lets anyone holding the
@@ -190,7 +197,9 @@ requirement off through the Phase Two API.
 implementation spec now says (§5.3). Confirm whether a fix is also wanted before then, for example
 by ignoring the attribute when its last writer was not a realm admin.
 
-### 9.5 Radius and font tokens in the phasetwo-ui login theme
+**Decided:** wait for step 3; no interim change.
+
+### 9.5 Radius and font tokens in the phasetwo-ui login theme: withdrawn
 
 **Found (check 3).** keycloak-themes 0.94 emits `--radius` and `--font-sans` from
 `_providerConfig.assets.theme.v2.radius` and `fontFamily`. The admin portal uses them; the
@@ -201,3 +210,11 @@ none of the v2 tokens.
 Until a release carries it, the extension writes overlay CSS for radius and font (implementation
 spec §6), and removes it when the theme catches up.
 
+**Withdrawn.** The owner asked whether the spec had chosen the wrong theme, and it had. Branding now
+copies Auth.it:
+- its Keycloakify theme and Keycloakify patch;
+- the realm attribute `_providerConfig.branding.login`;
+- its email providers.
+
+The phasetwo-ui tokens no longer matter for sign-in pages (implementation spec §6;
+[validation.md](admin-ui/validation.md) §3, owner review).

@@ -26,7 +26,7 @@ the wizard source was used only to read route names, which the 0.63 bundle was c
 |---|---|---|---|
 | 1 | Cross-realm admin from master | PASS | A master composite of `env-a-realm` roles reads env-a and nothing else; writes are 403. Reads of the extension's operator API are allowed (view-realm), as its README says. |
 | 2 | Static SPA from a realm resource in master | PASS | The prototype serves files, falls back to `index.html`, and 404s outside master. Keycloak overwrites the response's CSP unless the provider calls `SecurityHeadersProvider.options().skipHeaders()`. |
-| 3 | Phase Two attributes theme | PARTIAL | The keys are `_providerConfig.assets.theme.v2.*`. They style `phasetwo-ui` (colours, light and dark), not `attributes-v2`. Radius and font tokens are emitted but not used by either login theme. |
+| 3 | Phase Two attributes theme | PARTIAL → replaced | Phase Two's keys (`_providerConfig.assets.theme.v2.*`) style only the colours of `phasetwo-ui`, and nothing in `attributes-v2`. On owner review, branding follows Auth.it instead: its Keycloakify theme with `_providerConfig.branding.login`, verified on the stack (§3, owner review). |
 | 4 | Admin portal and idp-wizard | PARTIAL | Portal reads logo, favicon, v2 tokens and portal colours; wizard reads logo, display name and app name. Deep link `…/wizard/wizard/{providerId}/{protocol}?org_id=`. No return or success URL is honoured by either. |
 | 5 | keycloak-orgs | PASS | `oidc-advanced-org-role-idp-mapper`, `saml-advanced-org-role-idp-mapper` and `oidc-hardcoded-org-role-idp-mapper` grant org roles at broker sign-in; the membership shows the role, but no WorkOS event says so. Admin endpoints need `view-organizations`/`manage-organizations` on `<realm>-realm` and accept a master admin. |
 | 6 | Invite-only registration | FAIL | With `registrationAllowed=false` the hosted invitation ends on "We are sorry... Registration not allowed". |
@@ -173,14 +173,52 @@ organization IdPs (Globex SSO, Initech SSO). The policy gate (impl §4.4) and th
 **Result: PARTIAL.** The keys are pinned, but the spec named the wrong theme and prefix, and three
 WorkOS controls (radius, font, appearance) have no working attribute in either theme.
 
-**Consequence.** Impl UI-D9 and §6 corrected:
-- `loginTheme=phasetwo-ui`, prefix `_providerConfig.assets.theme.v2.`;
-- links use `primary`;
-- radius, font and appearance through the extension's CSS overlay, appended to
-  `_providerConfig.assets.login.css` by the branding save (selectors written against phasetwo-ui's
-  DOM);
-- the split layout is the theme's default, so WorkOS "Split" is close to free and "Centered" needs
-  the overlay.
+**Consequence (first pass).** Impl UI-D9 and §6 were corrected to `phasetwo-ui` with CSS overlays.
+The owner review below superseded that.
+
+### Owner review: Auth.it's theme (2026-12-01)
+
+The owner asked whether the spec should instead use the theme Auth.it's theme builder drove. **Read**:
+- `auth.it/apps/keycloak-theme` (Keycloakify 11, theme `authit-keycloakify`, version 1.0.47);
+- its `src/login/theme.tsx`;
+- `authit-extensions` `BrandingResource`, `EmailAttribute` and `EmailAttachment`;
+- `auth.it/patches/keycloakify@11.11.3.patch`.
+
+**Ran** `local/step0/check03c-authit-theme.mjs` with two built JARs (`THEME=…`), each on env-a and
+then removed:
+
+| JAR | `kcContext.realm.attributes` | Branding applied |
+|---|---|---|
+| `auth.it/apps/keycloak-theme/dist_keycloak` (theme `authit-keycloak-theme`, built 2025-12-06, before the patch) | `null` | no: theme defaults (button `#0284c7`, radius 4px) |
+| `authit-extensions/libs` (theme `authit-keycloakify`, 2025-12-12, built with the patch) | one key | yes: light page `#fef3c7`, button `#e11d48`, radius 16px; dark `#1c1917` / `#f59e0b`; serif fonts, green links, 24px card radius (`shots/check03c-authit-keycloakify-light.png`) |
+
+**Facts.**
+- Branding is one realm attribute, `_providerConfig.branding.login`, holding JSON with WorkOS-shaped
+  fields:
+  - colours, light and dark: `pageBackground`, `containerBackground`, `textColor`,
+    `buttonBackground`, `buttonText`, `links`;
+  - `borderRadius`, `containerBorderRadius`, `titleFont`, `textFont`;
+  - logo, favicon and background image, light and dark.
+- Keycloakify's generated template normally drops `realm.attributes` from the page. Auth.it's pnpm
+  patch of keycloakify 11.11.3 lets that one key through and no other: a probe attribute set
+  beside it did not appear in the page source.
+- The theme listed only the social provider (Google), not the organization IdPs.
+- Missing WorkOS controls: preferred appearance (Auth.it follows the OS), logo display, logo icon,
+  layout, legal links, custom CSS.
+- Emails: Auth.it ran Phase Two's `freemarker-plus-mustache` template provider and its
+  `ext-email-override` sender. Its `EmailAttribute` (an `AttributesBuilderProvider`, called for every
+  template) adds `branding`; its `EmailAttachment` (a `MessageBuilderProvider`) attaches the logo
+  inline.
+
+**Consequence (owner decision, 2026-12-01: "copy how we did it in Auth.it").** Impl UI-D9, §6, §8
+and build plan step 8 rewritten:
+- the theme and the patch are copied into a new `login-theme/` module, renamed `twerkos`;
+- the missing controls are added there;
+- the dashboard writes `_providerConfig.branding.login`, plus the derived Phase Two keys the
+  portal and wizard read;
+- emails use Auth.it's two providers.
+
+Owner question 9.5 (radius and font in phasetwo-ui) is withdrawn.
 
 ## 4. Admin portal and idp-wizard
 
@@ -455,7 +493,8 @@ Keycloak 26.8.2 message bundle (`emailVerificationSubject=Verify email`,
 `passwordResetSubject=Reset password`, `identityProviderLinkSubject=Link {0}`), not from a capture.
 
 - The stack runs `--spi-email-template-provider=freemarker`, so Phase Two's
-  `freemarker-plus-mustache` provider and its Mustache email theme are **not active**.
+  `freemarker-plus-mustache` provider and its Mustache email theme are **not active** today. (The
+  owner review in §3 brings the provider back for its attributes-builder SPI, as Auth.it used it.)
 - If enabled, Mustache templates exist only for Keycloak's own emails and magic-link's
   (`email-verification`, `password-reset`, `otp-email`, `executeActions`, `identity-provider-link`,
   …). They receive `realmName`, `user`, `url` and `locale`: **no logo or colour variables**.
@@ -464,12 +503,14 @@ Keycloak 26.8.2 message bundle (`emailVerificationSubject=Verify email`,
 
 **Result: PASS.** The list is complete from the code; five of its seven rows were also seen in the run.
 
-**Consequence.** Impl §8 and §6 corrected (validated in step 0):
-- the toggle wrapper covers four Keycloak or magic-link templates (`email-verification`,
+**Consequence.** Impl §8 corrected (validated in step 0, then revised with the owner's theme
+decision):
+- the email toggles cover four Keycloak or magic-link templates (`email-verification`,
   `password-reset`, `otp-email`, `identity-provider-link`) and the extension's three;
-- email branding (display name, logo as CID, colours) is passed as template attributes by a wrapper
-  `EmailTemplateProvider` around FreeMarker, not by Phase Two's Mustache theme;
-- `freemarker-plus-mustache` stays off.
+- they are applied by the extension's subclass of Phase Two's `FreeMarkerAndMustacheEmailTemplateProvider`;
+- branding reaches every template as in Auth.it, through Phase Two's attributes-builder and
+  message-builder SPIs (`EmailAttribute`, `EmailAttachment`), not through Phase Two's Mustache
+  theme, which carries no branding variables.
 
 ## 11. Broker redirect URI on the environment host
 

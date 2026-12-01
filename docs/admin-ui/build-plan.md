@@ -97,7 +97,7 @@ marked "(validated in step 0)".
 
 ### New Maven module `dashboard/`
 - Packages `admin-ui/dist` into `theme/twerkos/…`.
-- Provides a `RealmResourceProvider` (`twerkos`) that serves files from the login theme `twerkos`,
+- Provides a `RealmResourceProvider` (`twerkos`) that serves files from the theme `twerkos-dashboard`,
   falls back to `index.html` (a static resource, no FreeMarker, no reflection), serves the SPA's
   environment as `env.json`, and sets the headers:
   - `Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'`;
@@ -295,14 +295,26 @@ marked "(validated in step 0)".
 ## Step 8: Branding (dashboard spec §10; implementation §6)
 
 - **Asset store**: table, upload endpoint with limits and SVG sanitising, and serving endpoint.
-- **Branding settings** (validated in step 0): `loginTheme=phasetwo-ui` on the environment; colours
-  to `_providerConfig.assets.theme.v2.*` (light and `dark…` keys); radius, font, appearance, logo
-  display and the Centered layout as the extension's overlay CSS, written into
-  `_providerConfig.assets.login.css` after the team member's custom CSS; display name, also written
-  to `_providerConfig.wizard.appName`. Legal links are P2 (phasetwo-ui has no footer slot).
-- **Email branding** (validated in step 0): a wrapper `EmailTemplateProvider` around FreeMarker adds
-  the display name, the logo (CID-inline) and the primary colour to every template. Phase Two's
-  Mustache theme passes no branding and stays off.
+- **Login theme** (owner decision 2026-12-01, implementation §6):
+  - copy Auth.it's Keycloakify theme (`auth.it/apps/keycloak-theme`, `libs/branding-theme`) into a
+    new pnpm module `login-theme/`, with keycloakify pinned at 11.11.3 and Auth.it's
+    `patches/keycloakify@11.11.3.patch`, which lets only `_providerConfig.branding.login` through
+    `realm.attributes`;
+  - rename the theme `twerkos`, add the missing fields (`appearance`, `logoDisplay`,
+    `logoIconLight/Dark`, `termsUrl`, `privacyUrl`, `customCss`, `data-element` hooks);
+  - build it into a provider JAR with the extension, and set it as `loginTheme` in the environment
+    call.
+- **Branding settings**: the `branding` group reads and writes `_providerConfig.branding.login` (JSON,
+  validated field by field). It also writes the derived keys the admin portal and wizard read
+  (`_providerConfig.assets.theme.v2.*`, `_providerConfig.assets.{logo,favicon,appicon}.url`,
+  `_providerConfig.wizard.appName`) and the realm `displayName`.
+- **Email branding**: as in Auth.it:
+  - copy `EmailAttribute` (`AttributesBuilderProvider`: `branding` in every template) and
+    `EmailAttachment` (`MessageBuilderProvider`: CID logo);
+  - run Phase Two's `freemarker-plus-mustache` template provider (through the extension's subclass
+    with the email toggles) and the `ext-email-override` sender;
+  - change the stack's `--spi-email-template-provider` and the extension's three `workos-*`
+    templates to use `branding`.
 - **UI**: the overview page and the full-screen editor with the mock preview of five pages and the
   email preview; Copy from environment; Reset.
 
@@ -311,6 +323,9 @@ marked "(validated in step 0)".
 - Playwright: change the colours and logo in the editor, save, then open the example app's sign-in
   and compare computed styles. Switch to dark mode and compare.
 - Snapshot: email HTML contains the logo CID and the display name.
+- Container (validated in step 0): the sign-in page's `kcContext.realm.attributes` holds exactly
+  `_providerConfig.branding.login`, and another realm attribute set for the test is absent from the
+  page source. This guards the Keycloakify patch across upgrades.
 
 ---
 
