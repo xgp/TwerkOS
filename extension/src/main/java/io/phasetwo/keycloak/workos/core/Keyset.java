@@ -96,6 +96,23 @@ public final class Keyset {
     };
   }
 
+  /** The same rows and cursors, each item mapped (e.g. an entity to its JSON, in core). */
+  public static <T, R> Source<R> map(Source<T> src, Function<T, R> fn) {
+    return new Source<>() {
+      @Override
+      public Key cursor(String publicId) {
+        return src.cursor(publicId);
+      }
+
+      @Override
+      public List<Row<R>> fetch(Key bound, boolean asc, int n) {
+        List<Row<R>> out = new ArrayList<>();
+        for (Row<T> r : src.fetch(bound, asc, n)) out.add(new Row<>(fn.apply(r.item()), r.key()));
+        return out;
+      }
+    };
+  }
+
   public static int limit(String s) {
     if (s == null || s.isBlank()) return 10;
     int n;

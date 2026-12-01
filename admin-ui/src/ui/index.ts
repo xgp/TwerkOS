@@ -11,6 +11,6 @@ export { ToastProvider, useToast } from "./Toast";
 export { FormDialog, FormError, type FieldErrors } from "./Dialog";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { MaskedSecret, SecretOnceDialog } from "./Secret";
-export { Table, type Column, type Filter, type Sort, type RowAction } from "./Table";
+export { Table, ListToolbar, type Column, type Filter, type Sort, type RowAction } from "./Table";
 export { cx } from "./cx";
 export { Checkbox, SelectField, FieldGroup } from "./Choice";

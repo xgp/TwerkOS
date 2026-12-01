@@ -44,6 +44,9 @@ public final class Webhooks {
   private static final long[] DEFAULT_RETRY = {5, 30, 120, 600, 3600, 14400, 43200};
   public static final int MAX_ATTEMPTS = 12;
 
+  /** How much of a receiver's answer is kept for the delivery detail. */
+  static final int RESPONSE_BYTES = 4096;
+
   /** A receiver gets 5 s to accept the connection and 10 s to answer; redirects are not followed. */
   private static final RequestConfig REQUEST =
       RequestConfig.custom()
@@ -228,6 +231,289 @@ public final class Webhooks {
     };
   }
 
+  // ------------------------------------------------------------------ admin UI (spec 9.2)
+
+  /**
+   * The endpoint as the admin UI shows it: the signing secret masked to its last four characters
+   * (revealed only by {@link #secret}, which is audited).
+   */
+  Map<String, Object> dashboardJson(WosWebhookEndpointEntity e) {
+    Map<String, Object> j = json(e);
+    Object secret = j.remove("secret");
+    String s = secret == null ? "" : String.valueOf(secret);
+    j.put("secret_last4", s.length() <= 4 ? s : s.substring(s.length() - 4));
+    return j;
+  }
+
+  /** The endpoint's signing secret. The caller records the reveal (admin event). */
+  public String secret(String id) {
+    return Crypto.decrypt(ctx.session, ctx.realm, require(id).getSecretEnc());
+  }
+
+  /** The admin UI's delivery states, from the outbox's. */
+  static String state(WosWebhookDeliveryEntity d) {
+    String s = d.getStatus();
+    if ("delivered".equals(s)) return "delivered";
+    if ("failed".equals(s)) return "failed";
+    if ("cancelled".equals(s)) return "canceled";
+    return d.getAttempts() == null || d.getAttempts() == 0 ? "scheduled" : "in_progress";
+  }
+
+  private static final Map<String, List<String>> STATES =
+      Map.of(
+          "delivered", List.of("delivered"),
+          "failed", List.of("failed"),
+          "canceled", List.of("cancelled"),
+          "scheduled", List.of("pending"),
+          "in_progress", List.of("pending"));
+
+  WosWebhookDeliveryEntity requireDelivery(String endpointId, String id) {
+    WosWebhookDeliveryEntity d =
+        id == null ? null : ctx.em.find(WosWebhookDeliveryEntity.class, id);
+    if (d == null
+        || !ctx.realm.getId().equals(d.getRealmId())
+        || !d.getEndpointId().equals(endpointId))
+      throw WorkOSException.notFound("Webhook Delivery", id);
+    return d;
+  }
+
+  /** The event JSON a delivery sends (null when its event is gone). */
+  @SuppressWarnings("unchecked")
+  Map<String, Object> requestBody(WosWebhookDeliveryEntity d) {
+    if (Boolean.TRUE.equals(d.getTest()) && d.getPayload() != null)
+      return Json.read(d.getPayload());
+    WosEventEntity ev =
+        d.getEventId() == null ? null : ctx.em.find(WosEventEntity.class, d.getEventId());
+    return ev == null || !ctx.realm.getId().equals(ev.getRealmId()) ? null : Events.eventJson(ev);
+  }
+
+  Map<String, Object> deliveryJson(WosWebhookDeliveryEntity d) {
+    Map<String, Object> body = requestBody(d);
+    String name = d.getEventName();
+    if (name == null && body != null) name = String.valueOf(body.get("event"));
+    return Json.obj()
+        .with("object", "webhook_delivery")
+        .with("id", d.getId())
+        .with("endpoint_id", d.getEndpointId())
+        .with("event_id", body == null ? d.getEventId() : body.get("id"))
+        .with("event", name)
+        .with("test", Boolean.TRUE.equals(d.getTest()))
+        .with("state", state(d))
+        .with("attempt", d.getAttempts() == null ? 0 : d.getAttempts())
+        .with("response_status", d.getLastStatus())
+        .with("response_body", d.getResponseBody())
+        .with("error", d.getLastError())
+        .with("request_body", body)
+        .with(
+            "next_attempt_at",
+            "pending".equals(d.getStatus()) ? Json.iso(d.getNextAttemptAt()) : null)
+        .with("delivered_at", d.getDeliveredAt() == null ? null : Json.iso(d.getDeliveredAt()))
+        .with("created_at", Json.iso(d.getCreatedAt()));
+  }
+
+  /**
+   * The deliveries of an endpoint, newest first by default, filtered by state (admin UI names), event
+   * name, live or test, and {@code q} (a delivery or event ID).
+   */
+  public Keyset.Source<Map<String, Object>> deliveries(
+      String endpointId, List<String> states, List<String> events, Boolean test, String q) {
+    require(endpointId);
+    StringBuilder where = new StringBuilder("d.realmId = :r and d.endpointId = :e");
+    Map<String, Object> p = new HashMap<>();
+    p.put("r", ctx.realm.getId());
+    p.put("e", endpointId);
+    if (states != null && !states.isEmpty()) {
+      List<String> raw = new ArrayList<>();
+      for (String st : states) {
+        if (!STATES.containsKey(st))
+          throw WorkOSException.validation(
+              "state", "state must be one of: scheduled, in_progress, delivered, failed, canceled");
+        raw.addAll(STATES.get(st));
+      }
+      where.append(" and d.status in :st");
+      p.put("st", raw);
+      boolean scheduled = states.contains("scheduled"), progress = states.contains("in_progress");
+      if (scheduled != progress) {
+        where.append(
+            scheduled
+                ? " and (d.status <> 'pending' or coalesce(d.attempts, 0) = 0)"
+                : " and (d.status <> 'pending' or coalesce(d.attempts, 0) > 0)");
+      }
+    }
+    if (events != null && !events.isEmpty()) {
+      where.append(" and d.eventName in :names");
+      p.put("names", events);
+    }
+    if (test != null) {
+      where.append(test ? " and d.test = true" : " and (d.test is null or d.test = false)");
+    }
+    if (q != null && !q.isBlank()) {
+      where.append(" and (d.id = :q or d.eventId = :q)");
+      p.put("q", q.trim());
+    }
+    String w = where.toString();
+    Keyset.Source<WosWebhookDeliveryEntity> src =
+        new Keyset.Source<>() {
+          @Override
+          public Keyset.Key cursor(String id) {
+            WosWebhookDeliveryEntity d = ctx.em.find(WosWebhookDeliveryEntity.class, id);
+            return d == null || !ctx.realm.getId().equals(d.getRealmId())
+                ? null
+                : new Keyset.Key(d.getCreatedAt(), d.getId());
+          }
+
+          @Override
+          public List<Keyset.Row<WosWebhookDeliveryEntity>> fetch(
+              Keyset.Key bound, boolean asc, int n) {
+            List<Keyset.Row<WosWebhookDeliveryEntity>> out = new ArrayList<>();
+            for (Object[] r :
+                Keyset.query(
+                    ctx.em,
+                    "select d from WosWebhookDeliveryEntity d",
+                    w,
+                    "d.createdAt",
+                    "d.id",
+                    p,
+                    bound == null ? null : bound.t(),
+                    bound == null ? null : bound.id(),
+                    asc,
+                    n)) {
+              WosWebhookDeliveryEntity d = (WosWebhookDeliveryEntity) r[0];
+              out.add(new Keyset.Row<>(d, new Keyset.Key(d.getCreatedAt(), d.getId())));
+            }
+            return out;
+          }
+        };
+    return Keyset.map(src, this::deliveryJson);
+  }
+
+  /** One delivery of the endpoint in the admin UI's shape. */
+  public Map<String, Object> delivery(String endpointId, String id) {
+    require(endpointId);
+    return deliveryJson(requireDelivery(endpointId, id));
+  }
+
+  /** The endpoints in the admin UI's shape (secrets masked). */
+  public Keyset.Source<Map<String, Object>> dashboardSource() {
+    return Keyset.map(source(), this::dashboardJson);
+  }
+
+  /** One endpoint in the admin UI's shape. */
+  public Map<String, Object> dashboardGet(String id) {
+    return dashboardJson(require(id));
+  }
+
+  private WosWebhookDeliveryEntity queue(
+      WosWebhookEndpointEntity ep, String eventId, String name, String payload, boolean test) {
+    if (!"enabled".equals(ep.getStatus()))
+      throw new WorkOSException(
+          409,
+          Json.obj()
+              .with("code", "endpoint_disabled")
+              .with("message", "The endpoint is disabled. Enable it to send events to it."));
+    WosWebhookDeliveryEntity d = new WosWebhookDeliveryEntity();
+    d.setId(Ids.id("whd"));
+    d.setRealmId(ctx.realm.getId());
+    d.setEndpointId(ep.getId());
+    d.setEventId(eventId);
+    d.setEventName(name);
+    d.setPayload(payload);
+    d.setTest(test);
+    d.setStatus("pending");
+    d.setAttempts(0);
+    d.setNextAttemptAt(ctx.now());
+    d.setCreatedAt(ctx.now());
+    ctx.em.persist(d);
+    ctx.em.flush();
+    return d;
+  }
+
+  /** Resend: a new delivery of the same event (or test payload) to the same endpoint. */
+  public Map<String, Object> resend(String endpointId, String deliveryId) {
+    WosWebhookEndpointEntity ep = require(endpointId);
+    WosWebhookDeliveryEntity d = requireDelivery(endpointId, deliveryId);
+    Map<String, Object> body = requestBody(d);
+    if (body == null)
+      throw new WorkOSException(
+          409,
+          Json.obj()
+              .with("code", "event_gone")
+              .with("message", "The event of this delivery is no longer kept."));
+    return deliveryJson(
+        queue(
+            ep,
+            d.getEventId(),
+            String.valueOf(body.get("event")),
+            Boolean.TRUE.equals(d.getTest()) ? d.getPayload() : null,
+            Boolean.TRUE.equals(d.getTest())));
+  }
+
+  /** The event types the server produces, grouped by object, for the endpoint dialog. */
+  public static Map<String, List<String>> eventTypes() {
+    Map<String, List<String>> groups = new java.util.TreeMap<>();
+    for (String t : new java.util.TreeSet<>(Events.TYPES))
+      groups.computeIfAbsent(t.substring(0, t.indexOf('.')), k -> new ArrayList<>()).add(t);
+    return groups;
+  }
+
+  private static final java.util.regex.Pattern SAMPLE_ID =
+      java.util.regex.Pattern.compile("^([a-z_]+)_01HXEXAMPLE0+$");
+
+  /**
+   * A test event of this type: the sample payload (captured from WorkOS where a capture exists, see
+   * {@code workos/webhook-samples.json}) with fresh IDs and times, as a full event object.
+   */
+  @SuppressWarnings("unchecked")
+  public static Map<String, Object> sample(String name, long now) {
+    Map<String, Object> all = samples();
+    if (name == null || !(all.get(name) instanceof Map<?, ?> entry))
+      throw WorkOSException.validation("event", "Pick an event type this server produces");
+    Map<String, String> ids = new HashMap<>();
+    Object data = freshen(((Map<String, Object>) entry).get("data"), ids, Json.iso(now));
+    return Json.obj()
+        .with("object", "event")
+        .with("id", Ids.id("event"))
+        .with("event", name)
+        .with("data", data)
+        .with("created_at", Json.iso(now))
+        .with("context", Map.of());
+  }
+
+  @SuppressWarnings("unchecked")
+  private static Object freshen(Object o, Map<String, String> ids, String now) {
+    if (o instanceof Map<?, ?> m) {
+      Map<String, Object> out = new java.util.LinkedHashMap<>();
+      ((Map<String, Object>) m).forEach((k, v) -> out.put(k, freshen(v, ids, now)));
+      return out;
+    }
+    if (o instanceof List<?> l) return l.stream().map(x -> freshen(x, ids, now)).toList();
+    if (o instanceof String s) {
+      var m = SAMPLE_ID.matcher(s);
+      if (m.matches()) return ids.computeIfAbsent(s, k -> Ids.id(m.group(1)));
+      if (s.equals("2026-01-01T00:00:00.000Z")) return now;
+    }
+    return o;
+  }
+
+  private static volatile Map<String, Object> samples;
+
+  private static Map<String, Object> samples() {
+    if (samples == null)
+      try (var in = Webhooks.class.getResourceAsStream("/workos/webhook-samples.json")) {
+        samples = Json.read(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+      } catch (Exception e) {
+        throw new IllegalStateException("workos/webhook-samples.json is missing", e);
+      }
+    return samples;
+  }
+
+  /** Sends a test event of this type to the endpoint, marked test (spec 9.2). */
+  public Map<String, Object> sendTest(String endpointId, String name) {
+    WosWebhookEndpointEntity ep = require(endpointId);
+    Map<String, Object> ev = sample(name, ctx.now());
+    return deliveryJson(queue(ep, null, name, Json.write(ev), true));
+  }
+
   // ------------------------------------------------------------------ outbox worker
 
   /** Posts the deliveries that are due. One transaction; rows are locked so two nodes never post the same one. Returns how many were tried. */
@@ -245,13 +531,16 @@ public final class Webhooks {
             .getResultList(); // -2: skip locked
     for (WosWebhookDeliveryEntity d : due) {
       WosWebhookEndpointEntity ep = em.find(WosWebhookEndpointEntity.class, d.getEndpointId());
-      WosEventEntity ev = em.find(WosEventEntity.class, d.getEventId());
+      // a test delivery has no event of the log
+      WosEventEntity ev =
+          d.getEventId() == null ? null : em.find(WosEventEntity.class, d.getEventId());
       RealmModel realm = session.realms().getRealm(d.getRealmId());
+      boolean test = Boolean.TRUE.equals(d.getTest()) && d.getPayload() != null;
       if (ep == null
-          || ev == null
+          || (ev == null && !test)
           || realm == null
           || !d.getRealmId().equals(ep.getRealmId())
-          || !d.getRealmId().equals(ev.getRealmId())) {
+          || (ev != null && !d.getRealmId().equals(ev.getRealmId()))) {
         d.setStatus("cancelled");
         continue;
       }
@@ -261,7 +550,7 @@ public final class Webhooks {
         continue;
       } // a disabled endpoint receives nothing
       String secret = Crypto.decrypt(session, realm, ep.getSecretEnc());
-      String body = Json.write(Events.eventJson(ev));
+      String body = test ? d.getPayload() : Json.write(Events.eventJson(ev));
       long t = System.currentTimeMillis();
       d.setAttempts((d.getAttempts() == null ? 0 : d.getAttempts()) + 1);
       try {
@@ -283,7 +572,7 @@ public final class Webhooks {
         try (CloseableHttpResponse res =
             session.getProvider(HttpClientProvider.class).getHttpClient().execute(post)) {
           status = res.getStatusLine().getStatusCode();
-          EntityUtils.consumeQuietly(res.getEntity());
+          d.setResponseBody(head(res.getEntity()));
         }
         d.setLastStatus(status);
         d.setLastError(null);
@@ -294,6 +583,7 @@ public final class Webhooks {
         }
       } catch (Exception e) {
         d.setLastStatus(null);
+        d.setResponseBody(null);
         String m = e.getClass().getSimpleName() + ": " + e.getMessage();
         d.setLastError(m.substring(0, Math.min(500, m.length())));
       }
@@ -312,6 +602,21 @@ public final class Webhooks {
           retryDelay(realm, d.getAttempts()));
     }
     return due.size();
+  }
+
+  /** The first 4 KB of a response body, as text; the rest is discarded unread. */
+  private static String head(org.apache.http.HttpEntity entity) {
+    if (entity == null) return null;
+    try (java.io.InputStream in = entity.getContent()) {
+      byte[] b = in.readNBytes(RESPONSE_BYTES);
+      String text = new String(b, StandardCharsets.UTF_8);
+      // a multi-byte character cut at the limit decodes as U+FFFD; the column holds 4096 characters
+      return text.length() > RESPONSE_BYTES ? text.substring(0, RESPONSE_BYTES) : text;
+    } catch (Exception e) {
+      return null;
+    } finally {
+      EntityUtils.consumeQuietly(entity);
+    }
   }
 
   static long retryDelay(RealmModel realm, int attempts) {

@@ -22,9 +22,14 @@ import { AuthorizationConfigurationPage, PermissionsPage, RolesPage } from "./pa
 import { InvitationsTab, UsersPage, UsersTab } from "./pages/users/UsersPage";
 import { UserDetailsTab, UserEventsTab, UserPage, UserSessionsTab } from "./pages/users/UserPage";
 import { NotFound } from "./pages/NotFound";
+import { EmailConfigurationPage, EmailProvidersPage } from "./pages/developer/EmailsPages";
+import { EventPage, EventsPage } from "./pages/developer/EventsPages";
+import { WebhookPage, WebhooksPage } from "./pages/developer/WebhooksPages";
+import { AdminPortalPage, DomainsPage } from "./pages/developer/PortalDomainsPages";
+import { ConnectionPage } from "./pages/sso/ConnectionPage";
 
 /** Sections whose pages are built; the others are placeholders until their step. */
-const BUILT = ["get-started", "organizations", "users", "authorization", "authentication", "applications", "api-keys", "branding"];
+const BUILT = ["get-started", "organizations", "users", "authorization", "authentication", "applications", "api-keys", "branding", "emails", "events", "webhooks", "admin-portal", "domains"];
 
 export function App() {
   return (
@@ -70,6 +75,16 @@ export function App() {
             <Route path="authorization" element={<RolesPage />} />
             <Route path="authorization/permissions" element={<PermissionsPage />} />
             <Route path="authorization/configuration" element={<AuthorizationConfigurationPage />} />
+            <Route path="emails" element={<Navigate to="providers" replace />} />
+            <Route path="emails/providers" element={<EmailProvidersPage />} />
+            <Route path="emails/configuration" element={<EmailConfigurationPage />} />
+            <Route path="events" element={<EventsPage />} />
+            <Route path="events/:eventId" element={<EventPage />} />
+            <Route path="webhooks" element={<WebhooksPage />} />
+            <Route path="webhooks/:webhookId" element={<WebhookPage />} />
+            <Route path="admin-portal" element={<AdminPortalPage />} />
+            <Route path="domains" element={<DomainsPage />} />
+            <Route path="sso/connections/:connectionId" element={<ConnectionPage />} />
             {NAV.filter((n) => !BUILT.includes(n.path)).map((n) => (
               <Route key={n.path} path={`${n.path}/*`} element={<Placeholder item={n} />} />
             ))}

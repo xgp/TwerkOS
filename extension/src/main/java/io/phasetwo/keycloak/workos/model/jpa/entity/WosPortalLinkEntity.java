@@ -59,6 +59,14 @@ public class WosPortalLinkEntity {
   @Column(name = "REVOKED_AT")
   protected Long revokedAt;
 
+  /** The idp-wizard provider picked in the dashboard (e.g. {@code okta}); the wizard opens at it. */
+  @Column(name = "PROVIDER", length = 64)
+  protected String provider;
+
+  /** {@code saml} or {@code oidc}, with {@link #provider}. */
+  @Column(name = "PROTOCOL", length = 16)
+  protected String protocol;
+
   @Override
   public boolean equals(Object o) {
     return this == o

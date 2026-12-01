@@ -1001,3 +1001,54 @@ Decided by the owner on 2026-12-01; built before step 9 of [admin-ui/build-plan.
   last line of D-62.
 - The implementation spec's UI-D4 return shape `{id, name, type, realm, hostname}` is unchanged; only
   the source of `name` moved.
+
+## D-64 Admin UI step 9: emails, events, webhooks, Admin Portal settings, Domains, SSO connections
+
+Recorded while building step 9 of [admin-ui/build-plan.md](admin-ui/build-plan.md).
+
+- **An email switched off is decided when it is asked for.** `core/Emails` checks the toggle before it
+  queues the after-commit send; `workos-email` checks again at send time for Keycloak's and
+  keycloak-magic-link's own emails. A toggle changed between the two no longer changes an email
+  already decided. The WorkOS event is emitted either way.
+- **SMTP only**, as the spec says: one provider card. The SMTP password is write-only (`********`
+  keeps it). The test email is Keycloak's own, sent synchronously to the signed-in team member so that
+  the server's refusal is shown (502 `smtp_failed`). Without an SMTP server the environment sends no
+  email (unchanged), and the card says so; there is no "installation default".
+- **Retention.** The event log keeps 30 days, as before and as the WorkOS Events API does; the spec's
+  90-day `events.retention-days` setting is not added. Finished webhook deliveries are now kept 30 days
+  (was 7), matching WorkOS's "past 30 days" delivery log.
+- **Delivery states** are derived from the outbox: `pending` with no attempt is Scheduled, `pending`
+  after a failed attempt is In Progress (a retry is scheduled), then Delivered, Failed or Canceled
+  (endpoint disabled or deleted). Each delivery keeps the first 4 KB of the answer
+  (`RESPONSE_BODY`), its event name, and for a test delivery its own payload (`IS_TEST`, `PAYLOAD`);
+  changelog `jpa-changelog-workos-20261206.xml`.
+- **Test events** are a sample per event type the server produces, from
+  `captures/workos-real/next-scope/events.json` where a capture exists (12 types), synthesized in the
+  same shapes for the other 33. IDs, emails, names and times are replaced in the file and IDs again
+  at every send. They are deliveries only: they are not in the event log.
+- **Resend** makes a new delivery of the same event (or test payload); it is refused (409
+  `endpoint_disabled`) for a disabled endpoint, as is a test event.
+- **The signing secret** is masked to its last four characters in every dashboard response and
+  revealed by `POST …/secret/reveal` (manage-realm), which records an admin event naming the
+  endpoint, never the secret. The WorkOS API's own webhook endpoints still return the secret, as
+  WorkOS does.
+- **Export** is CSV (the data column as JSON; a leading `=+-@` is prefixed with `'` against formula
+  injection) or JSON lines, at most 10,000 events.
+- **Admin Portal settings** are stored and shown with "Not yet used by the setup pages on this
+  server"; the return and success URLs are a change in the Phase Two repositories (owner decision
+  §11.7), not made here. URLs must be `https` in production, `http` or `https` in staging.
+- **SSO connection page.** State is Active only when the provider is enabled and configured (SAML: SSO
+  URL and certificate; OIDC: issuer or endpoints and a client ID). The organization page now lists
+  disabled connections too. Edit configuration fetches metadata and discovery documents (1 MB, 10 s,
+  no redirects) and parses them with Keycloak's identity-provider factory (`parseConfig`), as Keycloak's
+  "Import from URL" does; `http` is accepted only in staging. Private key JWT refuses an HMAC
+  algorithm. The attribute mapping is read-only (P2) and shows the IdP's attribute-importer mappers or
+  WorkOS's defaults. The Sessions tab is P2 and not shown.
+- **Configure manually** stores the picked provider and protocol on the one-time portal link
+  (`WOS_PORTAL_LINK.PROVIDER`, `PROTOCOL`); `Portal.launch` then targets
+  `/wizard/wizard/<provider>/<protocol>?org_id=<Phase Two organization>`. The providers offered are
+  idp-wizard 0.63's enterprise SSO wizards (`Connections.WIZARD_PROVIDERS`, read from the JAR), not
+  WorkOS's list.
+- **Domains** shows the environment hostname for AuthKit and the Authentication API, the realm's
+  `/portal` for the Admin Portal, and the SMTP `from` domain for Email; custom domains stay an operator
+  task.

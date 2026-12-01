@@ -185,6 +185,10 @@ used".
 
 **Decided:** as recommended. The change is made in the Phase Two repositories.
 
+**Built here (step 9, D-64):** the dashboard stores and shows the logo redirect and success URLs
+(`_providerConfig.workos.portal.*`) marked "Not yet used". Nothing was changed in the Phase Two
+repositories; the extension passes the URLs once a portal and wizard release reads them.
+
 ### 9.4 Organization SSO requirement in a Phase Two attribute
 
 **Found (reading keycloak-orgs 0.197, not exercised).** Phase Two lets anyone holding the

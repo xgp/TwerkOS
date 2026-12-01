@@ -99,3 +99,63 @@ test("review screenshots of steps 3 to 8 (dark)", async ({ page, browser }) => {
     await expect(page.getByTestId("toast").getByText("Branding reset")).toBeVisible();
   }
 });
+
+// Steps 9 and 10, for the owner's review: env-a's developer pages and the SSO connection page.
+test("review screenshots of steps 9 and 10 (dark)", async ({ page }) => {
+  test.skip(!process.env.REVIEW, "set REVIEW=1 to take these screenshots");
+  test.setTimeout(120_000);
+  // @ts-expect-error a plain ES module of the conformance suite
+  const { receiver } = await import("../../conformance/lib/hook-receiver.mjs");
+  const hook = await receiver();
+  await signIn(page, team().members["dashboard-admin"]!);
+  const shot = (name: string) => page.screenshot({ path: `test-results/review-dark-${name}.png` });
+  await page.getByTestId("environment-switcher").click();
+  await page.getByTestId("environment-option").filter({ hasText: "env-a" }).click();
+  await expect(page.getByTestId("environment-title")).toHaveText("env-a");
+  const a = new URL(page.url()).pathname.replace(/\/get-started$/, "");
+
+  await page.goto(`${a}/emails/configuration`);
+  await page.waitForLoadState("networkidle");
+  await shot("emails");
+  await page.goto(`${a}/events`);
+  await expect(page.getByTestId("event-row").first()).toBeVisible();
+  await page.getByTestId("event-row").first().click();
+  await expect(page.getByTestId("event-detail")).toBeVisible();
+  await shot("events");
+  await page.getByRole("link", { name: "View details" }).click();
+  await expect(page.getByTestId("event-detail")).toBeVisible();
+  await shot("event-detail");
+
+  await page.goto(`${a}/webhooks`);
+  await page.getByTestId("create-endpoint").click();
+  await page.getByLabel("Endpoint URL").fill(hook.url("/review"));
+  await page.getByTestId("group-organization").click();
+  await page.getByRole("button", { name: "Create endpoint" }).last().click();
+  try {
+    await page.getByTestId("send-test-event").click();
+    await page.getByTestId("test-event-type").selectOption("organization.created");
+    await page.getByRole("button", { name: "Send" }).click();
+    await page.getByTestId("mode-test").click();
+    await expect(page.getByTestId("delivery-row").first()).toContainText("Delivered", { timeout: 30_000 });
+    await page.getByTestId("delivery-row").first().click();
+    await expect(page.getByTestId("delivery-detail")).toContainText("HTTP 200 OK");
+    await shot("webhook-endpoint");
+  } finally {
+    await page.getByTestId("endpoint-actions").click();
+    await page.getByRole("menuitem", { name: "Delete endpoint" }).click();
+    await page.getByTestId("confirm-phrase").fill("DELETE ENDPOINT");
+    await page.getByRole("button", { name: "Delete endpoint" }).click();
+    await hook.close();
+  }
+
+  await page.goto(`${a}/domains`);
+  await expect(page.getByTestId("domain-authkit")).toBeVisible();
+  await shot("domains");
+  await page.goto(`${a}/organizations`);
+  await page.getByTestId("table-search").fill("Initech");
+  await page.getByTestId("table-row").filter({ hasText: "Initech" }).first().click();
+  await page.getByTestId("view-connection").click();
+  await expect(page.getByText("Service Provider Details")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await shot("sso-connection");
+});

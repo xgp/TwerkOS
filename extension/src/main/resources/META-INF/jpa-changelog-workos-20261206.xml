@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.5.xsd">
+  <!-- WHY: admin UI step 9 (docs/admin-ui/keycloak-implementation-spec.md 9.2, 5.7). Webhook deliveries keep
+       the first 4 KB of the receiver's answer for the delivery detail, and a test delivery (Send test event)
+       carries its own payload instead of an event of the log. A portal link records the provider and
+       protocol picked in the dashboard, so the SSO wizard opens at that provider. -->
+  <changeSet author="phasetwo" id="workos-wos-webhook-delivery-dashboard">
+    <addColumn tableName="WOS_WEBHOOK_DELIVERY">
+      <column name="IS_TEST" type="BOOLEAN" defaultValueBoolean="false"/>
+      <column name="PAYLOAD" type="CLOB"/>
+      <column name="EVENT_NAME" type="VARCHAR(64)"/>
+      <column name="RESPONSE_BODY" type="VARCHAR(4096)"/>
+    </addColumn>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-portal-link-provider">
+    <addColumn tableName="WOS_PORTAL_LINK">
+      <column name="PROVIDER" type="VARCHAR(64)"/>
+      <column name="PROTOCOL" type="VARCHAR(16)"/>
+    </addColumn>
+  </changeSet>
+</databaseChangeLog>

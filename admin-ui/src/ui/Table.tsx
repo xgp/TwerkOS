@@ -59,28 +59,7 @@ export function Table<T>({
 }) {
   return (
     <div className="space-y-3">
-      {(search || filters.length > 0 || toolbar) && (
-        <div className="flex flex-wrap items-center gap-2">
-          {search && (
-            <div className="relative w-72">
-              <Search size={15} strokeWidth={1.6} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
-              <input
-                type="search"
-                aria-label="Search"
-                data-testid="table-search"
-                value={search.value}
-                placeholder={search.placeholder ?? "Search"}
-                onChange={(e) => search.onChange(e.target.value)}
-                className="h-8 w-full rounded-md border border-line bg-well pl-8 pr-2.5 text-sm outline-none focus:border-accent"
-              />
-            </div>
-          )}
-          {filters.map((f) => (
-            <FilterChip key={f.key} filter={f} />
-          ))}
-          {toolbar && <div className="ml-auto flex gap-2">{toolbar}</div>}
-        </div>
-      )}
+      <ListToolbar search={search} filters={filters} toolbar={toolbar} />
       <div className="overflow-hidden rounded-xl border border-line bg-well">
         <table className="w-full text-sm">
           <thead className="border-b border-line bg-surface text-left">
@@ -158,6 +137,41 @@ export function Table<T>({
         </div>
       )}
     </div>
+  );
+}
+
+/** Search, filter chips and actions above a list (a table, or a master–detail list). */
+export function ListToolbar({
+  search,
+  filters = [],
+  toolbar,
+}: {
+  search?: { value: string; onChange: (v: string) => void; placeholder?: string };
+  filters?: Filter[];
+  toolbar?: ReactNode;
+}) {
+  if (!search && filters.length === 0 && !toolbar) return null;
+  return (
+        <div className="flex flex-wrap items-center gap-2">
+          {search && (
+            <div className="relative w-72">
+              <Search size={15} strokeWidth={1.6} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
+              <input
+                type="search"
+                aria-label="Search"
+                data-testid="table-search"
+                value={search.value}
+                placeholder={search.placeholder ?? "Search"}
+                onChange={(e) => search.onChange(e.target.value)}
+                className="h-8 w-full rounded-md border border-line bg-well pl-8 pr-2.5 text-sm outline-none focus:border-accent"
+              />
+            </div>
+          )}
+          {filters.map((f) => (
+            <FilterChip key={f.key} filter={f} />
+          ))}
+          {toolbar && <div className="ml-auto flex gap-2">{toolbar}</div>}
+        </div>
   );
 }
 

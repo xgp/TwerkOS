@@ -93,6 +93,9 @@ Realm attributes named `_providerConfig.workos.<key>`, written through `config` 
 | `invitations.expiry-days` | `7` | Default invitation expiry, 1 to 30 |
 | `redirects.wildcards` | on in staging, off in production | Wildcard redirect and sign-out URIs (one `*` in the left-most label) |
 | `environment-type` | `staging` | `staging` or `production`; drives the admin UI's staging and production rules, and the Sandbox Developer team role |
+| `emails.<type>.enabled` | `true` | `false` stops the `magic_auth`, `invitation`, `email_verification` or `password_reset` emails; the WorkOS events are still emitted |
+| `portal.logo-redirect-url`, `portal.success-url.sso`, `portal.success-url.domain-verification` | none | Admin Portal settings of the admin UI, stored and shown; phasetwo-admin-portal 0.66 and idp-wizard 0.63 do not use them yet |
+| `portal.support-email` | none | Admin Portal support email (team settings) |
 
 `_providerConfig.workos.hostname` is the binding itself and is set by `PUT environment`;
 `_providerConfig.workos.environment-id` is the environment's ID, set once at the first binding.
@@ -186,6 +189,13 @@ database, signed `WorkOS-Signature: t=<ms>, v1=<HMAC-SHA256 of "t.body">`. Retri
 the row, so they survive a restart. The realm event listener `ext-event-workos` reports changes made
 outside the WorkOS API (admin console, Phase Two API and portal).
 
+The admin UI (`dashboard/events`, `dashboard/webhooks`) filters the log by event names, date range,
+organization, user and ID, exports it as CSV or JSON lines, and shows each delivery with its attempt,
+HTTP status and the first 4 KB of the answer. It resends a delivery, sends test events (a sample per
+event type, `src/main/resources/workos/webhook-samples.json`, built from captures of WorkOS by
+`../tools/webhook-samples.py`, with fresh IDs) marked `test`, and reveals the signing secret (audited
+by an admin event that does not carry it). Finished deliveries are kept 30 days, events 30 days.
+
 ### Email
 
 One-time codes, password resets, invitations and Admin Portal setup links are template pairs under
@@ -202,6 +212,22 @@ The stack selects four providers, as Auth.it does (`--spi-email-template--provid
 branding JSON (`branding`) and the display name to every template; `ext-email-attachment` attaches
 the light logo inline (`cid:logoLight`) in a `multipart/related` part with the HTML. They need
 keycloak-themes 0.94 on the server.
+
+An email switched off is decided when the email is asked for (`core/Emails`) and again by
+`workos-email` when Keycloak or keycloak-magic-link sends one of its own. The admin UI configures the
+realm's SMTP server (`dashboard/emails/smtp`, the password write-only) and sends Keycloak's SMTP test
+email to the signed-in team member.
+
+### SSO connections in the admin UI
+
+`dashboard/connections/{id}` shows an organization's identity provider in WorkOS's terms (service
+provider details, the IdP configuration, the certificate expiry, the attribute mapping) and renames,
+enables or disables (`connection.activated`/`deactivated`), reconfigures and deletes it. Edit
+configuration reads metadata and discovery documents with Keycloak's own identity-provider factory, as
+its "Import from URL" does (`https`, and `http` in staging). Configure manually
+(`dashboard/organizations/{id}/connections/setup`) makes a one-time portal link that opens idp-wizard
+at `/realms/<realm>/wizard/wizard/<provider>/<protocol>?org_id=<Phase Two organization>`; the list of
+providers is idp-wizard 0.63's (`core/Connections.WIZARD_PROVIDERS`).
 
 ### Branding
 

@@ -525,6 +525,43 @@ Built:
 - Playwright: Configure manually opens the wizard; after completing the stand-in corporate IdP
   setup, the connection shows Active.
 
+**Done (2026-12-01).** Built as above, with these differences (D-64):
+- the Emails → Events log is P2 and not shown; Emails opens on Providers;
+- an email switched off is decided when it is asked for, not when the background send runs;
+- deliveries are kept 30 days (was 7) for the delivery log; the event log keeps its 30 days, not the
+  spec's 90 (the WorkOS API's own retention);
+- test-event samples are captured payloads where a capture exists (12 of 45 types) and synthesized in
+  the same shapes for the rest, with fresh IDs;
+- Edit configuration reads metadata and discovery documents with Keycloak's importer; `http` is accepted
+  in staging only;
+- the connection page has no Sessions tab (P2), and the organization page lists disabled connections.
+
+Built:
+- **Extension:** `core/Connections`, `core/DeveloperSettings`, event search and export in `core/Events`,
+  deliveries, resend, test events and the secret reveal in `core/Webhooks`, the wizard deep link in
+  `core/Portal` (`WOS_PORTAL_LINK.PROVIDER`/`PROTOCOL`); `resource/dashboard/DashboardEvents`,
+  `DashboardWebhooks`, `DashboardConnections`, `DashboardEmails`, `DashboardAdminPortal`, the `domains`
+  route; changelog `jpa-changelog-workos-20261206.xml`; `workos/webhook-samples.json`
+  (`tools/webhook-samples.py`).
+- **SPA:** Emails (Providers with the SMTP dialog and Send test email, Configuration with the toggles),
+  Events (search, event types, date range, export, master–detail, the event page), Webhooks (list,
+  Create endpoint with the event tree, the endpoint page with Send Test Event, Update, Disable, Delete,
+  the secret reveal, and the deliveries with filters, Live/Test, detail and Resend), Admin Portal ("Not
+  yet used"), Domains, the SSO connection page and Configure manually on the organization's Features
+  tab.
+
+Tests:
+- `DashboardDeveloperTest` (9): an email switched off sends nothing and its event is emitted, the test
+  email and SMTP validation, test events marked test with the receiver's answer, Live/Test, resend,
+  the audited reveal, a disabled endpoint, delete; event filters, paging and export; the connection
+  page (OIDC discovery through Keycloak's importer, PKCE, rename, disable/enable events, delete), a
+  SAML connection by hand with the certificate expiry, Configure manually's wizard deep link; Admin
+  Portal validation and Domains; a Support Viewer refused on every write route;
+- Vitest `webhooks.test.ts` (4);
+- Playwright `e2e/developer.spec.ts` (3): a test event Delivered with HTTP 200 at a receiver, a
+  disabled endpoint receives nothing; Configure manually through idp-wizard against the corp IdP, the
+  connection Active; emails, Admin Portal and Domains.
+
 ---
 
 ## Step 10: Team settings and the Activity Log (dashboard spec §15; implementation §9.4, §10)

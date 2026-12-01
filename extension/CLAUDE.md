@@ -39,7 +39,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
     `DashboardPermissions` for the areas of the admin UI spec §2.2, `DashboardList`,
     `DashboardError`, `DashboardCall` for error mapping, rollback and admin events; one class per
     area: `DashboardOrganizations`, `DashboardInvitations`, `DashboardUsers`, `DashboardApplications`,
-    `DashboardApiKeys`, `DashboardBranding`, `DashboardAuthorization`
+    `DashboardApiKeys`, `DashboardBranding`, `DashboardEvents`, `DashboardWebhooks`,
+    `DashboardConnections`, `DashboardEmails`, `DashboardAdminPortal`, `DashboardAuthorization`
     and `DashboardAuthentication`, which extends it (mounted with `@Path("")`: roles, permissions,
     settings, providers)). Every route is in
     `src/main/resources/openapi/dashboard.yaml`; `DashboardContractTest` checks it.
@@ -50,8 +51,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `TeamRoles` for the admin UI's master composites, `OrgPolicies` for organization policies and
   JIT, `UserViews` for the admin UI's user fields, `Flows`, `PasswordPolicies`, `Providers`,
   `SignInPolicies` for the authentication settings, `Applications` for the admin UI's
-  application settings, `Assets` (the image store) and `Branding` (`_providerConfig.branding.login`
-  and the keys derived from it)),
+  application settings, `Assets` (the image store), `Branding` (`_providerConfig.branding.login`
+  and the keys derived from it), `Connections` (the SSO connection page and idp-wizard's provider
+  list) and `DeveloperSettings` (email toggles, SMTP, Admin Portal settings, Domains)),
   plus `Keyset` (cursor pagination), `Background` (after-commit jobs), `Emails`, `Reconcile`,
   `Cleanup`, `Purge`.
 - `auth/` — the sign-in extensions of the admin UI: `ext-workos-signup-gate` (+ form action),
@@ -121,7 +123,8 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `AbstractDashboardTest` (team-member tokens built from `<realm>-realm` composites):
   `DashboardResourceTest`, `DashboardOrganizationsTest`, `DashboardUsersTest`,
   `DashboardAuthorizationTest`, `DashboardAuthenticationTest`, `DashboardApplicationsTest`,
-  `DashboardBrandingTest`, `EnvironmentNameTest`. The container also loads keycloak-themes, zxcvbn and, when it is built,
+  `DashboardBrandingTest`, `EnvironmentNameTest`, `DashboardDeveloperTest` (with `support/SmtpStub`, an
+  in-test SMTP server). The container also loads keycloak-themes, zxcvbn and, when it is built,
   the login theme (`../login-theme/dist_keycloak`), and selects the stack's email providers. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.

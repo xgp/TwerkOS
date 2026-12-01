@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Button, Card, Checkbox, FieldGroup, FormDialog, StatusBadge } from "../../../ui";
-import { Can } from "../../permissions";
+import { useNavigate } from "react-router";
+import { Can, usePermissions } from "../../permissions";
+import { ConfigureManuallyDialog } from "../sso/ConfigureManuallyDialog";
 import { METHOD_LABEL, check, methodList, useEnvApi, useWrite } from "../../api";
 import { useOrg } from "./OrganizationPage";
 import { orgKeys } from "./queries";
@@ -11,8 +13,10 @@ const required = (on: boolean) => (on ? <StatusBadge tone="warning">Required</St
 /** Features tab (dashboard spec §4.3): IT contact, SSO, domain policy, organization policy, JIT. */
 export function FeaturesTab() {
   const org = useOrg();
-  const { api, realm } = useEnvApi();
-  const [dialog, setDialog] = useState<null | "domain" | "org" | "jit" | "contact">(null);
+  const { api, realm, envId } = useEnvApi();
+  const [dialog, setDialog] = useState<null | "domain" | "org" | "jit" | "contact" | "configure">(null);
+  const perms = usePermissions();
+  const navigate = useNavigate();
   const key = orgKeys.one(realm, org.id);
   const write = useWrite(async (fn: () => Promise<unknown>) => fn(), { invalidate: [key, orgKeys.all(realm)], success: "Saved" });
   const save = (fn: () => Promise<unknown>) => write.mutateAsync(fn);
@@ -50,13 +54,18 @@ export function FeaturesTab() {
             : "Invite an IT contact to set up in the Admin Portal, or configure this connection manually."
         }
         actions={
-          !conn && (
+          <>
+            {conn && perms.view_identity_providers && (
+              <Button size="sm" onClick={() => navigate(`/${envId}/sso/connections/${conn.id}`)} data-testid="view-connection">
+                View connection
+              </Button>
+            )}
             <Can permission="manage_identity_providers">
-              <Button size="sm" disabled title="The connection page and Configure manually come in step 9 of the build plan">
-                Configure manually
+              <Button size="sm" onClick={() => setDialog("configure")} data-testid="configure-manually">
+                {conn ? "Add connection" : "Configure manually"}
               </Button>
             </Can>
-          )
+          </>
         }
       />
 
@@ -234,6 +243,7 @@ export function FeaturesTab() {
         )}
       </FormDialog>
 
+      {dialog === "configure" && <ConfigureManuallyDialog orgId={org.id} orgName={org.name} onClose={() => setDialog(null)} />}
       <ItContactDialog open={dialog === "contact"} onOpenChange={(o) => setDialog(o ? "contact" : null)} org={org} />
     </div>
   );

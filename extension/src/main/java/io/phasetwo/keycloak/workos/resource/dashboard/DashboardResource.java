@@ -89,6 +89,45 @@ public class DashboardResource {
     return new DashboardApiKeys(call);
   }
 
+  @Path("events")
+  public DashboardEvents events() {
+    permissions.requireViewEvents();
+    return new DashboardEvents(call);
+  }
+
+  @Path("webhooks")
+  public DashboardWebhooks webhooks() {
+    permissions.requireViewEvents();
+    return new DashboardWebhooks(call);
+  }
+
+  @Path("connections")
+  public DashboardConnections connections() {
+    permissions.requireViewIdentityProviders();
+    return new DashboardConnections(call);
+  }
+
+  @Path("emails")
+  public DashboardEmails emails() {
+    permissions.requireViewRealm();
+    return new DashboardEmails(call);
+  }
+
+  @Path("admin-portal")
+  public DashboardAdminPortal adminPortal() {
+    permissions.requireViewRealm();
+    return new DashboardAdminPortal(call);
+  }
+
+  /** The read-only Domains page (dashboard spec §14, implementation spec 9.3). */
+  @GET
+  @Path("domains")
+  @Produces(MediaType.APPLICATION_JSON)
+  public jakarta.ws.rs.core.Response domains() {
+    permissions.requireViewRealm();
+    return call.read(() -> new io.phasetwo.keycloak.workos.core.DeveloperSettings(ctx).domains());
+  }
+
   @Path("users")
   public DashboardUsers users() {
     permissions.requireViewUsers();

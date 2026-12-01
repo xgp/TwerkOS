@@ -63,7 +63,14 @@ export const NAV: NavItem[] = [
   { label: "Domains", path: "domains", icon: Globe, group: "developer", step: 9, description: "The hostnames this environment answers on." },
   { label: "API Keys", path: "api-keys", icon: KeyRound, group: "developer", step: 7, description: "Secret keys for your servers.", action: { label: "Create API key", permission: "manage_clients" } },
   { label: "Branding", path: "branding", icon: Palette, group: "developer", step: 8, description: "Logos, colours and names on sign-in pages, the Admin Portal and emails.", action: { label: "Edit branding", permission: "manage_realm" } },
-  { label: "Emails", path: "emails", icon: Mail, group: "developer", step: 9, description: "Which emails are sent, and through which provider.", action: { label: "Edit configuration", permission: "manage_realm" } },
+  {
+    label: "Emails", path: "emails", icon: Mail, group: "developer", step: 9, description: "Which emails are sent, and through which provider.", action: { label: "Edit configuration", permission: "manage_realm" },
+    children: [
+      { label: "Providers", path: "emails/providers" },
+      { label: "Configuration", path: "emails/configuration" },
+    ],
+    related: ["branding", "authentication", "domains"],
+  },
   { label: "Events", path: "events", icon: Activity, group: "developer", step: 9, description: "Everything that happened in this environment." },
   { label: "Webhooks", path: "webhooks", icon: Webhook, group: "developer", step: 9, description: "Endpoints that receive events.", action: { label: "Create endpoint", permission: "manage_realm" } },
 ];
@@ -72,6 +79,8 @@ export const GROUP_LABEL: Record<NavItem["group"], string | null> = { main: null
 
 /** The section a path (relative to the environment) belongs to. */
 export function sectionOf(relativePath: string): NavItem | undefined {
+  // an SSO connection belongs to its organization
+  if (relativePath.startsWith("sso/")) return NAV.find((n) => n.path === "organizations");
   return NAV.find((n) => relativePath === n.path || relativePath.startsWith(`${n.path}/`));
 }
 

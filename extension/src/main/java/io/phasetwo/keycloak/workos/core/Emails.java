@@ -1,6 +1,7 @@
 package io.phasetwo.keycloak.workos.core;
 
 import com.google.common.base.Strings;
+import io.phasetwo.keycloak.workos.email.WorkOSEmailTemplateProviderFactory;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +43,13 @@ public final class Emails {
       Map<String, Object> body) {
     if (ctx.realm.getSmtpConfig() == null || ctx.realm.getSmtpConfig().isEmpty()) {
       log.debugf("No SMTP configured for realm %s; not sending %s", ctx.realm.getName(), template);
+      return;
+    }
+    // decided when the email is asked for: a toggle changed before the background send runs does
+    // not change it (the template provider checks again at send time for Keycloak's own emails)
+    String type = WorkOSEmailTemplateProviderFactory.typeOf(template, subjectKey);
+    if (!WorkOSEmailTemplateProviderFactory.enabled(ctx.realm, type)) {
+      log.debugf("Email %s is switched off in %s; not sent", type, ctx.realm.getName());
       return;
     }
     String realmId = ctx.realm.getId();

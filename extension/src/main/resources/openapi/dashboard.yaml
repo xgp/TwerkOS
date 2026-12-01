@@ -1816,8 +1816,625 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EventList"
+  /dashboard/organizations/{id}/connections/setup:
+    parameters:
+      - $ref: "#/components/parameters/OrgId"
+    post:
+      operationId: createConnectionSetupLink
+      summary: Configure manually - a one-time portal link opening idp-wizard at a provider
+      description: manage_identity_providers. The link is valid for 5 minutes and opens in a new tab.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [provider, protocol]
+              properties:
+                provider: { type: string }
+                protocol: { type: string, enum: [saml, oidc] }
+      responses:
+        "201":
+          description: The link
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [link, expires_at]
+                properties:
+                  link: { type: string }
+                  expires_at: { type: string }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /dashboard/connections/providers:
+    get:
+      operationId: listConnectionProviders
+      summary: The idp-wizard providers Configure manually offers
+      description: view_identity_providers.
+      responses:
+        "200":
+          description: Providers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, data]
+                properties:
+                  object: { type: string, const: list }
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/WizardProvider"
+  /dashboard/connections/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getConnection
+      summary: The SSO connection page
+      description: view_identity_providers.
+      responses:
+        "200":
+          description: The connection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionDetail"
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      operationId: updateConnection
+      summary: Rename, enable or disable
+      description: manage_identity_providers. Enabling emits connection.activated, disabling connection.deactivated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                enabled: { type: boolean }
+      responses:
+        "200":
+          description: The connection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionDetail"
+    delete:
+      operationId: deleteConnection
+      summary: Delete the connection (type DELETE CONNECTION)
+      description: manage_identity_providers. Emits connection.deleted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Confirm"
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/connections/{id}/configuration:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: configureConnection
+      summary: Edit configuration with WorkOS's form fields
+      description: >-
+        manage_identity_providers. SAML - mode dynamic (saml_idp_metadata_url) or manual
+        (saml_entity_id, saml_idp_url, certificate). OIDC - discovery_endpoint, client_id,
+        client_secret (******** keeps it), auth_method, signing_algorithm, use_userinfo, require_pkce.
+        Metadata and discovery documents are read and parsed by Keycloak's identity provider factory.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode: { type: string, enum: [dynamic, manual] }
+                saml_idp_metadata_url: { type: string }
+                saml_entity_id: { type: string }
+                saml_idp_url: { type: string }
+                certificate: { type: string }
+                discovery_endpoint: { type: string }
+                client_id: { type: string }
+                client_secret: { type: string }
+                auth_method: { type: string, enum: [client_secret_basic, client_secret_post, private_key_jwt] }
+                signing_algorithm: { type: string }
+                use_userinfo: { type: boolean }
+                require_pkce: { type: boolean }
+      responses:
+        "200":
+          description: The connection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionDetail"
+        "422": { $ref: "#/components/responses/Invalid" }
+  /dashboard/events:
+    get:
+      operationId: listEvents
+      summary: The event log, newest first, with filters
+      description: view_events.
+      parameters:
+        - name: events
+          in: query
+          description: Event names (repeat, or comma-separated)
+          schema: { type: array, items: { type: string } }
+        - name: range_start
+          in: query
+          schema: { type: string }
+        - name: range_end
+          in: query
+          schema: { type: string }
+        - name: organization_id
+          in: query
+          schema: { type: string }
+        - name: user_id
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          description: An event ID or part of an event name
+          schema: { type: string }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Before"
+        - $ref: "#/components/parameters/After"
+      responses:
+        "200":
+          description: Events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventList"
+  /dashboard/events/types:
+    get:
+      operationId: listEventTypes
+      summary: The event names the server produces
+      description: view_events.
+      responses:
+        "200":
+          description: Names
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, data]
+                properties:
+                  object: { type: string, const: list }
+                  data: { type: array, items: { type: string } }
+  /dashboard/events/export:
+    get:
+      operationId: exportEvents
+      summary: The filtered events as CSV or JSON lines (at most 10,000)
+      description: view_events.
+      parameters:
+        - name: format
+          in: query
+          schema: { type: string, enum: [csv, jsonl] }
+        - name: events
+          in: query
+          schema: { type: array, items: { type: string } }
+        - name: range_start
+          in: query
+          schema: { type: string }
+        - name: range_end
+          in: query
+          schema: { type: string }
+        - name: organization_id
+          in: query
+          schema: { type: string }
+        - name: user_id
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: A download
+          content:
+            text/csv:
+              schema: { type: string }
+            application/x-ndjson:
+              schema: { type: string }
+  /dashboard/events/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getEvent
+      summary: One event
+      description: view_events.
+      responses:
+        "200":
+          description: The event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "404": { $ref: "#/components/responses/NotFound" }
+  /dashboard/webhooks:
+    get:
+      operationId: listWebhookEndpoints
+      summary: Webhook endpoints, newest first
+      description: view_events.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Before"
+        - $ref: "#/components/parameters/After"
+      responses:
+        "200":
+          description: Endpoints
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookEndpointList"
+    post:
+      operationId: createWebhookEndpoint
+      summary: Create an endpoint
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint_url, events]
+              properties:
+                endpoint_url: { type: string }
+                events: { type: array, items: { type: string } }
+      responses:
+        "201":
+          description: The endpoint
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookEndpoint"
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /dashboard/webhooks/event-types:
+    get:
+      operationId: listWebhookEventTypes
+      summary: The event types an endpoint can listen for, grouped by object
+      description: view_events.
+      responses:
+        "200":
+          description: Groups
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, groups]
+                properties:
+                  object: { type: string, const: event_types }
+                  groups:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      items: { type: string }
+  /dashboard/webhooks/samples/{event}:
+    parameters:
+      - name: event
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getWebhookSample
+      summary: The request a test event of this type sends
+      description: view_events. Captured from WorkOS where a capture exists; IDs are fresh each time.
+      responses:
+        "200":
+          description: The event object
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "422": { $ref: "#/components/responses/Invalid" }
+  /dashboard/webhooks/{id}:
+    parameters:
+      - $ref: "#/components/parameters/EndpointId"
+    get:
+      operationId: getWebhookEndpoint
+      summary: One endpoint (the secret masked)
+      description: view_events.
+      responses:
+        "200":
+          description: The endpoint
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookEndpoint"
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      operationId: updateWebhookEndpoint
+      summary: Update the URL or events, or disable and enable
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                endpoint_url: { type: string }
+                events: { type: array, items: { type: string } }
+                status: { type: string, enum: [enabled, disabled] }
+      responses:
+        "200":
+          description: The endpoint
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookEndpoint"
+    delete:
+      operationId: deleteWebhookEndpoint
+      summary: Delete the endpoint (type DELETE ENDPOINT)
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Confirm"
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/webhooks/{id}/secret/reveal:
+    parameters:
+      - $ref: "#/components/parameters/EndpointId"
+    post:
+      operationId: revealWebhookSecret
+      summary: Reveal the signing secret (audited)
+      description: manage_realm. Recorded as an admin event without the secret.
+      responses:
+        "200":
+          description: The secret
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, endpoint_id, secret]
+                properties:
+                  object: { type: string, const: webhook_endpoint_secret }
+                  endpoint_id: { type: string }
+                  secret: { type: string }
+  /dashboard/webhooks/{id}/test:
+    parameters:
+      - $ref: "#/components/parameters/EndpointId"
+    post:
+      operationId: sendWebhookTest
+      summary: Send a test event of a type (marked test)
+      description: manage_realm. 409 endpoint_disabled for a disabled endpoint.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event]
+              properties:
+                event: { type: string }
+      responses:
+        "201":
+          description: The delivery
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookDelivery"
+        "409": { $ref: "#/components/responses/Conflict" }
+  /dashboard/webhooks/{id}/deliveries:
+    parameters:
+      - $ref: "#/components/parameters/EndpointId"
+    get:
+      operationId: listWebhookDeliveries
+      summary: The endpoint's deliveries, newest first (kept 30 days)
+      description: view_events.
+      parameters:
+        - name: state
+          in: query
+          schema: { type: array, items: { type: string, enum: [scheduled, in_progress, delivered, failed, canceled] } }
+        - name: event
+          in: query
+          schema: { type: array, items: { type: string } }
+        - name: mode
+          in: query
+          schema: { type: string, enum: [live, test] }
+        - name: q
+          in: query
+          description: A delivery or event ID
+          schema: { type: string }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Before"
+        - $ref: "#/components/parameters/After"
+      responses:
+        "200":
+          description: Deliveries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookDeliveryList"
+  /dashboard/webhooks/{id}/deliveries/{deliveryId}:
+    parameters:
+      - $ref: "#/components/parameters/EndpointId"
+      - $ref: "#/components/parameters/DeliveryId"
+    get:
+      operationId: getWebhookDelivery
+      summary: One delivery with its request and response
+      description: view_events.
+      responses:
+        "200":
+          description: The delivery
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookDelivery"
+        "404": { $ref: "#/components/responses/NotFound" }
+  /dashboard/webhooks/{id}/deliveries/{deliveryId}/resend:
+    parameters:
+      - $ref: "#/components/parameters/EndpointId"
+      - $ref: "#/components/parameters/DeliveryId"
+    post:
+      operationId: resendWebhookDelivery
+      summary: Resend - a new delivery of the same event
+      description: manage_realm.
+      responses:
+        "201":
+          description: The new delivery
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookDelivery"
+        "409": { $ref: "#/components/responses/Conflict" }
+  /dashboard/emails/configuration:
+    get:
+      operationId: getEmailConfiguration
+      summary: Which authentication emails are sent
+      description: view_realm.
+      responses:
+        "200":
+          description: The toggles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailConfiguration"
+    put:
+      operationId: setEmailConfiguration
+      summary: Switch authentication emails on or off (the WorkOS events are still emitted)
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailConfiguration"
+      responses:
+        "200":
+          description: The toggles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailConfiguration"
+        "422": { $ref: "#/components/responses/Invalid" }
+  /dashboard/emails/smtp:
+    get:
+      operationId: getSmtp
+      summary: The SMTP provider (the password masked)
+      description: view_realm.
+      responses:
+        "200":
+          description: The provider
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Smtp"
+    put:
+      operationId: setSmtp
+      summary: Configure the SMTP provider (******** keeps the password)
+      description: manage_realm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Smtp"
+      responses:
+        "200":
+          description: The provider
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Smtp"
+        "422": { $ref: "#/components/responses/Invalid" }
+    delete:
+      operationId: clearSmtp
+      summary: Remove the SMTP provider
+      description: manage_realm.
+      responses:
+        "200":
+          description: The provider (not configured)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Smtp"
+  /dashboard/emails/test:
+    post:
+      operationId: sendTestEmail
+      summary: Send a test email to the signed-in team member
+      description: manage_realm. 502 smtp_failed with the server's answer.
+      responses:
+        "200":
+          description: Sent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, sent_to]
+                properties:
+                  object: { type: string, const: smtp_test }
+                  sent_to: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/admin-portal:
+    get:
+      operationId: getAdminPortalSettings
+      summary: Admin Portal settings (stored; not yet used by the portal and wizard)
+      description: view_realm.
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPortalSettings"
+    put:
+      operationId: setAdminPortalSettings
+      summary: Save the logo redirect and success URLs
+      description: manage_realm. https in production; http or https in staging.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminPortalSettings"
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPortalSettings"
+        "422": { $ref: "#/components/responses/Invalid" }
+  /dashboard/domains:
+    get:
+      operationId: getDomains
+      summary: The read-only Domains page
+      description: view_realm.
+      responses:
+        "200":
+          description: The domains
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Domains"
 components:
   parameters:
+    EndpointId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+    DeliveryId:
+      name: deliveryId
+      in: path
+      required: true
+      schema: { type: string }
     OrgId:
       name: id
       in: path
@@ -1902,6 +2519,165 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
   schemas:
+    WizardProvider:
+      type: object
+      required: [id, name, protocols]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        protocols: { type: array, items: { type: string, enum: [saml, oidc] } }
+    Certificate:
+      type: object
+      properties:
+        subject: { type: [string, "null"] }
+        expires_at: { type: [string, "null"] }
+        expiring_soon: { type: boolean }
+        expired: { type: boolean }
+        error: { type: string }
+    ConnectionDetail:
+      type: object
+      required: [object, id, connection_type, name, state, protocol, enabled, configuration_complete, service_provider, identity_provider, attribute_mapping]
+      properties:
+        object: { type: string, const: connection }
+        id: { type: string }
+        organization_id: { type: [string, "null"] }
+        organization_name: { type: [string, "null"] }
+        connection_type: { type: string }
+        name: { type: string }
+        state: { type: string, enum: [active, inactive] }
+        protocol: { type: string, enum: [saml, oidc] }
+        enabled: { type: boolean }
+        configuration_complete: { type: boolean }
+        created_at: { type: string }
+        service_provider:
+          type: object
+          properties:
+            entity_id: { type: string }
+            acs_url: { type: string }
+            metadata_url: { type: string }
+            redirect_uri: { type: string }
+        identity_provider:
+          type: object
+          properties:
+            metadata_url: { type: [string, "null"] }
+            entity_id: { type: [string, "null"] }
+            sso_url: { type: [string, "null"] }
+            certificates: { type: array, items: { $ref: "#/components/schemas/Certificate" } }
+            discovery_endpoint: { type: [string, "null"] }
+            issuer: { type: [string, "null"] }
+            client_id: { type: [string, "null"] }
+            client_secret: { type: [string, "null"] }
+            auth_method: { type: string }
+            signing_algorithm: { type: string }
+            use_userinfo: { type: boolean }
+            require_pkce: { type: boolean }
+        attribute_mapping:
+          type: array
+          items:
+            type: object
+            required: [attribute, idp_field, required]
+            properties:
+              attribute: { type: string }
+              idp_field: { type: string }
+              required: { type: boolean }
+    WebhookEndpoint:
+      type: object
+      required: [object, id, endpoint_url, status, events, secret_last4, created_at, updated_at]
+      properties:
+        object: { type: string, const: webhook_endpoint }
+        id: { type: string }
+        endpoint_url: { type: string }
+        status: { type: string, enum: [enabled, disabled] }
+        events: { type: array, items: { type: string } }
+        secret_last4: { type: string }
+        created_at: { type: string }
+        updated_at: { type: string }
+    WebhookEndpointList:
+      type: object
+      required: [object, data, list_metadata]
+      properties:
+        object: { type: string, const: list }
+        data: { type: array, items: { $ref: "#/components/schemas/WebhookEndpoint" } }
+        list_metadata: { $ref: "#/components/schemas/ListMetadata" }
+    WebhookDelivery:
+      type: object
+      required: [object, id, endpoint_id, event, test, state, attempt, created_at]
+      properties:
+        object: { type: string, const: webhook_delivery }
+        id: { type: string }
+        endpoint_id: { type: string }
+        event_id: { type: [string, "null"] }
+        event: { type: string }
+        test: { type: boolean }
+        state: { type: string, enum: [scheduled, in_progress, delivered, failed, canceled] }
+        attempt: { type: integer }
+        response_status: { type: [integer, "null"] }
+        response_body: { type: [string, "null"] }
+        error: { type: [string, "null"] }
+        request_body: { type: [object, "null"] }
+        next_attempt_at: { type: [string, "null"] }
+        delivered_at: { type: [string, "null"] }
+        created_at: { type: string }
+    WebhookDeliveryList:
+      type: object
+      required: [object, data, list_metadata]
+      properties:
+        object: { type: string, const: list }
+        data: { type: array, items: { $ref: "#/components/schemas/WebhookDelivery" } }
+        list_metadata: { $ref: "#/components/schemas/ListMetadata" }
+    EmailConfiguration:
+      type: object
+      required: [emails]
+      properties:
+        object: { type: string, const: email_configuration }
+        emails:
+          type: object
+          properties:
+            magic_auth: { type: boolean }
+            invitation: { type: boolean }
+            email_verification: { type: boolean }
+            password_reset: { type: boolean }
+    Smtp:
+      type: object
+      properties:
+        object: { type: string, const: smtp }
+        configured: { type: boolean }
+        host: { type: string }
+        port: { type: integer }
+        from: { type: string }
+        from_display_name: { type: [string, "null"] }
+        reply_to: { type: [string, "null"] }
+        auth: { type: boolean }
+        user: { type: [string, "null"] }
+        password: { type: [string, "null"] }
+        starttls: { type: boolean }
+        ssl: { type: boolean }
+    AdminPortalSettings:
+      type: object
+      properties:
+        object: { type: string, const: admin_portal_settings }
+        logo_redirect_url: { type: [string, "null"] }
+        success_url_sso: { type: [string, "null"] }
+        success_url_domain_verification: { type: [string, "null"] }
+        support_email: { type: [string, "null"] }
+        urls_applied: { type: boolean, description: "false - phasetwo-admin-portal and idp-wizard read none of these URLs yet" }
+    Domains:
+      type: object
+      required: [object, environment_type, data]
+      properties:
+        object: { type: string, const: domains }
+        environment_type: { type: string, enum: [staging, production] }
+        origin: { type: string }
+        data:
+          type: array
+          items:
+            type: object
+            required: [id, name, value, default]
+            properties:
+              id: { type: string, enum: [email, admin_portal, authentication_api, authkit] }
+              name: { type: string }
+              value: { type: [string, "null"] }
+              default: { type: boolean }
     PasswordSettings:
       type: object
       required: [enabled, preset, min_length, require_upper, require_lower, require_number, require_symbol, min_complexity, reject_breached, history_enabled, history_size]
@@ -2378,6 +3154,8 @@ components:
         data: { type: object }
         created_at: { type: string }
         context: { type: object }
+        organization_id: { type: [string, "null"], description: "Dashboard only: the organization the event is about" }
+        user_id: { type: [string, "null"], description: "Dashboard only: the user the event is about" }
     EventList:
       type: object
       required: [object, data, list_metadata]

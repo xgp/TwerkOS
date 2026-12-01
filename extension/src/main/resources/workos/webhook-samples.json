@@ -1,0 +1,660 @@
+{
+ "authentication.email_verification_succeeded": {
+  "source": "synthesized",
+  "data": {
+   "type": "email_verification",
+   "email": "jane@example.com",
+   "status": "succeeded",
+   "user_id": "user_01HXEXAMPLE000000000000000",
+   "ip_address": null,
+   "user_agent": null
+  }
+ },
+ "authentication.magic_auth_failed": {
+  "source": "synthesized",
+  "data": {
+   "type": "magic_auth",
+   "email": "jane@example.com",
+   "status": "failed",
+   "user_id": "user_01HXEXAMPLE000000000000000",
+   "ip_address": null,
+   "user_agent": null,
+   "error": {
+    "code": "invalid_credentials",
+    "message": "Invalid credentials."
+   }
+  }
+ },
+ "authentication.magic_auth_succeeded": {
+  "source": "synthesized",
+  "data": {
+   "type": "magic_auth",
+   "email": "jane@example.com",
+   "status": "succeeded",
+   "user_id": "user_01HXEXAMPLE000000000000000",
+   "ip_address": null,
+   "user_agent": null
+  }
+ },
+ "authentication.mfa_succeeded": {
+  "source": "synthesized",
+  "data": {
+   "type": "mfa",
+   "email": "jane@example.com",
+   "status": "succeeded",
+   "user_id": "user_01HXEXAMPLE000000000000000",
+   "ip_address": null,
+   "user_agent": null
+  }
+ },
+ "authentication.oauth_succeeded": {
+  "source": "synthesized",
+  "data": {
+   "type": "oauth",
+   "email": "jane@example.com",
+   "status": "succeeded",
+   "user_id": "user_01HXEXAMPLE000000000000000",
+   "ip_address": null,
+   "user_agent": null
+  }
+ },
+ "authentication.passkey_succeeded": {
+  "source": "synthesized",
+  "data": {
+   "type": "passkey",
+   "email": "jane@example.com",
+   "status": "succeeded",
+   "user_id": "user_01HXEXAMPLE000000000000000",
+   "ip_address": null,
+   "user_agent": null
+  }
+ },
+ "authentication.password_failed": {
+  "source": "captured",
+  "data": {
+   "type": "password",
+   "email": "jane@example.com",
+   "error": {
+    "code": "invitation_invalid",
+    "message": "The invitation is not found, expired, or has already been used."
+   },
+   "status": "failed",
+   "user_id": "user_01HXEXAMPLE000000000000000",
+   "ip_address": null,
+   "user_agent": null
+  }
+ },
+ "authentication.password_succeeded": {
+  "source": "captured",
+  "data": {
+   "type": "password",
+   "email": "jane@example.com",
+   "status": "succeeded",
+   "user_id": "user_01HXEXAMPLE000000000000000",
+   "ip_address": null,
+   "user_agent": null
+  }
+ },
+ "authentication.sso_succeeded": {
+  "source": "synthesized",
+  "data": {
+   "type": "sso",
+   "email": "jane@example.com",
+   "status": "succeeded",
+   "user_id": "user_01HXEXAMPLE000000000000000",
+   "ip_address": null,
+   "user_agent": null
+  }
+ },
+ "connection.activated": {
+  "source": "synthesized",
+  "data": {
+   "object": "connection",
+   "id": "conn_01HXEXAMPLE000000000000000",
+   "organization_id": "org_01HXEXAMPLE000000000000000",
+   "connection_type": "GenericSAML",
+   "name": "Example SSO",
+   "state": "active",
+   "status": "linked",
+   "domains": [],
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "connection.deactivated": {
+  "source": "synthesized",
+  "data": {
+   "object": "connection",
+   "id": "conn_01HXEXAMPLE000000000000000",
+   "organization_id": "org_01HXEXAMPLE000000000000000",
+   "connection_type": "GenericSAML",
+   "name": "Example SSO",
+   "state": "inactive",
+   "status": "unlinked",
+   "domains": [],
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "connection.deleted": {
+  "source": "synthesized",
+  "data": {
+   "object": "connection",
+   "id": "conn_01HXEXAMPLE000000000000000",
+   "organization_id": "org_01HXEXAMPLE000000000000000",
+   "connection_type": "GenericSAML",
+   "name": "Example SSO",
+   "state": "active",
+   "status": "linked",
+   "domains": [],
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "email_verification.created": {
+  "source": "synthesized",
+  "data": {
+   "object": "email_verification",
+   "id": "email_verification_01HXEXAMPLE000000000000000",
+   "user_id": "user_01HXEXAMPLE000000000000000",
+   "email": "jane@example.com",
+   "expires_at": "2026-01-01T00:00:00.000Z",
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "invitation.accepted": {
+  "source": "captured",
+  "data": {
+   "id": "invitation_01HXEXAMPLE000000000000000",
+   "email": "jane@example.com",
+   "state": "accepted",
+   "object": "invitation",
+   "role_slug": "member",
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "expires_at": "2026-01-01T00:00:00.000Z",
+   "revoked_at": null,
+   "updated_at": "2026-01-01T00:00:00.000Z",
+   "accepted_at": "2026-01-01T00:00:00.000Z",
+   "inviter_user_id": null,
+   "organization_id": "org_01HXEXAMPLE000000000000000",
+   "accepted_user_id": "user_01HXEXAMPLE000000000000000"
+  }
+ },
+ "invitation.created": {
+  "source": "captured",
+  "data": {
+   "id": "invitation_01HXEXAMPLE000000000000000",
+   "email": "jane@example.com",
+   "state": "pending",
+   "object": "invitation",
+   "role_slug": "member",
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "expires_at": "2026-01-01T00:00:00.000Z",
+   "revoked_at": null,
+   "updated_at": "2026-01-01T00:00:00.000Z",
+   "accepted_at": null,
+   "inviter_user_id": "user_01HXEXAMPLE000000000000000",
+   "organization_id": "org_01HXEXAMPLE000000000000000",
+   "accepted_user_id": null
+  }
+ },
+ "invitation.resent": {
+  "source": "captured",
+  "data": {
+   "id": "invitation_01HXEXAMPLE000000000000000",
+   "email": "jane@example.com",
+   "state": "pending",
+   "object": "invitation",
+   "role_slug": "member",
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "expires_at": "2026-01-01T00:00:00.000Z",
+   "revoked_at": null,
+   "updated_at": "2026-01-01T00:00:00.000Z",
+   "accepted_at": null,
+   "inviter_user_id": "user_01HXEXAMPLE000000000000000",
+   "organization_id": "org_01HXEXAMPLE000000000000000",
+   "accepted_user_id": null
+  }
+ },
+ "invitation.revoked": {
+  "source": "captured",
+  "data": {
+   "id": "invitation_01HXEXAMPLE000000000000000",
+   "email": "jane@example.com",
+   "state": "revoked",
+   "object": "invitation",
+   "role_slug": null,
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "expires_at": "2026-01-01T00:00:00.000Z",
+   "revoked_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z",
+   "accepted_at": null,
+   "inviter_user_id": "user_01HXEXAMPLE000000000000000",
+   "organization_id": "org_01HXEXAMPLE000000000000000",
+   "accepted_user_id": null
+  }
+ },
+ "magic_auth.created": {
+  "source": "captured",
+  "data": {
+   "id": "magic_auth_01HXEXAMPLE000000000000000",
+   "email": "jane@example.com",
+   "object": "magic_auth",
+   "user_id": "user_01HXEXAMPLE000000000000000",
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "expires_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "organization.created": {
+  "source": "captured",
+  "data": {
+   "id": "org_01HXEXAMPLE000000000000000",
+   "name": "Example Corp",
+   "object": "organization",
+   "domains": [],
+   "metadata": {},
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z",
+   "external_id": null
+  }
+ },
+ "organization.deleted": {
+  "source": "captured",
+  "data": {
+   "id": "org_01HXEXAMPLE000000000000000",
+   "name": "Example Corp",
+   "object": "organization",
+   "domains": [],
+   "metadata": {},
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z",
+   "external_id": null
+  }
+ },
+ "organization.updated": {
+  "source": "captured",
+  "data": {
+   "id": "org_01HXEXAMPLE000000000000000",
+   "name": "Example Corp",
+   "object": "organization",
+   "domains": [],
+   "metadata": {},
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z",
+   "external_id": null
+  }
+ },
+ "organization_domain.created": {
+  "source": "synthesized",
+  "data": {
+   "object": "organization_domain",
+   "id": "org_domain_01HXEXAMPLE000000000000000",
+   "organization_id": "org_01HXEXAMPLE000000000000000",
+   "domain": "example.com",
+   "state": "verified",
+   "verification_strategy": "manual",
+   "verification_token": null,
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "organization_domain.deleted": {
+  "source": "synthesized",
+  "data": {
+   "object": "organization_domain",
+   "id": "org_domain_01HXEXAMPLE000000000000000",
+   "organization_id": "org_01HXEXAMPLE000000000000000",
+   "domain": "example.com",
+   "state": "verified",
+   "verification_strategy": "manual",
+   "verification_token": null,
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "organization_domain.updated": {
+  "source": "synthesized",
+  "data": {
+   "object": "organization_domain",
+   "id": "org_domain_01HXEXAMPLE000000000000000",
+   "organization_id": "org_01HXEXAMPLE000000000000000",
+   "domain": "example.com",
+   "state": "verified",
+   "verification_strategy": "manual",
+   "verification_token": null,
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "organization_domain.verification_failed": {
+  "source": "synthesized",
+  "data": {
+   "object": "organization_domain",
+   "id": "org_domain_01HXEXAMPLE000000000000000",
+   "organization_id": "org_01HXEXAMPLE000000000000000",
+   "domain": "example.com",
+   "state": "failed",
+   "verification_strategy": "manual",
+   "verification_token": null,
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "organization_domain.verified": {
+  "source": "synthesized",
+  "data": {
+   "object": "organization_domain",
+   "id": "org_domain_01HXEXAMPLE000000000000000",
+   "organization_id": "org_01HXEXAMPLE000000000000000",
+   "domain": "example.com",
+   "state": "verified",
+   "verification_strategy": "manual",
+   "verification_token": null,
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "organization_membership.created": {
+  "source": "synthesized",
+  "data": {
+   "object": "organization_membership",
+   "id": "om_01HXEXAMPLE000000000000000",
+   "user_id": "user_01HXEXAMPLE000000000000000",
+   "organization_id": "org_01HXEXAMPLE000000000000000",
+   "organization_name": "Example Corp",
+   "status": "active",
+   "role": {
+    "slug": "member"
+   },
+   "roles": [
+    {
+     "slug": "member"
+    }
+   ],
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "organization_membership.deleted": {
+  "source": "synthesized",
+  "data": {
+   "object": "organization_membership",
+   "id": "om_01HXEXAMPLE000000000000000",
+   "user_id": "user_01HXEXAMPLE000000000000000",
+   "organization_id": "org_01HXEXAMPLE000000000000000",
+   "organization_name": "Example Corp",
+   "status": "active",
+   "role": {
+    "slug": "member"
+   },
+   "roles": [
+    {
+     "slug": "member"
+    }
+   ],
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "organization_membership.updated": {
+  "source": "synthesized",
+  "data": {
+   "object": "organization_membership",
+   "id": "om_01HXEXAMPLE000000000000000",
+   "user_id": "user_01HXEXAMPLE000000000000000",
+   "organization_id": "org_01HXEXAMPLE000000000000000",
+   "organization_name": "Example Corp",
+   "status": "active",
+   "role": {
+    "slug": "member"
+   },
+   "roles": [
+    {
+     "slug": "member"
+    }
+   ],
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "organization_role.created": {
+  "source": "synthesized",
+  "data": {
+   "object": "role",
+   "id": "role_01HXEXAMPLE000000000000000",
+   "slug": "org-billing",
+   "name": "Billing",
+   "description": null,
+   "type": "OrganizationRole",
+   "permissions": [],
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z",
+   "organization_id": "org_01HXEXAMPLE000000000000000"
+  }
+ },
+ "organization_role.deleted": {
+  "source": "synthesized",
+  "data": {
+   "object": "role",
+   "id": "role_01HXEXAMPLE000000000000000",
+   "slug": "org-billing",
+   "name": "Billing",
+   "description": null,
+   "type": "OrganizationRole",
+   "permissions": [],
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z",
+   "organization_id": "org_01HXEXAMPLE000000000000000"
+  }
+ },
+ "organization_role.updated": {
+  "source": "synthesized",
+  "data": {
+   "object": "role",
+   "id": "role_01HXEXAMPLE000000000000000",
+   "slug": "org-billing",
+   "name": "Billing",
+   "description": null,
+   "type": "OrganizationRole",
+   "permissions": [],
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z",
+   "organization_id": "org_01HXEXAMPLE000000000000000"
+  }
+ },
+ "password_reset.created": {
+  "source": "synthesized",
+  "data": {
+   "object": "password_reset",
+   "id": "password_reset_01HXEXAMPLE000000000000000",
+   "user_id": "user_01HXEXAMPLE000000000000000",
+   "email": "jane@example.com",
+   "expires_at": "2026-01-01T00:00:00.000Z",
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "password_reset.succeeded": {
+  "source": "synthesized",
+  "data": {
+   "object": "password_reset",
+   "id": "password_reset_01HXEXAMPLE000000000000000",
+   "user_id": "user_01HXEXAMPLE000000000000000",
+   "email": "jane@example.com",
+   "expires_at": "2026-01-01T00:00:00.000Z",
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "permission.created": {
+  "source": "synthesized",
+  "data": {
+   "object": "permission",
+   "id": "perm_01HXEXAMPLE000000000000000",
+   "slug": "reports:read",
+   "name": "Read reports",
+   "description": null,
+   "system": false,
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "permission.deleted": {
+  "source": "synthesized",
+  "data": {
+   "object": "permission",
+   "id": "perm_01HXEXAMPLE000000000000000",
+   "slug": "reports:read",
+   "name": "Read reports",
+   "description": null,
+   "system": false,
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "permission.updated": {
+  "source": "synthesized",
+  "data": {
+   "object": "permission",
+   "id": "perm_01HXEXAMPLE000000000000000",
+   "slug": "reports:read",
+   "name": "Read reports",
+   "description": null,
+   "system": false,
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "role.created": {
+  "source": "synthesized",
+  "data": {
+   "object": "role",
+   "id": "role_01HXEXAMPLE000000000000000",
+   "slug": "admin",
+   "name": "Admin",
+   "description": null,
+   "type": "EnvironmentRole",
+   "permissions": [],
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "role.deleted": {
+  "source": "synthesized",
+  "data": {
+   "object": "role",
+   "id": "role_01HXEXAMPLE000000000000000",
+   "slug": "admin",
+   "name": "Admin",
+   "description": null,
+   "type": "EnvironmentRole",
+   "permissions": [],
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "role.updated": {
+  "source": "synthesized",
+  "data": {
+   "object": "role",
+   "id": "role_01HXEXAMPLE000000000000000",
+   "slug": "admin",
+   "name": "Admin",
+   "description": null,
+   "type": "EnvironmentRole",
+   "permissions": [],
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "session.created": {
+  "source": "synthesized",
+  "data": {
+   "object": "session",
+   "id": "session_01HXEXAMPLE000000000000000",
+   "user_id": "user_01HXEXAMPLE000000000000000",
+   "organization_id": null,
+   "status": "active",
+   "auth_method": "password",
+   "ip_address": "203.0.113.7",
+   "user_agent": "Mozilla/5.0",
+   "expires_at": "2026-01-01T00:00:00.000Z",
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "session.revoked": {
+  "source": "synthesized",
+  "data": {
+   "object": "session",
+   "id": "session_01HXEXAMPLE000000000000000",
+   "user_id": "user_01HXEXAMPLE000000000000000",
+   "organization_id": null,
+   "status": "revoked",
+   "auth_method": "password",
+   "ip_address": "203.0.113.7",
+   "user_agent": "Mozilla/5.0",
+   "expires_at": "2026-01-01T00:00:00.000Z",
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+ },
+ "user.created": {
+  "source": "captured",
+  "data": {
+   "id": "user_01HXEXAMPLE000000000000000",
+   "name": null,
+   "email": "jane@example.com",
+   "locale": null,
+   "object": "user",
+   "metadata": {},
+   "last_name": null,
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "first_name": null,
+   "updated_at": "2026-01-01T00:00:00.000Z",
+   "external_id": null,
+   "email_verified": true,
+   "last_sign_in_at": null,
+   "profile_picture_url": null
+  }
+ },
+ "user.deleted": {
+  "source": "captured",
+  "data": {
+   "id": "user_01HXEXAMPLE000000000000000",
+   "name": null,
+   "email": "jane@example.com",
+   "locale": null,
+   "object": "user",
+   "last_name": null,
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "first_name": null,
+   "updated_at": "2026-01-01T00:00:00.000Z",
+   "external_id": null,
+   "email_verified": false,
+   "last_sign_in_at": null,
+   "profile_picture_url": null
+  }
+ },
+ "user.updated": {
+  "source": "synthesized",
+  "data": {
+   "id": "user_01HXEXAMPLE000000000000000",
+   "name": null,
+   "email": "jane@example.com",
+   "locale": null,
+   "object": "user",
+   "metadata": {},
+   "last_name": null,
+   "created_at": "2026-01-01T00:00:00.000Z",
+   "first_name": null,
+   "updated_at": "2026-01-01T00:00:00.000Z",
+   "external_id": null,
+   "email_verified": true,
+   "last_sign_in_at": null,
+   "profile_picture_url": null
+  }
+ }
+}

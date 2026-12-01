@@ -113,12 +113,107 @@ public final class Events {
       d.setEndpointId(ep.getId());
       d.setEventId(e.getId());
       d.setStatus("pending");
+      d.setEventName(name);
+      d.setTest(false);
       d.setAttempts(0);
       d.setNextAttemptAt(ctx.now());
       d.setCreatedAt(ctx.now());
       ctx.em.persist(d);
       ctx.em.flush();
     }
+  }
+
+  /**
+   * The event log with the admin UI's filters (implementation spec 9.1), newest first by default:
+   * event names, a time range (epoch millis, inclusive), the Phase Two organization, the user's public
+   * ID, and {@code q}, an event ID or part of an event name. Null filters are ignored.
+   */
+  public Keyset.Source<Map<String, Object>> search(
+      List<String> names, Long from, Long to, String orgInternalId, String userPublicId, String q) {
+    StringBuilder where = new StringBuilder("e.realmId = :r");
+    Map<String, Object> p = new LinkedHashMap<>();
+    p.put("r", ctx.realm.getId());
+    if (names != null && !names.isEmpty()) {
+      where.append(" and e.event in :names");
+      p.put("names", names);
+    }
+    if (from != null) {
+      where.append(" and e.createdAt >= :from");
+      p.put("from", from);
+    }
+    if (to != null) {
+      where.append(" and e.createdAt <= :to");
+      p.put("to", to);
+    }
+    if (orgInternalId != null) {
+      where.append(" and e.orgId = :o");
+      p.put("o", orgInternalId);
+    }
+    if (userPublicId != null) {
+      where.append(" and e.userId = :u");
+      p.put("u", userPublicId);
+    }
+    if (q != null && !q.isBlank()) {
+      where.append(" and (e.id = :qid or lower(e.event) like :q)");
+      p.put("qid", q.trim());
+      p.put("q", "%" + q.trim().toLowerCase() + "%");
+    }
+    String w = where.toString();
+    Keyset.Source<WosEventEntity> src =
+        new Keyset.Source<>() {
+          @Override
+          public Keyset.Key cursor(String id) {
+            WosEventEntity e = ctx.em.find(WosEventEntity.class, id);
+            return e == null || !ctx.realm.getId().equals(e.getRealmId())
+                ? null
+                : new Keyset.Key(e.getCreatedAt(), e.getId());
+          }
+
+          @Override
+          public List<Keyset.Row<WosEventEntity>> fetch(Keyset.Key bound, boolean asc, int n) {
+            List<Keyset.Row<WosEventEntity>> out = new ArrayList<>();
+            for (Object[] r :
+                Keyset.query(
+                    ctx.em,
+                    "select e from WosEventEntity e",
+                    w,
+                    "e.createdAt",
+                    "e.id",
+                    p,
+                    bound == null ? null : bound.t(),
+                    bound == null ? null : bound.id(),
+                    asc,
+                    n)) {
+              WosEventEntity e = (WosEventEntity) r[0];
+              out.add(new Keyset.Row<>(e, new Keyset.Key(e.getCreatedAt(), e.getId())));
+            }
+            return out;
+          }
+        };
+    return Keyset.map(src, this::dashboardJson);
+  }
+
+  /** One event of this environment in the admin UI's shape, or null. */
+  public Map<String, Object> find(String id) {
+    WosEventEntity e = id == null ? null : ctx.em.find(WosEventEntity.class, id);
+    return e == null || !ctx.realm.getId().equals(e.getRealmId()) ? null : dashboardJson(e);
+  }
+
+  /** The event JSON with the admin UI's extra fields: the organization's and user's public IDs. */
+  private Map<String, Object> dashboardJson(WosEventEntity e) {
+    Map<String, Object> j = eventJson(e);
+    Object data = j.get("data");
+    String org =
+        data instanceof Map<?, ?> m && m.get("organization_id") instanceof String o
+            ? o
+            : data instanceof Map<?, ?> m2
+                    && "organization".equals(m2.get("object"))
+                    && m2.get("id") instanceof String o2
+                ? o2
+                : null;
+    j.put("organization_id", org);
+    j.put("user_id", e.getUserId());
+    return j;
   }
 
   /** The public ID of the user an event's data is about: a user object's id, else its user_id. */

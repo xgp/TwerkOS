@@ -104,6 +104,26 @@ public final class WorkOS {
   /** Wildcard redirect and sign-out URIs: default on in staging, off in production (owner §11.3). */
   public static final String CONFIG_REDIRECT_WILDCARDS = CONFIG_PREFIX + ".redirects.wildcards";
 
+  /** Prefix of the email toggles: {@code emails.<type>.enabled}, default true (admin UI §8). */
+  public static final String CONFIG_EMAILS_PREFIX = CONFIG_PREFIX + ".emails.";
+
+  /** The email types the toggles cover. */
+  public static final List<String> EMAIL_TYPES =
+      List.of("magic_auth", "invitation", "email_verification", "password_reset");
+
+  /** Admin Portal: where the portal's logo links (admin UI §13). Stored; not yet used. */
+  public static final String CONFIG_PORTAL_LOGO_URL = CONFIG_PREFIX + ".portal.logo-redirect-url";
+
+  /** Admin Portal: default success URL of the SSO flow. Stored; not yet used. */
+  public static final String CONFIG_PORTAL_SUCCESS_SSO = CONFIG_PREFIX + ".portal.success-url.sso";
+
+  /** Admin Portal: default success URL of domain verification. Stored; not yet used. */
+  public static final String CONFIG_PORTAL_SUCCESS_DOMAIN =
+      CONFIG_PREFIX + ".portal.success-url.domain-verification";
+
+  /** Admin Portal support email: the reply-to of portal invitations (team settings, §10). */
+  public static final String CONFIG_PORTAL_SUPPORT_EMAIL = CONFIG_PREFIX + ".portal.support-email";
+
   // provider IDs of the sign-in extensions of the admin UI (implementation spec §4)
   public static final String SIGNUP_GATE_ID = "ext-workos-signup-gate";
   public static final String SIGNUP_GATE_FORM_ID = "ext-workos-signup-gate-form";
@@ -129,5 +149,13 @@ public final class WorkOS {
           "mfa.mode",
           "passkeys.progressive",
           "invitations.expiry-days",
-          "redirects.wildcards");
+          "redirects.wildcards",
+          "emails.magic_auth.enabled",
+          "emails.invitation.enabled",
+          "emails.email_verification.enabled",
+          "emails.password_reset.enabled",
+          "portal.logo-redirect-url",
+          "portal.success-url.sso",
+          "portal.success-url.domain-verification",
+          "portal.support-email");
 }

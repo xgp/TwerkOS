@@ -50,6 +50,22 @@ public class WosWebhookDeliveryEntity {
   @Column(name = "DELIVERED_AT")
   protected Long deliveredAt;
 
+  /** A delivery made by "Send test event": its payload is {@link #payload}, not an event of the log. */
+  @Column(name = "IS_TEST")
+  protected Boolean test;
+
+  /** Test deliveries: the event JSON sent. */
+  @Column(name = "PAYLOAD", length = 1000000)
+  protected String payload;
+
+  /** The event name, for the delivery list's filter (set for every delivery made since step 9). */
+  @Column(name = "EVENT_NAME", length = 64)
+  protected String eventName;
+
+  /** The first 4 KB of the receiver's last answer. */
+  @Column(name = "RESPONSE_BODY", length = 4096)
+  protected String responseBody;
+
   @Override
   public boolean equals(Object o) {
     return this == o || (o instanceof WosWebhookDeliveryEntity e && id != null && id.equals(e.id));

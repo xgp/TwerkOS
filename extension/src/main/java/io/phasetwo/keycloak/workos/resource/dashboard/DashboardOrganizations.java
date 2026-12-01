@@ -1,5 +1,6 @@
 package io.phasetwo.keycloak.workos.resource.dashboard;
 
+import io.phasetwo.keycloak.workos.core.Connections;
 import io.phasetwo.keycloak.workos.core.Directory;
 import io.phasetwo.keycloak.workos.core.Invitations;
 import io.phasetwo.keycloak.workos.core.Keyset;
@@ -68,7 +69,7 @@ public class DashboardOrganizations {
     Map<String, Object> j = new LinkedHashMap<>(dir.orgJson(o));
     j.remove("allow_profiles_outside_organization");
     j.put("user_count", new Orgs(call.ctx).memberCount(o));
-    j.put("connections", dir.enterpriseConnections(o).map(dir::connectionJson).toList());
+    j.put("connections", new Connections(call.ctx).ofOrganization(o));
     return j;
   }
 
@@ -682,6 +683,30 @@ public class DashboardOrganizations {
   }
 
   // ------------------------------------------------------------------ setup link (Admin Portal)
+
+  // ------------------------------------------------------------------ connections (spec 5.7)
+
+  /**
+   * Configure manually: a one-time Admin Portal link that opens idp-wizard at the picked provider
+   * and protocol for this organization. The SPA opens it in a new tab.
+   */
+  @POST
+  @Path("{id}/connections/setup")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response connectionSetup(@PathParam("id") String id, String raw) {
+    perms.requireManageIdentityProviders();
+    return call.write(
+        OperationType.ACTION,
+        201,
+        () -> {
+          Map<String, Object> b = call.body(raw);
+          return new Portal(call.ctx)
+              .connectionSetup(
+                  org(id),
+                  b.get("provider") == null ? null : String.valueOf(b.get("provider")),
+                  b.get("protocol") == null ? null : String.valueOf(b.get("protocol")));
+        });
+  }
 
   @GET
   @Path("{id}/setup-link")

@@ -16,7 +16,8 @@ const P1_ROUTES: Array<[string, string]> = [
   ["domains", "Domains"],
   ["api-keys", "API Keys"],
   ["branding", "Branding"],
-  ["emails", "Emails"],
+  ["emails", "Providers"],
+  ["emails/configuration", "Configuration"],
   ["events", "Events"],
   ["webhooks", "Webhooks"],
 ];

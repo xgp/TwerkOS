@@ -5,7 +5,6 @@ import io.phasetwo.keycloak.workos.core.ApiKeys;
 import io.phasetwo.keycloak.workos.core.Clients;
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.Directory;
-import io.phasetwo.keycloak.workos.core.Events;
 import io.phasetwo.keycloak.workos.core.Factors;
 import io.phasetwo.keycloak.workos.core.Headless;
 import io.phasetwo.keycloak.workos.core.Hosted;
@@ -921,19 +920,7 @@ public class WorkOSRoot {
         200,
         null,
         () -> {
-          Directory d = new Directory(ctx);
-          var idp = d.idpByConnectionId(id);
-          if (idp == null || !Directory.isEnterprise(idp))
-            throw WorkOSException.notFound("Connection", id);
-          Map<String, Object> json = d.connectionJson(idp);
-          OrganizationModel owner = d.ownerOrg(idp);
-          // as Keycloak's own admin removal: federated links first, then the provider and its
-          // mappers
-          session.users().preRemove(ctx.realm, idp);
-          session.identityProviders().remove(idp.getAlias());
-          d.forgetId("connection", idp.getAlias());
-          new Events(ctx)
-              .emit("connection.deleted", json, owner == null ? null : owner.getId(), null);
+          new io.phasetwo.keycloak.workos.core.Connections(ctx).delete(id);
           return EMPTY_OK();
         });
   }

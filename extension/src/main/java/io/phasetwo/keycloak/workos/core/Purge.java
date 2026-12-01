@@ -18,6 +18,9 @@ public final class Purge {
   /** How long the event log keeps events (WorkOS's Events API keeps 30 days). */
   public static final long EVENT_RETENTION = 30 * DAY;
 
+  /** How long finished webhook deliveries are kept (the admin UI's delivery log, 30 days). */
+  public static final long DELIVERY_RETENTION = 30 * DAY;
+
   private Purge() {}
 
   public static Map<String, Integer> run(KeycloakSession session) {
@@ -79,12 +82,14 @@ public final class Purge {
                 "delete from WosSessionEntity s where s.status <> 'active' and s.updatedAt < :t")
             .setParameter("t", now - 30 * DAY)
             .executeUpdate());
-    // the outbox keeps finished deliveries a week for diagnosis; the event log keeps 30 days
+    // the outbox keeps finished deliveries 30 days for the admin UI's delivery log (WorkOS shows
+    // the
+    // past 30 days); the event log keeps 30 days
     n.put(
         "WosWebhookDeliveryEntity",
         em.createQuery(
                 "delete from WosWebhookDeliveryEntity d where d.status <> 'pending' and d.createdAt < :t")
-            .setParameter("t", now - 7 * DAY)
+            .setParameter("t", now - DELIVERY_RETENTION)
             .executeUpdate());
     n.put(
         "WosEventEntity",

@@ -135,10 +135,21 @@ public final class Portal {
               + (sso ? "identity provider wizard" : "admin portal")
               + " is not installed in this environment.");
     UserModel admin = portalUser(o);
+    // the dashboard's Configure manually names a provider: the wizard opens at it (spec 5.7);
+    // org_id
+    // is the Phase Two organization, without which the wizard asks to pick one
     String target =
-        sso
-            ? ctx.realmUrl() + "/wizard/"
-            : ctx.realmUrl() + "/portal/organizations/" + o.getId() + "/domains";
+        sso && e.getProvider() != null && e.getProtocol() != null
+            ? ctx.realmUrl()
+                + "/wizard/wizard/"
+                + e.getProvider()
+                + "/"
+                + e.getProtocol()
+                + "?org_id="
+                + o.getId()
+            : sso
+                ? ctx.realmUrl() + "/wizard/"
+                : ctx.realmUrl() + "/portal/organizations/" + o.getId() + "/domains";
     // keycloak-orgs 0.197: internal class of a sibling extension. This is Phase Two's own
     // portal-link token, for the organization's admin user, valid just long enough to be followed.
     // Building it here keeps the wizard and portal unchanged; the portal acceptance suite fails if
@@ -162,6 +173,32 @@ public final class Portal {
         .header("Cache-Control", "no-store")
         .header("Referrer-Policy", "no-referrer")
         .build();
+  }
+
+  /**
+   * Configure manually (admin UI, spec 5.7): a one-time SSO portal link that opens idp-wizard at the
+   * provider and protocol picked in the dashboard. Valid for {@link #LINK_MS}; the team member opens
+   * it in a new tab.
+   */
+  public Map<String, Object> connectionSetup(
+      OrganizationModel o, String provider, String protocol) {
+    if (!Connections.wizardOffers(provider, protocol))
+      throw WorkOSException.validation("provider", "Pick an identity provider and protocol");
+    String token = Ids.secret(32);
+    WosPortalLinkEntity e = new WosPortalLinkEntity();
+    e.setTokenHash(Ids.sha256(token));
+    e.setRealmId(ctx.realm.getId());
+    e.setOrgId(o.getId());
+    e.setIntent("sso");
+    e.setProvider(provider);
+    e.setProtocol(protocol);
+    e.setCreatedAt(ctx.now());
+    e.setExpiresAt(ctx.now() + LINK_MS);
+    ctx.em.persist(e);
+    ctx.em.flush();
+    return Json.obj()
+        .with("link", ctx.origin() + "/portal/launch/" + token)
+        .with("expires_at", Json.iso(e.getExpiresAt()));
   }
 
   // ------------------------------------------------------------------ setup links (admin UI)
