@@ -108,8 +108,8 @@ empty (D-45). `authentication.*` events carry no IP address or user agent for ho
 
 WorkOS features that have no route in the SDK. None has a counterpart in this server; where
 something comparable exists, it is in Keycloak or in the operator API, with Keycloak's behaviour,
-not WorkOS's. A WorkOS-style admin UI that covers most of this section is specified, not yet built,
-in [admin-ui/](admin-ui/README.md).
+not WorkOS's. The admin UI covers most of this section; where it behaves differently from WorkOS's
+dashboard is in [admin-ui-differences.md](admin-ui-differences.md).
 
 | WorkOS feature | Here |
 |---|---|

@@ -1,5 +1,5 @@
 // CU: the unchanged WorkOS custom-UI example (workos/workos-custom-ui-authkit-example, @workos-inc/node
-// 12.3.0) against env-d, which answers as api.workos.com through stack/workos-proxy.mjs (docs/decisions.md D-28).
+// 12.3.0) against env-d, which answers as api.workos.com through stack/workos-proxy.mjs (.dev/decisions.md D-28).
 // The example is driven through its own React UI and API routes in Chrome; the browser uses the
 // pass-through proxy (:3129), the example's server the strict one (:3128).
 import { test, before, after } from 'node:test';

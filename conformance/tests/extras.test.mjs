@@ -1,4 +1,4 @@
-// X1–X4 and their negative cases (docs/next-scope-criteria.md §6), through the unchanged SDK.
+// X1–X4 and their negative cases (.dev/next-scope-criteria.md §6), through the unchanged SDK.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { environment, uniqueEmail, PASSWORD } from '../lib/env.mjs';

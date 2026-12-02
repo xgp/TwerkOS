@@ -3,7 +3,7 @@
 This guide gets you from a cold start to clicking through each sign-in path, calling the API
 through the unchanged SDKs (sign-in and the management operations), and reading what Keycloak
 stored. For results and design choices, see [progress.md](progress.md) and
-[decisions.md](decisions.md); for what is supported, [supported-operations.md](supported-operations.md).
+[decisions.md](decisions.md); for what is supported, [supported-operations.md](../docs/supported-operations.md).
 
 ## 1. Start it
 
@@ -65,7 +65,7 @@ Shown for env-a. For the other environments, swap the host and the client ID:
 | Authenticate | `POST https://env-a.localhost:8443/user_management/authenticate` |
 | API key | `node -p 'require("./local/stack.json").envs["env-a"].apiKey'` |
 
-[supported-operations.md](supported-operations.md) lists every supported endpoint. Any other WorkOS
+[supported-operations.md](../docs/supported-operations.md) lists every supported endpoint. Any other WorkOS
 path returns 501 `unsupported_operation`; for example, `curl -k https://env-a.localhost:8443/directories`.
 
 ### The browser certificate warning
@@ -268,7 +268,7 @@ The extension stores its own data in tables prefixed `WOS_`: sessions, refresh t
 codes, pending auths, one-time codes, password resets, factors, challenges, API keys and the ID
 map; and, since the next scope, organization shadows and domain objects, permissions and
 organization roles, invitations, the event log, webhook endpoints and their outbox, idempotency
-records, portal links and SSO tokens. [data-model.md](data-model.md) explains each table.
+records, portal links and SSO tokens. [data-model.md](../docs/data-model.md) explains each table.
 
 ```
 docker exec -it twerkos-postgres-1 psql -U keycloak keycloak -c '\dt wos_*'

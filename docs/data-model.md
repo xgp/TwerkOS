@@ -13,7 +13,7 @@ Source:
 
 Related decisions: D-08 (headless sign-in), D-09 (hosted bridge), D-12 (switching into an SSO-only
 organization), D-15 (IDs), D-17 (refresh tokens) and D-24 (stale organizations), and for §6 D-29
-to D-51, all in [decisions.md](decisions.md).
+to D-51, all in [decisions.md](../.dev/decisions.md).
 
 ## 1. The dividing line
 
@@ -337,7 +337,7 @@ A production version would encrypt the factor secret at rest. The rest are short
 
 ## 6. Next scope: what was added
 
-The dividing line of §1 still holds. The next scope (D-29 onward in [decisions.md](decisions.md))
+The dividing line of §1 still holds. The next scope (D-29 onward in [decisions.md](../.dev/decisions.md))
 added writes, so the rule became NS-03: new state lives here first, in a table or in an attribute
 slot that already exists, and each place where Phase Two's own surfaces ignore it is listed as a leak
 in [supported-operations.md](supported-operations.md).

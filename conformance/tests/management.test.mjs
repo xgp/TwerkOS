@@ -1,4 +1,4 @@
-// W1–W17 and their negative cases (docs/next-scope-criteria.md §2), through the unchanged SDK.
+// W1–W17 and their negative cases (.dev/next-scope-criteria.md §2), through the unchanged SDK.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { environment, uniqueEmail, PASSWORD } from '../lib/env.mjs';

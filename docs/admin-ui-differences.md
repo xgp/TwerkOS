@@ -1,8 +1,9 @@
 # Admin UI: where it differs from WorkOS
 
-Every "Differs from WorkOS" line of [keycloak-implementation-spec.md](keycloak-implementation-spec.md)
-is either explained in the admin UI's own help text or listed here (acceptance criterion 5 of the
-[build plan](build-plan.md)). Section numbers are the implementation spec's.
+Where the admin UI behaves differently from WorkOS's dashboard, and why. A difference is either
+explained in the admin UI's own help text or listed here. Section numbers refer to the admin UI's
+implementation specification, which contributors find in
+[.dev/admin-ui/keycloak-implementation-spec.md](../.dev/admin-ui/keycloak-implementation-spec.md).
 
 ## Not shown in the UI
 

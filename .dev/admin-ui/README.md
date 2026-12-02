@@ -4,7 +4,7 @@ The admin UI gives adopters an administrative UI that uses WorkOS's concepts and
 moving from WorkOS does not mean learning Keycloak's admin console. It is built; these documents are
 the specification it was built from.
 
-![The admin UI's overview of the Staging environment](../images/admin-overview.png)
+![The admin UI's overview of the Staging environment](../../docs/images/admin-overview.png)
 
 | Read | For |
 |---|---|
@@ -48,5 +48,5 @@ the specification it was built from.
 - **In P2**: impersonation, JWT templates, the real-theme preview and Split layout, SSO sign-in
   consent, attribute and group-role mapping, SSO sessions, the email log, analytics, IdP
   attributes, Test SSO, search, and more OAuth providers.
-- **Out**: the products already listed in [not-implemented.md](../not-implemented.md) §1, plus
+- **Out**: the products already listed in [not-implemented.md](../../docs/not-implemented.md) §1, plus
   projects, billing, custom email API providers, email suppressions and WorkOS's notifications.

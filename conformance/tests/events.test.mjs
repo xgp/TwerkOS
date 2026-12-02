@@ -1,4 +1,4 @@
-// E1–E7 and their negative cases (docs/next-scope-criteria.md §5), through the unchanged SDK.
+// E1–E7 and their negative cases (.dev/next-scope-criteria.md §5), through the unchanged SDK.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';

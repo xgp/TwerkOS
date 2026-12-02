@@ -33,7 +33,7 @@ case "$cmd" in
     ;;
   setup)
     node "$ROOT/stack/setup/setup.mjs"
-    # owner's vendor IdPs (Okta, Entra), kept in an untracked file: see docs/user-guide.md §8
+    # owner's vendor IdPs (Okta, Entra), kept in an untracked file: see .dev/user-guide.md §8
     if [ -x "$ROOT/local/vendor-idps.sh" ]; then "$ROOT/local/vendor-idps.sh"; fi
     ;;
   apps)
@@ -64,7 +64,7 @@ case "$cmd" in
     nohup "$ROOT/apps/run-example-app.sh" env-b 3001 "$APPB" > "$ROOT/local/logs/app-3001.log" 2>&1 &
     nohup "$ROOT/apps/run-example-app.sh" env-a 3002 "$HARNESS" > "$ROOT/local/logs/app-3002.log" 2>&1 &
     nohup "$ROOT/apps/run-example-app.sh" env-c 3004 "$APPC" > "$ROOT/local/logs/app-3004.log" 2>&1 &
-    # custom-UI example on env-d (api.workos.com through the local proxy; docs/decisions.md D-28)
+    # custom-UI example on env-d (api.workos.com through the local proxy; .dev/decisions.md D-28)
     nohup node "$ROOT/stack/workos-proxy.mjs" --port 3128 --strict > "$ROOT/local/logs/workos-proxy-3128.out" 2>&1 &
     nohup node "$ROOT/stack/workos-proxy.mjs" --port 3129 > "$ROOT/local/logs/workos-proxy-3129.out" 2>&1 &
     CUSTOM_UI_DIR="$CUSTOM" nohup "$ROOT/apps/run-custom-ui.sh" > "$ROOT/local/logs/custom-ui-vite.log" 2>&1 &

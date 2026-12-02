@@ -1,4 +1,4 @@
-// I1–I9, S1–S5 and their negative cases (docs/next-scope-criteria.md §4), through the unchanged SDK.
+// I1–I9, S1–S5 and their negative cases (.dev/next-scope-criteria.md §4), through the unchanged SDK.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';

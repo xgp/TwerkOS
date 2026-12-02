@@ -70,7 +70,7 @@ answers on no other host. Applications (client IDs) and API keys belong to one e
 | GET | `team` | On the admin realm only: `{object: "team", name, member_count, role, can_manage, can_create_environments}` for the admin UI's team menu; 403 for a caller without a `dashboard-*` role | 200 |
 | * | `team/members`, `team/settings`, `team/activity` | On the admin realm only: the admin UI's team (invite, resend, change role, reset MFA, revoke access; the team name and support email; the Activity Log of admin events). Reads need master `view-users` (members), writes master `manage-users`; at least one active Admin remains (409 `last_admin`) | |
 | POST | `environments` | On the admin realm only, with `create-realm`: `{name, type, hostname, origin?, realm?}` creates a realm and binds it as an environment, with admin events on (90 days) | 201 |
-| * | `dashboard/…` | The admin UI's API (`src/main/resources/openapi/dashboard.yaml`); each route checks one permission area of `../docs/admin-ui/keycloak-implementation-spec.md` §2.2 | |
+| * | `dashboard/…` | The admin UI's API (`src/main/resources/openapi/dashboard.yaml`); each route checks one permission area of `../.dev/admin-ui/keycloak-implementation-spec.md` §2.2 | |
 
 ### Settings of an environment
 

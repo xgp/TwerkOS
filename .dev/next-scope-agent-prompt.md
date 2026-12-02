@@ -66,8 +66,8 @@ You are adding Tier 1 and Tier 2 of [next-scope-analysis.md](next-scope-analysis
 1. [next-scope-decisions.md](next-scope-decisions.md): my decisions, NS-01 to NS-20. They are binding.
 2. [next-scope-analysis.md](next-scope-analysis.md): why each decision exists.
 3. [../README.md](../README.md), [progress.md](progress.md), [decisions.md](decisions.md) and
-   [data-model.md](data-model.md): what is built and why. Read
-   [supported-operations.md](supported-operations.md) for the current claim and its stated limits.
+   [data-model.md](../docs/data-model.md): what is built and why. Read
+   [supported-operations.md](../docs/supported-operations.md) for the current claim and its stated limits.
 4. `research-output/appendix/c-phasetwo.md`: verified facts about keycloak-orgs, idp-wizard,
    admin-portal, keycloak-events, SCIM and magic-link, with file and line references. Read it
    before touching any Phase Two behaviour.
@@ -142,7 +142,7 @@ When documents disagree, the order of authority is:
    - The author and committer are `xgp` / `244253+xgp@users.noreply.github.com`.
    - No AI attribution of any kind in commits.
    - Do not push or open PRs.
-   - The first commit includes `docs/next-scope-*.md`.
+   - The first commit includes `.dev/next-scope-*.md`.
 7. **Leave my other work alone.** Outside this repository, change only the branches allowed by
    NS-20, and my disposable WorkOS, Okta, Entra, Google, Microsoft, GitHub and Apple developer
    accounts as the work needs.

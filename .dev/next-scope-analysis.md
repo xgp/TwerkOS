@@ -5,8 +5,8 @@ Analysis only. The decisions taken on it are in [next-scope-decisions.md](next-s
 
 > **Status, 26 November 2026: Tier 1 and Tier 2 are built.** §1 below describes the project *before*
 > that work and is kept as the starting point. For the current state see
-> [progress.md](progress.md#next-scope), [supported-operations.md](supported-operations.md) and
-> [data-model.md](data-model.md) §6. Tier 3 (Directory Sync, Audit Logs) remains open, as §4 step 5
+> [progress.md](progress.md#next-scope), [supported-operations.md](../docs/supported-operations.md) and
+> [data-model.md](../docs/data-model.md) §6. Tier 3 (Directory Sync, Audit Logs) remains open, as §4 step 5
 > says.
 
 The goal is not all of WorkOS. It is the part that Keycloak and Phase Two's extensions
@@ -31,7 +31,7 @@ SDKs are unchanged: `@workos-inc/authkit-nextjs` 4.6.3 and `@workos-inc/node` 12
   - one-time codes, password resets, factors and challenges
   - API keys and public IDs
 
-  [data-model.md](data-model.md) has the details.
+  [data-model.md](../docs/data-model.md) has the details.
 - **Hosted sign-in.** It runs through Keycloak's own browser flow, then mints codes in WorkOS's format
   and tokens. It has an organization picker, and switching into an SSO-only organization goes
   through `authkit_redirect_url`.
@@ -49,7 +49,7 @@ SDKs are unchanged: `@workos-inc/authkit-nextjs` 4.6.3 and `@workos-inc/node` 12
   - environment roles and permissions, and the Admin Portal
   - Directory Sync, Events and webhooks, Audit Logs and Widgets
   - SPA SDKs
-- **Known gaps** ([data-model.md](data-model.md) §6): lists are paginated in memory, there is no
+- **Known gaps** ([data-model.md](../docs/data-model.md) §6): lists are paginated in memory, there is no
   purge job, and user deletion does not cascade to the extension's rows.
 
 ## 2. Cross-cutting decisions

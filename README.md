@@ -84,8 +84,8 @@ An application moves by changing its WorkOS settings: `WORKOS_API_HOSTNAME` (wit
   Admin Portal link gives their IT team the setup wizard.
 - **Not covered.** Directory Sync, Audit Logs, Fine-Grained Authorization and some other products
   answer 501 ([not-implemented.md](docs/not-implemented.md)). Behaviour that differs from WorkOS is
-  listed in [docs/admin-ui/differences.md](docs/admin-ui/differences.md) and
-  [decisions.md](docs/decisions.md).
+  listed under the stated limits in [supported-operations.md](docs/supported-operations.md) and in
+  [admin-ui-differences.md](docs/admin-ui-differences.md).
 
 ## Documentation
 
@@ -95,12 +95,10 @@ An application moves by changing its WorkOS settings: `WORKOS_API_HOSTNAME` (wit
 | [docs/docker.md](docs/docker.md) | Run the image in production (`quay.io/garth/twerkos`) |
 | [docs/templates.md](docs/templates.md) | Environment templates: environments, users and team members from a JSON file |
 | [docs/supported-operations.md](docs/supported-operations.md), [docs/not-implemented.md](docs/not-implemented.md) | What the WorkOS API covers, and what it does not |
-| [docs/admin-ui/](docs/admin-ui/README.md) | The admin UI: specifications, build plan, differences from WorkOS |
+| [docs/admin-ui-differences.md](docs/admin-ui-differences.md) | Where the admin UI differs from WorkOS's dashboard |
 | [docs/data-model.md](docs/data-model.md) | What the extension stores, and what stays in Keycloak |
-| [docs/decisions.md](docs/decisions.md), [docs/needs-owner.md](docs/needs-owner.md) | Design decisions, and the questions open for the owner |
-| [docs/user-guide.md](docs/user-guide.md), [docs/progress.md](docs/progress.md) | The development stack's walkthroughs, and the acceptance results |
 | [extension/README.md](extension/README.md) | The extension: settings, operator API, configuration keys |
-| [docs/implementation-plan.md](docs/implementation-plan.md), [docs/next-scope-analysis.md](docs/next-scope-analysis.md) | The plans this was built from |
+| [.dev/](.dev/README.md) | For contributors: design decisions, specifications, plans and the development stack |
 
 ## Layout
 
@@ -112,10 +110,14 @@ An application moves by changing its WorkOS settings: `WORKOS_API_HOSTNAME` (wit
 | `demo/` | The quickstart's demo template and its OpenID Connect app ([docs/quickstart.md](docs/quickstart.md)) |
 | `apps/` | Scripts to fetch the upstream example app and WorkOS's custom-UI example, each with only its SDK pins changed; the org-switch harness app; the outbound-request observer |
 | `conformance/` | Acceptance suites through the unchanged SDKs (`node:test`, Playwright driving Google Chrome; `sdk-latest/` for the latest Node set, `python/` for the Python SDK), evidence, report |
-| `captures/` | The WorkOS emulator's response formats (`emulator-responses.json`) and the TLS experiment's output |
+| `tools/` | The webhook sample builder; the scripts behind the docs' screenshots and the demo video (`tools/media/`) |
+| `.dev/` | Contributor material: decisions, specifications, plans, the development stack's guide, captures |
 | `bin/poc` | One entry point |
 
 ## Development
+
+Contributors: start with [.dev/README.md](.dev/README.md), which indexes the design decisions, the
+specifications and the development stack's guide.
 
 Prerequisites: Docker, Java 21+, Maven, Node 22+, Google Chrome; `uv` and Python 3.13 for the Python suite.
 

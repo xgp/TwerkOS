@@ -216,7 +216,7 @@ The headed-Playwright test is kept for runs where the owner signs in in a fresh 
 
 ## D-20 TLS at Keycloak: 421 on cross-host connection reuse, so a proxy (or one certificate per host) is required
 
-Experiment `stack/scripts/xp04-tls-direct.sh`, output in `captures/xp04-tls-direct.txt`: a Keycloak
+Experiment `stack/scripts/xp04-tls-direct.sh`, output in `.dev/captures/xp04-tls-direct.txt`: a Keycloak
 node terminating TLS itself with one certificate for both hostnames answers normal per-host clients
 (SNI = Host) correctly, including the Node SDK's paths, but answers **421 Misdirected Request** when
 a request for `env-b` arrives on a TLS connection opened for `env-a`. Browsers reuse HTTP/2
@@ -1128,7 +1128,7 @@ Recorded while building step 11 of [admin-ui/build-plan.md](admin-ui/build-plan.
 ## D-67 One Docker image on Phase Two's image; keycloak-orgs as that image ships it
 
 The owner asked for a single image on `quay.io/phasetwo/phasetwo-keycloak`, using the keycloak-orgs it
-includes, with defaults that need no overrides ([docker.md](docker.md)).
+includes, with defaults that need no overrides ([docker.md](../docs/docker.md)).
 
 - **Versions.** The base is `phasetwo-keycloak:26.8.2` pinned by digest (the build of 2026-11-26):
   keycloak-orgs 0.200, keycloak-events 0.70, keycloak-magic-link 0.95, keycloak-themes 0.97,
@@ -1160,7 +1160,7 @@ includes, with defaults that need no overrides ([docker.md](docker.md)).
 ## D-68 The image is for production; the demo is a template
 
 The owner asked for one image that serves both a demo and production, with nothing in it that a
-production deployment would have to clear out, and a first-time-user guide ([quickstart.md](quickstart.md))
+production deployment would have to clear out, and a first-time-user guide ([quickstart.md](../docs/quickstart.md))
 that can also be handed to a coding agent.
 
 - **The image** holds only TwerkOS's own settings (`docker/keycloak.conf`: Keycloak organizations off,

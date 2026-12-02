@@ -1,4 +1,4 @@
-// R1–R7 and their negative cases (docs/next-scope-criteria.md §3), through the unchanged SDK.
+// R1–R7 and their negative cases (.dev/next-scope-criteria.md §3), through the unchanged SDK.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { environment, PASSWORD } from '../lib/env.mjs';

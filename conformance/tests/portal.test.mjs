@@ -1,4 +1,4 @@
-// P1–P3 and the Admin Portal negative cases (docs/next-scope-criteria.md §4), through the unchanged SDK.
+// P1–P3 and the Admin Portal negative cases (.dev/next-scope-criteria.md §4), through the unchanged SDK.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { environment } from '../lib/env.mjs';

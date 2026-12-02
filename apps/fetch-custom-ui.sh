@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Recreates ./custom-ui-app: workos/workos-custom-ui-authkit-example at a pinned commit. The only change
-# is the @workos-inc/node pin, 8.11.0 -> 12.3.0 (the version in scope; same rule as docs/decisions.md D-10).
+# is the @workos-inc/node pin, 8.11.0 -> 12.3.0 (the version in scope; same rule as .dev/decisions.md D-10).
 # Application source is not modified; configuration is the generated .env (apps/run-custom-ui.sh).
 set -euo pipefail
 cd "$(dirname "$0")/.."

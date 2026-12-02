@@ -2,7 +2,7 @@
 
 A Keycloak provider JAR that serves the TwerkOS admin UI (`../admin-ui`) at
 `/realms/master/twerkos/`, and provisions the admin UI's OIDC client. The specs are in
-`../docs/admin-ui/`.
+`../.dev/admin-ui/`.
 
 ## What it does
 

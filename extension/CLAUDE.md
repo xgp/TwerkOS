@@ -1,7 +1,8 @@
 # CLAUDE.md
 
 Agent brief for the `keycloak-workos-compat` extension. Keep it true: update it in the same change
-that invalidates it. The project-level documents are in `../docs/`.
+that invalidates it. The project-level documents are in `../docs/` (for users) and `../.dev/`
+(for contributors: decisions, specifications, the development stack).
 
 ## Build & Test Commands
 
@@ -153,4 +154,4 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
 keycloak-orgs (organizations, roles, invitations, domains, portal-link token), idp-wizard and
 phasetwo-admin-portal (Admin Portal links), keycloak-magic-link (emailed codes in hosted sign-in).
 In this repository: `../dashboard` (serves the admin UI `../admin-ui` from Keycloak); the admin UI
-specs are in `../docs/admin-ui/`.
+specs are in `../.dev/admin-ui/`.

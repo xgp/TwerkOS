@@ -78,7 +78,7 @@ test('P2 provider=GoogleOAuth sends the browser to Google; the hosted page offer
   await p2.waitForSelector('#username');
   const offered = await p2.isVisible('text=Sign in with Google');
   assert.ok(offered, 'hosted page offers Google');
-  save('P2', { navigations: record.navigations, hostedPageOffersGoogle: offered, googleCredentials: stack().googleConfigured ? 'owner-supplied' : 'placeholder: full Google sign-in not run (docs/needs-owner.md)' });
+  save('P2', { navigations: record.navigations, hostedPageOffersGoogle: offered, googleCredentials: stack().googleConfigured ? 'owner-supplied' : 'placeholder: full Google sign-in not run (.dev/needs-owner.md)' });
   await ctx.close();
 });
 

@@ -1,4 +1,4 @@
-// G1–G8 and their negative cases (docs/next-scope-criteria.md §1), through the unchanged SDK.
+// G1–G8 and their negative cases (.dev/next-scope-criteria.md §1), through the unchanged SDK.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';

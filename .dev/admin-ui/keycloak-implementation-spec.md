@@ -76,7 +76,7 @@ Serving details (validated in step 0, [validation.md](validation.md) §2):
   23+ does not run processors found on the class path.
 - Keycloak answers `/realms/master/…` and `/admin/…` on every hostname it is proxied for, including
   the environment hostnames. Whether to restrict the admin UI to the admin host is an owner question
-  (`docs/needs-owner.md`).
+  (`.dev/needs-owner.md`).
 
 **UI-D2: dashboard sign-in through the master realm.**
 - Team members are users of the master realm. The SPA signs in with the public client
@@ -423,7 +423,7 @@ be editable by the organization it constrains.
   not portable across the database matrix.
 - The existing keycloak-orgs attribute `workos.require_sso` (D-14) is read once into
   `DOMAIN_SSO_REQUIRED`/`GUEST_SSO_REQUIRED` by a `PostMigrationEvent` back-fill, then ignored.
-  Owner question on the attribute in the meantime (`docs/needs-owner.md`).
+  Owner question on the attribute in the meantime (`.dev/needs-owner.md`).
 
 | Policy | Fields | Default |
 |---|---|---|
@@ -536,7 +536,7 @@ a few direct edits.**
   redirect or success URL. The wizard ends on "Setup is complete — you can close this window."; the
   portal has no exit link. The extension already stores the WorkOS `return_url`/`success_url` on the
   portal link (`WosPortalLinkEntity`) but does not use them. Until the portal and wizard accept a
-  return URL (owner question, `docs/needs-owner.md`), the settings are stored and shown with the
+  return URL (owner question, `.dev/needs-owner.md`), the settings are stored and shown with the
   note: "Not yet used by the setup pages on this server" (*differs*).
 
 ---

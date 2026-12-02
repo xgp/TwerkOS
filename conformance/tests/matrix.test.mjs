@@ -1,4 +1,4 @@
-// K1, K2: which SDK versions this run actually went through (docs/next-scope-criteria.md §7).
+// K1, K2: which SDK versions this run actually went through (.dev/next-scope-criteria.md §7).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';

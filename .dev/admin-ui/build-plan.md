@@ -21,8 +21,8 @@ done until its tests pass in CI (`mvn verify -Pcypress-tests,integration-tests` 
     Do not guess the conventions.
 - Keep the security rules: no weakening of issuer, signature, PKCE, redirect, isolation, hashing or
   encryption checks. A failing test is fixed in the code.
-- Record each decision that departs from the specs in `docs/decisions.md` (next free D-number), and
-  each owner question in `docs/needs-owner.md`.
+- Record each decision that departs from the specs in `.dev/decisions.md` (next free D-number), and
+  each owner question in `.dev/needs-owner.md`.
 - Git: commit as `xgp <244253+xgp@users.noreply.github.com>`, with no AI attribution. Commit at the
   end of each step; push only when the owner asks.
 - Secrets stay in `local/` and `.env`, which are untracked.
@@ -34,7 +34,7 @@ done until its tests pass in CI (`mvn verify -Pcypress-tests,integration-tests` 
 ## Step 0: validate the assumptions (PoC checks, no product code)
 
 Run each check against the local stack (`bin/poc up && bin/poc setup`). Write the results to
-`docs/admin-ui/validation.md` as: the check, what was run, the result, and the consequence for the
+`.dev/admin-ui/validation.md` as: the check, what was run, the result, and the consequence for the
 specs. Correct the specs where a check fails.
 
 1. **Cross-realm admin from master.**
@@ -663,7 +663,7 @@ Not built in this pass, in list order:
 - **groups → roles mapping**: the keycloak-orgs mappers plus the post-broker step that applies role
   priority and emits `organization_membership.updated`, which changes every environment's sign-in
   flow;
-- **IdP Attributes** and **Test SSO**: need decisions not in the specs (`docs/needs-owner.md` §11 and
+- **IdP Attributes** and **Test SSO**: need decisions not in the specs (`.dev/needs-owner.md` §11 and
   §12).
 
 Tests: `DashboardP2Test` (7: JWT template, providers, email log, analytics, search, attribute
@@ -685,7 +685,7 @@ endpoints a review test had left behind, needs-owner §13).
 4. A Support Viewer can read and cannot write, enforced server-side (container tests for each write
    route).
 5. Each "Differs from WorkOS" line of the implementation spec is either in the UI's help text or in
-   `docs/admin-ui/differences.md`, written at the end.
+   `docs/admin-ui-differences.md`, written at the end.
 6. Public-repository hygiene holds:
    - no owner names, home paths, tenant IDs or WorkOS environment IDs in tracked files;
    - no WorkOS logos or assets in the SPA.
@@ -698,7 +698,7 @@ endpoints a review test had left behind, needs-owner §13).
 | 2 | UI changes take effect in the unchanged example apps | PASS | Playwright: `authentication.spec.ts` (methods, MFA, passkeys, domain policy, sign-up), `branding.spec.ts` (hosted sign-in in light and dark, email), `applications.spec.ts` (redirects, sessions), `authorization.spec.ts` (roles), `users.spec.ts` (session revoke), `organizations.spec.ts`, `developer.spec.ts` (webhooks, SSO wizard). |
 | 3 | The acceptance suites pass on both SDK sets and Python, default settings | PASS | After step 10: pins 128/0/2, latest 128/0/2, Python 6/0/0 (the two skips are the owner's own sign-ins). |
 | 4 | A Support Viewer reads and cannot write, server-side | PASS | `SupportViewerWritesTest` sends every write route of `dashboard.yaml` (83 routes, unknown IDs) as a Support Viewer: all 403, so each checks its permission before any lookup. The one POST that writes nothing (the email preview) is a read. Each step's container tests also check its reads. |
-| 5 | Every "Differs from WorkOS" line is in the UI or in `differences.md` | PASS | [differences.md](differences.md): 12 not shown in the UI, 12 shown (with where), and the departures decided while building. |
+| 5 | Every "Differs from WorkOS" line is in the UI or in `differences.md` | PASS | [differences.md](../../docs/admin-ui-differences.md): 12 not shown in the UI, 12 shown (with where), and the departures decided while building. |
 | 6 | Public-repository hygiene | PASS | No owner names, home paths, tenant IDs or WorkOS environment IDs in tracked files (`git grep`; the conformance evidence a run writes is restored after it); the SPA has no image assets of its own besides its mark (`Logo.tsx`), and none of WorkOS's. |
 
 The owner's go-ahead for step 11 was given with the request that built steps 9 and 10.

@@ -1,7 +1,7 @@
 # TwerkOS admin UI
 
 The single-page app of the admin UI. It is served by Keycloak from the master realm (`../dashboard`)
-and talks to the extension's dashboard API. Specs: `../docs/admin-ui/`.
+and talks to the extension's dashboard API. Specs: `../.dev/admin-ui/`.
 
 Stack: React 19, Vite, TypeScript (strict), Tailwind 4, Radix UI, React Router 7, TanStack Query,
 and `openapi-fetch` with types generated from `../extension/src/main/resources/openapi/dashboard.yaml`.

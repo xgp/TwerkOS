@@ -24,7 +24,7 @@ import org.keycloak.services.managers.BruteForceProtector;
 /**
  * Headless sign-in for a backend caller holding the environment API key.
  *
- * <p>Design (docs/decisions.md D-08): the grants are answered directly against Keycloak's credential,
+ * <p>Design (.dev/decisions.md D-08): the grants are answered directly against Keycloak's credential,
  * user and brute-force models, not by driving a Keycloak authentication flow. WorkOS lets the caller
  * choose the method per call and reports each missing step as an error carrying a
  * {@code pending_authentication_token}; this class holds that state machine:

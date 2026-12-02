@@ -101,7 +101,7 @@ a member removed from the session's organization loses it (D-24).
 | E2 same email = two users; lists never cross | Met |
 | E3 app rejects the other environment's token | Met |
 | Negatives: cross key/client, cross tokens/codes/pending, cross-host client → not found | Met |
-| TLS at Keycloak with per-environment hosts | **Stated requirement**: 421 on cross-host connection reuse; TLS must end at a proxy or use one certificate per host (D-20, `captures/xp04-tls-direct.txt`) |
+| TLS at Keycloak with per-environment hosts | **Stated requirement**: 421 on cross-host connection reuse; TLS must end at a proxy or use one certificate per host (D-20, `.dev/captures/xp04-tls-direct.txt`) |
 
 ### Custom UI (CU): `custom-ui/`
 
@@ -142,7 +142,7 @@ Differences, all on the emulator's side by its own documentation or by the real 
 ## Other checks
 
 - Unit tests for the pure helpers (`mvn test` in `extension/`): see the end of this document.
-- XP-04 routing experiment: `stack/scripts/xp04-routing.sh`; TLS-at-Keycloak experiment: `stack/scripts/xp04-tls-direct.sh` → `captures/xp04-tls-direct.txt`.
+- XP-04 routing experiment: `stack/scripts/xp04-routing.sh`; TLS-at-Keycloak experiment: `stack/scripts/xp04-tls-direct.sh` → `.dev/captures/xp04-tls-direct.txt`.
 
 ---
 

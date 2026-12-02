@@ -9,18 +9,18 @@ const ENVS = [
   { realm: 'env-a', host: 'env-a.localhost', clientId: 'client_01TWERK0SENVA0000000000AAA', appPort: 3000, harnessPort: 3002 },
   { realm: 'env-b', host: 'env-b.localhost', clientId: 'client_01TWERK0SENVB0000000000BBB', appPort: 3001, harnessPort: 3003 },
   // plain-HTTP environment for Okta / Entra sign-in in a browser without the local CA. Bound to plain
-  // `localhost` because Entra accepts http reply URLs only for localhost (docs/decisions.md D-19)
+  // `localhost` because Entra accepts http reply URLs only for localhost (.dev/decisions.md D-19)
   { realm: 'env-c', host: 'localhost', clientId: 'client_01TWERK0SENVC0000000000CCC', appPort: 3004, harnessPort: 3005, http: true },
   // env-d answers as api.workos.com itself, for an unchanged app that cannot be told another API host (the
   // custom-UI example: @workos-inc/node reads no host from the environment). Its traffic reaches the stack
-  // through stack/workos-proxy.mjs (docs/decisions.md D-28).
+  // through stack/workos-proxy.mjs (.dev/decisions.md D-28).
   { realm: 'env-d', host: 'api.workos.com', clientId: 'client_01TWERK0SENVD0000000000DDD', appPort: 5176, customUi: true },
 ];
 const HTTP_HOSTS = new Set(['localhost']);
 const origin = (h) => h === 'api.workos.com' ? 'https://api.workos.com' : HTTP_HOSTS.has(h) ? `http://${h}:8090` : `https://${h}:8443`;
 const out = { password: PW, envs: {} };
 // Local-only environment settings: webhooks may post to plain http receivers on this machine and retry fast; DNS TXT
-// lookups for domain verification go to the test resolver the conformance suite starts (docs/user-guide.md).
+// lookups for domain verification go to the test resolver the conformance suite starts (.dev/user-guide.md).
 const LOCAL_SETTINGS = { 'webhooks.allow-http': 'true', 'webhooks.retry-seconds': '2,2,4', 'dns-resolver': 'dns://host.docker.internal:5354' };
 // The WorkOS API of an environment, reached on Keycloak's direct port with the environment's host forwarded.
 async function wos(env, key, method, path, body, { ok = [200, 201, 204] } = {}) {
@@ -217,12 +217,12 @@ for (const env of ENVS) {
   await kc('PUT', `/admin/realms/${env.realm}`, { browserFlow: 'workos browser' });
 }
 
-// Google social provider placeholder in env-a (credentials come from the owner; see docs/needs-owner.md)
+// Google social provider placeholder in env-a (credentials come from the owner; see .dev/needs-owner.md)
 const google = process.env.GOOGLE_CLIENT_ID ? { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET } : { clientId: 'PLACEHOLDER-google-client-id', clientSecret: 'PLACEHOLDER' };
 for (const realm of ['env-a', 'env-d'])
   await kc('POST', `/admin/realms/${realm}/identity-provider/instances`, { alias: 'google', providerId: 'google', enabled: true, trustEmail: true, firstBrokerLoginFlowAlias: 'first broker login', config: { ...google, defaultScope: 'openid email profile', syncMode: 'IMPORT' } });
 out.googleConfigured = !!process.env.GOOGLE_CLIENT_ID;
-// Microsoft, GitHub and Apple placeholders in env-b, for the routing checks (real clients go on env-c: local/vendor-idps.sh, docs/needs-owner.md).
+// Microsoft, GitHub and Apple placeholders in env-b, for the routing checks (real clients go on env-c: local/vendor-idps.sh, .dev/needs-owner.md).
 // env-a keeps Google alone, as the proof of concept's hosted-page checks expect.
 // Keycloak has no Apple provider of its own: Apple is OpenID Connect, marked as a social provider with workos.connection_type.
 for (const realm of ['env-b']) {
@@ -234,7 +234,7 @@ for (const realm of ['env-b']) {
       issuer: 'https://appleid.apple.com', clientId: 'PLACEHOLDER-apple-services-id', clientSecret: 'PLACEHOLDER', clientAuthMethod: 'client_secret_post', defaultScope: 'openid email name', syncMode: 'IMPORT', 'workos.connection_type': 'AppleOAuth' } });
 }
 
-// Team members of the admin UI (docs/admin-ui): master-realm users holding the team roles that binding
+// Team members of the admin UI (.dev/admin-ui): master-realm users holding the team roles that binding
 // the environments created (dashboard-*). The password is random per setup and kept in local/ only.
 const teamPassword = randomBytes(18).toString('base64url');
 // the team's name in the admin UI is the master realm's display name (dashboard spec §15)
