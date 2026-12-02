@@ -277,3 +277,22 @@ endpoints were removed. This is the design since NS-13, not a change of the admi
 stop an endpoint's deliveries for a while after several consecutive connection failures (WorkOS
 disables an endpoint after repeated failures and says so in the dashboard). Not changed here: it
 alters delivery behaviour of the WorkOS API.
+
+## 14. keycloak-orgs 0.200 refuses out-of-domain SSO profiles, including the standalone SSO API (found packaging the Docker image): open
+
+**Found.** keycloak-orgs 0.200 (in `phasetwo-keycloak:26.8.2`, now the base of the stack and the
+image) adds `ext-auth-org-domain-fbl-verifier` to every realm's first broker login flow
+(GHSA-gvcc-4vw2-6wvr): an organization's identity provider cannot create or link an account for an
+email outside the organization's domains. For AuthKit sign-ins this matches WorkOS, and the extension
+now ends it with WorkOS's `access_denied` / `profile_not_allowed_outside_organization` before
+keycloak-orgs's error page (`ext-workos-sso-domain-gate`, D-67; acceptance test N-P passes). For the
+standalone SSO API (`sso.getAuthorizationUrl` → `getProfileAndToken`), WorkOS returns the profile of
+any email the connection authenticates, and no organization membership is involved; here such a
+sign-in is now refused with `access_denied`. No acceptance test covers an out-of-domain profile
+through the SSO API.
+
+**Recommendation.** Keep the refusal: it is a security fix, and the account it prevents is the
+takeover path the advisory describes. If SSO API callers need out-of-domain profiles, the
+way to get them without creating an account would be a separate first broker login flow for
+SSO-API sign-ins that issues the profile without a Keycloak user; that is a design change in this
+extension, not done here.

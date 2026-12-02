@@ -47,7 +47,7 @@ public final class Roles {
   /** Position in the environment's priority list, 0 highest (set by the admin UI; D-59). */
   public static final String PRIORITY = "workos.priority";
 
-  // keycloak-orgs 0.197: the built-in organization roles are a constant of a resource class, not
+  // keycloak-orgs 0.200: the built-in organization roles are a constant of a resource class, not
   // of the model. They are hidden from the WorkOS roles API (D-33).
   private static final Set<String> P2_ADMIN_ROLES = Set.of(OrganizationAdminAuth.DEFAULT_ORG_ROLES);
   private static final String SLUG = "[a-z0-9]+(?:[-_][a-z0-9]+)*";

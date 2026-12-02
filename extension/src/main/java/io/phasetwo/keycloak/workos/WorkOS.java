@@ -126,6 +126,7 @@ public final class WorkOS {
 
   // provider IDs of the sign-in extensions of the admin UI (implementation spec §4)
   public static final String SIGNUP_GATE_ID = "ext-workos-signup-gate";
+  public static final String SSO_DOMAIN_GATE_ID = "ext-workos-sso-domain-gate";
   public static final String SIGNUP_GATE_FORM_ID = "ext-workos-signup-gate-form";
   public static final String POLICY_GATE_ID = "ext-workos-policy-gate";
   public static final String POLICY_CHECK_ID = "ext-workos-policy-check";

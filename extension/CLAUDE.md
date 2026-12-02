@@ -56,17 +56,20 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   and the keys derived from it), `Connections` (the SSO connection page and idp-wizard's provider
   list), `DeveloperSettings` (email toggles, SMTP, Admin Portal settings, Domains), `Team` (the admin
   UI's team members), `Activity` (the Activity Log), `Environments` (environment creation), and the P2
-  services `Impersonation`, `EmailLog`, `Analytics`, `Search`),
+  services `Impersonation`, `EmailLog`, `Analytics`, `Search`, and `Seed` (the Docker image's
+  first-start environment)),
   plus `Keyset` (cursor pagination), `Background` (after-commit jobs), `Emails`, `Reconcile`,
   `Cleanup`, `Purge`.
 - `auth/` — the sign-in extensions of the admin UI: `ext-workos-signup-gate` (+ form action),
-  `ext-workos-policy-gate`, `ext-workos-policy-check`, required action `ext-workos-passkey-prompt`.
+  `ext-workos-policy-gate`, `ext-workos-policy-check`, required action `ext-workos-passkey-prompt`;
+  and `ext-workos-sso-domain-gate`, first in the first broker login flow (an organization's
+  connection refused outside its domains with WorkOS's error, ahead of keycloak-orgs's own check).
   `core/Flows` builds and repairs the flows that use them (on `PUT …/environment`).
 - `policy/` — password policies `workos-zxcvbn(n)` (zxcvbn4j, shaded) and `workos-pwned`.
 - `email/` — copied from Auth.it: `EmailAttribute` (`ext-email-attribute`, the branding in every
   template) and `EmailAttachment` (`ext-email-attachment`, the inline logo); plus
   `WorkOSEmailTemplateProviderFactory` (`workos-email`: Phase Two's freemarker-plus-mustache provider
-  with the email toggles and the preview). They implement keycloak-themes 0.94 SPIs (provided scope).
+  with the email toggles and the preview). They implement keycloak-themes 0.97 SPIs (provided scope).
 - `events/` — `WorkOSEventListenerFactory` (id `ext-event-workos`) and `WorkOSEventListener`.
 - `model/jpa/` — `WorkOSEntityProviderFactory` (id `workos-entity-provider`), `WorkOSEntityProvider`;
   `model/jpa/entity/` — the `Wos*Entity` classes.
@@ -95,7 +98,7 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `AuthenticationProcessor.getClientData`, `AuthenticationManagementResource.copyFlow`,
   `ExecuteActionsActionToken` with `LoginActionsService.actionTokenProcessor` (team invitations),
   `RealmManager.importRealm` (environment creation)). Each
-  has a `// KC 26.8:` or `// keycloak-orgs 0.197:` comment saying why; re-read them on a version bump.
+  has a `// KC 26.8:` or `// keycloak-orgs 0.200:` comment saying why; re-read them on a version bump.
 
 ## Configuration
 
@@ -132,7 +135,7 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `DashboardAuthorizationTest`, `DashboardAuthenticationTest`, `DashboardApplicationsTest`,
   `DashboardBrandingTest`, `EnvironmentNameTest`, `DashboardDeveloperTest` (with `support/SmtpStub`, an
   in-test SMTP server), `DashboardTeamTest`, `SupportViewerWritesTest` (every write route of
-  `dashboard.yaml` refuses a Support Viewer), `DashboardP2Test` (step 11). The container also loads keycloak-themes, zxcvbn and, when it is built,
+  `dashboard.yaml` refuses a Support Viewer), `DashboardP2Test` (step 11). `core/SeedTest` starts a server of its own with the seed settings. The container also loads keycloak-themes, zxcvbn and, when it is built,
   the login theme (`../login-theme/dist_keycloak`), and selects the stack's email providers. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.

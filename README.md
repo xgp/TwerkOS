@@ -27,14 +27,28 @@ missing is in [docs/not-implemented.md](docs/not-implemented.md).
 
 | Path | What |
 |---|---|
-| `extension/` | The Keycloak provider JAR (Java 21, Keycloak 26.8.2, keycloak-orgs 0.197). Built to the Phase Two extension standards (`extension/README.md`, `extension/CLAUDE.md`). Routing filter, `workos` realm resource and operator API, JPA store, token issuer, hosted bridge, headless grants; management writes, roles, invitations, portal links, event log, webhook outbox, Keycloak event listener, purge job |
-| `stack/` | Docker Compose: Postgres, Keycloak (+ Phase Two providers), Caddy (TLS), Mailpit. `setup/` builds the environments |
+| `extension/` | The Keycloak provider JAR (Java 21, Keycloak 26.8.2, keycloak-orgs 0.200). Built to the Phase Two extension standards (`extension/README.md`, `extension/CLAUDE.md`). Routing filter, `workos` realm resource and operator API, JPA store, token issuer, hosted bridge, headless grants; management writes, roles, invitations, portal links, event log, webhook outbox, Keycloak event listener, purge job |
+| `stack/` | Docker Compose for development: Postgres, Keycloak (Phase Two's image), Caddy (TLS), Mailpit. `setup/` builds the environments |
+| `Dockerfile`, `docker/` | The packaged image, built from source on `quay.io/phasetwo/phasetwo-keycloak`, and its Compose file with Postgres ([docs/docker.md](docs/docker.md)) |
 | `apps/` | Scripts to fetch the upstream example app and WorkOS's custom-UI example, each with only its SDK pins changed; the org-switch harness app; the outbound-request observer |
 | `conformance/` | Acceptance suites through the unchanged SDKs (`node:test`, Playwright driving Google Chrome; `sdk-latest/` for the latest Node set, `python/` for the Python SDK), evidence, report |
 | `captures/` | Ground truth: real WorkOS responses (`workos-real/next-scope/` for writes, roles, invitations, events and webhook deliveries), emulator shapes, the TLS experiment |
 | `bin/poc` | One entry point |
 
-## Run it
+## Try it
+
+With Docker only, no other tools:
+
+```
+docker build -t twerkos .
+docker run -p 8080:8080 twerkos
+```
+
+Then open http://localhost:8080/realms/master/twerkos/ and sign in as `admin` / `admin`. An
+environment called Staging is ready, with its WorkOS API at `http://127.0.0.1:8080`.
+[docs/docker.md](docs/docker.md) has the first steps, the settings, and Docker Compose with Postgres.
+
+## Run it (development)
 
 Prerequisites: Docker, Java 21+, Maven, Node 22+, Google Chrome; `uv` and Python 3.13 for the Python suite.
 
@@ -57,4 +71,4 @@ Test users (password `correct horse battery staple`): `dana@acme.test` (Acme adm
 Globex member), `solo@umbrella.test` (Umbrella admin), `nobody@example.test` (no organization);
 at the corporate IdP: `sam@globex.test`, `gina@globex.test`, `ian@initech.test`, `olly@outside.test`.
 
-Licence: Apache License 2.0, see `LICENSE`. The bundled `stack/keycloak-orgs-0.197.jar` is Phase Two's keycloak-orgs and keeps its own licence (Elastic License 2.0).
+Licence: Apache License 2.0, see `LICENSE`. The Phase Two extensions in the base image (keycloak-orgs and others) keep their own licences.

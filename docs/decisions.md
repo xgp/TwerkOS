@@ -1126,3 +1126,42 @@ Recorded while building step 11 of [admin-ui/build-plan.md](admin-ui/build-plan.
   Keycloak's broker error events when the environment stores events; it does not turn event storage
   on.
 - **Search** returns at most five of each kind, and only kinds the caller may read.
+
+## D-67 One Docker image on Phase Two's image; keycloak-orgs as that image ships it
+
+The owner asked for a single image on `quay.io/phasetwo/phasetwo-keycloak`, using the keycloak-orgs it
+includes, with defaults that need no overrides ([docker.md](docker.md)).
+
+- **Versions.** The base is `phasetwo-keycloak:26.8.2` pinned by digest (the build of 2026-11-26):
+  keycloak-orgs 0.200, keycloak-events 0.70, keycloak-magic-link 0.95, keycloak-themes 0.97,
+  phasetwo-idp-wizard 0.65, phasetwo-admin-portal 0.66. The extension now compiles and tests against
+  keycloak-orgs 0.200, keycloak-themes 0.97 and keycloak-events 0.70. The development stack uses the
+  same base, so `stack/keycloak-orgs-0.197.jar` and its download in `bin/poc up` are gone. Between
+  0.197 and 0.200 keycloak-orgs adds an authenticator and a changelog; the two internal sites this
+  extension uses (`PortalLinkActionToken`, `OrganizationAdminAuth.DEFAULT_ORG_ROLES`) are unchanged.
+- **Built from source.** The `Dockerfile` builds the extension, the admin UI and the sign-in theme in
+  a Maven + Node stage, so trying it needs Docker only. The tests are not run in the image build.
+- **Defaults.** Plain HTTP on 8080, any hostname, H2 (`dev-file`), the email providers the stack
+  selects, `admin` / `admin`. With `KC_DB=postgres` the server re-augments once at start.
+- **First-start environment** (`core/Seed`, extension setting `seed-environment`, off unless set; the
+  image sets `Staging`). When the server has no environment it creates one through the same path as
+  the admin UI's environment creation, and grants the bootstrap admin the Admin team role, so the admin
+  UI works at once. It also gives the environment an application ("Default application", redirect
+  URI `http://localhost:3000/callback`, the AuthKit example's), because WorkOS environments come with
+  one and an SDK needs a client ID. It retries for a minute while the bootstrap admin does not exist yet. A master
+  realm attribute (`_providerConfig.workos.seeded`) records that it ran; it never runs again on that
+  database.
+- **Hostnames.** An environment answers only on its own hostname, and the admin UI only on a hostname
+  no environment uses. Without a proxy and DNS, the image binds the environment to `127.0.0.1` and
+  leaves `localhost` to the admin UI; both are settings.
+- **keycloak-orgs 0.200's first-broker-login check** (`ext-auth-org-domain-fbl-verifier`,
+  GHSA-gvcc-4vw2-6wvr) refuses an organization connection's first sign-in of an out-of-domain email
+  with Keycloak's error page, so the application no longer got WorkOS's `access_denied` /
+  `profile_not_allowed_outside_organization` (acceptance test N-P failed). The extension adds
+  `ext-workos-sso-domain-gate` as the first execution of an environment's first broker login flow
+  (`core/Flows.ensureSsoDomainGate`, on binding and at start for existing environments). It refuses
+  the same sign-ins (the organization's verified domains, as the hosted bridge checked them before)
+  with the OAuth error response the bridge relays, before any account exists. keycloak-orgs's check
+  stays, unchanged, after it. The standalone SSO API is affected too: needs-owner §14.
+- **Not in the image.** The proxy rule of the development stack that keeps the master realm off the
+  environment hostnames: the master realm answers on every hostname. docker.md says so.

@@ -150,7 +150,7 @@ public final class Portal {
             : sso
                 ? ctx.realmUrl() + "/wizard/"
                 : ctx.realmUrl() + "/portal/organizations/" + o.getId() + "/domains";
-    // keycloak-orgs 0.197: internal class of a sibling extension. This is Phase Two's own
+    // keycloak-orgs 0.200: internal class of a sibling extension. This is Phase Two's own
     // portal-link token, for the organization's admin user, valid just long enough to be followed.
     // Building it here keeps the wizard and portal unchanged; the portal acceptance suite fails if
     // its constructor or handler changes.

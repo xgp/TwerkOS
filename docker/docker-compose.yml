@@ -1,0 +1,42 @@
+# TwerkOS with Postgres, and Mailpit to catch the emails. From the repository root:
+#   docker compose -f docker/docker-compose.yml up -d --build
+# Admin UI: http://localhost:8080/realms/master/twerkos/ (admin / admin). See docs/docker.md.
+name: twerkos-try
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: keycloak
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak"]
+      interval: 3s
+      retries: 30
+
+  twerkos:
+    build: ..
+    image: twerkos
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak
+      # every other setting has a default in the image (docs/docker.md); for example:
+      # KC_BOOTSTRAP_ADMIN_PASSWORD: change-me
+      # KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_SEED_ENVIRONMENT: Staging
+    ports:
+      - "8080:8080"
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "8025:8025"
+
+volumes:
+  pgdata:

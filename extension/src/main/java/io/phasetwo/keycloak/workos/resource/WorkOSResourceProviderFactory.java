@@ -6,9 +6,11 @@ import io.phasetwo.keycloak.workos.WorkOS;
 import io.phasetwo.keycloak.workos.core.Activity;
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.Environment;
+import io.phasetwo.keycloak.workos.core.Flows;
 import io.phasetwo.keycloak.workos.core.OrgPolicies;
 import io.phasetwo.keycloak.workos.core.Purge;
 import io.phasetwo.keycloak.workos.core.Reconcile;
+import io.phasetwo.keycloak.workos.core.Seed;
 import io.phasetwo.keycloak.workos.core.TeamRoles;
 import io.phasetwo.keycloak.workos.core.Webhooks;
 import io.phasetwo.keycloak.workos.routing.HostRealmResolver;
@@ -38,7 +40,14 @@ import org.keycloak.services.resource.RealmResourceProviderFactory;
  *   <li>{@code threads}: size of the background pool, default 4;
  *   <li>{@code host-reload-seconds}: how often host bindings are re-read, default 15;
  *   <li>{@code outbox-interval-millis}: pause between webhook outbox runs, default 1000;
- *   <li>{@code purge-interval-seconds}: pause between purge runs, default 3600.
+ *   <li>{@code purge-interval-seconds}: pause between purge runs, default 3600;
+ *   <li>{@code seed-environment}: the name of an environment to create at the first start when
+ *       there is none (the Docker image sets it; off by default), with {@code seed-type} (default
+ *       staging), {@code seed-hostname} (default 127.0.0.1), {@code seed-origin} (default
+ *       http://&lt;seed-hostname&gt;:8080) and {@code seed-team-admin}, the master user made an
+ *       Admin of the team (default admin), and {@code seed-redirect-uri}, the redirect URI of
+ *       the environment's first application (default http://localhost:3000/callback; empty for
+ *       none). See {@link Seed}.
  * </ul>
  */
 @JBossLog
@@ -51,6 +60,7 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
   private long hostReloadSeconds;
   private long outboxIntervalMillis;
   private long purgeIntervalSeconds;
+  private Seed.Settings seed;
 
   @Override
   public String getId() {
@@ -68,6 +78,15 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
     hostReloadSeconds = positive(config, "hostReloadSeconds", 15);
     outboxIntervalMillis = positive(config, "outboxIntervalMillis", 1000);
     purgeIntervalSeconds = positive(config, "purgeIntervalSeconds", 3600);
+    String seedHost = config.get("seedHostname", "127.0.0.1");
+    seed =
+        new Seed.Settings(
+            config.get("seedEnvironment"),
+            config.get("seedType", WorkOS.ENVIRONMENT_STAGING),
+            seedHost,
+            config.get("seedOrigin", "http://" + seedHost + ":8080"),
+            config.get("seedTeamAdmin", "admin"),
+            config.get("seedRedirectUri", "http://localhost:3000/callback"));
     executor =
         MoreExecutors.getExitingScheduledExecutorService(new ScheduledThreadPoolExecutor(threads));
   }
@@ -110,6 +129,8 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
                         if (realm.getAttribute(WorkOS.CONFIG_HOSTNAME) != null) {
                           Activity.enable(realm);
                           new TeamRoles(new Ctx(session, realm)).sync();
+                          // the SSO domain gate (D-67) of environments bound before it existed
+                          new Flows(new Ctx(session, realm)).ensureSsoDomainGate();
                         }
                       }));
     } catch (Throwable e) {
@@ -151,6 +172,23 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
     }
   }
 
+  /**
+   * The first-start environment (D-67). Tried again every 5 seconds, up to a minute, while the
+   * team admin does not exist yet.
+   */
+  private void seed(KeycloakSessionFactory factory, int attempt) {
+    boolean done;
+    try {
+      done = KeycloakModelUtils.runJobInTransactionWithResult(factory, s -> Seed.run(s, seed));
+    } catch (Throwable e) {
+      log.warn("The first-start environment could not be created", e);
+      return;
+    }
+    if (done) HostRealmResolver.reload(factory);
+    else if (attempt < 12) executor.schedule(() -> seed(factory, attempt + 1), 5, TimeUnit.SECONDS);
+    else log.warnf("Team admin %s not found; the first-start seed gave up", seed.teamAdmin());
+  }
+
   @Override
   public void postInit(KeycloakSessionFactory factory) {
     // the first load waits for the database: in postInit the JPA provider is not ready yet
@@ -160,6 +198,7 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
             HostRealmResolver.reload(factory);
             backfillEnvironmentIds(factory);
             backfillOrgPolicies(factory);
+            if (seed.enabled()) seed(factory, 0);
           }
         });
     executor.scheduleWithFixedDelay(

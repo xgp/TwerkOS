@@ -1,0 +1,16 @@
+# The image builds from source (Dockerfile): only the four projects it packages go in the context.
+**
+!extension/pom.xml
+!extension/src/main/
+!dashboard/pom.xml
+!dashboard/src/main/
+!admin-ui/
+admin-ui/node_modules/
+admin-ui/dist/
+admin-ui/test-results/
+admin-ui/e2e/
+!login-theme/
+login-theme/node_modules/
+login-theme/dist/
+login-theme/dist_keycloak/
+!docker/keycloak.conf

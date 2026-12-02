@@ -35,7 +35,7 @@
     <main.java.package>io.phasetwo.keycloak.workos</main.java.package>
     <keycloak.version>26.8.2</keycloak.version>
     <keycloak-admin-client.version>26.0.9</keycloak-admin-client.version>
-    <keycloak-orgs.version>0.197</keycloak-orgs.version>
+    <keycloak-orgs.version>0.200</keycloak-orgs.version>
     <lombok.version>1.18.46</lombok.version>
     <auto-service.version>1.1.1</auto-service.version>
     <junit-jupiter.version>5.12.1</junit-jupiter.version>
@@ -46,7 +46,7 @@
     <jacoco.version>0.8.14</jacoco.version>
     <!-- sibling and runtime libraries the test server needs next to keycloak-orgs; the versions the
          Phase Two image for this Keycloak version ships -->
-    <keycloak-events.version>0.66</keycloak-events.version>
+    <keycloak-events.version>0.70</keycloak-events.version>
     <dnsjava.version>3.7.1</dnsjava.version>
     <wildfly-client-config.version>1.0.1.Final</wildfly-client-config.version>
     <resteasy.version>6.2.12.Final</resteasy.version>
@@ -176,7 +176,7 @@
 
     <!-- Phase Two's email SPIs (attributes builder, message builder) and template provider, for the
          branding of emails (admin UI §8); in the Phase Two image -->
-    <dependency><groupId>io.phasetwo.keycloak</groupId><artifactId>keycloak-themes</artifactId><version>0.94</version><scope>provided</scope>
+    <dependency><groupId>io.phasetwo.keycloak</groupId><artifactId>keycloak-themes</artifactId><version>0.97</version><scope>provided</scope>
       <exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions></dependency>
     <dependency><groupId>jakarta.mail</groupId><artifactId>jakarta.mail-api</artifactId><version>2.1.1</version><scope>provided</scope></dependency>
     <dependency><groupId>jakarta.activation</groupId><artifactId>jakarta.activation-api</artifactId><version>2.1.2</version><scope>provided</scope></dependency>

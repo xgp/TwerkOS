@@ -21,7 +21,7 @@ The stack mounts `target/keycloak-workos-compat.jar` into the server's `provider
 | | Version |
 |---|---|
 | Keycloak | 26.8.2 |
-| keycloak-orgs (required at runtime, `provided` here) | 0.197 |
+| keycloak-orgs (required at runtime, `provided` here) | 0.200 |
 | Java | 21 |
 
 ## Install
@@ -96,7 +96,7 @@ Realm attributes named `_providerConfig.workos.<key>`, written through `config` 
 | `redirects.wildcards` | on in staging, off in production | Wildcard redirect and sign-out URIs (one `*` in the left-most label) |
 | `environment-type` | `staging` | `staging` or `production`; drives the admin UI's staging and production rules, and the Sandbox Developer team role |
 | `emails.<type>.enabled` | `true` | `false` stops the `magic_auth`, `invitation`, `email_verification` or `password_reset` emails; the WorkOS events are still emitted |
-| `portal.logo-redirect-url`, `portal.success-url.sso`, `portal.success-url.domain-verification` | none | Admin Portal settings of the admin UI, stored and shown; phasetwo-admin-portal 0.66 and idp-wizard 0.63 do not use them yet |
+| `portal.logo-redirect-url`, `portal.success-url.sso`, `portal.success-url.domain-verification` | none | Admin Portal settings of the admin UI, stored and shown; phasetwo-admin-portal 0.66 and idp-wizard 0.65 do not use them yet |
 | `portal.support-email` | none | Admin Portal support email (team settings) |
 
 `_providerConfig.workos.hostname` is the binding itself and is set by `PUT environment`;
@@ -165,7 +165,11 @@ revoked by expiring them.
 Binding an environment builds (or repairs) its flows: `workos browser` (email step with home IdP
 discovery, the domain-policy gate `ext-workos-policy-gate`, a password, passkey or emailed code, the
 conditional OTP step, the policy check `ext-workos-policy-check`) and `workos registration` (the
-sign-up gate `ext-workos-signup-gate` first). Required action `ext-workos-passkey-prompt` offers a
+sign-up gate `ext-workos-signup-gate` first), and puts `ext-workos-sso-domain-gate` first in the
+realm's `first broker login` flow: an organization's connection cannot create or link an account
+outside the organization's verified domains, and the application gets `access_denied` /
+`profile_not_allowed_outside_organization` (keycloak-orgs 0.200 refuses the same further down the
+flow with an error page; D-67). Required action `ext-workos-passkey-prompt` offers a
 passkey. Password policies `workos-zxcvbn(n)` and `workos-pwned` are available to every realm; the
 latter calls Have I Been Pwned with a five-character hash prefix and fails open.
 
@@ -177,6 +181,12 @@ latter calls Have I Been Pwned with a five-character hash prefix and fails open.
 | `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_HOST_RELOAD_SECONDS` | `15` | How often host bindings are re-read |
 | `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_OUTBOX_INTERVAL_MILLIS` | `1000` | Pause between webhook outbox runs |
 | `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_PURGE_INTERVAL_SECONDS` | `3600` | Pause between purge runs |
+| `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_SEED_ENVIRONMENT` | none (off) | The first start creates an environment of this name when the server has none, once per database (`core/Seed`, D-67). The Docker image sets `Staging` |
+| `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_SEED_TYPE` | `staging` | Its type |
+| `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_SEED_HOSTNAME` | `127.0.0.1` | Its API hostname |
+| `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_SEED_ORIGIN` | `http://<hostname>:8080` | Its public origin |
+| `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_SEED_TEAM_ADMIN` | `admin` | The master user the seed makes an Admin of the team |
+| `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_SEED_REDIRECT_URI` | `http://localhost:3000/callback` | The redirect URI of the environment's first application, "Default application"; empty for no application |
 | `KC_SPI_PASSWORD_POLICY_WORKOS_PWNED_PWNED_URL` | `https://api.pwnedpasswords.com` | Base URL of the breached-password range API |
 
 ### WorkOS API
@@ -215,7 +225,7 @@ The stack selects four providers, as Auth.it does (`--spi-email-template--provid
 (`_providerConfig.workos.emails.<type>.enabled`) and the email preview. `ext-email-attribute` adds the
 branding JSON (`branding`) and the display name to every template; `ext-email-attachment` attaches
 the light logo inline (`cid:logoLight`) in a `multipart/related` part with the HTML. They need
-keycloak-themes 0.94 on the server.
+keycloak-themes 0.97 on the server.
 
 An email switched off is decided when the email is asked for (`core/Emails`) and again by
 `workos-email` when Keycloak or keycloak-magic-link sends one of its own. The admin UI configures the
@@ -244,7 +254,7 @@ configuration reads metadata and discovery documents with Keycloak's own identit
 its "Import from URL" does (`https`, and `http` in staging). Configure manually
 (`dashboard/organizations/{id}/connections/setup`) makes a one-time portal link that opens idp-wizard
 at `/realms/<realm>/wizard/wizard/<provider>/<protocol>?org_id=<Phase Two organization>`; the list of
-providers is idp-wizard 0.63's (`core/Connections.WIZARD_PROVIDERS`).
+providers is idp-wizard 0.65's (`core/Connections.WIZARD_PROVIDERS`).
 
 ### Branding
 

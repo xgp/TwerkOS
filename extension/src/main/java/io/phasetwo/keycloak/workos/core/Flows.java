@@ -136,6 +136,27 @@ public final class Flows {
       realm.setRegistrationAllowed(true); // the gate decides (§4.6)
     requiredAction(WorkOS.PASSKEY_PROMPT_ID, "Offer to add a passkey");
     requiredAction("webauthn-register-passwordless", "Webauthn Register Passwordless");
+    ensureSsoDomainGate();
+  }
+
+  /**
+   * The first execution of the realm's {@code first broker login} flow: {@code
+   * ext-workos-sso-domain-gate} (D-67). keycloak-orgs 0.200 refuses an organization connection's
+   * first sign-in of an email outside the organization's domains in the same flow, with its own error
+   * page (GHSA-gvcc-4vw2-6wvr); this gate refuses it first, with WorkOS's error redirect. Placed
+   * first, so it never depends on where keycloak-orgs put its execution. Idempotent.
+   */
+  public void ensureSsoDomainGate() {
+    AuthenticationFlowModel fbl = realm.getFlowByAlias("first broker login");
+    if (fbl == null
+        || executions(fbl).stream()
+            .anyMatch(e -> WorkOS.SSO_DOMAIN_GATE_ID.equals(e.getAuthenticator()))) return;
+    int first =
+        executions(fbl).stream()
+            .mapToInt(AuthenticationExecutionModel::getPriority)
+            .min()
+            .orElse(10);
+    add(fbl, WorkOS.SSO_DOMAIN_GATE_ID, Requirement.REQUIRED, first - 1, false);
   }
 
   private static String flowAlias(AuthenticationFlowModel f) {
