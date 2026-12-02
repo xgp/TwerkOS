@@ -65,7 +65,7 @@ export function BrandingPage() {
         }
       />
       {b && (
-        <div className="grid grid-cols-[1fr_20rem] gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)_22rem] gap-4">
           <div className="overflow-hidden rounded-xl border border-line">
             <div className="flex items-center gap-2 border-b border-line bg-surface px-3 py-2">
               <SelectField label="" aria-label="Page" value={page} onChange={(e) => setPage(e.target.value as PageId)} options={PAGES.map((p) => ({ value: p.id, label: p.label }))} />
@@ -75,6 +75,7 @@ export function BrandingPage() {
           </div>
           <Card
             title="Values"
+            compact
             badge={!b.theme_active ? <StatusBadge tone="warning">Sign-in theme not active</StatusBadge> : undefined}
             rows={[
               ["Display name", b.display_name],
@@ -93,9 +94,13 @@ export function BrandingPage() {
 
 function Swatches({ light, dark }: { light: string; dark: string }) {
   return (
-    <span className="flex items-center gap-2 font-mono text-xs">
-      <span className="h-3.5 w-3.5 rounded border border-line" style={{ background: `#${light}` }} />#{light}
-      <span className="h-3.5 w-3.5 rounded border border-line" style={{ background: `#${dark}` }} />#{dark}
+    <span className="flex flex-col gap-1 font-mono text-xs">
+      <span className="flex items-center gap-2" title="Light">
+        <span className="h-3.5 w-3.5 shrink-0 rounded border border-line" style={{ background: `#${light}` }} />#{light}
+      </span>
+      <span className="flex items-center gap-2" title="Dark">
+        <span className="h-3.5 w-3.5 shrink-0 rounded border border-line" style={{ background: `#${dark}` }} />#{dark}
+      </span>
     </span>
   );
 }

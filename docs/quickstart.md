@@ -10,31 +10,31 @@ shaped like WorkOS's dashboard. In about ten minutes you will:
    change as you change the authentication settings;
 5. sign in to WorkOS's AuthKit Next.js example, which uses the unchanged WorkOS SDK.
 
-Prefer to hand this to a coding agent? Use [Copy this prompt](#copy-this-prompt) at the end.
+**Coding agents:** carry out the steps in [Copy this prompt](#copy-this-prompt) at the end of this page.
 
-**You need:** Docker, git, and Node.js 22 or later (for the two apps).
+**You need:** Docker, curl, git and Node.js 22 or later (for the two apps). You do not need a copy
+of the TwerkOS repository.
 
-## 1. Build the image
+## 1. Get the demo files
 
-The image is built from this repository:
+Make a folder for the demo, and download the demo template and the OpenID Connect app into it:
 
 ```
-git clone <this repository> twerkos && cd twerkos
-docker build -t twerkos .
+mkdir -p twerkos-demo/templates && cd twerkos-demo
+curl -fsSL -o templates/demo.json https://raw.githubusercontent.com/xgp/TwerkOS/main/demo/templates/demo.json
+curl -fsSL -o oidc-app.mjs https://raw.githubusercontent.com/xgp/TwerkOS/main/demo/oidc-app/server.mjs
 ```
-
-The first build takes several minutes. It compiles the extension, the admin UI and the sign-in theme
-inside Docker, so you need nothing else installed.
 
 ## 2. Start TwerkOS with the demo template
 
-From the repository root:
+The image is published at `quay.io/garth/twerkos` for amd64 and arm64. `latest` is the newest build
+of `main`, and every build also has a timestamp tag. From the `twerkos-demo` folder:
 
 ```
 docker run --name twerkos -p 8080:8080 \
   -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
-  -v "$PWD/demo/templates:/opt/keycloak/data/twerkos-import:ro" \
-  twerkos start-dev
+  -v "$PWD/templates:/opt/keycloak/data/twerkos-import:ro" \
+  quay.io/garth/twerkos:latest start-dev
 ```
 
 - `start-dev` is Keycloak's development mode: plain HTTP, any hostname, and the embedded H2 database.
@@ -49,6 +49,9 @@ It is ready when the log says `Applied the template demo.json`, after about 30 s
 
 **Keep the data between runs?** Add `-v twerkos-h2:/opt/keycloak/data/h2`. Without it, removing the
 container removes the data.
+
+**Building from source instead?** In a clone of the repository, `docker build -t twerkos .`, then use
+`twerkos` in place of `quay.io/garth/twerkos:latest`.
 
 ### What the demo template creates
 
@@ -87,11 +90,11 @@ Open **http://localhost:8080/realms/master/twerkos/** and sign in as `admin@demo
 
 ## 4. Sign in through Keycloak's standard flow
 
-`demo/oidc-app/server.mjs` is a minimal OpenID Connect app with no dependencies. It uses the
-authorization code flow with PKCE, checks the ID token's signature, and shows the tokens.
+`oidc-app.mjs` is a minimal OpenID Connect app with no dependencies. It uses the authorization code
+flow with PKCE, checks the ID token's signature, and shows the tokens.
 
 ```
-node demo/oidc-app/server.mjs
+node oidc-app.mjs
 ```
 
 Open **http://localhost:3001**, choose **Sign in**, and sign in as `dana@acme.test` /
@@ -114,14 +117,16 @@ start, so the template registers that redirect URI.
 ## 5. Sign in to an AuthKit app with the WorkOS SDK
 
 WorkOS's [AuthKit Next.js example](https://github.com/workos/next-authkit-example) runs unchanged; only
-its configuration points at TwerkOS instead of `api.workos.com`. This script clones it at the
-commit TwerkOS is tested with, and pins the SDK versions TwerkOS is tested with:
+its configuration points at TwerkOS instead of `api.workos.com`. Get it at the commit TwerkOS is tested
+with, on the SDK versions TwerkOS is tested with:
 
 ```
-apps/fetch-example-app.sh
+git clone https://github.com/workos/next-authkit-example.git authkit-app && cd authkit-app
+git checkout fe32ebf9830735b53426b22d2d4d5cb19d0547ab
+npm install && npm install --save-exact @workos-inc/authkit-nextjs@4.6.3 @workos-inc/node@12.4.0
 ```
 
-Create `example-app/.env.local`:
+Create `authkit-app/.env.local`:
 
 ```
 WORKOS_CLIENT_ID=client_01DEM0STAG1NG0000000000000
@@ -133,10 +138,10 @@ WORKOS_API_PORT=8080
 WORKOS_API_HTTPS=false
 ```
 
-Then:
+Then, in `authkit-app`:
 
 ```
-cd example-app && npm run dev
+npm run dev
 ```
 
 Open **http://localhost:3000**, choose **Sign in**, and sign in as `dana@acme.test`. Dana belongs to
@@ -147,7 +152,7 @@ More to try:
 - Call the API with the same key:
   `curl -H "Authorization: Bearer sk_test_TwerkOSDemoStagingKeyNotASecret0000" http://staging.localhost:8080/organizations`
 - In the admin UI, **Users → Dana → Sessions** shows the app's session. Revoke it, and the app signs
-  Dana out at its next refresh.
+  Dana out at its next token refresh.
 - Point the app at Production: create an API key there (**API Keys**), then set
   `WORKOS_CLIENT_ID=client_01DEM0PR0D0000000000000000`, the new key and
   `WORKOS_API_HOSTNAME=production.localhost`.
@@ -173,7 +178,7 @@ emails appear at http://localhost:8025.
 docker rm -f twerkos twerkos-mailpit; docker network rm twerkos-demo
 ```
 
-Stop the two apps with Ctrl-C.
+Stop the two apps with Ctrl-C, and delete the `twerkos-demo` folder.
 
 ## Next
 
@@ -183,15 +188,15 @@ Stop the two apps with Ctrl-C.
 
 ## Copy this prompt
 
-Give this to a coding agent (Claude Code, for example) in a clone of this repository. It sets
+Give this to a coding agent (Claude Code, for example). It needs no copy of the repository. It sets
 everything up, checks it, and tells you where to click.
 
 ````text
-Set up a local TwerkOS demo from this repository, following docs/quickstart.md. Work from the
-repository root. Do not change any tracked file.
+Set up a local TwerkOS demo, following https://github.com/xgp/TwerkOS/blob/main/docs/quickstart.md.
+Work in a new folder named twerkos-demo in the current directory.
 
-1. Check the prerequisites: Docker running, git, Node.js 22 or later. Stop and tell me if one is
-   missing.
+1. Check the prerequisites: Docker running, curl, git, Node.js 22 or later. Stop and tell me if one
+   is missing.
 2. Pick ports. TwerkOS needs one (default 8080), the OIDC demo app 3001, the AuthKit example 3000.
    For each port in use (lsof -iTCP:<port> -sTCP:LISTEN), choose a free one instead and use it
    everywhere below: TWERKOS_PORT for TwerkOS, OIDC_APP_PORT for the OIDC app, AUTHKIT_APP_PORT
@@ -199,23 +204,28 @@ repository root. Do not change any tracked file.
 3. Check that staging.localhost and production.localhost resolve to this machine (for example,
    node -e "require('dns').lookup('staging.localhost', console.log)"). If not, tell me the
    /etc/hosts line to add and wait.
-4. Build the image: docker build -t twerkos .
-5. If a container named twerkos exists, ask me before removing it. Then start TwerkOS (H2,
-   development mode) with the demo template:
+4. In twerkos-demo, download the demo files:
+   curl -fsSL -o templates/demo.json --create-dirs https://raw.githubusercontent.com/xgp/TwerkOS/main/demo/templates/demo.json
+   curl -fsSL -o oidc-app.mjs https://raw.githubusercontent.com/xgp/TwerkOS/main/demo/oidc-app/server.mjs
+5. If a container named twerkos exists, ask me before removing it. Then, from twerkos-demo, start
+   TwerkOS (H2, development mode) with the demo template:
    docker run -d --name twerkos -p <TWERKOS_PORT>:8080
      -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin
      -e TWERKOS_PORT=<TWERKOS_PORT> -e OIDC_APP_PORT=<OIDC_APP_PORT> -e AUTHKIT_APP_PORT=<AUTHKIT_APP_PORT>
-     -v "$PWD/demo/templates:/opt/keycloak/data/twerkos-import:ro"
-     twerkos start-dev
+     -v "$PWD/templates:/opt/keycloak/data/twerkos-import:ro"
+     quay.io/garth/twerkos:latest start-dev
    Wait until docker logs twerkos shows "Applied the template demo.json". If it shows "was not
    applied" or an ERROR, show me the lines and stop.
 6. Check the WorkOS API: curl -s -H "Authorization: Bearer sk_test_TwerkOSDemoStagingKeyNotASecret0000"
    http://staging.localhost:<TWERKOS_PORT>/organizations must list Acme and Globex.
-7. Start the OIDC demo app in the background:
-   OIDC_ISSUER=http://staging.localhost:<TWERKOS_PORT>/realms/staging PORT=<OIDC_APP_PORT> node demo/oidc-app/server.mjs
+7. Start the OIDC demo app in the background, from twerkos-demo:
+   OIDC_ISSUER=http://staging.localhost:<TWERKOS_PORT>/realms/staging PORT=<OIDC_APP_PORT> node oidc-app.mjs
    Check that http://localhost:<OIDC_APP_PORT>/ answers 200.
-8. Set up the AuthKit example: run apps/fetch-example-app.sh, then write example-app/.env.local
-   with exactly these lines (use your ports):
+8. Set up the AuthKit example in twerkos-demo/authkit-app:
+   git clone https://github.com/workos/next-authkit-example.git authkit-app
+   cd authkit-app && git checkout fe32ebf9830735b53426b22d2d4d5cb19d0547ab
+   npm install && npm install --save-exact @workos-inc/authkit-nextjs@4.6.3 @workos-inc/node@12.4.0
+   Write authkit-app/.env.local with exactly these lines (use your ports):
    WORKOS_CLIENT_ID=client_01DEM0STAG1NG0000000000000
    WORKOS_API_KEY=sk_test_TwerkOSDemoStagingKeyNotASecret0000
    WORKOS_COOKIE_PASSWORD=<32 or more random characters>
@@ -223,7 +233,7 @@ repository root. Do not change any tracked file.
    WORKOS_API_HOSTNAME=staging.localhost
    WORKOS_API_PORT=<TWERKOS_PORT>
    WORKOS_API_HTTPS=false
-   Start it in the background from example-app: npx next dev -p <AUTHKIT_APP_PORT>. Check that
+   Start it in the background from authkit-app: npx next dev -p <AUTHKIT_APP_PORT>. Check that
    http://localhost:<AUTHKIT_APP_PORT>/ answers 200.
 9. Tell me, with the ports you chose:
    - Admin UI: http://localhost:<TWERKOS_PORT>/realms/master/twerkos/ (admin@demo.test /

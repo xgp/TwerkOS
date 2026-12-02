@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 
-/** A settings card: title, description, read-only label/value rows, then actions. */
+/**
+ * A settings card: title, description, read-only label/value rows, then actions. `compact` fits the
+ * label column to its labels, for a narrow card beside other content.
+ */
 export function Card({
   title,
   description,
@@ -8,7 +11,9 @@ export function Card({
   rows,
   actions,
   children,
+  compact,
 }: {
+  compact?: boolean;
   title: ReactNode;
   description?: ReactNode;
   badge?: ReactNode;
@@ -29,7 +34,7 @@ export function Card({
         {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
       </div>
       {rows && rows.length > 0 && (
-        <dl className="grid grid-cols-[13rem_1fr] gap-x-6 gap-y-2.5 border-t border-line px-5 py-4 text-sm">
+        <dl className={`grid ${compact ? "grid-cols-[auto_minmax(0,1fr)] gap-x-4" : "grid-cols-[13rem_1fr] gap-x-6"} gap-y-2.5 border-t border-line px-5 py-4 text-sm`}>
           {rows.map(([k, v], i) => (
             <div key={i} className="contents">
               <dt className="text-muted">{k}</dt>

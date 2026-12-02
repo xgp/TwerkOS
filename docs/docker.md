@@ -11,9 +11,13 @@ theme. It holds only what TwerkOS needs ([`docker/keycloak.conf`](../docker/keyc
 There is no admin account, no environment, no HTTP-only mode and no demo data. Every deployment sets
 those itself. To try it on a laptop, follow the [quickstart](quickstart.md).
 
-```
-docker build -t twerkos .
-```
+## The image
+
+`quay.io/garth/twerkos`, for linux/amd64 and linux/arm64. Every push to `main` publishes a build
+(`.github/workflows/image.yml`), tagged with its UTC time (`yyyymmddHHMMSS`, e.g. `20261202120000`)
+and as `latest`. Pin a timestamp tag in production; `latest` moves.
+
+To build it yourself from a clone: `docker build -t twerkos .` (about ten minutes the first time).
 
 ## Production
 
@@ -21,8 +25,8 @@ The default command is `start --optimized`. The image is pre-built for Postgres,
 few seconds. [`docker/docker-compose.yml`](../docker/docker-compose.yml) is a working example:
 
 ```
-cp docker/.env.example docker/.env      # fill it in
-docker compose -f docker/docker-compose.yml --env-file docker/.env up -d --build
+cp docker/.env.example docker/.env      # fill it in; set TWERKOS_TAG to a timestamp tag
+docker compose -f docker/docker-compose.yml --env-file docker/.env up -d
 ```
 
 What a deployment sets:

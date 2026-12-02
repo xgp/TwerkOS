@@ -9,9 +9,12 @@
 # the demo template mounted (docs/quickstart.md).
 
 # ---------------------------------------------------------------------------------------- build
-FROM maven:3.9.11-eclipse-temurin-21 AS build
+FROM --platform=$BUILDPLATFORM node:24.12.0-bookworm-slim AS node
+FROM --platform=$BUILDPLATFORM maven:3.9.11-eclipse-temurin-21 AS build
+# The build runs once, on the builder's own platform: its output (JARs) is the same for every
+# platform, and only the image stage below is built per platform (amd64, arm64).
 # Node for the admin UI and the sign-in theme (Keycloakify packages the theme with Maven)
-COPY --from=node:24.12.0-bookworm-slim /usr/local/ /usr/local/
+COPY --from=node /usr/local/ /usr/local/
 RUN corepack enable pnpm && corepack prepare pnpm@10.33.2 --activate
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 WORKDIR /src

@@ -1,6 +1,6 @@
 # TwerkOS in production mode with Postgres: `start --optimized`, nothing preset for a demo.
 # Copy docker/.env.example to docker/.env, fill it in, then from the repository root:
-#   docker compose -f docker/docker-compose.yml --env-file docker/.env up -d --build
+#   docker compose -f docker/docker-compose.yml --env-file docker/.env up -d
 # TLS is terminated by your proxy in front of port 8080 (docs/docker.md). For a local demo, use the
 # quickstart instead (docs/quickstart.md).
 name: twerkos
@@ -20,8 +20,8 @@ services:
     restart: unless-stopped
 
   twerkos:
-    build: ..
-    image: twerkos
+    # the published image (.github/workflows/image.yml); pin a timestamp tag in production
+    image: quay.io/garth/twerkos:${TWERKOS_TAG:-latest}
     command: ["start", "--optimized"]
     depends_on:
       postgres:

@@ -66,6 +66,8 @@ class TemplatesTest {
     RealmRepresentation production = awaitRealm("production");
     assertEquals(
         "production", production.getAttributes().get("_providerConfig.workos.environment-type"));
+    // the sign-in pages' name is the environment's until branding sets another
+    assertEquals("Production", production.getDisplayName());
 
     // the plain OIDC client of the standard flow
     ClientRepresentation oidc =

@@ -57,6 +57,8 @@ public final class Environments {
     RealmModel previous = session.getContext().getRealm();
     RealmRepresentation rep = new RealmRepresentation();
     rep.setRealm(realm);
+    // the sign-in pages' and emails' name until branding sets another (D-68)
+    rep.setDisplayName(name.trim());
     rep.setEnabled(true);
     rep.setAdminEventsEnabled(true);
     rep.setAdminEventsDetailsEnabled(true);

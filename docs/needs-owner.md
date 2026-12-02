@@ -297,7 +297,7 @@ way to get them without creating an account would be a separate first broker log
 SSO-API sign-ins that issues the profile without a Keycloak user; that is a design change in this
 extension, not done here.
 
-## 15. Publish the TwerkOS image (found writing the quickstart): open
+## 15. Publish the TwerkOS image (found writing the quickstart): decided and built (2026-12-02)
 
 **Found.** The quickstart starts by building the image from this repository (several minutes, the
 whole source tree). A published image would make it one `docker run`.
@@ -305,3 +305,7 @@ whole source tree). A published image would make it one `docker run`.
 **Recommendation.** Publish `quay.io/phasetwo/twerkos:<version>` from CI on each tag, built by the
 same `Dockerfile`, and change the quickstart's first step to a `docker pull`. Not done here: it needs
 a registry repository and CI credentials.
+
+**Decided.** The owner created `quay.io/garth/twerkos` and the repository secrets `QUAY_USERNAME` and
+`QUAY_ROBOT_TOKEN`. `.github/workflows/image.yml` publishes every push to `main` for amd64 and arm64,
+tagged with the UTC timestamp and `latest`. The quickstart pulls `latest`.
