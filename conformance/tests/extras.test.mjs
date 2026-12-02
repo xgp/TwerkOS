@@ -102,7 +102,7 @@ test('X-N1..N5 SSO API negative cases', async () => {
   const otherEnvKey = await form({ client_id: env.clientId, client_secret: b.apiKey, code: c2, grant_type: 'authorization_code' });
   assert.equal((await otherEnvKey.json()).error, 'invalid_client', "another environment's key");
   const empty = await raw('POST', '/sso/token', { body: {}, key: null });
-  assert.deepEqual(empty.body.errors.map((e) => e.field), ['client_id', 'client_secret', 'code', 'grant_type'], 'as captured');
+  assert.deepEqual(empty.body.errors.map((e) => e.field), ['client_id', 'client_secret', 'code', 'grant_type'], 'the WorkOS validation fields');
   const ok = await w.sso.getProfileAndToken({ code: c2, clientId: env.clientId });
   await fails(() => w.sso.getProfileAndToken({ code: c2, clientId: env.clientId }), 400, 'invalid_grant');
   const e2 = await fails(() => w.sso.getProfileAndToken({ code: 'nope', clientId: env.clientId }), 400, 'invalid_grant');

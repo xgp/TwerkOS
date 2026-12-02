@@ -1,4 +1,4 @@
-# Next scope: toward a fuller WorkOS clone
+# Next scope: toward fuller WorkOS API compatibility
 
 **Prepared 26 November 2026, after the proof of concept recorded in [progress.md](progress.md).**
 Analysis only. The decisions taken on it are in [next-scope-decisions.md](next-scope-decisions.md).
@@ -32,7 +32,7 @@ SDKs are unchanged: `@workos-inc/authkit-nextjs` 4.6.3 and `@workos-inc/node` 12
   - API keys and public IDs
 
   [data-model.md](data-model.md) has the details.
-- **Hosted sign-in.** It runs through Keycloak's own browser flow, then mints WorkOS-shaped codes
+- **Hosted sign-in.** It runs through Keycloak's own browser flow, then mints codes in WorkOS's format
   and tokens. It has an organization picker, and switching into an SSO-only organization goes
   through `authkit_redirect_url`.
 - **Headless grants.** These are implemented directly against Keycloak's models, without
@@ -60,7 +60,7 @@ SDKs are unchanged: `@workos-inc/authkit-nextjs` 4.6.3 and `@workos-inc/node` 12
 | X2 | Extension tables or keycloak-orgs changes | Building here first keeps Phase Two untouched. The cost is that Phase Two's own tokens, portal and SCIM ignore the extension's state, such as `inactive` | Build here and list each leak. Move an item to keycloak-orgs only when a leak matters |
 | X3 | Roles and permissions model | WorkOS has environment roles with permission slugs, several roles per member, and organization roles. Phase Two has per-org roles without permissions. The migrator puts permissions in role descriptions | Realm roles with permissions in role attributes, mirrored into each organization as Phase Two org roles. Agree it with the migrator |
 | X4 | Pagination | Phase Two offers offset paging only | Real cursors (keyset) through JPQL, or opaque offset cursors that are unstable while data changes |
-| X5 | Write-side ground truth and `Idempotency-Key` | Response shapes for writes have not been captured. The Node SDK sends `Idempotency-Key` on POSTs | Extend `conformance/capture-real.mjs` to the write operations. Decide whether to honour the key |
+| X5 | Write-side behaviour and `Idempotency-Key` | Response formats for writes are not yet confirmed. The Node SDK sends `Idempotency-Key` on POSTs | Confirm the write operations' responses. Decide whether to honour the key |
 | X6 | What the compatibility claim covers | Today it is "AuthKit sign-in". Other server SDKs call the same API. `authkit-js` is blocked because its cookie contract is unpublished (GAP-07) | Grow the claim to the Organizations and User Management API. Certify SDKs explicitly |
 
 ## 3. Features by how much Keycloak and Phase Two already provide

@@ -7,6 +7,7 @@ import { environment, uniqueEmail, PASSWORD, ROOT } from '../lib/env.mjs';
 import { suite, fails, tag, newUser, kc, kcUserId } from '../lib/suite.mjs';
 import { sql } from '../lib/checks.mjs';
 import { receiver } from '../lib/hook-receiver.mjs';
+import { eventSchemas, SPEC_VERSION } from '../lib/event-schemas.mjs';
 
 const S = suite('events');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -22,20 +23,12 @@ async function eventsSince(w, names, from, extra = {}) {
   }
   return out;
 }
-/** The key sets real WorkOS sent for each event type (captures/workos-real/next-scope/events.json and webhooks.json). */
-function capturedShapes() {
-  const shapes = {};
-  for (const f of ['events', 'webhooks']) for (const e of JSON.parse(readFileSync(new URL(`captures/workos-real/next-scope/${f}.json`, ROOT), 'utf8'))) {
-    for (const ev of e.events ?? (e.webhook_delivery ? [e.webhook_delivery.body] : [])) (shapes[ev.event] ??= new Set()).add(JSON.stringify(keys(ev.data)));
-  }
-  return shapes;
-}
 const ALL = ['user.created', 'user.updated', 'user.deleted', 'organization.created', 'organization.updated', 'organization.deleted', 'organization_domain.created', 'organization_domain.updated', 'organization_domain.deleted', 'organization_domain.verified',
   'organization_membership.created', 'organization_membership.updated', 'organization_membership.deleted', 'invitation.created', 'invitation.accepted', 'invitation.revoked', 'invitation.resent',
   'role.created', 'role.updated', 'organization_role.created', 'organization_role.updated', 'organization_role.deleted', 'permission.created', 'permission.updated', 'permission.deleted',
   'session.created', 'session.revoked', 'authentication.password_succeeded', 'authentication.password_failed', 'authentication.magic_auth_succeeded', 'magic_auth.created', 'connection.deleted'];
 
-test('E1 each write through the API appends one event, shaped as real WorkOS shapes it', async () => {
+test('E1 each write through the API appends one event, with the data keys of its schema in the WorkOS OpenAPI document', async () => {
   const { w, um, env, raw, wire, save, note } = await S.setup('E1');
   const t = tag(), from = new Date(Date.now() - 1000).toISOString();
   const expect = [];
@@ -73,26 +66,29 @@ test('E1 each write through the API appends one event, shaped as real WorkOS sha
   // role.updated also follows the permission delete (the permission leaves the role); everything else is one event per write
   assert.deepEqual(got.map((e) => e.event).filter((n) => n !== 'role.updated'), expect.filter((n) => n !== 'role.updated'), 'one event per write, in order');
   assert.ok(got.filter((e) => e.event === 'role.updated').length >= 1);
-  const shapes = capturedShapes();
+  const schemas = eventSchemas();
   const compared = [];
-  // shapes are compared on the wire (the SDK renames keys): the same events, read raw
+  // data keys are compared on the wire (the SDK renames keys): the same events, read raw
   const wireEvents = [];
   for (let after; ;) {
     const r = await raw('GET', `/events?${ALL.map((n) => `events=${n}`).join('&')}&limit=100${after ? `&after=${after}` : `&range_start=${from}`}`);
     wireEvents.push(...r.body.data); after = r.body.list_metadata.after; if (!after) break;
   }
+  const differences = [];
   for (const e of wireEvents.filter(mine)) {
     assert.match(e.id, /^event_[0-9A-Z]{26}$/);
     assert.ok(e.created_at);
-    if (!shapes[e.event]) continue; // not captured from real WorkOS (organization_role.deleted, session.revoked, invitation.resent, role.created)
-    const allowed = [...shapes[e.event]].map((x) => JSON.parse(x));
-    // session.created was captured for a session without an organization; with one, organization_id is present
-    const k = keys(e.data).filter((x) => !(e.event === 'session.created' && x === 'organization_id'));
-    assert.ok(allowed.some((a) => JSON.stringify(a) === JSON.stringify(k)), `${e.event}: keys ${k.join(',')} are not a captured shape (${allowed.map((a) => a.join(',')).join(' | ')})`);
+    const schema = schemas[e.event];
+    if (!schema) continue;
+    const k = keys(e.data);
+    const extra = k.filter((x) => !schema.properties.has(x));
+    const missing = [...schema.required].filter((x) => !k.includes(x));
+    if (extra.length || missing.length) differences.push(`${e.event}: not in the schema ${extra.join(',') || '-'}; required but absent ${missing.join(',') || '-'}`);
     compared.push(e.event);
   }
-  note(`event types whose data keys equal a shape captured from real WorkOS: ${[...new Set(compared)].join(', ')}`);
-  note(`event types produced here that the capture did not include: ${[...new Set(got.map((e) => e.event))].filter((n) => !shapes[n]).join(', ')}`);
+  assert.deepEqual(differences, [], `event data against @workos/openapi-spec ${SPEC_VERSION}`);
+  note(`event types whose data keys match their schema in @workos/openapi-spec ${SPEC_VERSION}: ${[...new Set(compared)].join(', ')}`);
+  note(`event types produced here that the spec does not define: ${[...new Set(got.map((e) => e.event))].filter((n) => !schemas[n]).join(', ') || 'none'}`);
   const created = got.find((e) => e.event === 'user.created');
   assert.equal(created.data.email, u.email);
   assert.deepEqual(got.find((e) => e.event === 'authentication.password_failed').data.error, { code: 'invalid_credentials', message: `Invalid credentials for '${u.email}'.` });
@@ -125,7 +121,7 @@ test('E2 listEvents: oldest first, the after cursor, ranges, the organization fi
   assert.ok(forA.data.every((e) => JSON.stringify(e.data).includes(a.id)));
   assert.deepEqual((await raw('GET', '/events?events=user.created&organization_id=org_01XXXXXXXXXXXXXXXXXXXXXXXX')).body, { object: 'list', data: [], list_metadata: { after: null } });
   assert.deepEqual((await raw('GET', '/events?events=user.created&after=event_01XXXXXXXXXXXXXXXXXXXXXXXX')).body, { object: 'list', data: [], list_metadata: { after: null } });
-  // `before` and `order` are ignored, as real WorkOS ignores them
+  // `before` and `order` are ignored, as WorkOS ignores them
   const ign = await raw('GET', `/events?events=user.created&range_start=${from}&order=desc&before=${all[3].id}&limit=1`);
   assert.equal(ign.body.data[0].id, p1.body.data[0].id);
   const brackets = await raw('GET', `/events?events[]=user.created&range_start=${from}&limit=1`);
@@ -230,7 +226,7 @@ test('E5 a delivery whose WorkOS-Signature the unchanged SDK accepts; E7 unsubsc
     assert.ok(d, 'delivered');
     assert.equal(d.headers['content-type'], 'application/json');
     const sig = d.headers['workos-signature'];
-    assert.match(sig, /^t=\d{13}, v1=[0-9a-f]{64}$/, 'the header as real WorkOS sends it');
+    assert.match(sig, /^t=\d{13}, v1=[0-9a-f]{64}$/, 'the header as WorkOS sends it');
     // the unchanged SDK verifies it: from the raw body, as an app's webhook route would
     const event = await w.webhooks.constructEvent({ payload: JSON.parse(d.body), sigHeader: sig, secret: ep.secret });
     assert.equal(event.event, 'user.created');
@@ -317,7 +313,7 @@ test('E6 delivery is durable: a failing endpoint is retried with back-off, and a
 test('E-N1, E-N2, E-N4, E-N6 event negative cases', async () => {
   const { w, um, raw, save } = await S.setup('E-N');
   const t = tag(), from = new Date(Date.now() - 1000).toISOString();
-  // N1, N2: as captured
+  // N1, N2: the WorkOS error bodies
   assert.deepEqual((await raw('GET', '/events?limit=1')).body, { message: 'One or more event names (e.g. dsync.user.created) must be provided using the events parameter.', code: 'invalid_events_request' });
   const unk = await raw('GET', '/events?events=nope.nope&limit=1');
   assert.equal(unk.status, 400);

@@ -173,10 +173,10 @@ test('R-N1..N6, N8, N9 role and permission negative cases', async () => {
   assert.equal((await fails(() => w.authorization.createEnvironmentRole({ slug: `dup-${t}`, name: 'Dup' }), 409, 'role_slug_conflict')).message, 'Role slug already in use');
   await fails(() => w.authorization.createOrganizationRole(o.id, { slug: `org-dup-${t}`, name: 'Dup' }), 409, 'organization_role_slug_conflict');
   assert.equal((await fails(() => w.authorization.createPermission({ slug: `dup:p-${t}`, name: 'Dup' }), 409, 'permission_slug_conflict')).message, 'Permission slug already in use.');
-  // N2 invalid slugs, with the captured sentences
+  // N2 invalid slugs, with the WorkOS messages
   const s1 = await raw('POST', '/authorization/roles', { body: { slug: 'Bad Slug', name: 'x' } });
   assert.deepEqual(s1.body, { message: 'Validation failed', errors: [{ field: 'slug', code: 'Slug must contain only lowercase letters, numbers, hyphens and underscores, and cannot have leading, trailing, or consecutive separators.' }] });
-  const s2 = await raw('POST', `/authorization/organizations/${o.id}/roles`, { body: { slug: `capture-${t}`, name: 'x' } });
+  const s2 = await raw('POST', `/authorization/organizations/${o.id}/roles`, { body: { slug: `noprefix-${t}`, name: 'x' } });
   assert.equal(s2.status, 422);
   assert.equal(s2.body.errors[0].code, "Slug must be prefixed with 'org-', contain only lowercase letters, numbers, hyphens and underscores, and cannot have leading, trailing, or consecutive separators.");
   const s3 = await raw('POST', '/authorization/permissions', { body: { slug: 'Not A Slug!', name: 'x' } });
@@ -217,7 +217,7 @@ test('R-N1..N6, N8, N9 role and permission negative cases', async () => {
   save();
 });
 
-test('R-N7 with several roles disabled for the environment, role_slugs is refused as real WorkOS refuses it', async () => {
+test('R-N7 with several roles disabled for the environment, role_slugs is refused as WorkOS refuses it', async () => {
   const { w, um, save } = await S.setup('R-N7', 'env-b');
   const o = await w.organizations.createOrganization({ name: `Org ${tag()}` });
   const u = await newUser(um);

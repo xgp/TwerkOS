@@ -47,7 +47,7 @@ public class InvitationsResource {
       @QueryParam("order") String order) {
     return api.read(
         () -> {
-          // this list answers a bad limit in User Management's error shape (captured)
+          // this list answers a bad limit in User Management's error format
           if (limit != null)
             try {
               if (Integer.parseInt(limit.trim()) < 1) throw new NumberFormatException();

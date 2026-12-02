@@ -4,7 +4,7 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/user_management/users",
       "body": {
-        "email": "ns-mwxyrrzt0@example.test",
+        "email": "ns-mx65stbb0@example.test",
         "password": "<redacted:28>",
         "email_verified": true
       }
@@ -13,8 +13,8 @@
       "status": 201,
       "body": {
         "object": "user",
-        "id": "user_01M8CPBK49A0WQFF7FARQYJY1G",
-        "email": "ns-mwxyrrzt0@example.test",
+        "id": "user_01M8VEY43PQJP9C07XEQD5ZQXE",
+        "email": "ns-mx65stbb0@example.test",
         "email_verified": true,
         "first_name": null,
         "last_name": null,
@@ -23,14 +23,14 @@
         "metadata": {},
         "last_sign_in_at": null,
         "locale": null,
-        "created_at": "2026-11-26T19:47:11.610Z",
-        "updated_at": "2026-11-26T19:47:11.610Z",
+        "created_at": "2026-12-02T13:26:06.696Z",
+        "updated_at": "2026-12-02T13:26:06.696Z",
         "external_id": null
       }
     }
   },
   {
-    "note": "login methods offered: ENV-A Select login method Email Password Sign in by entering your password. Email OTP Sign in with a one-time-password that will be sent to your email."
+    "note": "login methods offered: ns-mx65stbb0@example.test Password Sign in by entering your password. Email OTP Sign in with a one-time-password that will be sent to your email."
   },
   {
     "note": "email subject: Your access code for env-a"
@@ -51,35 +51,35 @@
       "body": {
         "user": {
           "object": "user",
-          "id": "user_01M8CPBK49A0WQFF7FARQYJY1G",
-          "email": "ns-mwxyrrzt0@example.test",
+          "id": "user_01M8VEY43PQJP9C07XEQD5ZQXE",
+          "email": "ns-mx65stbb0@example.test",
           "email_verified": true,
           "first_name": null,
           "last_name": null,
           "name": null,
           "profile_picture_url": null,
           "metadata": {},
-          "last_sign_in_at": "2026-11-26T19:47:12.127Z",
+          "last_sign_in_at": "2026-12-02T13:26:10.586Z",
           "locale": null,
-          "created_at": "2026-11-26T19:47:11.610Z",
-          "updated_at": "2026-11-26T19:47:11.610Z",
+          "created_at": "2026-12-02T13:26:06.696Z",
+          "updated_at": "2026-12-02T13:26:06.696Z",
           "external_id": null
         },
         "organization_id": null,
         "access_token": {
           "<jwt claims>": {
             "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
-            "sub": "user_01M8CPBK49A0WQFF7FARQYJY1G",
-            "sid": "session_01M8CPBKKZK2AXBW19ZF10WTCN",
-            "jti": "01M8CPBKM5DRGPBNHJ4FMNYM1A",
+            "sub": "user_01M8VEY43PQJP9C07XEQD5ZQXE",
+            "sid": "session_01M8VEY7WT5JEYWJRH0HW1W40A",
+            "jti": "01M8VEY7X0KXC1Y5A020GA39EX",
             "client_id": "client_01TWERK0SENVA0000000000AAA",
             "aud": "client_01TWERK0SENVA0000000000AAA",
-            "auth_time": 1795722432,
-            "iat": 1795722432,
-            "exp": 1795722492
+            "auth_time": 1796217970,
+            "iat": 1796217970,
+            "exp": 1796218030
           }
         },
-        "refresh_token": "<redacted:43:fp=c5e97dc4>",
+        "refresh_token": "<redacted:43:fp=fae35059>",
         "authentication_method": "MagicAuth"
       }
     }
@@ -87,7 +87,7 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/user_management/users/user_01M8CPBK49A0WQFF7FARQYJY1G/sessions?order=desc",
+      "url": "https://env-a.localhost:8443/user_management/users/user_01M8VEY43PQJP9C07XEQD5ZQXE/sessions?order=desc",
       "body": null
     },
     "response": {
@@ -97,17 +97,17 @@
         "data": [
           {
             "object": "session",
-            "id": "session_01M8CPBKKZK2AXBW19ZF10WTCN",
-            "user_id": "user_01M8CPBK49A0WQFF7FARQYJY1G",
+            "id": "session_01M8VEY7WT5JEYWJRH0HW1W40A",
+            "user_id": "user_01M8VEY43PQJP9C07XEQD5ZQXE",
             "organization_id": null,
             "status": "active",
             "auth_method": "magic_auth",
             "ip_address": null,
             "user_agent": null,
-            "expires_at": "2026-12-26T19:47:12.127Z",
+            "expires_at": "2027-01-01T13:26:10.586Z",
             "ended_at": null,
-            "created_at": "2026-11-26T19:47:12.127Z",
-            "updated_at": "2026-11-26T19:47:12.127Z"
+            "created_at": "2026-12-02T13:26:10.586Z",
+            "updated_at": "2026-12-02T13:26:10.586Z"
           }
         ],
         "list_metadata": {

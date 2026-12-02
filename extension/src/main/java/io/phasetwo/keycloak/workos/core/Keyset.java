@@ -15,7 +15,7 @@ import java.util.function.Function;
  * every page is one bounded query starting at the cursor's key, so pages stay stable while rows are
  * added or removed, and no list is read whole.
  *
- * <p>Semantics as captured from real WorkOS (captures/workos-real/next-scope/followup.json):
+ * <p>The WorkOS cursor semantics:
  * {@code after} and {@code before} are relative to the list's order (default {@code desc});
  * {@code list_metadata.after} is the last ID when rows follow, {@code before} the first ID when rows
  * precede; an unknown cursor is an empty page; both cursors together are refused.

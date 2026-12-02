@@ -201,8 +201,8 @@ outside the WorkOS API (admin console, Phase Two API and portal).
 The admin UI (`dashboard/events`, `dashboard/webhooks`) filters the log by event names, date range,
 organization, user and ID, exports it as CSV or JSON lines, and shows each delivery with its attempt,
 HTTP status and the first 4 KB of the answer. It resends a delivery, sends test events (a sample per
-event type, `src/main/resources/workos/webhook-samples.json`, built from captures of WorkOS by
-`../tools/webhook-samples.py`, with fresh IDs) marked `test`, and reveals the signing secret (audited
+event type, `src/main/resources/workos/webhook-samples.json`, synthetic, with the keys of WorkOS's
+event schemas, built by `../tools/webhook-samples.py`, with fresh IDs) marked `test`, and reveals the signing secret (audited
 by an admin event that does not carry it). Finished deliveries are kept 30 days, events 30 days.
 
 ### Email

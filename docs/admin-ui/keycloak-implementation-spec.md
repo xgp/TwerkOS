@@ -1,7 +1,6 @@
 # Admin UI on Keycloak: implementation specification
 
-How each part of the WorkOS dashboard ([workos-dashboard-spec.md](workos-dashboard-spec.md)) is
-built on Keycloak, Phase Two's extensions and this repository's extension (`extension/`). The order
+How each part of the TwerkOS admin UI is built on Keycloak, Phase Two's extensions and this repository's extension (`extension/`). The order
 of work and the acceptance tests are in [build-plan.md](build-plan.md). What Auth.it contributes
 is in [authit-review.md](authit-review.md).
 
@@ -134,7 +133,7 @@ roles:
 **UI-D5: the SPA speaks WorkOS objects through a dashboard API.**
 - The dashboard API is a new sub-resource of the extension's admin resource:
   `/admin/realms/{realm}/workos/dashboard/…`.
-- It returns the same WorkOS-shaped representations the public API returns (`user`,
+- It returns the same representations, in WorkOS's format, the public API returns (`user`,
   `organization`, `organization_membership`, `invitation`, `role`, `event`, …). It reuses the
   extension's `core` services, so the WorkOS-ID ↔ Keycloak-ID mapping and WorkOS semantics live in
   one place.
@@ -158,7 +157,7 @@ roles:
 
 ## 2. Dashboard API conventions
 
-### 2.1 Shape
+### 2.1 Format
 - JSON in WorkOS style: `snake_case` fields, lists as `{"data": [...], "list_metadata": {"before",
   "after"}}`, and cursor pagination with `limit` (default 25, max 100).
 - Errors reuse the extension's `Respond` helpers: 400 `{code, message, errors[]}`, 403, 404,
@@ -720,7 +719,7 @@ Emails per hosted flow and the toggle that governs each (validated in step 0):
 ## 9. Events, webhooks, activity
 
 ### 9.1 Events
-- The extension's event store (`WosEventEntity`), already WorkOS-shaped.
+- The extension's event store (`WosEventEntity`), already in WorkOS's format.
 - The dashboard API adds filters by event names, date range, `organization_id` and `user_id`, plus
   export (CSV and JSON lines).
 - Retention: the existing purge job; the setting `_providerConfig.workos.events.retention-days` has
@@ -734,8 +733,7 @@ Emails per hosted flow and the toggle that governs each (validated in step 0):
   - delivery detail: attempt number, request body, response status and body (the first 4 KB are
     stored);
   - resend (a new delivery of the same event);
-  - send a test event: a sample payload per event type, from `captures/workos-real/next-scope` with
-    the IDs replaced, marked `test` so the Live/Test filter separates them;
+  - send a test event: a synthetic sample payload per event type, with fresh IDs, marked `test` so the Live/Test filter separates them;
   - disable/enable;
   - reveal the signing secret (`requireManageRealm`, audited);
   - delete (`confirm: "DELETE ENDPOINT"`).

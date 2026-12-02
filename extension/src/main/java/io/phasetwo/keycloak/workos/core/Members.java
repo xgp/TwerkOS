@@ -103,7 +103,7 @@ public final class Members {
           "Pending organization memberships cannot be reactivated. The invite must be accepted instead.");
     if (o.hasMembership(u)) {
       // WorkOS answers with the existing membership; one that was inactive becomes active with the
-      // given or default role (captured)
+      // given or default role
       boolean inactive = "inactive".equals(dir.status(o, u));
       if (inactive) o.getMembershipDetails(u).removeAttribute(Directory.STATUS_ATTR);
       if (inactive || given != null) {
@@ -394,7 +394,7 @@ public final class Members {
     };
   }
 
-  /** A pending row of an invited address with no account, shaped like a membership (user null). */
+  /** A pending row of an invited address with no account, with a membership's fields (user null). */
   public Map<String, Object> invitedJson(OrganizationModel o, WosInvitationEntity i) {
     List<String> slugs = Invitations.roleSlugs(i);
     List<String> rs = slugs.isEmpty() ? List.of(roles.defaultRole()) : slugs;

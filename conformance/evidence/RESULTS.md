@@ -1,6 +1,6 @@
 # Acceptance results
 
-Generated 2026-11-26T19:57:15.051Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
+Generated 2026-12-02T13:47:26.390Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
 
 | Run | Passed | Failed | Skipped |
 |---|---|---|---|
@@ -51,7 +51,7 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 
 | Check | Pins (12.3.0) | Latest (12.4.0) |
 |---|---|---|
-| E1 each write through the API appends one event, shaped as real WorkOS shapes it | passed | passed |
+| E1 each write through the API appends one event, with the data keys of its schema in the WorkOS OpenAPI document | passed | passed |
 | E2 listEvents: oldest first, the after cursor, ranges, the organization filter, the envelope | passed | passed |
 | E3 changes made outside the API reach the log through the listener | passed | passed |
 | E4 webhook endpoints: create (secret), list, get, update, delete; E-N3 their validation | passed | passed |
@@ -74,20 +74,19 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 | Check | Pins (12.3.0) | Latest (12.4.0) |
 |---|---|---|
 | G1 lists page through the database: 250 organizations, 120 users and memberships, each row exactly once in both orders, one bounded query per page | passed | passed |
-| G2, G3 cursor semantics as captured from real WorkOS; limit and order validation | passed | passed |
+| G2, G3 WorkOS cursor semantics; limit and order validation | passed | passed |
 | G4 a row added or removed between two pages neither repeats nor hides another row | passed | passed |
 | G5 the purge job removes expired and used rows past their retention, and nothing still valid | passed | passed |
 | G6, G7 deleting a user in the Keycloak admin console removes the extension's rows and ends their sessions; the listener is enabled for every environment | passed | passed |
 | G8 Idempotency-Key: a replay returns the first response and creates nothing; key hashed, response encrypted; G-N1..N3 | passed | passed |
 | G-N4 a cursor of another environment is an empty page | passed | passed |
-| G9 captures of every new operation exist, without secrets or the environment's other records | passed | passed |
 
 ## headless
 
 | Check | Pins (12.3.0) | Latest (12.4.0) | WorkOS emulator 0.20.0 |
 |---|---|---|---|
 | H1 password sign-in: one org, verified, no MFA; session refreshes, switches and signs out like a hosted one | passed | passed | FAILED: The expression evaluated to a falsy value:    assert.ok(Array.isArray(claims.permissions)) |
-| H2 wrong password: invalid_credentials in the code/message shape, no tokens | passed | passed | passed |
+| H2 wrong password: invalid_credentials as a code and a message, no tokens | passed | passed | not run |
 | H3 unverified email: email_verification_required, emailed code completes the sign-in, method Password | passed | passed | passed |
 | H4 TOTP: mfa_challenge lists the factor; challenge + authenticateWithTotp completes | passed | passed | FAILED: Expected values to be strictly equal:  false !== true |
 | H5 enrolment: factor listed and challenged only after its enrolment challenge is verified | passed | passed | FAILED: Expected values to be strictly equal:  false !== true |
@@ -131,7 +130,7 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 
 | Check | Pins (12.3.0) | Latest (12.4.0) |
 |---|---|---|
-| I1 sendInvitation: shape, default expiry and role, a templated email, a Phase Two row while pending; I9 token stored hashed and encrypted | passed | passed |
+| I1 sendInvitation: fields, default expiry and role, a templated email, a Phase Two row while pending; I9 token stored hashed and encrypted | passed | passed |
 | I2 get, find by token, list by organization and by email, resend | passed | passed |
 | I3 revoke, I4 accept: states, the Phase Two row removed, the Phase Two membership with the invitation's roles | passed | passed |
 | I5 headless: a password sign-in with the invitation token accepts it and lands in the organization; createMagicAuth with the token accepts for that email | passed | passed |
@@ -154,14 +153,14 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 | W-N1..N7 organization negative cases | passed | passed |
 | W5, W6 organization domains: create (pending, dns, token), get, verify without a record, delete | passed | passed |
 | W7 a domain verified through its DNS TXT record becomes verified, and routing follows it | passed | passed |
-| W8 NS-14: a domain another organization has verified cannot be added or verified; with the setting off, WorkOS's captured behaviour applies | passed | passed |
+| W8 NS-14: a domain another organization has verified cannot be added or verified; with the setting off, WorkOS's behaviour applies | passed | passed |
 | W9 a conflict made out of band in Phase Two is logged, and domain routing picks neither organization | passed | passed |
 | W-N8..N11 domain negative cases | passed | passed |
 | W10, W12 updateUser: names, metadata, external_id, locale, email_verified, password; get by external ID | passed | passed |
 | W11 email change: unverified unless vouched for; the new address signs in, the old one does not | passed | passed |
 | W13 deleteUser: 200, then gone with memberships, sessions and every row of the extension | passed | passed |
 | W-N12..N16 user negative cases | passed | passed |
-| W14, W15 createOrganizationMembership: default role, given role, object shape; an existing one is returned, an inactive one reactivated | passed | passed |
+| W14, W15 createOrganizationMembership: default role, given role, object fields; an existing one is returned, an inactive one reactivated | passed | passed |
 | W16 updateOrganizationMembership (role, several roles) and deleteOrganizationMembership | passed | passed |
 | W17 deleteConnection removes the identity provider | passed | passed |
 | W-N17..N21 membership negative cases | passed | passed |
@@ -191,6 +190,7 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 | P3 (SAML) first enterprise sign-in creates a verified user and a membership; session scoped to the organization, method SSO | passed | passed |
 | P4 an email in the verified domain of an SSO-required organization is routed to its IdP from the hosted page | passed | passed |
 | P5 listConnections shows each enterprise connection with its organization, type and state; Google is not listed | passed | passed |
+| P7 just-in-time provisioning off (admin UI): a new SSO user of the verified domain is refused with organization_membership_required; on again, provisioned | passed | passed |
 | N-P enterprise sign-in with an email outside the organization's verified domains is not joined to it | passed | passed |
 | N-P enterprise sign-in matching an existing account whose email is unverified does not link without verification | passed | passed |
 | N-P connection_id from another environment is refused before any redirect | passed | passed |
@@ -208,7 +208,7 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 | R5, R6 a membership with several roles: role, roles and the union of permissions in the token; changes show on refresh | passed | passed |
 | R7 the default role goes to memberships created without one, and can be changed per environment | passed | passed |
 | R-N1..N6, N8, N9 role and permission negative cases | passed | passed |
-| R-N7 with several roles disabled for the environment, role_slugs is refused as real WorkOS refuses it | passed | passed |
+| R-N7 with several roles disabled for the environment, role_slugs is refused as WorkOS refuses it | passed | passed |
 
 ## python (workos 10.9.0)
 

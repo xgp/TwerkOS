@@ -19,7 +19,7 @@ import org.keycloak.jose.jwk.JWKBuilder;
 import org.keycloak.jose.jws.JWSBuilder;
 
 /**
- * Mints WorkOS-shaped access tokens, signed RS256 with the environment realm's active key, and
+ * Mints access tokens with WorkOS's claims, signed RS256 with the environment realm's active key, and
  * publishes the matching JWKS and discovery document.
  */
 @lombok.extern.jbosslog.JBossLog
@@ -50,7 +50,7 @@ public final class Tokens {
             .with("jti", Ids.ulid());
     if (c.orgId() != null) {
       // `role` is the first role by priority, `roles` all of them, `permissions` their union (as
-      // captured from real WorkOS)
+      // WorkOS issues them)
       claims
           .with("org_id", c.orgId())
           .with("role", c.roles().get(0))

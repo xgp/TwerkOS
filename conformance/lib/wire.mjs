@@ -15,7 +15,7 @@ export function redact(v, path = '') {
       if (k === 'access_token' && typeof x === 'string' && x.split('.').length === 3) {
         try { o[k] = { '<jwt claims>': decodeJwt(x) }; } catch { o[k] = '<redacted>'; }
       } else if (k === 'refresh_token' && typeof x === 'string') o[k] = `<redacted:${x.length}:fp=${createHash('sha256').update(x).digest('hex').slice(0, 8)}>`;
-      // a refresh token keeps a short one-way fingerprint so captures can show whether two responses carry the same token
+      // a refresh token keeps a short one-way fingerprint so the evidence can show whether two responses carry the same token
       else if (SECRET_KEYS.includes(k) && typeof x === 'string' && !(k === 'code' && (/^[a-z][a-z0-9_]*$/.test(x) || /\s/.test(x) || 'field' in v))) o[k] = `<redacted:${x.length}>`;
       // (a `code` that is a snake_case identifier, or the sentence of a field validation error, is not a secret and is kept)
       else o[k] = redact(x, `${path}.${k}`);

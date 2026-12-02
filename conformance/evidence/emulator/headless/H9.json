@@ -2,9 +2,9 @@
   {
     "request": {
       "method": "POST",
-      "url": "http://localhost:50713/user_management/users",
+      "url": "http://localhost:55581/user_management/users",
       "body": {
-        "email": "created-mwidg9sti@example.test",
+        "email": "created-mx66krdqi@example.test",
         "password": "<redacted:28>",
         "email_verified": true
       }
@@ -13,7 +13,7 @@
       "status": 201,
       "body": {
         "object": "user",
-        "email": "created-mwidg9sti@example.test",
+        "email": "created-mx66krdqi@example.test",
         "name": null,
         "first_name": null,
         "last_name": null,
@@ -23,21 +23,21 @@
         "external_id": null,
         "metadata": {},
         "locale": null,
-        "id": "user_01M7GK7JQKHJNKNK79FW9ENDWC",
-        "created_at": "2026-11-15T21:53:50.239Z",
-        "updated_at": "2026-11-15T21:53:50.239Z"
+        "id": "user_01M8VG5XF7GQBD8R1R0SFFVNM1",
+        "created_at": "2026-12-02T13:47:50.559Z",
+        "updated_at": "2026-12-02T13:47:50.559Z"
       }
     }
   },
   {
     "request": {
       "method": "POST",
-      "url": "http://localhost:50713/user_management/authenticate",
+      "url": "http://localhost:55581/user_management/authenticate",
       "body": {
         "grant_type": "password",
         "client_id": "client_01EMULATORENVA0000000000AA",
         "client_secret": "<redacted:15>",
-        "email": "created-mwidg9sti@example.test",
+        "email": "created-mx66krdqi@example.test",
         "password": "<redacted:28>"
       }
     },
@@ -46,35 +46,35 @@
       "body": {
         "user": {
           "object": "user",
-          "email": "created-mwidg9sti@example.test",
+          "email": "created-mx66krdqi@example.test",
           "name": null,
           "first_name": null,
           "last_name": null,
           "email_verified": true,
           "profile_picture_url": null,
-          "last_sign_in_at": "2026-11-15T21:53:50.239Z",
+          "last_sign_in_at": "2026-12-02T13:47:50.559Z",
           "external_id": null,
           "metadata": {},
           "locale": null,
-          "id": "user_01M7GK7JQKHJNKNK79FW9ENDWC",
-          "created_at": "2026-11-15T21:53:50.239Z",
-          "updated_at": "2026-11-15T21:53:50.239Z"
+          "id": "user_01M8VG5XF7GQBD8R1R0SFFVNM1",
+          "created_at": "2026-12-02T13:47:50.559Z",
+          "updated_at": "2026-12-02T13:47:50.559Z"
         },
         "organization_id": null,
         "access_token": {
           "<jwt claims>": {
-            "sub": "user_01M7GK7JQKHJNKNK79FW9ENDWC",
-            "sid": "session_01M7GK7JQN8AZ595Y0EWW4MA6Q",
-            "jti": "01M7GK7JQQF63GTAAJD5N5KRW2",
+            "sub": "user_01M8VG5XF7GQBD8R1R0SFFVNM1",
+            "sid": "session_01M8VG5XF9421SE40FFWAR1NF9",
+            "jti": "01M8VG5XFBGERD74404BP0VHRH",
             "client_id": "client_01EMULATORENVA0000000000AA",
-            "auth_time": 1794779630,
+            "auth_time": 1796219270,
             "aud": "client_01EMULATORENVA0000000000AA",
-            "iss": "http://localhost:50713/user_management/client_01EMULATORENVA0000000000AA",
-            "iat": 1794779630,
-            "exp": 1794779930
+            "iss": "http://localhost:55581/user_management/client_01EMULATORENVA0000000000AA",
+            "iat": 1796219270,
+            "exp": 1796219570
           }
         },
-        "refresh_token": "<redacted:30>",
+        "refresh_token": "<redacted:30:fp=697c2c84>",
         "authentication_method": "Password",
         "sealed_session": null
       }
@@ -83,9 +83,9 @@
   {
     "request": {
       "method": "POST",
-      "url": "http://localhost:50713/user_management/users",
+      "url": "http://localhost:55581/user_management/users",
       "body": {
-        "email": "weak-mwidg9swj@example.test",
+        "email": "weak-mx66krdsj@example.test",
         "password": "<redacted:5>"
       }
     },
@@ -115,9 +115,9 @@
   {
     "request": {
       "method": "POST",
-      "url": "http://localhost:50713/user_management/users",
+      "url": "http://localhost:55581/user_management/users",
       "body": {
-        "email": "created-mwidg9sti@example.test",
+        "email": "created-mx66krdqi@example.test",
         "password": "<redacted:28>"
       }
     },

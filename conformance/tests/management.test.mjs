@@ -50,7 +50,7 @@ test('W2 get, get by external ID, update (name, metadata with null removal, exte
   assert.equal(u3.externalId, null);
   const u4 = await w.organizations.updateOrganization({ organization: o.id, domainData: [{ domain: `a-${t}.example.test`, state: 'verified' }, { domain: `c-${t}.example.test`, state: 'pending' }] });
   assert.deepEqual(u4.domains.map((d) => `${d.domain}:${d.state}`).sort(), [`a-${t}.example.test:verified`, `c-${t}.example.test:pending`]);
-  assert.notEqual(u4.domains.find((d) => d.domain.startsWith('a-')).id, o.domains[0].id, 'domain objects are made anew, as real WorkOS does');
+  assert.notEqual(u4.domains.find((d) => d.domain.startsWith('a-')).id, o.domains[0].id, 'domain objects are made anew, as WorkOS does');
   const u5 = await w.organizations.updateOrganization({ organization: o.id, domainData: [] });
   assert.deepEqual(u5.domains, []);
   save();
@@ -110,7 +110,7 @@ test('W-N1..N7 organization negative cases', async () => {
   // another environment does not know this organization
   const b = await environment('env-b');
   await fails(() => b.workos.organizations.getOrganization(o.id), 404, 'entity_not_found');
-  // a duplicate name is allowed, as in real WorkOS
+  // a duplicate name is allowed, as in WorkOS
   const dup = await w.organizations.createOrganization({ name: `Org ${t}` });
   assert.notEqual(dup.id, o.id);
   assert.equal(dup.name, o.name);
@@ -176,7 +176,7 @@ test('W7 a domain verified through its DNS TXT record becomes verified, and rout
   save();
 });
 
-test('W8 NS-14: a domain another organization has verified cannot be added or verified; with the setting off, WorkOS\'s captured behaviour applies', async () => {
+test('W8 NS-14: a domain another organization has verified cannot be added or verified; with the setting off, WorkOS\'s behaviour applies', async () => {
   const { w, env, raw, save, note } = await S.setup('W8');
   const t = tag();
   const a = await w.organizations.createOrganization({ name: `Org a ${t}`, domainData: [{ domain: `u-${t}.example.test`, state: 'verified' }] });
@@ -196,7 +196,7 @@ test('W8 NS-14: a domain another organization has verified cannot be added or ve
     assert.equal((await w.organizationDomains.verifyOrganizationDomain(p1.id)).state, 'verified');
     await fails(() => w.organizationDomains.verifyOrganizationDomain(p2.id), 409, 'domain_verified_by_another_organization');
   } finally { await dns.close(); }
-  // the environment setting that reproduces real WorkOS (captures/workos-real/next-scope/domains.json): the add is accepted, pending
+  // the environment setting that reproduces WorkOS: the add is accepted, pending
   await kc('PUT', '/admin/realms/env-b/workos/config', { config: { 'domain-uniqueness': 'off' } });
   try {
     const eb = await environment('env-b', { wire: env.wire });
@@ -204,7 +204,7 @@ test('W8 NS-14: a domain another organization has verified cannot be added or ve
     const y = await eb.workos.organizations.createOrganization({ name: `Org y ${t}` });
     const d = await eb.workos.organizationDomains.createOrganizationDomain({ organizationId: y.id, domain: `off-${t}.example.test` });
     assert.equal(d.state, 'pending');
-    note(`with workos.domain_uniqueness=off (env-b), organization ${y.id} was given the domain organization ${x.id} has verified, as real WorkOS allows`);
+    note(`with workos.domain_uniqueness=off (env-b), organization ${y.id} was given the domain organization ${x.id} has verified, as WorkOS allows`);
   } finally {
     await kc('PUT', '/admin/realms/env-b/workos/config', { config: { 'domain-uniqueness': null } });
   }
@@ -263,7 +263,7 @@ test('W10, W12 updateUser: names, metadata, external_id, locale, email_verified,
   const { um, env, save } = await S.setup('W10-W12');
   const t = tag();
   const u = await um.createUser({ email: uniqueEmail('upd'), password: PASSWORD, emailVerified: false, firstName: 'Up', lastName: 'Date', externalId: `ext-u-${t}`, metadata: { k: 'v' } });
-  assert.equal(u.name, null, 'name is its own field, not first + last (captured)');
+  assert.equal(u.name, null, 'name is its own field, not first + last');
   await new Promise((r) => setTimeout(r, 20));
   const a = await um.updateUser({ userId: u.id, firstName: 'New', lastName: 'Name' });
   assert.equal(`${a.firstName} ${a.lastName}`, 'New Name');
@@ -348,7 +348,7 @@ test('W-N12..N16 user negative cases', async () => {
   save();
 });
 
-test('W14, W15 createOrganizationMembership: default role, given role, object shape; an existing one is returned, an inactive one reactivated', async () => {
+test('W14, W15 createOrganizationMembership: default role, given role, object fields; an existing one is returned, an inactive one reactivated', async () => {
   const { w, um, save } = await S.setup('W14-W15');
   const o = await w.organizations.createOrganization({ name: `Org ${tag()}` });
   const u = await newUser(um), v = await newUser(um);
@@ -370,7 +370,7 @@ test('W14, W15 createOrganizationMembership: default role, given role, object sh
   const re = await um.createOrganizationMembership({ organizationId: o.id, userId: v.id });
   assert.equal(re.id, a.id);
   assert.equal(re.status, 'active');
-  assert.deepEqual(re.role, { slug: 'member' }, 'reactivated with the default role (captured)');
+  assert.deepEqual(re.role, { slug: 'member' }, 'reactivated with the default role');
   // Phase Two sees the member with the role
   const p2 = (await kc('GET', `/realms/env-a/orgs?search=${encodeURIComponent(o.name)}`))[0];
   const roles = await kc('GET', `/realms/env-a/users/${await kcUserId('env-a', u.email)}/orgs/${p2.id}/roles`);

@@ -12,8 +12,8 @@
         "data": [
           {
             "object": "connection",
-            "id": "conn_01M8CM5A5A349XW30VF8FZ2W5X",
-            "organization_id": "org_01M8CKZXZ46SAQA2MP4R8EAV26",
+            "id": "conn_01M8TYW1K5ZW1D6EMP6T4RFY3G",
+            "organization_id": "org_01M8TYG5TV981SK05AJF880K9M",
             "connection_type": "GenericSAML",
             "name": "Initech SSO",
             "state": "active",
@@ -25,13 +25,13 @@
                 "domain": "initech.test"
               }
             ],
-            "created_at": "2026-11-26T19:08:48.682Z",
-            "updated_at": "2026-11-26T19:08:48.682Z"
+            "created_at": "2026-12-02T08:45:21.381Z",
+            "updated_at": "2026-12-02T08:45:21.381Z"
           },
           {
             "object": "connection",
-            "id": "conn_01M8CM1946K9XSA9N8YR046HRS",
-            "organization_id": "org_01M8CKZXXWA5ZA9NKD9WQ1C5EN",
+            "id": "conn_01M8TYKS4QFHF8Q5B5X427T5Y6",
+            "organization_id": "org_01M8TYG5T2Z0AJ1P8Y9XQ3R9G1",
             "connection_type": "GenericOIDC",
             "name": "Globex SSO",
             "state": "active",
@@ -43,8 +43,8 @@
                 "domain": "globex.test"
               }
             ],
-            "created_at": "2026-11-26T19:06:36.551Z",
-            "updated_at": "2026-11-26T19:06:36.551Z"
+            "created_at": "2026-12-02T08:40:50.583Z",
+            "updated_at": "2026-12-02T08:40:50.583Z"
           }
         ],
         "list_metadata": {
@@ -92,21 +92,21 @@
         "expires_in": 600,
         "profile": {
           "object": "profile",
-          "id": "prof_01M8CMQV9JH7CJ4SP7HGJ6CREZ",
-          "connection_id": "conn_01M8CM1946K9XSA9N8YR046HRS",
+          "id": "prof_01M8TZ2BNPAS0DV41B046TB3C5",
+          "connection_id": "conn_01M8TYKS4QFHF8Q5B5X427T5Y6",
           "connection_type": "GenericOIDC",
-          "organization_id": "org_01M8CKZXXWA5ZA9NKD9WQ1C5EN",
+          "organization_id": "org_01M8TYG5T2Z0AJ1P8Y9XQ3R9G1",
           "email": "sam@globex.test",
           "first_name": "Sam",
           "last_name": "Globex",
           "name": "Sam Globex",
-          "idp_id": "3071c4cf-4d1f-4bb0-b0d6-37b73300503c",
+          "idp_id": "b280bc78-36c7-43c0-9b9f-9d865df63746",
           "role": null,
           "roles": [],
           "groups": [],
           "custom_attributes": {},
           "raw_attributes": {
-            "id": "3071c4cf-4d1f-4bb0-b0d6-37b73300503c",
+            "id": "b280bc78-36c7-43c0-9b9f-9d865df63746",
             "username": "sam@globex.test",
             "email": "sam@globex.test",
             "first_name": "Sam",
@@ -131,7 +131,7 @@
       "status": 400,
       "body": {
         "error": "invalid_grant",
-        "error_description": "The code '-p4KrQfZCHuguNgAWgns9snrGqcE-GCUyQoSEZVkGhk' has expired or is invalid."
+        "error_description": "The code 'KsegvdJpQ2y67FAQzNgxBziiuPATRt6WIT3KQ-7oyRY' has expired or is invalid."
       }
     }
   },
@@ -151,7 +151,7 @@
       "body": {
         "user": {
           "object": "user",
-          "id": "user_01M8CM6JR3S186TNJJ9SWC6VZ5",
+          "id": "user_01M8TYXPVXTJ64M713RMJME99M",
           "email": "sam@globex.test",
           "email_verified": true,
           "first_name": "Sam",
@@ -159,20 +159,20 @@
           "name": null,
           "profile_picture_url": null,
           "metadata": {},
-          "last_sign_in_at": "2026-11-26T19:56:25.929Z",
+          "last_sign_in_at": "2026-12-02T13:46:21.377Z",
           "locale": null,
-          "created_at": "2026-11-26T19:09:30.236Z",
-          "updated_at": "2026-11-26T19:09:30.236Z",
+          "created_at": "2026-12-02T08:46:15.928Z",
+          "updated_at": "2026-12-02T08:46:15.928Z",
           "external_id": null
         },
-        "organization_id": "org_01M8CKZXXWA5ZA9NKD9WQ1C5EN",
+        "organization_id": "org_01M8TYG5T2Z0AJ1P8Y9XQ3R9G1",
         "access_token": {
           "<jwt claims>": {
             "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
-            "sub": "user_01M8CM6JR3S186TNJJ9SWC6VZ5",
-            "sid": "session_01M8CPWGE9VHCN6FST000ET3BQ",
-            "jti": "01M8CPWGEM7FTHKA6JJXYT7VS5",
-            "org_id": "org_01M8CKZXXWA5ZA9NKD9WQ1C5EN",
+            "sub": "user_01M8TYXPVXTJ64M713RMJME99M",
+            "sid": "session_01M8VG36A13PP7X548KBXA9VM5",
+            "jti": "01M8VG36AGAY0XK9AX02J2YXWC",
+            "org_id": "org_01M8TYG5T2Z0AJ1P8Y9XQ3R9G1",
             "role": "member",
             "roles": [
               "member"
@@ -183,12 +183,12 @@
             ],
             "client_id": "client_01TWERK0SENVA0000000000AAA",
             "aud": "client_01TWERK0SENVA0000000000AAA",
-            "auth_time": 1795722985,
-            "iat": 1795722985,
-            "exp": 1795723045
+            "auth_time": 1796219181,
+            "iat": 1796219181,
+            "exp": 1796219241
           }
         },
-        "refresh_token": "<redacted:43:fp=464f2616>",
+        "refresh_token": "<redacted:43:fp=5ba7b339>",
         "authentication_method": "SSO"
       }
     }
@@ -243,21 +243,21 @@
         "expires_in": 600,
         "profile": {
           "object": "profile",
-          "id": "prof_01M8CMQV9JH7CJ4SP7HGJ6CREZ",
-          "connection_id": "conn_01M8CM1946K9XSA9N8YR046HRS",
+          "id": "prof_01M8TZ2BNPAS0DV41B046TB3C5",
+          "connection_id": "conn_01M8TYKS4QFHF8Q5B5X427T5Y6",
           "connection_type": "GenericOIDC",
-          "organization_id": "org_01M8CKZXXWA5ZA9NKD9WQ1C5EN",
+          "organization_id": "org_01M8TYG5T2Z0AJ1P8Y9XQ3R9G1",
           "email": "sam@globex.test",
           "first_name": "Sam",
           "last_name": "Globex",
           "name": "Sam Globex",
-          "idp_id": "3071c4cf-4d1f-4bb0-b0d6-37b73300503c",
+          "idp_id": "b280bc78-36c7-43c0-9b9f-9d865df63746",
           "role": null,
           "roles": [],
           "groups": [],
           "custom_attributes": {},
           "raw_attributes": {
-            "id": "3071c4cf-4d1f-4bb0-b0d6-37b73300503c",
+            "id": "b280bc78-36c7-43c0-9b9f-9d865df63746",
             "username": "sam@globex.test",
             "email": "sam@globex.test",
             "first_name": "Sam",
@@ -282,7 +282,7 @@
       "status": 400,
       "body": {
         "error": "invalid_grant",
-        "error_description": "The code 'RJ7X1zTPvN2AHPywhGfMK1gkJbF_XAL1pTuVllvLAQk' has expired or is invalid."
+        "error_description": "The code 'MB71RkXEeBYkHdvkRTaku9bUTmq9ECvgrTFtO0Wz1OE' has expired or is invalid."
       }
     }
   },

@@ -64,7 +64,7 @@ public final class Headless {
     if (email == null || email.isBlank() || password == null)
       throw WorkOSException.invalidRequest("Missing email or password.");
     // an invitation token is checked before the credentials: unknown is 404, spent is
-    // invitation_invalid (captured)
+    // invitation_invalid
     WosInvitationEntity invitation =
         invitationToken == null ? null : new Invitations(ctx).redeemable(invitationToken);
     UserModel user = dir.userByEmail(email);
@@ -112,7 +112,7 @@ public final class Headless {
     return continueSignIn(c, user, "Password", ctx.now() / 1000, invited);
   }
 
-  /** authentication.<type>_succeeded / _failed, shaped as captured. */
+  /** authentication.<type>_succeeded / _failed, with the keys of WorkOS's event schema. */
   private void authEvent(
       Caller c, String type, boolean ok, String email, UserModel user, WorkOSException error) {
     Json.Obj d = Json.obj().with("type", type).with("email", email == null ? null : email.trim());
@@ -170,7 +170,7 @@ public final class Headless {
       dir.userId(user);
       new Events(ctx).emit("user.created", dir.userJson(user));
     }
-    // real WorkOS accepts the invitation when the code is issued for the invited address (captured)
+    // WorkOS accepts the invitation when the code is issued for the invited address
     new Invitations(ctx).redeem(invitation, user);
     OneTimeCodes codes = new OneTimeCodes(ctx);
     WosOneTimeCodeEntity code = codes.issue(user, OneTimeCodes.MAGIC_AUTH);
@@ -222,7 +222,7 @@ public final class Headless {
     OrganizationModel org = dir.orgByPublicId(orgPublicId);
     if (org != null
         && dir.isMember(org, user)
-        && !dir.isActiveMember(org, user)) // an inactive membership, as captured from real WorkOS
+        && !dir.isActiveMember(org, user)) // an inactive membership, as in WorkOS
     throw WorkOSException.coded(
           400,
           "invalid_organization_id",
@@ -268,9 +268,7 @@ public final class Headless {
               .with("message", "Email ownership must be verified before authentication.")
               .with("pending_authentication_token", token)
               .with("email_verification_id", ev.getId())
-              .with(
-                  "email",
-                  user.getEmail())); // no user object: real WorkOS sends none here (captured; D-27)
+              .with("email", user.getEmail())); // no user object: WorkOS sends none here (D-27)
     }
     List<WosAuthFactorEntity> factors = new Factors(ctx).verified(user);
     if (!factors.isEmpty()) {
@@ -293,8 +291,8 @@ public final class Headless {
   private Map<String, Object> afterMfa(
       Caller c, UserModel user, String method, long authTime, OrganizationModel invited) {
     new OrgPolicies(ctx).autoJoin(user); // domain policy, off unless an organization turns it on
-    // an invitation accepted in this sign-in decides the organization (captured: the session is in
-    // the invitation's organization)
+    // an invitation accepted in this sign-in decides the organization (the session is in the
+    // invitation's organization)
     if (invited != null && dir.isActiveMember(invited, user) && !dir.requiresSso(invited, user))
       return sessions.start(
           c.clientId(),
@@ -409,8 +407,7 @@ public final class Headless {
             .map(dir::connectionId)
             .distinct()
             .collect(Collectors.toList());
-    // 400, as real WorkOS answers a password or Magic Auth grant for an SSO-covered user (captured;
-    // D-27)
+    // 400, as WorkOS answers a password or Magic Auth grant for an SSO-covered user (D-27)
     return new WorkOSException(
         400,
         Json.obj()

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <testsuites>
-	<testcase name="E1 each write through the API appends one event, shaped as real WorkOS shapes it" time="2.385501" classname="test" file="conformance/tests/events.test.mjs"/>
-	<testcase name="E2 listEvents: oldest first, the after cursor, ranges, the organization filter, the envelope" time="0.093137" classname="test" file="conformance/tests/events.test.mjs"/>
-	<testcase name="E3 changes made outside the API reach the log through the listener" time="0.127766" classname="test" file="conformance/tests/events.test.mjs"/>
-	<testcase name="E4 webhook endpoints: create (secret), list, get, update, delete; E-N3 their validation" time="0.095214" classname="test" file="conformance/tests/events.test.mjs"/>
-	<testcase name="E5 a delivery whose WorkOS-Signature the unchanged SDK accepts; E7 unsubscribed and disabled endpoints receive nothing; E-N5 tampering fails verification" time="4.276505" classname="test" file="conformance/tests/events.test.mjs"/>
-	<testcase name="E6 delivery is durable: a failing endpoint is retried with back-off, and a delivery pending at a restart is made after it; G7 the listener survives the restart" time="28.747671" classname="test" file="conformance/tests/events.test.mjs"/>
-	<testcase name="E-N1, E-N2, E-N4, E-N6 event negative cases" time="3.343917" classname="test" file="conformance/tests/events.test.mjs"/>
+	<testcase name="E1 each write through the API appends one event, with the data keys of its schema in the WorkOS OpenAPI document" time="2.927352" classname="test" file="conformance/tests/events.test.mjs"/>
+	<testcase name="E2 listEvents: oldest first, the after cursor, ranges, the organization filter, the envelope" time="0.091365" classname="test" file="conformance/tests/events.test.mjs"/>
+	<testcase name="E3 changes made outside the API reach the log through the listener" time="0.162687" classname="test" file="conformance/tests/events.test.mjs"/>
+	<testcase name="E4 webhook endpoints: create (secret), list, get, update, delete; E-N3 their validation" time="0.094573" classname="test" file="conformance/tests/events.test.mjs"/>
+	<testcase name="E5 a delivery whose WorkOS-Signature the unchanged SDK accepts; E7 unsubscribed and disabled endpoints receive nothing; E-N5 tampering fails verification" time="4.481080" classname="test" file="conformance/tests/events.test.mjs"/>
+	<testcase name="E6 delivery is durable: a failing endpoint is retried with back-off, and a delivery pending at a restart is made after it; G7 the listener survives the restart" time="28.689581" classname="test" file="conformance/tests/events.test.mjs"/>
+	<testcase name="E-N1, E-N2, E-N4, E-N6 event negative cases" time="3.383154" classname="test" file="conformance/tests/events.test.mjs"/>
 	<!-- tests 7 -->
 	<!-- suites 0 -->
 	<!-- pass 7 -->
@@ -14,5 +14,5 @@
 	<!-- cancelled 0 -->
 	<!-- skipped 0 -->
 	<!-- todo 0 -->
-	<!-- duration_ms 39154.95375 -->
+	<!-- duration_ms 39967.52225 -->
 </testsuites>

@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <testsuites>
-	<testcase name="C1 example app source differs from upstream only in configuration (SDK pins and .env.local)" time="3.812145" classname="test" file="conformance/tests/hosted.test.mjs"/>
-	<testcase name="C2 C3 C4 J1: sign-in on the hosted page; cookie set; protected page shows the email; token verifies with issuer; no WorkOS host contacted" time="1.194275" classname="test" file="conformance/tests/hosted.test.mjs"/>
-	<testcase name="C5 two simultaneous refreshes of one refresh token both succeed with the same new refresh token" time="0.562239" classname="test" file="conformance/tests/hosted.test.mjs"/>
-	<testcase name="C6 replay 5 s after rotation returns the same successor; 40 s after the successor was used it is invalid_grant and the app signs the user out" time="111.847773" classname="test" file="conformance/tests/hosted.test.mjs"/>
-	<testcase name="C7 J3 switch: token org and role follow the target; a second browser in the other organization keeps its own after refresh" time="36.799630" classname="test" file="conformance/tests/hosted.test.mjs"/>
-	<testcase name="C8 after sign-out, visiting sign-in prompts for credentials again" time="1.485695" classname="test" file="conformance/tests/hosted.test.mjs"/>
-	<testcase name="C9 after revocation the next refresh fails terminally and the app shows the user signed out within one access-token lifetime" time="62.523497" classname="test" file="conformance/tests/hosted.test.mjs"/>
-	<testcase name="NC1 NC2 wrong code_verifier is invalid_grant and leaves the code unspent; a replayed code is rejected" time="0.332706" classname="test" file="conformance/tests/hosted.test.mjs"/>
-	<testcase name="NC3 unregistered redirect_uri is rejected before any redirect" time="0.002218" classname="test" file="conformance/tests/hosted.test.mjs"/>
-	<testcase name="NC4 state altered in transit: the SDK rejects the callback and no session is created" time="0.896237" classname="test" file="conformance/tests/hosted.test.mjs"/>
-	<testcase name="NC6 switch to an organization the user is not a member of: organization_membership_not_found; refresh token not rotated" time="0.058042" classname="test" file="conformance/tests/hosted.test.mjs"/>
-	<testcase name="NC7 token signed by a different key, or with a different issuer: the app treats the session as invalid" time="1.349100" classname="test" file="conformance/tests/hosted.test.mjs"/>
-	<testcase name="NC8 switch into an SSO-only organization from a password session: browser goes to sign in; no token for that organization first" time="1.116843" classname="test" file="conformance/tests/hosted.test.mjs"/>
-	<testcase name="NC9 return_to pointing at an unregistered host is rejected" time="0.076421" classname="test" file="conformance/tests/hosted.test.mjs"/>
+	<testcase name="C1 example app source differs from upstream only in configuration (SDK pins and .env.local)" time="0.557998" classname="test" file="conformance/tests/hosted.test.mjs"/>
+	<testcase name="C2 C3 C4 J1: sign-in on the hosted page; cookie set; protected page shows the email; token verifies with issuer; no WorkOS host contacted" time="2.666034" classname="test" file="conformance/tests/hosted.test.mjs"/>
+	<testcase name="C5 two simultaneous refreshes of one refresh token both succeed with the same new refresh token" time="2.245950" classname="test" file="conformance/tests/hosted.test.mjs"/>
+	<testcase name="C6 replay 5 s after rotation returns the same successor; 40 s after the successor was used it is invalid_grant and the app signs the user out" time="115.139269" classname="test" file="conformance/tests/hosted.test.mjs"/>
+	<testcase name="C7 J3 switch: token org and role follow the target; a second browser in the other organization keeps its own after refresh" time="40.025504" classname="test" file="conformance/tests/hosted.test.mjs"/>
+	<testcase name="C8 after sign-out, visiting sign-in prompts for credentials again" time="3.871094" classname="test" file="conformance/tests/hosted.test.mjs"/>
+	<testcase name="C9 after revocation the next refresh fails terminally and the app shows the user signed out within one access-token lifetime" time="64.136701" classname="test" file="conformance/tests/hosted.test.mjs"/>
+	<testcase name="NC1 NC2 wrong code_verifier is invalid_grant and leaves the code unspent; a replayed code is rejected" time="2.016585" classname="test" file="conformance/tests/hosted.test.mjs"/>
+	<testcase name="NC3 unregistered redirect_uri is rejected before any redirect" time="0.001900" classname="test" file="conformance/tests/hosted.test.mjs"/>
+	<testcase name="NC4 state altered in transit: the SDK rejects the callback and no session is created" time="2.587166" classname="test" file="conformance/tests/hosted.test.mjs"/>
+	<testcase name="NC6 switch to an organization the user is not a member of: organization_membership_not_found; refresh token not rotated" time="0.069079" classname="test" file="conformance/tests/hosted.test.mjs"/>
+	<testcase name="NC7 token signed by a different key, or with a different issuer: the app treats the session as invalid" time="2.055645" classname="test" file="conformance/tests/hosted.test.mjs"/>
+	<testcase name="NC8 switch into an SSO-only organization from a password session: browser goes to sign in; no token for that organization first" time="2.767793" classname="test" file="conformance/tests/hosted.test.mjs"/>
+	<testcase name="NC9 return_to pointing at an unregistered host is rejected" time="0.087317" classname="test" file="conformance/tests/hosted.test.mjs"/>
 	<!-- tests 14 -->
 	<!-- suites 0 -->
 	<!-- pass 14 -->
@@ -21,5 +21,5 @@
 	<!-- cancelled 0 -->
 	<!-- skipped 0 -->
 	<!-- todo 0 -->
-	<!-- duration_ms 222433.342292 -->
+	<!-- duration_ms 238746.979458 -->
 </testsuites>

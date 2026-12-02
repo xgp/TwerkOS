@@ -31,7 +31,7 @@ public final class Users {
     return e != null && e.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
   }
 
-  /** Creates a user as {@code POST /user_management/users} does (captured errors and all). */
+  /** Creates a user as {@code POST /user_management/users} does, errors included. */
   public Map<String, Object> create(Map<String, Object> b) {
 
     String email = Params.str(b, "email");
@@ -48,7 +48,7 @@ public final class Users {
     Directory d = dir;
     if (d.userByEmail(email) != null
         || ctx.session.users().getUserByUsername(ctx.realm, email) != null)
-      // as real WorkOS (captures/workos-real/authenticated/create-user-errors.json): 400,
+      // as WorkOS: 400,
       // nested email_not_available
       throw new WorkOSException(
           400,
@@ -153,7 +153,6 @@ public final class Users {
       u.setEmail(email);
       if (usernameIsEmail) u.setUsername(email);
       // a changed address is unverified unless the caller vouches for it in the same call
-      // (captured)
       u.setEmailVerified(Boolean.TRUE.equals(b.get("email_verified")));
       changed = true;
     } else if (b.get("email_verified") instanceof Boolean v) {
@@ -320,7 +319,7 @@ public final class Users {
         };
     Object param =
         pe.getParameters() != null && pe.getParameters().length > 0 ? pe.getParameters()[0] : null;
-    // messages as real WorkOS words them where captured (password_too_short); readable text
+    // messages in WorkOS's wording where it is known (password_too_short); readable text
     // otherwise
     String text =
         switch (detail) {

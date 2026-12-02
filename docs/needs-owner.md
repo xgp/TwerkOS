@@ -59,10 +59,6 @@ The owner created a test API key (`sk_test_`, "Demo" environment
 `environment_01XXXXXXXXXXXXXXXXXXXXXXXX`, client `project_01XXXXXXXXXXXXXXXXXXXXXXXX`) and enabled
 Email + Password and Magic Auth. The key is in the untracked `.env` and `local/workos-real.env`.
 
-`node conformance/capture-real.mjs` captures user creation, password sign-in, refresh and the replay
-window, organization selection, email verification, TOTP, Magic Auth and `sso_required` into
-`captures/workos-real/authenticated/`. It uses a random password and deletes what it creates.
-
 The findings and fixes are D-26 and D-27.
 
 ## Decided: refresh replay window (2026-11-15)
@@ -75,8 +71,7 @@ The owner chose to keep the 30 s window (D-27). Real WorkOS is more lenient; thi
 
 ## 5. Left in the WorkOS Demo environment by the captures
 
-WorkOS has no API to delete an environment role. The next-scope capture
-(`conformance/sdk-latest/capture-real-next.mjs`) therefore left behind:
+WorkOS has no API to delete an environment role. The next-scope capture therefore left behind:
 
 - the environment role `twerkos-capture-role`;
 - the permission `twerkos-capture:read`.

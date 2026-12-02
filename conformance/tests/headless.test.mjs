@@ -67,7 +67,7 @@ test('H1 password sign-in: one org, verified, no MFA; session refreshes, switche
   save();
 });
 
-test('H2 wrong password: invalid_credentials in the code/message shape, no tokens', async () => {
+test('H2 wrong password: invalid_credentials as a code and a message, no tokens', async () => {
   const { env, um, save } = await setup('H2');
   const { user } = await orgUser(env);
   const err = await rejects(() => um.authenticateWithPassword({ clientId: env.clientId, email: user.email, password: 'wrong password 123' }));
@@ -197,7 +197,7 @@ test('H9 createUser: can sign in; weak password -> password_strength_error with 
   assertCoded(weak, 'password_strength_error', 400);
   assert.equal(weak.name, 'BadRequestException');
   assert.ok(Array.isArray(errorsOf(weak)) && errorsOf(weak).length > 0);
-  // shapes as captured from real WorkOS (captures/workos-real/authenticated/create-user-errors.json)
+  // the WorkOS validation errors: a code per failed rule
   const short = errorsOf(weak).find((e) => e.code === 'password_too_short');
   assert.ok(short, 'password_too_short reported');
   assert.equal(typeof short.minimum_length, 'number');
@@ -214,7 +214,7 @@ test('H10 SSO-required organization: password sign-in returns sso_required with 
   const user = await env.fx.user({ email: uniqueEmail('pw', 'globex.test') });
   const err = await rejects(() => um.authenticateWithPassword({ clientId: env.clientId, email: user.email, password: PASSWORD }));
   assert.equal(err.rawData.error, 'sso_required');
-  // status and body as captured from real WorkOS (captures/workos-real/authenticated/*: password grant, SSO-covered email)
+  // the WorkOS status and body for a password sign-in by an SSO-covered email
   assert.equal(err.status, 400);
   assert.equal(err.rawData.error_description, 'User must authenticate using one of the matching connections.');
   assert.equal(err.rawData.email, user.email);

@@ -51,7 +51,7 @@ import org.keycloak.models.UserModel;
 import org.keycloak.policy.PolicyError;
 
 /**
- * The WorkOS-shaped API of one environment, served at {@code /realms/{realm}/workos/...} and reached
+ * The WorkOS API of one environment, served at {@code /realms/{realm}/workos/...} and reached
  * from root paths through {@link WorkOSRootPathFilter}. The supported operations are listed in
  * docs/supported-operations.md; any other path under a WorkOS root answers 501 unsupported_operation.
  *
@@ -76,7 +76,7 @@ import org.keycloak.policy.PolicyError;
  * </ul>
  *
  * <p><b>Where this API departs from the Phase Two REST conventions, and why.</b> The wire contract
- * is WorkOS's, checked against captures of the real service, so that unchanged WorkOS SDKs work:
+ * is WorkOS's, so that unchanged WorkOS SDKs work:
  *
  * <ul>
  *   <li>lists page by cursor ({@code before}, {@code after}, {@code limit} up to 100), not by
@@ -84,8 +84,8 @@ import org.keycloak.policy.PolicyError;
  *   <li>status codes and bodies follow WorkOS (for example 201 with the object and no {@code
  *       Location}; errors in WorkOS's {@code code}/{@code message} envelopes);
  *   <li>responses are built as ordered maps rather than representation classes, because field
- *       order, explicit nulls and fields that appear only in some states are part of what is
- *       compared with the captures;
+ *       order, explicit nulls and fields that appear only in some states are part of the
+ *       contract;
  *   <li>a write is recorded in the WorkOS event log (WOS_EVENT) and delivered to webhooks, not as a
  *       Keycloak admin event: the caller is an API key, not an admin user.
  * </ul>
@@ -284,7 +284,7 @@ public class WorkOSRoot {
         });
   }
 
-  /** 200 with an empty body, as real WorkOS answers deletes of users and memberships (captured). Keycloak wants a media type on it. */
+  /** 200 with an empty body, as WorkOS answers deletes of users and memberships. Keycloak wants a media type on it. */
   private static Response EMPTY_OK() {
     return Response.ok("", MediaType.TEXT_PLAIN_TYPE).build();
   }
@@ -782,8 +782,7 @@ public class WorkOSRoot {
               Keyset.page(new Orgs(ctx).source(wanted), d::orgJson, limit, before, after, order);
           page.put(
               "listMetadata",
-              page.get(
-                  "list_metadata")); // real WorkOS sends both spellings on this list (captured)
+              page.get("list_metadata")); // WorkOS sends both spellings on this list
           return page;
         });
   }
@@ -814,7 +813,7 @@ public class WorkOSRoot {
           return Response.status(202)
               .type(MediaType.TEXT_PLAIN_TYPE)
               .entity("Accepted")
-              .build(); // as real WorkOS (captured)
+              .build(); // as WorkOS
         });
   }
 

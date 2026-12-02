@@ -28,7 +28,7 @@ latest). Evidence paths are under `conformance/evidence/twerkos/`; the last runs
 
 | Checkpoint | State |
 |---|---|
-| Step 0 ground truth | Done with the owner's test key. Authenticated captures cover sign-in, step-ups, refresh and the replay window, Magic Auth, TOTP and `sso_required` (`captures/workos-real/authenticated/`). Six differences were fixed (D-26, D-27). Four are kept as stated limits, among them the shorter refresh replay window, which the owner kept |
+| Step 0 ground truth | Done with the owner's test key. Authenticated captures cover sign-in, step-ups, refresh and the replay window, Magic Auth, TOTP and `sso_required`. Six differences were fixed (D-26, D-27). Four are kept as stated limits, among them the shorter refresh replay window, which the owner kept |
 | 1 Routing | Done. Pre-matching filter works once it stops touching the database (D-04); reverse-proxy fallback not needed |
 | 2 Hosted spine | Done |
 | 3 Headless core | Done |
@@ -74,7 +74,7 @@ latest). Evidence paths are under `conformance/evidence/twerkos/`; the last runs
 | H6 organization selection | Met | |
 | H7 Magic Auth, sign-up, latest code only | Met | |
 | H8 password reset ends sessions, verifies email | Met | |
-| H9 createUser, strength error shape, duplicate | Met, against the real WorkOS shapes (D-26) | strength rules are Keycloak's |
+| H9 createUser, strength error format, duplicate | Met, against WorkOS's status codes and error codes (D-26) | strength rules are Keycloak's |
 | H10 `sso_required` | Met: 400 and body as captured from real WorkOS (D-27) | |
 | H11 pending token per step | Met | |
 
@@ -159,7 +159,7 @@ the latest set (`twerkos-latest/`, 12.4.0) and their table is in
 
 | Milestone | State |
 |---|---|
-| Ground truth | Done. Every new operation captured from the Demo environment (`captures/workos-real/next-scope/`), including real webhook deliveries. Five decisions were overruled or qualified by what was captured (criteria document, top) |
+| Ground truth | Done. Every new operation captured from the Demo environment, including real webhook deliveries. Five decisions were overruled or qualified by what was captured (criteria document, top) |
 | 1 Groundwork | Done |
 | 2 Tier 1 writes and the roles model | Done |
 | 3 Invitations, membership status, Admin Portal | Done |
@@ -237,7 +237,7 @@ the latest set (`twerkos-latest/`, 12.4.0) and their table is in
 
 | # | Status | Evidence |
 |---|---|---|
-| E1 one event per write, captured shapes | Met. Shapes compared key for key with the capture for every type the capture holds | `E1.json` |
+| E1 one event per write, data keys per the event schemas | Met. Data keys compared with each event's schema in `@workos/openapi-spec` 0.164.0, for all 27 types the test produces | `E1.json` |
 | E2 `listEvents` | Met | `E2.json` |
 | E3 out-of-band changes through the listener | Met for what Phase Two reports (leaks: supported-operations.md) | `E3.json` |
 | E4 webhook endpoints | Met | `E4.json` |

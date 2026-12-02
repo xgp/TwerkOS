@@ -18,7 +18,7 @@ import org.keycloak.services.resources.admin.fgap.AdminPermissionEvaluator;
 /**
  * The admin UI's API for one environment, at {@code /admin/realms/{realm}/workos/dashboard}. It
  * authenticates with Keycloak admin tokens (a team member of the master realm, or an admin of the
- * realm), never with an environment API key, and returns WorkOS-shaped objects through the same
+ * realm), never with an environment API key, and returns objects in WorkOS's format through the same
  * {@code core} services as the WorkOS API (implementation spec UI-D5, §2).
  *
  * <p>Every route checks one {@link DashboardPermissions} area first. Lists are {@link DashboardList};

@@ -27,7 +27,7 @@ is either explained in the admin UI's own help text or listed here (acceptance c
 |---|---|---|
 | Environments | An environment's name is its own (`_providerConfig.workos.environment-name`); the branding display name does not rename it. | D-63 |
 | Events | The event log keeps 30 days (WorkOS's dashboard documents 90). Finished webhook deliveries are kept 30 days. | D-64 |
-| Webhooks | Test events are captured WorkOS payloads where a capture exists and synthesized in the same shapes otherwise; they are deliveries only, not events of the log. | D-64 |
+| Webhooks | Test events are synthetic payloads with the keys of WorkOS's event schemas; they are deliveries only, not events of the log. | D-64 |
 | Emails | There is no "Default (installation)" provider: an environment without SMTP sends no email, and the card says so. | D-64 |
 | Activity Log | Entries are Keycloak admin events, named with WorkOS-style action names by a table in the admin UI; actions with no WorkOS counterpart get names of the same form (`user.updated_branding`), and Keycloak's own admin-console events are `keycloak.<operation>_<type>`. Sign-ins of team members (`user.login_succeeded`) are not listed: they are login events, not admin events. The Source filter offers Dashboard UI, Keycloak admin console and API (no MCP). | D-65 |
 | Team | Revoking access removes the team role and ends the member's sessions; the master user remains unless the invitation was never accepted. Invitations are Keycloak's execute-actions email (set a password, verify the email), valid 7 days. | D-65 |

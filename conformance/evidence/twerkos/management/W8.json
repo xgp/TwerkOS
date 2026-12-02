@@ -4,10 +4,10 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/organizations",
       "body": {
-        "name": "Org a mwxypzm27",
+        "name": "Org a mx65qxdj7",
         "domain_data": [
           {
-            "domain": "u-mwxypzm27.example.test",
+            "domain": "u-mx65qxdj7.example.test",
             "state": "verified"
           }
         ]
@@ -17,21 +17,21 @@
       "status": 201,
       "body": {
         "object": "organization",
-        "id": "org_01M8CP91MH2CSV71V6SGRZCHZB",
-        "name": "Org a mwxypzm27",
+        "id": "org_01M8VEVE3YFSQ0WSY4FQ6TR0M5",
+        "name": "Org a mx65qxdj7",
         "allow_profiles_outside_organization": false,
-        "created_at": "2026-11-26T19:45:48.177Z",
-        "updated_at": "2026-11-26T19:45:48.177Z",
+        "created_at": "2026-12-02T13:24:38.654Z",
+        "updated_at": "2026-12-02T13:24:38.654Z",
         "domains": [
           {
             "object": "organization_domain",
-            "id": "org_domain_01M8CP91MJ6ES0R87D0G40QTS2",
-            "organization_id": "org_01M8CP91MH2CSV71V6SGRZCHZB",
-            "domain": "u-mwxypzm27.example.test",
+            "id": "org_domain_01M8VEVE409MTRHW7XS6E0M19W",
+            "organization_id": "org_01M8VEVE3YFSQ0WSY4FQ6TR0M5",
+            "domain": "u-mx65qxdj7.example.test",
             "state": "verified",
             "verification_strategy": "manual",
-            "created_at": "2026-11-26T19:45:48.177Z",
-            "updated_at": "2026-11-26T19:45:48.177Z"
+            "created_at": "2026-12-02T13:24:38.654Z",
+            "updated_at": "2026-12-02T13:24:38.654Z"
           }
         ],
         "metadata": {},
@@ -44,18 +44,18 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/organizations",
       "body": {
-        "name": "Org b mwxypzm27"
+        "name": "Org b mx65qxdj7"
       }
     },
     "response": {
       "status": 201,
       "body": {
         "object": "organization",
-        "id": "org_01M8CP91MVHKTRWNCZYPD5NB13",
-        "name": "Org b mwxypzm27",
+        "id": "org_01M8VEVE48Z5G2T9KKQVFFDBVX",
+        "name": "Org b mx65qxdj7",
         "allow_profiles_outside_organization": false,
-        "created_at": "2026-11-26T19:45:48.187Z",
-        "updated_at": "2026-11-26T19:45:48.187Z",
+        "created_at": "2026-12-02T13:24:38.664Z",
+        "updated_at": "2026-12-02T13:24:38.664Z",
         "domains": [],
         "metadata": {},
         "external_id": null
@@ -67,15 +67,15 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/organization_domains",
       "body": {
-        "domain": "u-mwxypzm27.example.test",
-        "organization_id": "org_01M8CP91MVHKTRWNCZYPD5NB13"
+        "domain": "u-mx65qxdj7.example.test",
+        "organization_id": "org_01M8VEVE48Z5G2T9KKQVFFDBVX"
       }
     },
     "response": {
       "status": 409,
       "body": {
         "code": "domain_verified_by_another_organization",
-        "message": "The domain u-mwxypzm27.example.test is verified by another organization in this environment."
+        "message": "The domain u-mx65qxdj7.example.test is verified by another organization in this environment."
       }
     }
   },
@@ -84,10 +84,10 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/organizations",
       "body": {
-        "name": "Org c mwxypzm27",
+        "name": "Org c mx65qxdj7",
         "domain_data": [
           {
-            "domain": "u-mwxypzm27.example.test",
+            "domain": "u-mx65qxdj7.example.test",
             "state": "pending"
           }
         ]
@@ -97,18 +97,18 @@
       "status": 409,
       "body": {
         "code": "domain_verified_by_another_organization",
-        "message": "The domain u-mwxypzm27.example.test is verified by another organization in this environment."
+        "message": "The domain u-mx65qxdj7.example.test is verified by another organization in this environment."
       }
     }
   },
   {
     "request": {
       "method": "PUT",
-      "url": "https://env-a.localhost:8443/organizations/org_01M8CP91MVHKTRWNCZYPD5NB13",
+      "url": "https://env-a.localhost:8443/organizations/org_01M8VEVE48Z5G2T9KKQVFFDBVX",
       "body": {
         "domain_data": [
           {
-            "domain": "u-mwxypzm27.example.test",
+            "domain": "u-mx65qxdj7.example.test",
             "state": "verified"
           }
         ]
@@ -118,7 +118,7 @@
       "status": 409,
       "body": {
         "code": "domain_verified_by_another_organization",
-        "message": "The domain u-mwxypzm27.example.test is verified by another organization in this environment."
+        "message": "The domain u-mx65qxdj7.example.test is verified by another organization in this environment."
       }
     }
   },
@@ -127,22 +127,22 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/organization_domains",
       "body": {
-        "domain": "p-mwxypzm27.example.test",
-        "organization_id": "org_01M8CP91MH2CSV71V6SGRZCHZB"
+        "domain": "p-mx65qxdj7.example.test",
+        "organization_id": "org_01M8VEVE3YFSQ0WSY4FQ6TR0M5"
       }
     },
     "response": {
       "status": 201,
       "body": {
         "object": "organization_domain",
-        "id": "org_domain_01M8CP91N69T4J15YW8PH08PJ9",
-        "organization_id": "org_01M8CP91MH2CSV71V6SGRZCHZB",
-        "domain": "p-mwxypzm27.example.test",
+        "id": "org_domain_01M8VEVE4P7YG0AD4XRT50YD5V",
+        "organization_id": "org_01M8VEVE3YFSQ0WSY4FQ6TR0M5",
+        "domain": "p-mx65qxdj7.example.test",
         "state": "pending",
         "verification_token": "<redacted:64>",
         "verification_strategy": "dns",
-        "created_at": "2026-11-26T19:45:48.199Z",
-        "updated_at": "2026-11-26T19:45:48.199Z"
+        "created_at": "2026-12-02T13:24:38.678Z",
+        "updated_at": "2026-12-02T13:24:38.678Z"
       }
     }
   },
@@ -151,57 +151,57 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/organization_domains",
       "body": {
-        "domain": "p-mwxypzm27.example.test",
-        "organization_id": "org_01M8CP91MVHKTRWNCZYPD5NB13"
+        "domain": "p-mx65qxdj7.example.test",
+        "organization_id": "org_01M8VEVE48Z5G2T9KKQVFFDBVX"
       }
     },
     "response": {
       "status": 201,
       "body": {
         "object": "organization_domain",
-        "id": "org_domain_01M8CP91NA3K4DYQZS0C6G68W2",
-        "organization_id": "org_01M8CP91MVHKTRWNCZYPD5NB13",
-        "domain": "p-mwxypzm27.example.test",
+        "id": "org_domain_01M8VEVE4T9VYJASSNHMMBHVY4",
+        "organization_id": "org_01M8VEVE48Z5G2T9KKQVFFDBVX",
+        "domain": "p-mx65qxdj7.example.test",
         "state": "pending",
         "verification_token": "<redacted:64>",
         "verification_strategy": "dns",
-        "created_at": "2026-11-26T19:45:48.202Z",
-        "updated_at": "2026-11-26T19:45:48.202Z"
+        "created_at": "2026-12-02T13:24:38.682Z",
+        "updated_at": "2026-12-02T13:24:38.682Z"
       }
     }
   },
   {
     "request": {
       "method": "POST",
-      "url": "https://env-a.localhost:8443/organization_domains/org_domain_01M8CP91N69T4J15YW8PH08PJ9/verify",
+      "url": "https://env-a.localhost:8443/organization_domains/org_domain_01M8VEVE4P7YG0AD4XRT50YD5V/verify",
       "body": {}
     },
     "response": {
       "status": 201,
       "body": {
         "object": "organization_domain",
-        "id": "org_domain_01M8CP91N69T4J15YW8PH08PJ9",
-        "organization_id": "org_01M8CP91MH2CSV71V6SGRZCHZB",
-        "domain": "p-mwxypzm27.example.test",
+        "id": "org_domain_01M8VEVE4P7YG0AD4XRT50YD5V",
+        "organization_id": "org_01M8VEVE3YFSQ0WSY4FQ6TR0M5",
+        "domain": "p-mx65qxdj7.example.test",
         "state": "verified",
         "verification_token": "<redacted:64>",
         "verification_strategy": "dns",
-        "created_at": "2026-11-26T19:45:48.199Z",
-        "updated_at": "2026-11-26T19:45:48.206Z"
+        "created_at": "2026-12-02T13:24:38.678Z",
+        "updated_at": "2026-12-02T13:24:38.686Z"
       }
     }
   },
   {
     "request": {
       "method": "POST",
-      "url": "https://env-a.localhost:8443/organization_domains/org_domain_01M8CP91NA3K4DYQZS0C6G68W2/verify",
+      "url": "https://env-a.localhost:8443/organization_domains/org_domain_01M8VEVE4T9VYJASSNHMMBHVY4/verify",
       "body": {}
     },
     "response": {
       "status": 409,
       "body": {
         "code": "domain_verified_by_another_organization",
-        "message": "The domain p-mwxypzm27.example.test is verified by another organization in this environment."
+        "message": "The domain p-mx65qxdj7.example.test is verified by another organization in this environment."
       }
     }
   },
@@ -210,10 +210,10 @@
       "method": "POST",
       "url": "https://env-b.localhost:8443/organizations",
       "body": {
-        "name": "Org x mwxypzm27",
+        "name": "Org x mx65qxdj7",
         "domain_data": [
           {
-            "domain": "off-mwxypzm27.example.test",
+            "domain": "off-mx65qxdj7.example.test",
             "state": "verified"
           }
         ]
@@ -223,21 +223,21 @@
       "status": 201,
       "body": {
         "object": "organization",
-        "id": "org_01M8CP91PGG7MMG2RYZSWV5GJK",
-        "name": "Org x mwxypzm27",
+        "id": "org_01M8VEVE5ZPP5FQZWRTMNKMD47",
+        "name": "Org x mx65qxdj7",
         "allow_profiles_outside_organization": false,
-        "created_at": "2026-11-26T19:45:48.240Z",
-        "updated_at": "2026-11-26T19:45:48.240Z",
+        "created_at": "2026-12-02T13:24:38.719Z",
+        "updated_at": "2026-12-02T13:24:38.719Z",
         "domains": [
           {
             "object": "organization_domain",
-            "id": "org_domain_01M8CP91PKM04Z9XYZ6R4K8GN4",
-            "organization_id": "org_01M8CP91PGG7MMG2RYZSWV5GJK",
-            "domain": "off-mwxypzm27.example.test",
+            "id": "org_domain_01M8VEVE62MK8SVYTCXX0Z2MDS",
+            "organization_id": "org_01M8VEVE5ZPP5FQZWRTMNKMD47",
+            "domain": "off-mx65qxdj7.example.test",
             "state": "verified",
             "verification_strategy": "manual",
-            "created_at": "2026-11-26T19:45:48.240Z",
-            "updated_at": "2026-11-26T19:45:48.240Z"
+            "created_at": "2026-12-02T13:24:38.719Z",
+            "updated_at": "2026-12-02T13:24:38.719Z"
           }
         ],
         "metadata": {},
@@ -250,18 +250,18 @@
       "method": "POST",
       "url": "https://env-b.localhost:8443/organizations",
       "body": {
-        "name": "Org y mwxypzm27"
+        "name": "Org y mx65qxdj7"
       }
     },
     "response": {
       "status": 201,
       "body": {
         "object": "organization",
-        "id": "org_01M8CP91Q1MDFEHK8ZSGM0XNZX",
-        "name": "Org y mwxypzm27",
+        "id": "org_01M8VEVE6EFFWDFNBPPTWST7J7",
+        "name": "Org y mx65qxdj7",
         "allow_profiles_outside_organization": false,
-        "created_at": "2026-11-26T19:45:48.257Z",
-        "updated_at": "2026-11-26T19:45:48.257Z",
+        "created_at": "2026-12-02T13:24:38.734Z",
+        "updated_at": "2026-12-02T13:24:38.734Z",
         "domains": [],
         "metadata": {},
         "external_id": null
@@ -273,26 +273,26 @@
       "method": "POST",
       "url": "https://env-b.localhost:8443/organization_domains",
       "body": {
-        "domain": "off-mwxypzm27.example.test",
-        "organization_id": "org_01M8CP91Q1MDFEHK8ZSGM0XNZX"
+        "domain": "off-mx65qxdj7.example.test",
+        "organization_id": "org_01M8VEVE6EFFWDFNBPPTWST7J7"
       }
     },
     "response": {
       "status": 201,
       "body": {
         "object": "organization_domain",
-        "id": "org_domain_01M8CP91Q7EVARV2S8KPQ1ZWB3",
-        "organization_id": "org_01M8CP91Q1MDFEHK8ZSGM0XNZX",
-        "domain": "off-mwxypzm27.example.test",
+        "id": "org_domain_01M8VEVE6NPNGZRVJTAQ5QS1NS",
+        "organization_id": "org_01M8VEVE6EFFWDFNBPPTWST7J7",
+        "domain": "off-mx65qxdj7.example.test",
         "state": "pending",
         "verification_token": "<redacted:64>",
         "verification_strategy": "dns",
-        "created_at": "2026-11-26T19:45:48.263Z",
-        "updated_at": "2026-11-26T19:45:48.263Z"
+        "created_at": "2026-12-02T13:24:38.741Z",
+        "updated_at": "2026-12-02T13:24:38.741Z"
       }
     }
   },
   {
-    "note": "with workos.domain_uniqueness=off (env-b), organization org_01M8CP91Q1MDFEHK8ZSGM0XNZX was given the domain organization org_01M8CP91PGG7MMG2RYZSWV5GJK has verified, as real WorkOS allows"
+    "note": "with workos.domain_uniqueness=off (env-b), organization org_01M8VEVE6EFFWDFNBPPTWST7J7 was given the domain organization org_01M8VEVE5ZPP5FQZWRTMNKMD47 has verified, as WorkOS allows"
   }
 ]

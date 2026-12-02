@@ -23,7 +23,7 @@ import org.keycloak.services.resources.admin.AdminEventBuilder;
 
 /**
  * What every dashboard route shares once its permission area is checked: JSON in and out, the
- * mapping of the {@code core} services' WorkOS errors to the dashboard's error shape (§2.1), the
+ * mapping of the {@code core} services' WorkOS errors to the dashboard's error format (§2.1), the
  * rollback of a failed write, and the admin event of a successful one ({@code CUSTOM}, resource path
  * {@code workos/dashboard/…}, the representation without secrets).
  */
@@ -139,7 +139,7 @@ public final class DashboardCall {
   }
 
   /**
-   * A cursor page of a {@code core} source in the dashboard's list shape, with the default and
+   * A cursor page of a {@code core} source in the dashboard's list format, with the default and
    * maximum page sizes of §2.1.
    */
   public <T> Map<String, Object> page(

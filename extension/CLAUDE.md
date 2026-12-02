@@ -80,7 +80,7 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
 ## Key Design Constraints
 
 - The WorkOS API's wire contract is WorkOS's. Field order, nulls, status codes, error envelopes and
-  cursor semantics come from captures of the real service (`../captures/workos-real/`). Do not
+  cursor semantics follow WorkOS, as the acceptance suite (`../conformance`) checks them. Do not
   "normalise" them to Phase Two conventions; the README lists the deliberate departures.
 - No WorkOS SDK is ever patched. A test that fails is fixed in the extension.
 - Environments are isolated: every row carries `REALM_ID`, every lookup checks it, and the API

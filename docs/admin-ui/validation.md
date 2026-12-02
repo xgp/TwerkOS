@@ -5,8 +5,8 @@ the Phase Two providers of `quay.io/phasetwo/phasetwo-keycloak:26.8.2`, keycloak
 repository's extension) on 2026-12-01, after `bin/poc up && bin/poc setup`.
 
 **How to read it.** Each check names the spec sections it supports ("impl" is
-[keycloak-implementation-spec.md](keycloak-implementation-spec.md), "dash" is
-[workos-dashboard-spec.md](workos-dashboard-spec.md)), what was run, the result, the facts
+[keycloak-implementation-spec.md](keycloak-implementation-spec.md), "dash" the dashboard
+specification, which is not published), what was run, the result, the facts
 observed, and the consequence. Corrections made to the specs are marked "(validated in step 0)"
 there.
 
@@ -193,7 +193,7 @@ then removed:
 | `authit-extensions/libs` (theme `authit-keycloakify`, 2025-12-12, built with the patch) | one key | yes: light page `#fef3c7`, button `#e11d48`, radius 16px; dark `#1c1917` / `#f59e0b`; serif fonts, green links, 24px card radius (`shots/check03c-authit-keycloakify-light.png`) |
 
 **Facts.**
-- Branding is one realm attribute, `_providerConfig.branding.login`, holding JSON with WorkOS-shaped
+- Branding is one realm attribute, `_providerConfig.branding.login`, holding JSON with WorkOS's
   fields:
   - colours, light and dark: `pageBackground`, `containerBackground`, `textColor`,
     `buttonBackground`, `buttonText`, `links`;
@@ -386,8 +386,7 @@ Phase Two API.
 - One Phase Two invitation row (the mirror kept for the portal).
 
 **Result: PASS.** The extension behaves as **D-31** decided ("Invitations do not create users;
-`pending` exists for existing users only"). Real WorkOS creates the user and a pending membership
-(captured, `captures/workos-real/next-scope/invitations.json`). D-31 keeps the difference because a
+`pending` exists for existing users only"). WorkOS creates the user and a pending membership. D-31 keeps the difference because a
 pre-created user without credentials could not use Keycloak's sign-up page. Check 6 confirms that
 constraint.
 

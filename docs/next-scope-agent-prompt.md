@@ -1,5 +1,7 @@
 # Prompt for the implementing agent: next scope
 
+> The research notes this cites under `research-output/` are not published in this repository.
+
 > **Carried out on 26 November 2026.** Kept as the brief the work was done to. The result is in
 > [progress.md](progress.md#next-scope); the criteria it asked for are
 > [next-scope-criteria.md](next-scope-criteria.md).
@@ -83,12 +85,8 @@ When documents disagree, the order of authority is:
 
 1. **Ground truth first.**
    - Install the latest SDK versions and `workos-python`, and record the exact versions.
-   - Extend `conformance/capture-real.mjs`, or write a sibling script, so it covers every new
-     operation, error case, event type and webhook payload and signature. Run it against my
-     WorkOS Demo environment. The key is in the untracked `.env` and `local/workos-real.env`.
-   - Strip secrets from the fixtures.
 2. **Write the criteria.** Add a criteria document under `docs/`: positive criteria and negative
-   cases for each feature, built from the captures and the docs. Commit it, then build to it. Do
+   cases for each feature, built from the docs and the SDK sources. Commit it, then build to it. Do
    not wait for me.
 3. **Milestones,** in this order. Each is a point for recording results, not a place to stop:
    1. groundwork

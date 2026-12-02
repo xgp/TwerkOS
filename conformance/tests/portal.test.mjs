@@ -100,7 +100,7 @@ test('P-N1..N5 portal negative cases', async () => {
   assert.equal((await fetch(late.link, { redirect: 'manual' })).status, 400);
   // N3 other intents
   for (const intent of ['dsync', 'audit_logs', 'log_streams', 'certificate_renewal']) await fails(() => w.adminPortal.generateLink({ intent, organization: o.id }), 501, 'unsupported_operation');
-  // N4 validation, as captured
+  // N4 validation, with the WorkOS messages
   const e1 = await fails(() => w.adminPortal.generateLink({ intent: 'nope', organization: o.id }), 400, 'invalid_portal_link_intent');
   assert.equal(e1.message, "You must provide a valid intent to generate a Portal Link, received 'nope'.");
   const e2 = await raw('POST', '/portal/generate_link', { body: { organization: o.id } });

@@ -4,7 +4,7 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/authorization/permissions",
       "body": {
-        "slug": "desk:use-mwxz1xej3",
+        "slug": "desk:use-mx66gyhu3",
         "name": "Use desk"
       }
     },
@@ -12,14 +12,14 @@
       "status": 201,
       "body": {
         "object": "permission",
-        "id": "permission_01M8CPT1JWKC8C29AX8HDCMAH9",
-        "slug": "desk:use-mwxz1xej3",
+        "id": "permission_01M8VG0G539PBAP87SP72Y8HQ3",
+        "slug": "desk:use-mx66gyhu3",
         "name": "Use desk",
         "description": null,
         "system": false,
         "resource_type_slug": "organization",
-        "created_at": "2026-11-26T19:55:05.180Z",
-        "updated_at": "2026-11-26T19:55:05.180Z"
+        "created_at": "2026-12-02T13:44:53.155Z",
+        "updated_at": "2026-12-02T13:44:53.155Z"
       }
     }
   },
@@ -28,7 +28,7 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/authorization/permissions",
       "body": {
-        "slug": "desk:book-mwxz1xej3",
+        "slug": "desk:book-mx66gyhu3",
         "name": "Book desk"
       }
     },
@@ -36,14 +36,14 @@
       "status": 201,
       "body": {
         "object": "permission",
-        "id": "permission_01M8CPT1K0RQJAKMR2Y5QHFC2J",
-        "slug": "desk:book-mwxz1xej3",
+        "id": "permission_01M8VG0G568SBDESZ9MVAHPRAC",
+        "slug": "desk:book-mx66gyhu3",
         "name": "Book desk",
         "description": null,
         "system": false,
         "resource_type_slug": "organization",
-        "created_at": "2026-11-26T19:55:05.184Z",
-        "updated_at": "2026-11-26T19:55:05.184Z"
+        "created_at": "2026-12-02T13:44:53.158Z",
+        "updated_at": "2026-12-02T13:44:53.158Z"
       }
     }
   },
@@ -52,18 +52,18 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/organizations",
       "body": {
-        "name": "Org mwxz1xej3"
+        "name": "Org mx66gyhu3"
       }
     },
     "response": {
       "status": 201,
       "body": {
         "object": "organization",
-        "id": "org_01M8CPT1K8Z9J10ZA6ZDPBV2H7",
-        "name": "Org mwxz1xej3",
+        "id": "org_01M8VG0G5CJQE0Q87E6BVFN2YK",
+        "name": "Org mx66gyhu3",
         "allow_profiles_outside_organization": false,
-        "created_at": "2026-11-26T19:55:05.192Z",
-        "updated_at": "2026-11-26T19:55:05.192Z",
+        "created_at": "2026-12-02T13:44:53.164Z",
+        "updated_at": "2026-12-02T13:44:53.164Z",
         "domains": [],
         "metadata": {},
         "external_id": null
@@ -73,9 +73,9 @@
   {
     "request": {
       "method": "POST",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8CPT1K8Z9J10ZA6ZDPBV2H7/roles",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8VG0G5CJQE0Q87E6BVFN2YK/roles",
       "body": {
-        "slug": "org-desk-mwxz1xej3",
+        "slug": "org-desk-mx66gyhu3",
         "name": "Desk",
         "description": "x"
       }
@@ -84,22 +84,22 @@
       "status": 201,
       "body": {
         "object": "role",
-        "id": "role_01M8CPT1KDPZFKBMYGSF0V8K5S",
+        "id": "role_01M8VG0G5JN84XZ7F160RWC1NT",
         "description": "x",
         "name": "Desk",
-        "slug": "org-desk-mwxz1xej3",
+        "slug": "org-desk-mx66gyhu3",
         "type": "OrganizationRole",
         "resource_type_slug": "organization",
         "permissions": [],
-        "created_at": "2026-11-26T19:55:05.197Z",
-        "updated_at": "2026-11-26T19:55:05.197Z"
+        "created_at": "2026-12-02T13:44:53.170Z",
+        "updated_at": "2026-12-02T13:44:53.170Z"
       }
     }
   },
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8CPT1K8Z9J10ZA6ZDPBV2H7/roles",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8VG0G5CJQE0Q87E6BVFN2YK/roles",
       "body": null
     },
     "response": {
@@ -109,7 +109,7 @@
         "data": [
           {
             "object": "role",
-            "id": "role_01M8CKZXQFNHA8RHXFAAGCNSGC",
+            "id": "role_01M8TYG5PNNDSQYRJP5CZ6PW7H",
             "description": "Organization administrator",
             "name": "Admin",
             "slug": "admin",
@@ -122,237 +122,705 @@
               "members:manage",
               "billing:manage"
             ],
-            "created_at": "2026-11-26T19:05:52.111Z",
-            "updated_at": "2026-11-26T19:05:52.111Z"
+            "created_at": "2026-12-02T08:38:52.373Z",
+            "updated_at": "2026-12-02T08:38:52.373Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CMNVRX1JGF42GAAMFN8MDV",
+            "id": "role_01M8TZ083AQ12QAP3KBWFWC12R",
             "description": "Reads everything",
             "name": "Auditor",
-            "slug": "auditor-mwxxq1gk0",
+            "slug": "auditor-mx5vupmi0",
             "type": "EnvironmentRole",
             "resource_type_slug": "organization",
             "permissions": [],
-            "created_at": "2026-11-26T19:17:51.005Z",
-            "updated_at": "2026-11-26T19:17:51.005Z"
+            "created_at": "2026-12-02T08:47:39.114Z",
+            "updated_at": "2026-12-02T08:47:39.114Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CMNVY8889NQY3TVQY2XR6T",
+            "id": "role_01M8TZ085XR0Q9WPVY0D1J3T4J",
             "description": "updated",
             "name": "Reporter (updated)",
-            "slug": "reporter-mwxxq1mh1",
+            "slug": "reporter-mx5vuppy1",
             "type": "EnvironmentRole",
             "resource_type_slug": "organization",
             "permissions": [
-              "reports:read-mwxxq1mh1",
-              "reports:write-mwxxq1mh1"
+              "reports:read-mx5vuppy1",
+              "reports:write-mx5vuppy1"
             ],
-            "created_at": "2026-11-26T19:17:51.176Z",
-            "updated_at": "2026-11-26T19:17:51.239Z"
+            "created_at": "2026-12-02T08:47:39.197Z",
+            "updated_at": "2026-12-02T08:47:39.238Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CMNW2597W65VKAZD68AZ77",
+            "id": "role_01M8TZ0888PWBKKR6D5MMPTGE4",
             "description": null,
             "name": "Filer",
-            "slug": "filer-mwxxq1p82",
+            "slug": "filer-mx5vuprm2",
             "type": "EnvironmentRole",
             "resource_type_slug": "organization",
             "permissions": [
-              "files:read-mwxxq1p82"
+              "files:read-mx5vuprm2"
             ],
-            "created_at": "2026-11-26T19:17:51.301Z",
-            "updated_at": "2026-11-26T19:17:51.301Z"
+            "created_at": "2026-12-02T08:47:39.272Z",
+            "updated_at": "2026-12-02T08:47:39.272Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CMNW86KBFJ7PWCH90ZPH4J",
+            "id": "role_01M8TZ08AZFGFWH6FR8Z63HHGP",
             "description": null,
             "name": "First",
-            "slug": "first-mwxxq1va4",
+            "slug": "first-mx5vupuf4",
             "type": "EnvironmentRole",
             "resource_type_slug": "organization",
             "permissions": [
-              "multi:a-mwxxq1va4",
-              "multi:b-mwxxq1va4"
+              "multi:a-mx5vupuf4",
+              "multi:b-mx5vupuf4"
             ],
-            "created_at": "2026-11-26T19:17:51.494Z",
-            "updated_at": "2026-11-26T19:17:51.494Z"
+            "created_at": "2026-12-02T08:47:39.359Z",
+            "updated_at": "2026-12-02T08:47:39.359Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CMNWN35G0B7JSNRFR5VENB",
+            "id": "role_01M8TZ08HS4J5BBQVJM1PG9QMA",
             "description": null,
             "name": "Dup",
-            "slug": "dup-mwxxq26b6",
+            "slug": "dup-mx5vuq086",
             "type": "EnvironmentRole",
             "resource_type_slug": "organization",
             "permissions": [],
-            "created_at": "2026-11-26T19:17:51.907Z",
-            "updated_at": "2026-11-26T19:17:51.907Z"
+            "created_at": "2026-12-02T08:47:39.577Z",
+            "updated_at": "2026-12-02T08:47:39.577Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CMPNYX74HVBWNRD6A8SDA5",
+            "id": "role_01M8TZ11N1ZDEDQEDA7892BS6F",
             "description": null,
             "name": "Ev",
-            "slug": "ev-role-mwxxqm5v0",
+            "slug": "ev-role-mx5vv9tr0",
             "type": "EnvironmentRole",
             "resource_type_slug": "organization",
             "permissions": [],
-            "created_at": "2026-11-26T19:18:17.821Z",
-            "updated_at": "2026-11-26T19:18:17.821Z"
+            "created_at": "2026-12-02T08:48:05.281Z",
+            "updated_at": "2026-12-02T08:48:05.281Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CN7XMNRTKFDPRH3A4FR3EK",
-            "description": null,
-            "name": "Ev",
-            "slug": "ev-role-mwxy2q1b0",
-            "type": "EnvironmentRole",
-            "resource_type_slug": "organization",
-            "permissions": [],
-            "created_at": "2026-11-26T19:27:42.741Z",
-            "updated_at": "2026-11-26T19:27:42.741Z"
-          },
-          {
-            "object": "role",
-            "id": "role_01M8CNJ3Q2FR6FNY1NY09SSX8E",
-            "description": null,
-            "name": "Ev",
-            "slug": "ev-role-mwxy9vp00",
-            "type": "EnvironmentRole",
-            "resource_type_slug": "organization",
-            "permissions": [],
-            "created_at": "2026-11-26T19:33:16.642Z",
-            "updated_at": "2026-11-26T19:33:16.642Z"
-          },
-          {
-            "object": "role",
-            "id": "role_01M8CP92S3TGR2N5TNDZQ9H8N3",
+            "id": "role_01M8TZS79WCVRTGBMSK5YCT6VF",
             "description": "Reads everything",
             "name": "Auditor",
-            "slug": "auditor-mwxyq0hm0",
+            "slug": "auditor-mx5wc93f0",
             "type": "EnvironmentRole",
             "resource_type_slug": "organization",
             "permissions": [],
-            "created_at": "2026-11-26T19:45:49.347Z",
-            "updated_at": "2026-11-26T19:45:49.347Z"
+            "created_at": "2026-12-02T09:01:17.500Z",
+            "updated_at": "2026-12-02T09:01:17.500Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CP92WPQY0RMYJYZGEKMNKT",
+            "id": "role_01M8TZS7D3RFB9E1QHW08V7W2Y",
             "description": "updated",
             "name": "Reporter (updated)",
-            "slug": "reporter-mwxyq0lq1",
+            "slug": "reporter-mx5wc97f1",
             "type": "EnvironmentRole",
             "resource_type_slug": "organization",
             "permissions": [
-              "reports:read-mwxyq0lq1",
-              "reports:write-mwxyq0lq1"
+              "reports:read-mx5wc97f1",
+              "reports:write-mx5wc97f1"
             ],
-            "created_at": "2026-11-26T19:45:49.462Z",
-            "updated_at": "2026-11-26T19:45:49.532Z"
+            "created_at": "2026-12-02T09:01:17.603Z",
+            "updated_at": "2026-12-02T09:01:17.666Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CP92ZZP0SWPKNRB5ZBSX4T",
+            "id": "role_01M8TZS7GBQQTV555S3VEA8VME",
             "description": null,
             "name": "Filer",
-            "slug": "filer-mwxyq0o92",
+            "slug": "filer-mx5wc99s2",
             "type": "EnvironmentRole",
             "resource_type_slug": "organization",
             "permissions": [
-              "files:read-mwxyq0o92"
+              "files:read-mx5wc99s2"
             ],
-            "created_at": "2026-11-26T19:45:49.567Z",
-            "updated_at": "2026-11-26T19:45:49.567Z"
+            "created_at": "2026-12-02T09:01:17.707Z",
+            "updated_at": "2026-12-02T09:01:17.707Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CP934NJ7228KK3HV8GGD6V",
+            "id": "role_01M8TZS7M16K5CF3DNBQXZ1JMX",
             "description": null,
             "name": "First",
-            "slug": "first-mwxyq0sq4",
+            "slug": "first-mx5wc9dl4",
             "type": "EnvironmentRole",
             "resource_type_slug": "organization",
             "permissions": [
-              "multi:a-mwxyq0sq4",
-              "multi:b-mwxyq0sq4"
+              "multi:a-mx5wc9dl4",
+              "multi:b-mx5wc9dl4"
             ],
-            "created_at": "2026-11-26T19:45:49.717Z",
-            "updated_at": "2026-11-26T19:45:49.717Z"
+            "created_at": "2026-12-02T09:01:17.825Z",
+            "updated_at": "2026-12-02T09:01:17.825Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CP93MV0MYTS6QE89SJCSRY",
+            "id": "role_01M8TZS7X3JKY0Z2E7TDSQ20J9",
             "description": null,
             "name": "Dup",
-            "slug": "dup-mwxyq16v6",
+            "slug": "dup-mx5wc9le6",
             "type": "EnvironmentRole",
             "resource_type_slug": "organization",
             "permissions": [],
-            "created_at": "2026-11-26T19:45:50.235Z",
-            "updated_at": "2026-11-26T19:45:50.235Z"
+            "created_at": "2026-12-02T09:01:18.115Z",
+            "updated_at": "2026-12-02T09:01:18.115Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CP9SW5PM4841DREHQ7FYR9",
+            "id": "role_01M8TZT0Y8E85WTSN8BV0K9HY1",
             "description": null,
             "name": "Ev",
-            "slug": "ev-role-mwxyqiqo0",
+            "slug": "ev-role-mx5wctd40",
             "type": "EnvironmentRole",
             "resource_type_slug": "organization",
             "permissions": [],
-            "created_at": "2026-11-26T19:46:12.997Z",
-            "updated_at": "2026-11-26T19:46:12.997Z"
+            "created_at": "2026-12-02T09:01:43.752Z",
+            "updated_at": "2026-12-02T09:01:43.752Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CPT174EH0J5CGVFQNW0BFB",
+            "id": "role_01M8V0BAA4M65PW9NMXC8B26WK",
             "description": "Reads everything",
             "name": "Auditor",
-            "slug": "auditor-mwxz1x2z0",
+            "slug": "auditor-mx5woyl70",
             "type": "EnvironmentRole",
             "resource_type_slug": "organization",
             "permissions": [],
-            "created_at": "2026-11-26T19:55:04.804Z",
-            "updated_at": "2026-11-26T19:55:04.804Z"
+            "created_at": "2026-12-02T09:11:10.404Z",
+            "updated_at": "2026-12-02T09:11:10.404Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CPT1BQEDTBXBY568NJCAZ1",
+            "id": "role_01M8V0BAE0YH4XV9WM0FTTMQHA",
             "description": "updated",
             "name": "Reporter (updated)",
-            "slug": "reporter-mwxz1x811",
+            "slug": "reporter-mx5woypk1",
             "type": "EnvironmentRole",
             "resource_type_slug": "organization",
             "permissions": [
-              "reports:read-mwxz1x811",
-              "reports:write-mwxz1x811"
+              "reports:read-mx5woypk1",
+              "reports:write-mx5woypk1"
             ],
-            "created_at": "2026-11-26T19:55:04.951Z",
-            "updated_at": "2026-11-26T19:55:05.044Z"
+            "created_at": "2026-12-02T09:11:10.528Z",
+            "updated_at": "2026-12-02T09:11:10.607Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CPT1FY1SHQW2PZNJ4PRSE3",
+            "id": "role_01M8V0BAHKJ7AR92QWRBXK722F",
             "description": null,
             "name": "Filer",
-            "slug": "filer-mwxz1xb82",
+            "slug": "filer-mx5woysc2",
             "type": "EnvironmentRole",
             "resource_type_slug": "organization",
             "permissions": [
-              "files:read-mwxz1xb82"
+              "files:read-mx5woysc2"
             ],
-            "created_at": "2026-11-26T19:55:05.086Z",
-            "updated_at": "2026-11-26T19:55:05.086Z"
+            "created_at": "2026-12-02T09:11:10.643Z",
+            "updated_at": "2026-12-02T09:11:10.643Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CKZXM148E902Y6HEJPBJ6R",
+            "id": "role_01M8V0BANKK3XFNRG33Z8YJW8Z",
+            "description": null,
+            "name": "First",
+            "slug": "first-mx5woywb4",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "multi:a-mx5woywb4",
+              "multi:b-mx5woywb4"
+            ],
+            "created_at": "2026-12-02T09:11:10.771Z",
+            "updated_at": "2026-12-02T09:11:10.771Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V0BAZYDW5H2WN75KWA79NC",
+            "description": null,
+            "name": "Dup",
+            "slug": "dup-mx5woz586",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-02T09:11:11.102Z",
+            "updated_at": "2026-12-02T09:11:11.102Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V0C436EXZ4RRBD08K91S6M",
+            "description": null,
+            "name": "Ev",
+            "slug": "ev-role-mx5wpiyx0",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-02T09:11:36.806Z",
+            "updated_at": "2026-12-02T09:11:36.806Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V0XFXF25SKYQ16R45166CZ",
+            "description": "Reads everything",
+            "name": "Auditor",
+            "slug": "auditor-mx5x1q4o0",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-02T09:21:05.967Z",
+            "updated_at": "2026-12-02T09:21:05.967Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V0XG1W30M0MYE5Y3Q9YVEH",
+            "description": "updated",
+            "name": "Reporter (updated)",
+            "slug": "reporter-mx5x1q9h1",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "reports:read-mx5x1q9h1",
+              "reports:write-mx5x1q9h1"
+            ],
+            "created_at": "2026-12-02T09:21:06.108Z",
+            "updated_at": "2026-12-02T09:21:06.199Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V0XG5ZRQ107E8AMRGHZVZX",
+            "description": null,
+            "name": "Filer",
+            "slug": "filer-mx5x1qcl2",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "files:read-mx5x1qcl2"
+            ],
+            "created_at": "2026-12-02T09:21:06.239Z",
+            "updated_at": "2026-12-02T09:21:06.239Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V0XGBGY1GYGSZPWMS0XWRW",
+            "description": null,
+            "name": "First",
+            "slug": "first-mx5x1qi04",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "multi:a-mx5x1qi04",
+              "multi:b-mx5x1qi04"
+            ],
+            "created_at": "2026-12-02T09:21:06.416Z",
+            "updated_at": "2026-12-02T09:21:06.416Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V0XGQW3DTQDA2FXPWP02B1",
+            "description": null,
+            "name": "Dup",
+            "slug": "dup-mx5x1qsq6",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-02T09:21:06.812Z",
+            "updated_at": "2026-12-02T09:21:06.812Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V0Y9TKX9HJM5JNY7P0PZGB",
+            "description": null,
+            "name": "Ev",
+            "slug": "ev-role-mx5x2alt0",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-02T09:21:32.499Z",
+            "updated_at": "2026-12-02T09:21:32.499Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V5F9VMP0YP97QF4Y7NAKRB",
+            "description": "Reads everything",
+            "name": "Auditor",
+            "slug": "auditor-mx5zw4sj0",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-02T10:40:43.892Z",
+            "updated_at": "2026-12-02T10:40:43.892Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V5FA0TYFWZXEMF1CJJ20ZZ",
+            "description": "updated",
+            "name": "Reporter (updated)",
+            "slug": "reporter-mx5zw4yd1",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "reports:read-mx5zw4yd1",
+              "reports:write-mx5zw4yd1"
+            ],
+            "created_at": "2026-12-02T10:40:44.058Z",
+            "updated_at": "2026-12-02T10:40:44.177Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V5FA5QS1Q2D6HJ9ADWJK86",
+            "description": null,
+            "name": "Filer",
+            "slug": "filer-mx5zw5282",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "files:read-mx5zw5282"
+            ],
+            "created_at": "2026-12-02T10:40:44.215Z",
+            "updated_at": "2026-12-02T10:40:44.215Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V5FABG0H7AS18CAQJ9K60N",
+            "description": null,
+            "name": "First",
+            "slug": "first-mx5zw57t4",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "multi:a-mx5zw57t4",
+              "multi:b-mx5zw57t4"
+            ],
+            "created_at": "2026-12-02T10:40:44.400Z",
+            "updated_at": "2026-12-02T10:40:44.400Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V5FATAREZ76G99R19HMZNT",
+            "description": null,
+            "name": "Dup",
+            "slug": "dup-mx5zw5kr6",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-02T10:40:44.874Z",
+            "updated_at": "2026-12-02T10:40:44.874Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V5G3WQY2J9VR865SF5SMP4",
+            "description": null,
+            "name": "Ev",
+            "slug": "ev-role-mx5zwpdi0",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-02T10:41:10.551Z",
+            "updated_at": "2026-12-02T10:41:10.551Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V61TKT2GA4MYX0BDFSQYA4",
+            "description": "Reads everything",
+            "name": "Auditor",
+            "slug": "auditor-mx6095540",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-02T10:50:50.874Z",
+            "updated_at": "2026-12-02T10:50:50.874Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V61TVTPQAEYZPD9TQC2X6A",
+            "description": "updated",
+            "name": "Reporter (updated)",
+            "slug": "reporter-mx6095df1",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "reports:read-mx6095df1",
+              "reports:write-mx6095df1"
+            ],
+            "created_at": "2026-12-02T10:50:51.130Z",
+            "updated_at": "2026-12-02T10:50:51.302Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V61V2MV645HD226PJJRPFY",
+            "description": null,
+            "name": "Filer",
+            "slug": "filer-mx6095ix2",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "files:read-mx6095ix2"
+            ],
+            "created_at": "2026-12-02T10:50:51.348Z",
+            "updated_at": "2026-12-02T10:50:51.348Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V61V9P6T7EVTT71RXQQXK1",
+            "description": null,
+            "name": "First",
+            "slug": "first-mx6095pq4",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "multi:a-mx6095pq4",
+              "multi:b-mx6095pq4"
+            ],
+            "created_at": "2026-12-02T10:50:51.574Z",
+            "updated_at": "2026-12-02T10:50:51.574Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V61VVJ32N0PXP329VACRT0",
+            "description": null,
+            "name": "Dup",
+            "slug": "dup-mx60965b6",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-02T10:50:52.146Z",
+            "updated_at": "2026-12-02T10:50:52.146Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V62N6C0Z2S378PR0GC48B4",
+            "description": null,
+            "name": "Ev",
+            "slug": "ev-role-mx609q5p0",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-02T10:51:18.091Z",
+            "updated_at": "2026-12-02T10:51:18.091Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VE7YEN8NZ03GKHA8FQJEP5",
+            "description": null,
+            "name": "Ev",
+            "slug": "ev-role-mx65d8k70",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-02T13:14:00.021Z",
+            "updated_at": "2026-12-02T13:14:00.021Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VEVFB0RM29SSY8Z63J2H7M",
+            "description": "Reads everything",
+            "name": "Auditor",
+            "slug": "auditor-mx65qyaz0",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-02T13:24:39.904Z",
+            "updated_at": "2026-12-02T13:24:39.904Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VEVFM1A1HWF0J6MS0C77Z6",
+            "description": "updated",
+            "name": "Reporter (updated)",
+            "slug": "reporter-mx65qyk81",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "reports:read-mx65qyk81",
+              "reports:write-mx65qyk81"
+            ],
+            "created_at": "2026-12-02T13:24:40.193Z",
+            "updated_at": "2026-12-02T13:24:40.384Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VEVFVA11KWDJNEVRD66YXK",
+            "description": null,
+            "name": "Filer",
+            "slug": "filer-mx65qyq72",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "files:read-mx65qyq72"
+            ],
+            "created_at": "2026-12-02T13:24:40.426Z",
+            "updated_at": "2026-12-02T13:24:40.426Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VEVG3F1XHFT0NV9EEQPV25",
+            "description": null,
+            "name": "First",
+            "slug": "first-mx65qyxy4",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "multi:a-mx65qyxy4",
+              "multi:b-mx65qyxy4"
+            ],
+            "created_at": "2026-12-02T13:24:40.687Z",
+            "updated_at": "2026-12-02T13:24:40.687Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VEVGRWKEXJCPE68RY1Q4NS",
+            "description": null,
+            "name": "Dup",
+            "slug": "dup-mx65qzgp6",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-02T13:24:41.372Z",
+            "updated_at": "2026-12-02T13:24:41.372Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VEWADGPGAF0DSF64DNA8KV",
+            "description": null,
+            "name": "Ev",
+            "slug": "ev-role-mx65rjpp0",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-02T13:25:07.632Z",
+            "updated_at": "2026-12-02T13:25:07.632Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VFDHQ9GRQS28XBSRF9VBVB",
+            "description": "Reads everything",
+            "name": "Auditor",
+            "slug": "auditor-mx663nau0",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-02T13:34:32.169Z",
+            "updated_at": "2026-12-02T13:34:32.169Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VFDJ0WKS7PEW155Q3TSDMH",
+            "description": "updated",
+            "name": "Reporter (updated)",
+            "slug": "reporter-mx663nkm1",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "reports:read-mx663nkm1",
+              "reports:write-mx663nkm1"
+            ],
+            "created_at": "2026-12-02T13:34:32.476Z",
+            "updated_at": "2026-12-02T13:34:32.707Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VFDJ9DY6F7QNYNQW5RH06Q",
+            "description": null,
+            "name": "Filer",
+            "slug": "filer-mx663nrp2",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "files:read-mx663nrp2"
+            ],
+            "created_at": "2026-12-02T13:34:32.749Z",
+            "updated_at": "2026-12-02T13:34:32.749Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VFDJK9KKG1SQ044N72REB8",
+            "description": null,
+            "name": "First",
+            "slug": "first-mx663o0y4",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "multi:a-mx663o0y4",
+              "multi:b-mx663o0y4"
+            ],
+            "created_at": "2026-12-02T13:34:33.065Z",
+            "updated_at": "2026-12-02T13:34:33.065Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VFDKAM0WA1MBKBMKJV391H",
+            "description": null,
+            "name": "Dup",
+            "slug": "dup-mx663ole6",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-02T13:34:33.812Z",
+            "updated_at": "2026-12-02T13:34:33.812Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VFECMX92XQG6S9F9RXAHM4",
+            "description": null,
+            "name": "Ev",
+            "slug": "ev-role-mx6648l70",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-02T13:34:59.741Z",
+            "updated_at": "2026-12-02T13:34:59.741Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VG0F4E13QKZE7T7ZA4DBYQ",
+            "description": "Reads everything",
+            "name": "Auditor",
+            "slug": "auditor-mx66gxnf0",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-02T13:44:52.110Z",
+            "updated_at": "2026-12-02T13:44:52.110Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VG0FGC7KWRRJYF5WNHMHYW",
+            "description": "updated",
+            "name": "Reporter (updated)",
+            "slug": "reporter-mx66gxz91",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "reports:read-mx66gxz91",
+              "reports:write-mx66gxz91"
+            ],
+            "created_at": "2026-12-02T13:44:52.492Z",
+            "updated_at": "2026-12-02T13:44:52.775Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VG0FTNNCSC16QWN15JGTPR",
+            "description": null,
+            "name": "Filer",
+            "slug": "filer-mx66gy7q2",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "files:read-mx66gy7q2"
+            ],
+            "created_at": "2026-12-02T13:44:52.821Z",
+            "updated_at": "2026-12-02T13:44:52.821Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8TYG5J4364VF00MX43VQ8HE",
             "description": "The default user role",
             "name": "Member",
             "slug": "member",
@@ -362,20 +830,20 @@
               "organization:read",
               "members:read"
             ],
-            "created_at": "2026-11-26T19:05:52.001Z",
-            "updated_at": "2026-11-26T19:05:52.001Z"
+            "created_at": "2026-12-02T08:38:52.228Z",
+            "updated_at": "2026-12-02T08:38:52.228Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CPT1KDPZFKBMYGSF0V8K5S",
+            "id": "role_01M8VG0G5JN84XZ7F160RWC1NT",
             "description": "x",
             "name": "Desk",
-            "slug": "org-desk-mwxz1xej3",
+            "slug": "org-desk-mx66gyhu3",
             "type": "OrganizationRole",
             "resource_type_slug": "organization",
             "permissions": [],
-            "created_at": "2026-11-26T19:55:05.197Z",
-            "updated_at": "2026-11-26T19:55:05.197Z"
+            "created_at": "2026-12-02T13:44:53.170Z",
+            "updated_at": "2026-12-02T13:44:53.170Z"
           }
         ]
       }
@@ -384,36 +852,36 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8CPT1K8Z9J10ZA6ZDPBV2H7/roles/org-desk-mwxz1xej3",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8VG0G5CJQE0Q87E6BVFN2YK/roles/org-desk-mx66gyhu3",
       "body": null
     },
     "response": {
       "status": 200,
       "body": {
         "object": "role",
-        "id": "role_01M8CPT1KDPZFKBMYGSF0V8K5S",
+        "id": "role_01M8VG0G5JN84XZ7F160RWC1NT",
         "description": "x",
         "name": "Desk",
-        "slug": "org-desk-mwxz1xej3",
+        "slug": "org-desk-mx66gyhu3",
         "type": "OrganizationRole",
         "resource_type_slug": "organization",
         "permissions": [],
-        "created_at": "2026-11-26T19:55:05.197Z",
-        "updated_at": "2026-11-26T19:55:05.197Z"
+        "created_at": "2026-12-02T13:44:53.170Z",
+        "updated_at": "2026-12-02T13:44:53.170Z"
       }
     }
   },
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8CPT1K8Z9J10ZA6ZDPBV2H7/roles/admin",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8VG0G5CJQE0Q87E6BVFN2YK/roles/admin",
       "body": null
     },
     "response": {
       "status": 200,
       "body": {
         "object": "role",
-        "id": "role_01M8CKZXQFNHA8RHXFAAGCNSGC",
+        "id": "role_01M8TYG5PNNDSQYRJP5CZ6PW7H",
         "description": "Organization administrator",
         "name": "Admin",
         "slug": "admin",
@@ -426,15 +894,15 @@
           "members:manage",
           "billing:manage"
         ],
-        "created_at": "2026-11-26T19:05:52.111Z",
-        "updated_at": "2026-11-26T19:05:52.111Z"
+        "created_at": "2026-12-02T08:38:52.373Z",
+        "updated_at": "2026-12-02T08:38:52.373Z"
       }
     }
   },
   {
     "request": {
       "method": "PATCH",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8CPT1K8Z9J10ZA6ZDPBV2H7/roles/org-desk-mwxz1xej3",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8VG0G5CJQE0Q87E6BVFN2YK/roles/org-desk-mx66gyhu3",
       "body": {
         "name": "Desk 2"
       }
@@ -443,26 +911,26 @@
       "status": 200,
       "body": {
         "object": "role",
-        "id": "role_01M8CPT1KDPZFKBMYGSF0V8K5S",
+        "id": "role_01M8VG0G5JN84XZ7F160RWC1NT",
         "description": "x",
         "name": "Desk 2",
-        "slug": "org-desk-mwxz1xej3",
+        "slug": "org-desk-mx66gyhu3",
         "type": "OrganizationRole",
         "resource_type_slug": "organization",
         "permissions": [],
-        "created_at": "2026-11-26T19:55:05.197Z",
-        "updated_at": "2026-11-26T19:55:05.209Z"
+        "created_at": "2026-12-02T13:44:53.170Z",
+        "updated_at": "2026-12-02T13:44:53.188Z"
       }
     }
   },
   {
     "request": {
       "method": "PUT",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8CPT1K8Z9J10ZA6ZDPBV2H7/roles/org-desk-mwxz1xej3/permissions",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8VG0G5CJQE0Q87E6BVFN2YK/roles/org-desk-mx66gyhu3/permissions",
       "body": {
         "permissions": [
-          "desk:use-mwxz1xej3",
-          "desk:book-mwxz1xej3"
+          "desk:use-mx66gyhu3",
+          "desk:book-mx66gyhu3"
         ]
       }
     },
@@ -470,76 +938,76 @@
       "status": 200,
       "body": {
         "object": "role",
-        "id": "role_01M8CPT1KDPZFKBMYGSF0V8K5S",
+        "id": "role_01M8VG0G5JN84XZ7F160RWC1NT",
         "description": "x",
         "name": "Desk 2",
-        "slug": "org-desk-mwxz1xej3",
+        "slug": "org-desk-mx66gyhu3",
         "type": "OrganizationRole",
         "resource_type_slug": "organization",
         "permissions": [
-          "desk:use-mwxz1xej3",
-          "desk:book-mwxz1xej3"
+          "desk:use-mx66gyhu3",
+          "desk:book-mx66gyhu3"
         ],
-        "created_at": "2026-11-26T19:55:05.197Z",
-        "updated_at": "2026-11-26T19:55:05.209Z"
+        "created_at": "2026-12-02T13:44:53.170Z",
+        "updated_at": "2026-12-02T13:44:53.188Z"
       }
     }
   },
   {
     "request": {
       "method": "DELETE",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8CPT1K8Z9J10ZA6ZDPBV2H7/roles/org-desk-mwxz1xej3/permissions/desk:book-mwxz1xej3",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8VG0G5CJQE0Q87E6BVFN2YK/roles/org-desk-mx66gyhu3/permissions/desk:book-mx66gyhu3",
       "body": null
     },
     "response": {
       "status": 200,
       "body": {
         "object": "role",
-        "id": "role_01M8CPT1KDPZFKBMYGSF0V8K5S",
+        "id": "role_01M8VG0G5JN84XZ7F160RWC1NT",
         "description": "x",
         "name": "Desk 2",
-        "slug": "org-desk-mwxz1xej3",
+        "slug": "org-desk-mx66gyhu3",
         "type": "OrganizationRole",
         "resource_type_slug": "organization",
         "permissions": [
-          "desk:use-mwxz1xej3"
+          "desk:use-mx66gyhu3"
         ],
-        "created_at": "2026-11-26T19:55:05.197Z",
-        "updated_at": "2026-11-26T19:55:05.209Z"
+        "created_at": "2026-12-02T13:44:53.170Z",
+        "updated_at": "2026-12-02T13:44:53.188Z"
       }
     }
   },
   {
     "request": {
       "method": "POST",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8CPT1K8Z9J10ZA6ZDPBV2H7/roles/org-desk-mwxz1xej3/permissions",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8VG0G5CJQE0Q87E6BVFN2YK/roles/org-desk-mx66gyhu3/permissions",
       "body": {
-        "slug": "desk:book-mwxz1xej3"
+        "slug": "desk:book-mx66gyhu3"
       }
     },
     "response": {
       "status": 200,
       "body": {
         "object": "role",
-        "id": "role_01M8CPT1KDPZFKBMYGSF0V8K5S",
+        "id": "role_01M8VG0G5JN84XZ7F160RWC1NT",
         "description": "x",
         "name": "Desk 2",
-        "slug": "org-desk-mwxz1xej3",
+        "slug": "org-desk-mx66gyhu3",
         "type": "OrganizationRole",
         "resource_type_slug": "organization",
         "permissions": [
-          "desk:use-mwxz1xej3",
-          "desk:book-mwxz1xej3"
+          "desk:use-mx66gyhu3",
+          "desk:book-mx66gyhu3"
         ],
-        "created_at": "2026-11-26T19:55:05.197Z",
-        "updated_at": "2026-11-26T19:55:05.209Z"
+        "created_at": "2026-12-02T13:44:53.170Z",
+        "updated_at": "2026-12-02T13:44:53.188Z"
       }
     }
   },
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/organizations/org_01M8CPT1K8Z9J10ZA6ZDPBV2H7/roles",
+      "url": "https://env-a.localhost:8443/organizations/org_01M8VG0G5CJQE0Q87E6BVFN2YK/roles",
       "body": null
     },
     "response": {
@@ -549,7 +1017,7 @@
         "data": [
           {
             "object": "role",
-            "id": "role_01M8CKZXQFNHA8RHXFAAGCNSGC",
+            "id": "role_01M8TYG5PNNDSQYRJP5CZ6PW7H",
             "description": "Organization administrator",
             "name": "Admin",
             "slug": "admin",
@@ -561,220 +1029,653 @@
               "members:manage",
               "billing:manage"
             ],
-            "created_at": "2026-11-26T19:05:52.111Z",
-            "updated_at": "2026-11-26T19:05:52.111Z"
+            "created_at": "2026-12-02T08:38:52.373Z",
+            "updated_at": "2026-12-02T08:38:52.373Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CMNVRX1JGF42GAAMFN8MDV",
+            "id": "role_01M8TZ083AQ12QAP3KBWFWC12R",
             "description": "Reads everything",
             "name": "Auditor",
-            "slug": "auditor-mwxxq1gk0",
+            "slug": "auditor-mx5vupmi0",
             "type": "EnvironmentRole",
             "permissions": [],
-            "created_at": "2026-11-26T19:17:51.005Z",
-            "updated_at": "2026-11-26T19:17:51.005Z"
+            "created_at": "2026-12-02T08:47:39.114Z",
+            "updated_at": "2026-12-02T08:47:39.114Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CMNVY8889NQY3TVQY2XR6T",
+            "id": "role_01M8TZ085XR0Q9WPVY0D1J3T4J",
             "description": "updated",
             "name": "Reporter (updated)",
-            "slug": "reporter-mwxxq1mh1",
+            "slug": "reporter-mx5vuppy1",
             "type": "EnvironmentRole",
             "permissions": [
-              "reports:read-mwxxq1mh1",
-              "reports:write-mwxxq1mh1"
+              "reports:read-mx5vuppy1",
+              "reports:write-mx5vuppy1"
             ],
-            "created_at": "2026-11-26T19:17:51.176Z",
-            "updated_at": "2026-11-26T19:17:51.239Z"
+            "created_at": "2026-12-02T08:47:39.197Z",
+            "updated_at": "2026-12-02T08:47:39.238Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CMNW2597W65VKAZD68AZ77",
+            "id": "role_01M8TZ0888PWBKKR6D5MMPTGE4",
             "description": null,
             "name": "Filer",
-            "slug": "filer-mwxxq1p82",
+            "slug": "filer-mx5vuprm2",
             "type": "EnvironmentRole",
             "permissions": [
-              "files:read-mwxxq1p82"
+              "files:read-mx5vuprm2"
             ],
-            "created_at": "2026-11-26T19:17:51.301Z",
-            "updated_at": "2026-11-26T19:17:51.301Z"
+            "created_at": "2026-12-02T08:47:39.272Z",
+            "updated_at": "2026-12-02T08:47:39.272Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CMNW86KBFJ7PWCH90ZPH4J",
+            "id": "role_01M8TZ08AZFGFWH6FR8Z63HHGP",
             "description": null,
             "name": "First",
-            "slug": "first-mwxxq1va4",
+            "slug": "first-mx5vupuf4",
             "type": "EnvironmentRole",
             "permissions": [
-              "multi:a-mwxxq1va4",
-              "multi:b-mwxxq1va4"
+              "multi:a-mx5vupuf4",
+              "multi:b-mx5vupuf4"
             ],
-            "created_at": "2026-11-26T19:17:51.494Z",
-            "updated_at": "2026-11-26T19:17:51.494Z"
+            "created_at": "2026-12-02T08:47:39.359Z",
+            "updated_at": "2026-12-02T08:47:39.359Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CMNWN35G0B7JSNRFR5VENB",
+            "id": "role_01M8TZ08HS4J5BBQVJM1PG9QMA",
             "description": null,
             "name": "Dup",
-            "slug": "dup-mwxxq26b6",
+            "slug": "dup-mx5vuq086",
             "type": "EnvironmentRole",
             "permissions": [],
-            "created_at": "2026-11-26T19:17:51.907Z",
-            "updated_at": "2026-11-26T19:17:51.907Z"
+            "created_at": "2026-12-02T08:47:39.577Z",
+            "updated_at": "2026-12-02T08:47:39.577Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CMPNYX74HVBWNRD6A8SDA5",
+            "id": "role_01M8TZ11N1ZDEDQEDA7892BS6F",
             "description": null,
             "name": "Ev",
-            "slug": "ev-role-mwxxqm5v0",
+            "slug": "ev-role-mx5vv9tr0",
             "type": "EnvironmentRole",
             "permissions": [],
-            "created_at": "2026-11-26T19:18:17.821Z",
-            "updated_at": "2026-11-26T19:18:17.821Z"
+            "created_at": "2026-12-02T08:48:05.281Z",
+            "updated_at": "2026-12-02T08:48:05.281Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CN7XMNRTKFDPRH3A4FR3EK",
-            "description": null,
-            "name": "Ev",
-            "slug": "ev-role-mwxy2q1b0",
-            "type": "EnvironmentRole",
-            "permissions": [],
-            "created_at": "2026-11-26T19:27:42.741Z",
-            "updated_at": "2026-11-26T19:27:42.741Z"
-          },
-          {
-            "object": "role",
-            "id": "role_01M8CNJ3Q2FR6FNY1NY09SSX8E",
-            "description": null,
-            "name": "Ev",
-            "slug": "ev-role-mwxy9vp00",
-            "type": "EnvironmentRole",
-            "permissions": [],
-            "created_at": "2026-11-26T19:33:16.642Z",
-            "updated_at": "2026-11-26T19:33:16.642Z"
-          },
-          {
-            "object": "role",
-            "id": "role_01M8CP92S3TGR2N5TNDZQ9H8N3",
+            "id": "role_01M8TZS79WCVRTGBMSK5YCT6VF",
             "description": "Reads everything",
             "name": "Auditor",
-            "slug": "auditor-mwxyq0hm0",
+            "slug": "auditor-mx5wc93f0",
             "type": "EnvironmentRole",
             "permissions": [],
-            "created_at": "2026-11-26T19:45:49.347Z",
-            "updated_at": "2026-11-26T19:45:49.347Z"
+            "created_at": "2026-12-02T09:01:17.500Z",
+            "updated_at": "2026-12-02T09:01:17.500Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CP92WPQY0RMYJYZGEKMNKT",
+            "id": "role_01M8TZS7D3RFB9E1QHW08V7W2Y",
             "description": "updated",
             "name": "Reporter (updated)",
-            "slug": "reporter-mwxyq0lq1",
+            "slug": "reporter-mx5wc97f1",
             "type": "EnvironmentRole",
             "permissions": [
-              "reports:read-mwxyq0lq1",
-              "reports:write-mwxyq0lq1"
+              "reports:read-mx5wc97f1",
+              "reports:write-mx5wc97f1"
             ],
-            "created_at": "2026-11-26T19:45:49.462Z",
-            "updated_at": "2026-11-26T19:45:49.532Z"
+            "created_at": "2026-12-02T09:01:17.603Z",
+            "updated_at": "2026-12-02T09:01:17.666Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CP92ZZP0SWPKNRB5ZBSX4T",
+            "id": "role_01M8TZS7GBQQTV555S3VEA8VME",
             "description": null,
             "name": "Filer",
-            "slug": "filer-mwxyq0o92",
+            "slug": "filer-mx5wc99s2",
             "type": "EnvironmentRole",
             "permissions": [
-              "files:read-mwxyq0o92"
+              "files:read-mx5wc99s2"
             ],
-            "created_at": "2026-11-26T19:45:49.567Z",
-            "updated_at": "2026-11-26T19:45:49.567Z"
+            "created_at": "2026-12-02T09:01:17.707Z",
+            "updated_at": "2026-12-02T09:01:17.707Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CP934NJ7228KK3HV8GGD6V",
+            "id": "role_01M8TZS7M16K5CF3DNBQXZ1JMX",
             "description": null,
             "name": "First",
-            "slug": "first-mwxyq0sq4",
+            "slug": "first-mx5wc9dl4",
             "type": "EnvironmentRole",
             "permissions": [
-              "multi:a-mwxyq0sq4",
-              "multi:b-mwxyq0sq4"
+              "multi:a-mx5wc9dl4",
+              "multi:b-mx5wc9dl4"
             ],
-            "created_at": "2026-11-26T19:45:49.717Z",
-            "updated_at": "2026-11-26T19:45:49.717Z"
+            "created_at": "2026-12-02T09:01:17.825Z",
+            "updated_at": "2026-12-02T09:01:17.825Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CP93MV0MYTS6QE89SJCSRY",
+            "id": "role_01M8TZS7X3JKY0Z2E7TDSQ20J9",
             "description": null,
             "name": "Dup",
-            "slug": "dup-mwxyq16v6",
+            "slug": "dup-mx5wc9le6",
             "type": "EnvironmentRole",
             "permissions": [],
-            "created_at": "2026-11-26T19:45:50.235Z",
-            "updated_at": "2026-11-26T19:45:50.235Z"
+            "created_at": "2026-12-02T09:01:18.115Z",
+            "updated_at": "2026-12-02T09:01:18.115Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CP9SW5PM4841DREHQ7FYR9",
+            "id": "role_01M8TZT0Y8E85WTSN8BV0K9HY1",
             "description": null,
             "name": "Ev",
-            "slug": "ev-role-mwxyqiqo0",
+            "slug": "ev-role-mx5wctd40",
             "type": "EnvironmentRole",
             "permissions": [],
-            "created_at": "2026-11-26T19:46:12.997Z",
-            "updated_at": "2026-11-26T19:46:12.997Z"
+            "created_at": "2026-12-02T09:01:43.752Z",
+            "updated_at": "2026-12-02T09:01:43.752Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CPT174EH0J5CGVFQNW0BFB",
+            "id": "role_01M8V0BAA4M65PW9NMXC8B26WK",
             "description": "Reads everything",
             "name": "Auditor",
-            "slug": "auditor-mwxz1x2z0",
+            "slug": "auditor-mx5woyl70",
             "type": "EnvironmentRole",
             "permissions": [],
-            "created_at": "2026-11-26T19:55:04.804Z",
-            "updated_at": "2026-11-26T19:55:04.804Z"
+            "created_at": "2026-12-02T09:11:10.404Z",
+            "updated_at": "2026-12-02T09:11:10.404Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CPT1BQEDTBXBY568NJCAZ1",
+            "id": "role_01M8V0BAE0YH4XV9WM0FTTMQHA",
             "description": "updated",
             "name": "Reporter (updated)",
-            "slug": "reporter-mwxz1x811",
+            "slug": "reporter-mx5woypk1",
             "type": "EnvironmentRole",
             "permissions": [
-              "reports:read-mwxz1x811",
-              "reports:write-mwxz1x811"
+              "reports:read-mx5woypk1",
+              "reports:write-mx5woypk1"
             ],
-            "created_at": "2026-11-26T19:55:04.951Z",
-            "updated_at": "2026-11-26T19:55:05.044Z"
+            "created_at": "2026-12-02T09:11:10.528Z",
+            "updated_at": "2026-12-02T09:11:10.607Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CPT1FY1SHQW2PZNJ4PRSE3",
+            "id": "role_01M8V0BAHKJ7AR92QWRBXK722F",
             "description": null,
             "name": "Filer",
-            "slug": "filer-mwxz1xb82",
+            "slug": "filer-mx5woysc2",
             "type": "EnvironmentRole",
             "permissions": [
-              "files:read-mwxz1xb82"
+              "files:read-mx5woysc2"
             ],
-            "created_at": "2026-11-26T19:55:05.086Z",
-            "updated_at": "2026-11-26T19:55:05.086Z"
+            "created_at": "2026-12-02T09:11:10.643Z",
+            "updated_at": "2026-12-02T09:11:10.643Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CKZXM148E902Y6HEJPBJ6R",
+            "id": "role_01M8V0BANKK3XFNRG33Z8YJW8Z",
+            "description": null,
+            "name": "First",
+            "slug": "first-mx5woywb4",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "multi:a-mx5woywb4",
+              "multi:b-mx5woywb4"
+            ],
+            "created_at": "2026-12-02T09:11:10.771Z",
+            "updated_at": "2026-12-02T09:11:10.771Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V0BAZYDW5H2WN75KWA79NC",
+            "description": null,
+            "name": "Dup",
+            "slug": "dup-mx5woz586",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-02T09:11:11.102Z",
+            "updated_at": "2026-12-02T09:11:11.102Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V0C436EXZ4RRBD08K91S6M",
+            "description": null,
+            "name": "Ev",
+            "slug": "ev-role-mx5wpiyx0",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-02T09:11:36.806Z",
+            "updated_at": "2026-12-02T09:11:36.806Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V0XFXF25SKYQ16R45166CZ",
+            "description": "Reads everything",
+            "name": "Auditor",
+            "slug": "auditor-mx5x1q4o0",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-02T09:21:05.967Z",
+            "updated_at": "2026-12-02T09:21:05.967Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V0XG1W30M0MYE5Y3Q9YVEH",
+            "description": "updated",
+            "name": "Reporter (updated)",
+            "slug": "reporter-mx5x1q9h1",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "reports:read-mx5x1q9h1",
+              "reports:write-mx5x1q9h1"
+            ],
+            "created_at": "2026-12-02T09:21:06.108Z",
+            "updated_at": "2026-12-02T09:21:06.199Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V0XG5ZRQ107E8AMRGHZVZX",
+            "description": null,
+            "name": "Filer",
+            "slug": "filer-mx5x1qcl2",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "files:read-mx5x1qcl2"
+            ],
+            "created_at": "2026-12-02T09:21:06.239Z",
+            "updated_at": "2026-12-02T09:21:06.239Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V0XGBGY1GYGSZPWMS0XWRW",
+            "description": null,
+            "name": "First",
+            "slug": "first-mx5x1qi04",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "multi:a-mx5x1qi04",
+              "multi:b-mx5x1qi04"
+            ],
+            "created_at": "2026-12-02T09:21:06.416Z",
+            "updated_at": "2026-12-02T09:21:06.416Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V0XGQW3DTQDA2FXPWP02B1",
+            "description": null,
+            "name": "Dup",
+            "slug": "dup-mx5x1qsq6",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-02T09:21:06.812Z",
+            "updated_at": "2026-12-02T09:21:06.812Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V0Y9TKX9HJM5JNY7P0PZGB",
+            "description": null,
+            "name": "Ev",
+            "slug": "ev-role-mx5x2alt0",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-02T09:21:32.499Z",
+            "updated_at": "2026-12-02T09:21:32.499Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V5F9VMP0YP97QF4Y7NAKRB",
+            "description": "Reads everything",
+            "name": "Auditor",
+            "slug": "auditor-mx5zw4sj0",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-02T10:40:43.892Z",
+            "updated_at": "2026-12-02T10:40:43.892Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V5FA0TYFWZXEMF1CJJ20ZZ",
+            "description": "updated",
+            "name": "Reporter (updated)",
+            "slug": "reporter-mx5zw4yd1",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "reports:read-mx5zw4yd1",
+              "reports:write-mx5zw4yd1"
+            ],
+            "created_at": "2026-12-02T10:40:44.058Z",
+            "updated_at": "2026-12-02T10:40:44.177Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V5FA5QS1Q2D6HJ9ADWJK86",
+            "description": null,
+            "name": "Filer",
+            "slug": "filer-mx5zw5282",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "files:read-mx5zw5282"
+            ],
+            "created_at": "2026-12-02T10:40:44.215Z",
+            "updated_at": "2026-12-02T10:40:44.215Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V5FABG0H7AS18CAQJ9K60N",
+            "description": null,
+            "name": "First",
+            "slug": "first-mx5zw57t4",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "multi:a-mx5zw57t4",
+              "multi:b-mx5zw57t4"
+            ],
+            "created_at": "2026-12-02T10:40:44.400Z",
+            "updated_at": "2026-12-02T10:40:44.400Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V5FATAREZ76G99R19HMZNT",
+            "description": null,
+            "name": "Dup",
+            "slug": "dup-mx5zw5kr6",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-02T10:40:44.874Z",
+            "updated_at": "2026-12-02T10:40:44.874Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V5G3WQY2J9VR865SF5SMP4",
+            "description": null,
+            "name": "Ev",
+            "slug": "ev-role-mx5zwpdi0",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-02T10:41:10.551Z",
+            "updated_at": "2026-12-02T10:41:10.551Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V61TKT2GA4MYX0BDFSQYA4",
+            "description": "Reads everything",
+            "name": "Auditor",
+            "slug": "auditor-mx6095540",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-02T10:50:50.874Z",
+            "updated_at": "2026-12-02T10:50:50.874Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V61TVTPQAEYZPD9TQC2X6A",
+            "description": "updated",
+            "name": "Reporter (updated)",
+            "slug": "reporter-mx6095df1",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "reports:read-mx6095df1",
+              "reports:write-mx6095df1"
+            ],
+            "created_at": "2026-12-02T10:50:51.130Z",
+            "updated_at": "2026-12-02T10:50:51.302Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V61V2MV645HD226PJJRPFY",
+            "description": null,
+            "name": "Filer",
+            "slug": "filer-mx6095ix2",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "files:read-mx6095ix2"
+            ],
+            "created_at": "2026-12-02T10:50:51.348Z",
+            "updated_at": "2026-12-02T10:50:51.348Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V61V9P6T7EVTT71RXQQXK1",
+            "description": null,
+            "name": "First",
+            "slug": "first-mx6095pq4",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "multi:a-mx6095pq4",
+              "multi:b-mx6095pq4"
+            ],
+            "created_at": "2026-12-02T10:50:51.574Z",
+            "updated_at": "2026-12-02T10:50:51.574Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V61VVJ32N0PXP329VACRT0",
+            "description": null,
+            "name": "Dup",
+            "slug": "dup-mx60965b6",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-02T10:50:52.146Z",
+            "updated_at": "2026-12-02T10:50:52.146Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8V62N6C0Z2S378PR0GC48B4",
+            "description": null,
+            "name": "Ev",
+            "slug": "ev-role-mx609q5p0",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-02T10:51:18.091Z",
+            "updated_at": "2026-12-02T10:51:18.091Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VE7YEN8NZ03GKHA8FQJEP5",
+            "description": null,
+            "name": "Ev",
+            "slug": "ev-role-mx65d8k70",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-02T13:14:00.021Z",
+            "updated_at": "2026-12-02T13:14:00.021Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VEVFB0RM29SSY8Z63J2H7M",
+            "description": "Reads everything",
+            "name": "Auditor",
+            "slug": "auditor-mx65qyaz0",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-02T13:24:39.904Z",
+            "updated_at": "2026-12-02T13:24:39.904Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VEVFM1A1HWF0J6MS0C77Z6",
+            "description": "updated",
+            "name": "Reporter (updated)",
+            "slug": "reporter-mx65qyk81",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "reports:read-mx65qyk81",
+              "reports:write-mx65qyk81"
+            ],
+            "created_at": "2026-12-02T13:24:40.193Z",
+            "updated_at": "2026-12-02T13:24:40.384Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VEVFVA11KWDJNEVRD66YXK",
+            "description": null,
+            "name": "Filer",
+            "slug": "filer-mx65qyq72",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "files:read-mx65qyq72"
+            ],
+            "created_at": "2026-12-02T13:24:40.426Z",
+            "updated_at": "2026-12-02T13:24:40.426Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VEVG3F1XHFT0NV9EEQPV25",
+            "description": null,
+            "name": "First",
+            "slug": "first-mx65qyxy4",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "multi:a-mx65qyxy4",
+              "multi:b-mx65qyxy4"
+            ],
+            "created_at": "2026-12-02T13:24:40.687Z",
+            "updated_at": "2026-12-02T13:24:40.687Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VEVGRWKEXJCPE68RY1Q4NS",
+            "description": null,
+            "name": "Dup",
+            "slug": "dup-mx65qzgp6",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-02T13:24:41.372Z",
+            "updated_at": "2026-12-02T13:24:41.372Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VEWADGPGAF0DSF64DNA8KV",
+            "description": null,
+            "name": "Ev",
+            "slug": "ev-role-mx65rjpp0",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-02T13:25:07.632Z",
+            "updated_at": "2026-12-02T13:25:07.632Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VFDHQ9GRQS28XBSRF9VBVB",
+            "description": "Reads everything",
+            "name": "Auditor",
+            "slug": "auditor-mx663nau0",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-02T13:34:32.169Z",
+            "updated_at": "2026-12-02T13:34:32.169Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VFDJ0WKS7PEW155Q3TSDMH",
+            "description": "updated",
+            "name": "Reporter (updated)",
+            "slug": "reporter-mx663nkm1",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "reports:read-mx663nkm1",
+              "reports:write-mx663nkm1"
+            ],
+            "created_at": "2026-12-02T13:34:32.476Z",
+            "updated_at": "2026-12-02T13:34:32.707Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VFDJ9DY6F7QNYNQW5RH06Q",
+            "description": null,
+            "name": "Filer",
+            "slug": "filer-mx663nrp2",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "files:read-mx663nrp2"
+            ],
+            "created_at": "2026-12-02T13:34:32.749Z",
+            "updated_at": "2026-12-02T13:34:32.749Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VFDJK9KKG1SQ044N72REB8",
+            "description": null,
+            "name": "First",
+            "slug": "first-mx663o0y4",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "multi:a-mx663o0y4",
+              "multi:b-mx663o0y4"
+            ],
+            "created_at": "2026-12-02T13:34:33.065Z",
+            "updated_at": "2026-12-02T13:34:33.065Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VFDKAM0WA1MBKBMKJV391H",
+            "description": null,
+            "name": "Dup",
+            "slug": "dup-mx663ole6",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-02T13:34:33.812Z",
+            "updated_at": "2026-12-02T13:34:33.812Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VFECMX92XQG6S9F9RXAHM4",
+            "description": null,
+            "name": "Ev",
+            "slug": "ev-role-mx6648l70",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-02T13:34:59.741Z",
+            "updated_at": "2026-12-02T13:34:59.741Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VG0F4E13QKZE7T7ZA4DBYQ",
+            "description": "Reads everything",
+            "name": "Auditor",
+            "slug": "auditor-mx66gxnf0",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-02T13:44:52.110Z",
+            "updated_at": "2026-12-02T13:44:52.110Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VG0FGC7KWRRJYF5WNHMHYW",
+            "description": "updated",
+            "name": "Reporter (updated)",
+            "slug": "reporter-mx66gxz91",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "reports:read-mx66gxz91",
+              "reports:write-mx66gxz91"
+            ],
+            "created_at": "2026-12-02T13:44:52.492Z",
+            "updated_at": "2026-12-02T13:44:52.775Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8VG0FTNNCSC16QWN15JGTPR",
+            "description": null,
+            "name": "Filer",
+            "slug": "filer-mx66gy7q2",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "files:read-mx66gy7q2"
+            ],
+            "created_at": "2026-12-02T13:44:52.821Z",
+            "updated_at": "2026-12-02T13:44:52.821Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01M8TYG5J4364VF00MX43VQ8HE",
             "description": "The default user role",
             "name": "Member",
             "slug": "member",
@@ -783,22 +1684,22 @@
               "organization:read",
               "members:read"
             ],
-            "created_at": "2026-11-26T19:05:52.001Z",
-            "updated_at": "2026-11-26T19:05:52.001Z"
+            "created_at": "2026-12-02T08:38:52.228Z",
+            "updated_at": "2026-12-02T08:38:52.228Z"
           },
           {
             "object": "role",
-            "id": "role_01M8CPT1KDPZFKBMYGSF0V8K5S",
+            "id": "role_01M8VG0G5JN84XZ7F160RWC1NT",
             "description": "x",
             "name": "Desk 2",
-            "slug": "org-desk-mwxz1xej3",
+            "slug": "org-desk-mx66gyhu3",
             "type": "OrganizationRole",
             "permissions": [
-              "desk:use-mwxz1xej3",
-              "desk:book-mwxz1xej3"
+              "desk:use-mx66gyhu3",
+              "desk:book-mx66gyhu3"
             ],
-            "created_at": "2026-11-26T19:55:05.197Z",
-            "updated_at": "2026-11-26T19:55:05.209Z"
+            "created_at": "2026-12-02T13:44:53.170Z",
+            "updated_at": "2026-12-02T13:44:53.188Z"
           }
         ]
       }
@@ -807,7 +1708,7 @@
   {
     "request": {
       "method": "DELETE",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8CPT1K8Z9J10ZA6ZDPBV2H7/roles/org-desk-mwxz1xej3",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8VG0G5CJQE0Q87E6BVFN2YK/roles/org-desk-mx66gyhu3",
       "body": null
     },
     "response": {
@@ -818,15 +1719,15 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8CPT1K8Z9J10ZA6ZDPBV2H7/roles/org-desk-mwxz1xej3",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01M8VG0G5CJQE0Q87E6BVFN2YK/roles/org-desk-mx66gyhu3",
       "body": null
     },
     "response": {
       "status": 404,
       "body": {
-        "message": "Organization Role not found: 'org-desk-mwxz1xej3'.",
+        "message": "Organization Role not found: 'org-desk-mx66gyhu3'.",
         "code": "entity_not_found",
-        "entity_id": "org-desk-mwxz1xej3"
+        "entity_id": "org-desk-mx66gyhu3"
       }
     }
   }

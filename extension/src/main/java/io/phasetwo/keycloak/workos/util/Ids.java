@@ -6,7 +6,7 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
 
-/** WorkOS-shaped identifiers ({@code prefix_} + 26-character ULID) and opaque secrets. */
+/** Identifiers in WorkOS's format ({@code prefix_} + 26-character ULID) and opaque secrets. */
 public final class Ids {
   private static final char[] CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ".toCharArray();
   private static final SecureRandom RNG = new SecureRandom();

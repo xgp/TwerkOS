@@ -70,22 +70,22 @@
   }
  },
  "authentication.password_failed": {
-  "source": "captured",
+  "source": "synthesized",
   "data": {
    "type": "password",
    "email": "jane@example.com",
-   "error": {
-    "code": "invitation_invalid",
-    "message": "The invitation is not found, expired, or has already been used."
-   },
    "status": "failed",
    "user_id": "user_01HXEXAMPLE000000000000000",
    "ip_address": null,
-   "user_agent": null
+   "user_agent": null,
+   "error": {
+    "code": "invalid_credentials",
+    "message": "Invalid credentials."
+   }
   }
  },
  "authentication.password_succeeded": {
-  "source": "captured",
+  "source": "synthesized",
   "data": {
    "type": "password",
    "email": "jane@example.com",
@@ -103,7 +103,12 @@
    "status": "succeeded",
    "user_id": "user_01HXEXAMPLE000000000000000",
    "ip_address": null,
-   "user_agent": null
+   "user_agent": null,
+   "sso": {
+    "organization_id": "org_01HXEXAMPLE000000000000000",
+    "connection_id": "conn_01HXEXAMPLE000000000000000",
+    "session_id": null
+   }
   }
  },
  "connection.activated": {
@@ -117,6 +122,7 @@
    "state": "active",
    "status": "linked",
    "domains": [],
+   "external_key": "example-sso",
    "created_at": "2026-01-01T00:00:00.000Z",
    "updated_at": "2026-01-01T00:00:00.000Z"
   }
@@ -132,6 +138,7 @@
    "state": "inactive",
    "status": "unlinked",
    "domains": [],
+   "external_key": "example-sso",
    "created_at": "2026-01-01T00:00:00.000Z",
    "updated_at": "2026-01-01T00:00:00.000Z"
   }
@@ -145,8 +152,6 @@
    "connection_type": "GenericSAML",
    "name": "Example SSO",
    "state": "active",
-   "status": "linked",
-   "domains": [],
    "created_at": "2026-01-01T00:00:00.000Z",
    "updated_at": "2026-01-01T00:00:00.000Z"
   }
@@ -164,7 +169,7 @@
   }
  },
  "invitation.accepted": {
-  "source": "captured",
+  "source": "synthesized",
   "data": {
    "id": "invitation_01HXEXAMPLE000000000000000",
    "email": "jane@example.com",
@@ -182,7 +187,7 @@
   }
  },
  "invitation.created": {
-  "source": "captured",
+  "source": "synthesized",
   "data": {
    "id": "invitation_01HXEXAMPLE000000000000000",
    "email": "jane@example.com",
@@ -200,7 +205,7 @@
   }
  },
  "invitation.resent": {
-  "source": "captured",
+  "source": "synthesized",
   "data": {
    "id": "invitation_01HXEXAMPLE000000000000000",
    "email": "jane@example.com",
@@ -218,7 +223,7 @@
   }
  },
  "invitation.revoked": {
-  "source": "captured",
+  "source": "synthesized",
   "data": {
    "id": "invitation_01HXEXAMPLE000000000000000",
    "email": "jane@example.com",
@@ -236,19 +241,19 @@
   }
  },
  "magic_auth.created": {
-  "source": "captured",
+  "source": "synthesized",
   "data": {
-   "id": "magic_auth_01HXEXAMPLE000000000000000",
-   "email": "jane@example.com",
    "object": "magic_auth",
+   "id": "magic_auth_01HXEXAMPLE000000000000000",
    "user_id": "user_01HXEXAMPLE000000000000000",
-   "created_at": "2026-01-01T00:00:00.000Z",
+   "email": "jane@example.com",
    "expires_at": "2026-01-01T00:00:00.000Z",
+   "created_at": "2026-01-01T00:00:00.000Z",
    "updated_at": "2026-01-01T00:00:00.000Z"
   }
  },
  "organization.created": {
-  "source": "captured",
+  "source": "synthesized",
   "data": {
    "id": "org_01HXEXAMPLE000000000000000",
    "name": "Example Corp",
@@ -261,7 +266,7 @@
   }
  },
  "organization.deleted": {
-  "source": "captured",
+  "source": "synthesized",
   "data": {
    "id": "org_01HXEXAMPLE000000000000000",
    "name": "Example Corp",
@@ -274,7 +279,7 @@
   }
  },
  "organization.updated": {
-  "source": "captured",
+  "source": "synthesized",
   "data": {
    "id": "org_01HXEXAMPLE000000000000000",
    "name": "Example Corp",
@@ -331,15 +336,18 @@
  "organization_domain.verification_failed": {
   "source": "synthesized",
   "data": {
-   "object": "organization_domain",
-   "id": "org_domain_01HXEXAMPLE000000000000000",
-   "organization_id": "org_01HXEXAMPLE000000000000000",
-   "domain": "example.com",
-   "state": "failed",
-   "verification_strategy": "manual",
-   "verification_token": null,
-   "created_at": "2026-01-01T00:00:00.000Z",
-   "updated_at": "2026-01-01T00:00:00.000Z"
+   "reason": "domain_verification_period_expired",
+   "organization_domain": {
+    "object": "organization_domain",
+    "id": "org_domain_01HXEXAMPLE000000000000000",
+    "organization_id": "org_01HXEXAMPLE000000000000000",
+    "domain": "example.com",
+    "state": "failed",
+    "verification_strategy": "manual",
+    "verification_token": null,
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+   }
   }
  },
  "organization_domain.verified": {
@@ -363,7 +371,6 @@
    "id": "om_01HXEXAMPLE000000000000000",
    "user_id": "user_01HXEXAMPLE000000000000000",
    "organization_id": "org_01HXEXAMPLE000000000000000",
-   "organization_name": "Example Corp",
    "status": "active",
    "role": {
     "slug": "member"
@@ -373,6 +380,8 @@
      "slug": "member"
     }
    ],
+   "custom_attributes": {},
+   "directory_managed": false,
    "created_at": "2026-01-01T00:00:00.000Z",
    "updated_at": "2026-01-01T00:00:00.000Z"
   }
@@ -384,7 +393,6 @@
    "id": "om_01HXEXAMPLE000000000000000",
    "user_id": "user_01HXEXAMPLE000000000000000",
    "organization_id": "org_01HXEXAMPLE000000000000000",
-   "organization_name": "Example Corp",
    "status": "active",
    "role": {
     "slug": "member"
@@ -394,6 +402,8 @@
      "slug": "member"
     }
    ],
+   "custom_attributes": {},
+   "directory_managed": false,
    "created_at": "2026-01-01T00:00:00.000Z",
    "updated_at": "2026-01-01T00:00:00.000Z"
   }
@@ -405,7 +415,6 @@
    "id": "om_01HXEXAMPLE000000000000000",
    "user_id": "user_01HXEXAMPLE000000000000000",
    "organization_id": "org_01HXEXAMPLE000000000000000",
-   "organization_name": "Example Corp",
    "status": "active",
    "role": {
     "slug": "member"
@@ -415,6 +424,8 @@
      "slug": "member"
     }
    ],
+   "custom_attributes": {},
+   "directory_managed": false,
    "created_at": "2026-01-01T00:00:00.000Z",
    "updated_at": "2026-01-01T00:00:00.000Z"
   }
@@ -423,45 +434,42 @@
   "source": "synthesized",
   "data": {
    "object": "role",
-   "id": "role_01HXEXAMPLE000000000000000",
+   "organization_id": "org_01HXEXAMPLE000000000000000",
    "slug": "org-billing",
    "name": "Billing",
    "description": null,
-   "type": "OrganizationRole",
+   "resource_type_slug": "organization",
    "permissions": [],
    "created_at": "2026-01-01T00:00:00.000Z",
-   "updated_at": "2026-01-01T00:00:00.000Z",
-   "organization_id": "org_01HXEXAMPLE000000000000000"
+   "updated_at": "2026-01-01T00:00:00.000Z"
   }
  },
  "organization_role.deleted": {
   "source": "synthesized",
   "data": {
    "object": "role",
-   "id": "role_01HXEXAMPLE000000000000000",
+   "organization_id": "org_01HXEXAMPLE000000000000000",
    "slug": "org-billing",
    "name": "Billing",
    "description": null,
-   "type": "OrganizationRole",
+   "resource_type_slug": "organization",
    "permissions": [],
    "created_at": "2026-01-01T00:00:00.000Z",
-   "updated_at": "2026-01-01T00:00:00.000Z",
-   "organization_id": "org_01HXEXAMPLE000000000000000"
+   "updated_at": "2026-01-01T00:00:00.000Z"
   }
  },
  "organization_role.updated": {
   "source": "synthesized",
   "data": {
    "object": "role",
-   "id": "role_01HXEXAMPLE000000000000000",
+   "organization_id": "org_01HXEXAMPLE000000000000000",
    "slug": "org-billing",
    "name": "Billing",
    "description": null,
-   "type": "OrganizationRole",
+   "resource_type_slug": "organization",
    "permissions": [],
    "created_at": "2026-01-01T00:00:00.000Z",
-   "updated_at": "2026-01-01T00:00:00.000Z",
-   "organization_id": "org_01HXEXAMPLE000000000000000"
+   "updated_at": "2026-01-01T00:00:00.000Z"
   }
  },
  "password_reset.created": {
@@ -472,8 +480,7 @@
    "user_id": "user_01HXEXAMPLE000000000000000",
    "email": "jane@example.com",
    "expires_at": "2026-01-01T00:00:00.000Z",
-   "created_at": "2026-01-01T00:00:00.000Z",
-   "updated_at": "2026-01-01T00:00:00.000Z"
+   "created_at": "2026-01-01T00:00:00.000Z"
   }
  },
  "password_reset.succeeded": {
@@ -484,8 +491,7 @@
    "user_id": "user_01HXEXAMPLE000000000000000",
    "email": "jane@example.com",
    "expires_at": "2026-01-01T00:00:00.000Z",
-   "created_at": "2026-01-01T00:00:00.000Z",
-   "updated_at": "2026-01-01T00:00:00.000Z"
+   "created_at": "2026-01-01T00:00:00.000Z"
   }
  },
  "permission.created": {
@@ -497,6 +503,7 @@
    "name": "Read reports",
    "description": null,
    "system": false,
+   "resource_type_slug": "organization",
    "created_at": "2026-01-01T00:00:00.000Z",
    "updated_at": "2026-01-01T00:00:00.000Z"
   }
@@ -510,6 +517,7 @@
    "name": "Read reports",
    "description": null,
    "system": false,
+   "resource_type_slug": "organization",
    "created_at": "2026-01-01T00:00:00.000Z",
    "updated_at": "2026-01-01T00:00:00.000Z"
   }
@@ -523,6 +531,7 @@
    "name": "Read reports",
    "description": null,
    "system": false,
+   "resource_type_slug": "organization",
    "created_at": "2026-01-01T00:00:00.000Z",
    "updated_at": "2026-01-01T00:00:00.000Z"
   }
@@ -531,11 +540,8 @@
   "source": "synthesized",
   "data": {
    "object": "role",
-   "id": "role_01HXEXAMPLE000000000000000",
    "slug": "admin",
-   "name": "Admin",
-   "description": null,
-   "type": "EnvironmentRole",
+   "resource_type_slug": "organization",
    "permissions": [],
    "created_at": "2026-01-01T00:00:00.000Z",
    "updated_at": "2026-01-01T00:00:00.000Z"
@@ -545,11 +551,8 @@
   "source": "synthesized",
   "data": {
    "object": "role",
-   "id": "role_01HXEXAMPLE000000000000000",
    "slug": "admin",
-   "name": "Admin",
-   "description": null,
-   "type": "EnvironmentRole",
+   "resource_type_slug": "organization",
    "permissions": [],
    "created_at": "2026-01-01T00:00:00.000Z",
    "updated_at": "2026-01-01T00:00:00.000Z"
@@ -559,11 +562,8 @@
   "source": "synthesized",
   "data": {
    "object": "role",
-   "id": "role_01HXEXAMPLE000000000000000",
    "slug": "admin",
-   "name": "Admin",
-   "description": null,
-   "type": "EnvironmentRole",
+   "resource_type_slug": "organization",
    "permissions": [],
    "created_at": "2026-01-01T00:00:00.000Z",
    "updated_at": "2026-01-01T00:00:00.000Z"
@@ -581,6 +581,7 @@
    "ip_address": "203.0.113.7",
    "user_agent": "Mozilla/5.0",
    "expires_at": "2026-01-01T00:00:00.000Z",
+   "ended_at": null,
    "created_at": "2026-01-01T00:00:00.000Z",
    "updated_at": "2026-01-01T00:00:00.000Z"
   }
@@ -597,12 +598,13 @@
    "ip_address": "203.0.113.7",
    "user_agent": "Mozilla/5.0",
    "expires_at": "2026-01-01T00:00:00.000Z",
+   "ended_at": null,
    "created_at": "2026-01-01T00:00:00.000Z",
    "updated_at": "2026-01-01T00:00:00.000Z"
   }
  },
  "user.created": {
-  "source": "captured",
+  "source": "synthesized",
   "data": {
    "id": "user_01HXEXAMPLE000000000000000",
    "name": null,
@@ -621,7 +623,7 @@
   }
  },
  "user.deleted": {
-  "source": "captured",
+  "source": "synthesized",
   "data": {
    "id": "user_01HXEXAMPLE000000000000000",
    "name": null,

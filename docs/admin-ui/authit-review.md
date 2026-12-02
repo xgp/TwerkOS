@@ -30,7 +30,7 @@ review feeds are in [keycloak-implementation-spec.md](keycloak-implementation-sp
   Phase Two cloud deployment. TwerkOS environments are realms of one Keycloak.
 - **Billing, plans and custom domains via the cloud API.** Out of scope.
 - **Direct use of the Keycloak and Phase Two admin APIs from the browser for every object.**
-  Replaced by the WorkOS-shaped dashboard API (UI-D5).
+  Replaced by the dashboard API, which returns WorkOS's object format (UI-D5).
 
 ## 3. Defects found, so they are not repeated
 

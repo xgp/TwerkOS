@@ -6,7 +6,7 @@ import java.util.Set;
 /**
  * Validation of an organization domain added from the admin UI (implementation spec §5.1): a
  * hostname, under a public suffix but not a suffix itself, not on a reserved top-level domain, and
- * not a consumer mail domain. The WorkOS API keeps its own, captured, rules.
+ * not a consumer mail domain. The WorkOS API keeps WorkOS's rules.
  */
 public final class DomainNames {
   private DomainNames() {}

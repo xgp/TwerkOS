@@ -10,7 +10,7 @@ where relevant, the evidence.
 Creating an API key in the owner's WorkOS dashboard was refused by this session's permission
 policy, and the development environment has no `localhost` redirect URI registered, so neither the
 headless nor the hosted path could be run against real WorkOS. What could be captured without a key
-is in `captures/workos-real/` (discovery document, JWKS, unknown-client 404s, OAuth error bodies on
+(discovery document, JWKS, unknown-client 404s, OAuth error bodies on
 `/user_management/authenticate`, redirect-URI and client-ID checks, logout with an unknown session).
 Everything else is built to the WorkOS emulator's documented production behaviour
 (`@workos/emulate` 0.20.0, `docs/behavior.md`, `docs/tokens.md`) and the SDK source, and the
@@ -132,7 +132,7 @@ app to have a sign-in endpoint, which WorkOS also asks applications to register.
 
 ## D-13 SSO policy for password and Magic Auth sign-in
 
-`sso_required` (403, OAuth-shaped, with `connection_ids`) when an organization that requires SSO
+`sso_required` (403, an OAuth error, with `connection_ids`) when an organization that requires SSO
 (`workos.require_sso=true` on the Phase Two organization, plus a linked enterprise IdP) covers the
 user by verified email domain, or is the user's only organization. A user with several
 organizations signs in and is refused only on selecting the SSO-only one. Status 403 is an
@@ -287,16 +287,16 @@ it.
 
 ## D-26 Real WorkOS captures replace the emulator as the reference where they exist
 
-The owner supplied a test API key (2026-11-15). The authenticated captures in
-`captures/workos-real/authenticated/` found two differences in `createUser`, both fixed:
+The owner supplied a test API key (2026-11-15). The authenticated captures found two differences in
+`createUser`, both fixed:
 
 - **Duplicate email.** Real WorkOS returns **400** `user_creation_error` with
   `errors[0].code = email_not_available`. This stack returned 409 with the code at the top level.
 - **Password-strength detail messages.** These were Keycloak message keys, such as
   `invalidPasswordMinLengthMessage`. They now use WorkOS's wording, and `minimum_length` is a number.
 
-H9 was loosened enough to accept any of 400, 409 or 422 for a duplicate; it now asserts the captured
-shape. It fails on the old build and passes on the new one.
+H9 was loosened enough to accept any of 400, 409 or 422 for a duplicate; it now asserts WorkOS's 400
+and error code. It fails on the old build and passes on the new one.
 
 The captures also show checks real WorkOS makes that are not reproduced, listed as stated limits:
 - breached-password rejection (`password_pwned`);
@@ -311,7 +311,7 @@ Capture tooling changes:
 ## D-27 Findings from the full real WorkOS capture (password, Magic Auth, refresh, step-ups)
 
 Captured from the owner's Demo environment once Email + Password and Magic Auth were enabled
-(2026-11-15), in `captures/workos-real/authenticated/`.
+(2026-11-15).
 
 **Matched already:**
 - `email_verification_required`, `organization_selection_required` and `mfa_challenge` are 403 with
@@ -357,7 +357,7 @@ Captured from the owner's Demo environment once Email + Password and Magic Auth 
 
 **Capture practice.**
 - Capture users use `@example.net`, because the Demo environment has an SSO connection claiming
-  `example.com`. That collision is how the `sso_required` shape was captured.
+  `example.com`. That collision is how the `sso_required` response was captured.
 - Every run deletes what it created.
 
 ## D-28 The WorkOS custom-UI example, unchanged, through an api.workos.com proxy
@@ -415,8 +415,8 @@ returned (a stated limit).
 # Next scope (D-29 onward)
 
 Decisions taken while building [next-scope-decisions.md](next-scope-decisions.md) (NS-01 to NS-20).
-The real WorkOS behaviour cited is in `captures/workos-real/next-scope/`, captured on 26 November 2026
-from the owner's Demo environment with `conformance/sdk-latest/capture-real-next.mjs`.
+The real WorkOS behaviour cited was captured on 26 November 2026 from the owner's Demo environment.
+The captures are not published.
 
 ## D-29 `Idempotency-Key`: replays are honoured; the same key with a different body is a new request
 
@@ -485,7 +485,7 @@ it now runs as one bounded query per page (`api/Keyset`).
 
 The Demo environment answers `role_slugs` with 422 `multiple_roles_not_enabled`: in WorkOS it is an
 environment setting, off there. NS-06 says a membership may hold several roles, so the setting
-(`workos.multiple_roles`) defaults to on; `false` reproduces the captured refusal. The shape with
+(`workos.multiple_roles`) defaults to on; `false` reproduces the captured refusal. The response with
 several roles could therefore not be captured and follows the SDK types: `role` is the first by
 priority, `roles` all of them, the token's `permissions` their union.
 
@@ -590,8 +590,8 @@ and last.
 - Written in the transaction of the write. A management call that fails rolls back (`api/Api`), so a
   refused write leaves no object and no event. The sign-in endpoint keeps the PoC's behaviour: its
   failures must persist counters.
-- Payloads are the captured shapes; types the capture did not include follow the SDK's
-  deserializers.
+- Payloads have the keys of each event's `data` schema in `@workos/openapi-spec`; conformance E1
+  checks every type the server produces against it.
 - Filters and subscriptions accept every event name WorkOS documents, including Directory Sync's,
   so an application written for WorkOS is not refused; those never fire.
 - Kept 30 days, as WorkOS's Events API keeps them.
@@ -803,7 +803,7 @@ Recorded while building step 3 of [admin-ui/build-plan.md](admin-ui/build-plan.m
   portal user, which every portal and wizard session of that organization runs as (D-44), so it also
   ends sessions not started from the link. The link is not revoked when setup completes (WorkOS does
   that); the portal and wizard report no completion.
-- **Dashboard objects are WorkOS-shaped maps.** The dashboard API returns the same ordered maps as
+- **Dashboard objects are ordered maps in WorkOS's format.** The dashboard API returns the same ordered maps as
   the WorkOS API, with dashboard fields added (`user_count`, `connections`, the policies,
   `authentication_methods`, `sign_in_count`), not Lombok representations; the README already lists
   this departure for the WorkOS API. Request bodies are read as JSON objects and validated field by
@@ -999,7 +999,7 @@ Decided by the owner on 2026-12-01; built before step 9 of [admin-ui/build-plan.
 - **The branding display name** still writes the realm `displayName`, which brands the sign-in pages,
   emails, the Admin Portal and the wizard, and no longer renames the environment. This supersedes the
   last line of D-62.
-- The implementation spec's UI-D4 return shape `{id, name, type, realm, hostname}` is unchanged; only
+- The implementation spec's UI-D4 return format `{id, name, type, realm, hostname}` is unchanged; only
   the source of `name` moved.
 
 ## D-64 Admin UI step 9: emails, events, webhooks, Admin Portal settings, Domains, SSO connections
@@ -1022,10 +1022,8 @@ Recorded while building step 9 of [admin-ui/build-plan.md](admin-ui/build-plan.m
   (endpoint disabled or deleted). Each delivery keeps the first 4 KB of the answer
   (`RESPONSE_BODY`), its event name, and for a test delivery its own payload (`IS_TEST`, `PAYLOAD`);
   changelog `jpa-changelog-workos-20261206.xml`.
-- **Test events** are a sample per event type the server produces, from
-  `captures/workos-real/next-scope/events.json` where a capture exists (12 types), synthesized in the
-  same shapes for the other 33. IDs, emails, names and times are replaced in the file and IDs again
-  at every send. They are deliveries only: they are not in the event log.
+- **Test events** are a synthetic sample per event type the server produces (45 types), with the
+  keys of the event's `data` schema in `@workos/openapi-spec`. IDs are replaced at every send. They are deliveries only: they are not in the event log.
 - **Resend** makes a new delivery of the same event (or test payload); it is refused (409
   `endpoint_disabled`) for a disabled endpoint, as is a test event.
 - **The signing secret** is masked to its last four characters in every dashboard response and

@@ -78,8 +78,6 @@ scope. The PoC's own decisions (D-01 to D-28) still hold unless an entry here ch
 - Phase Two paths that emit no Keycloak event (appendix C §A10) are recorded as coverage leaks.
 
 **NS-16, ground truth and idempotency.**
-- `conformance/capture-real.mjs` is extended to every new write operation, invitations, events
-  and webhooks. It runs in the owner's disposable Demo environment and deletes what it creates.
 - `Idempotency-Key` handling:
   - the key, a hash of the request and the response are stored for 24 h per environment;
   - a replay returns the stored response;

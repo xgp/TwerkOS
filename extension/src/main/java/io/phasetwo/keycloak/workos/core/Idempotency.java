@@ -41,7 +41,7 @@ public final class Idempotency {
 
   /**
    * The response stored for this key and this exact request, or null. The same key with another
-   * request is not an error: real WorkOS processes it (captured), so there is nothing to replay.
+   * request is not an error: WorkOS processes it, so there is nothing to replay.
    */
   public Replay replay(String key, String method, String path, String raw) {
     if (key == null || key.isBlank()) return null;

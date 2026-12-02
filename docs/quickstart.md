@@ -1,7 +1,7 @@
 # Quickstart: try TwerkOS on your laptop
 
 TwerkOS is Keycloak with Phase Two's extensions, set up to answer the WorkOS API, and with an admin UI
-shaped like WorkOS's dashboard. In about ten minutes you will:
+that uses WorkOS's concepts and terms. In about ten minutes you will:
 
 1. start TwerkOS in one container, with the embedded H2 database;
 2. load a demo template: two environments (Staging and Production), organizations, users and a team;

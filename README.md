@@ -2,7 +2,7 @@
 
 TwerkOS is a self-hosted, open-source stand-in for WorkOS, built on Keycloak. Applications written
 for WorkOS AuthKit and the WorkOS SDKs run against it by changing only their configuration, and teams
-manage it from an admin UI shaped like WorkOS's dashboard.
+manage it from an admin UI that uses WorkOS's concepts and terms.
 
 **Try it with your agent.** Paste this into Claude Code or another coding agent:
 
@@ -94,7 +94,7 @@ An application moves by changing its WorkOS settings: `WORKOS_API_HOSTNAME` (wit
 | [docs/decisions.md](docs/decisions.md), [docs/needs-owner.md](docs/needs-owner.md) | Design decisions, and the questions open for the owner |
 | [docs/user-guide.md](docs/user-guide.md), [docs/progress.md](docs/progress.md) | The development stack's walkthroughs, and the acceptance results |
 | [extension/README.md](extension/README.md) | The extension: settings, operator API, configuration keys |
-| [docs/implementation-plan.md](docs/implementation-plan.md), [docs/next-scope-analysis.md](docs/next-scope-analysis.md), `research-output/` | The plans and research this was built from |
+| [docs/implementation-plan.md](docs/implementation-plan.md), [docs/next-scope-analysis.md](docs/next-scope-analysis.md) | The plans this was built from |
 
 ## Layout
 
@@ -106,7 +106,7 @@ An application moves by changing its WorkOS settings: `WORKOS_API_HOSTNAME` (wit
 | `demo/` | The quickstart's demo template and its OpenID Connect app ([docs/quickstart.md](docs/quickstart.md)) |
 | `apps/` | Scripts to fetch the upstream example app and WorkOS's custom-UI example, each with only its SDK pins changed; the org-switch harness app; the outbound-request observer |
 | `conformance/` | Acceptance suites through the unchanged SDKs (`node:test`, Playwright driving Google Chrome; `sdk-latest/` for the latest Node set, `python/` for the Python SDK), evidence, report |
-| `captures/` | Ground truth: real WorkOS responses (`workos-real/next-scope/` for writes, roles, invitations, events and webhook deliveries), emulator shapes, the TLS experiment |
+| `captures/` | The WorkOS emulator's response formats (`emulator-responses.json`) and the TLS experiment's output |
 | `bin/poc` | One entry point |
 
 ## Development

@@ -34,7 +34,7 @@ import org.keycloak.models.UserModel;
  *
  * <p>ID convention (shared with p2-inc/workos-keycloak-migrator): {@code workos.id} on users and
  * organizations, {@code workos.org_membership_id} on memberships, metadata under
- * {@code workos.metadata.<key>}. Entities without one get a generated WorkOS-shaped ID. Memberships
+ * {@code workos.metadata.<key>}. Entities without one get a generated ID in WorkOS's format. Memberships
  * and connections are also indexed in WOS_ID_MAP so they can be looked up by public ID; organizations
  * have a shadow row in WOS_ORG that carries the ID and the timestamps Phase Two does not keep.
  */
@@ -141,7 +141,7 @@ public final class Directory {
         .with("email_verified", u.isEmailVerified())
         .with("first_name", u.getFirstName())
         .with("last_name", u.getLastName())
-        // `name` is its own field in WorkOS, not first + last (captured: null beside both names)
+        // `name` is its own field in WorkOS, not first + last (null beside both names)
         .with("name", u.getFirstAttribute(NAME_ATTR))
         .with("profile_picture_url", u.getFirstAttribute("picture"))
         .with("metadata", metadata(u.getAttributes()))
@@ -167,7 +167,7 @@ public final class Directory {
   }
 
   /** Validates a metadata object as WorkOS does: one level, string values, at most 600 characters each. */
-  public static Map<String, String> metadataIn(Object o, boolean userShape) {
+  public static Map<String, String> metadataIn(Object o, boolean forUser) {
     if (o == null) return null;
     Map<String, String> out = new LinkedHashMap<>();
     boolean ok = o instanceof Map<?, ?>;
@@ -492,7 +492,7 @@ public final class Directory {
       String created,
       String updated) {
     Map<String, Object> user = userJson(u);
-    user.remove("metadata"); // the embedded user carries none (captured)
+    user.remove("metadata"); // the embedded user carries none
     return Json.obj()
         .with("object", "organization_membership")
         .with("id", id)

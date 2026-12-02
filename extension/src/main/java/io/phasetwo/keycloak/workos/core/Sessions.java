@@ -257,8 +257,7 @@ public final class Sessions {
     intent.setExpiresAt(ctx.now() + 300_000);
     ctx.em.persist(intent);
     ctx.em.flush();
-    // 400 like the captured sign-in sso_required; the refresh-time response itself is not captured
-    // (D-27)
+    // 400 like the sign-in sso_required; WorkOS's refresh-time response is not known (D-27)
     throw new WorkOSException(
         400,
         Json.obj()

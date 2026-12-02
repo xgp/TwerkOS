@@ -1,9 +1,8 @@
-// G1–G9 and their negative cases (docs/next-scope-criteria.md §1), through the unchanged SDK.
+// G1–G8 and their negative cases (docs/next-scope-criteria.md §1), through the unchanged SDK.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { environment, uniqueEmail, PASSWORD, ROOT } from '../lib/env.mjs';
+import { environment, uniqueEmail, PASSWORD } from '../lib/env.mjs';
 import { suite, fails, tag, newUser, kc, kcUserId } from '../lib/suite.mjs';
 import { sql } from '../lib/checks.mjs';
 
@@ -83,7 +82,7 @@ test('G1 lists page through the database: 250 organizations, 120 users and membe
   save();
 });
 
-test('G2, G3 cursor semantics as captured from real WorkOS; limit and order validation', async () => {
+test('G2, G3 WorkOS cursor semantics; limit and order validation', async () => {
   const { w, raw, save } = await S.setup('G2-G3', 'env-b');
   const t = tag();
   const o = [];
@@ -232,7 +231,7 @@ test('G8 Idempotency-Key: a replay returns the first response and creates nothin
   const row = sql(`select key_hash || '|' || request_hash || '|' || response_enc from wos_idempotency where created_at > ${Date.now() - 60000} order by created_at desc limit 5`);
   assert.ok(!row.includes(key) && !row.includes(first.body.id) && !row.includes(body.name), 'neither the key nor the response is readable in the table');
   assert.match(row.split('\n')[0], /^[0-9a-f]{64}\|[0-9a-f]{64}\|[^.]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
-  // G-N2: the same key with a different body is a new request, as real WorkOS treats it (captures/workos-real/next-scope/orgs.json)
+  // G-N2: the same key with a different body is a new request, as WorkOS treats it
   const other = await raw('POST', '/organizations', { body: { name: `G8 other ${t}` }, headers: { 'Idempotency-Key': key } });
   assert.equal(other.status, 201);
   assert.notEqual(other.body.id, first.body.id);
@@ -273,23 +272,4 @@ test('G-N4 a cursor of another environment is an empty page', async () => {
   }
   assert.ok((await um.listUsers({ limit: 1 })).data.length === 1);
   save();
-});
-
-test('G9 captures of every new operation exist, without secrets or the environment\'s other records', async () => {
-  const dir = new URL('captures/workos-real/next-scope/', ROOT);
-  const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
-  for (const f of ['orgs', 'domains', 'users', 'memberships', 'roles', 'invitations', 'portal', 'sso', 'events', 'webhooks', 'followup']) assert.ok(files.includes(`${f}.json`), f);
-  const key = existsSync(new URL('local/workos-real.env', ROOT)) ? readFileSync(new URL('local/workos-real.env', ROOT), 'utf8').match(/WORKOS_API_KEY=(.+)/)?.[1] : null;
-  let entries = 0;
-  for (const f of files) {
-    const text = readFileSync(new URL(f, dir), 'utf8');
-    entries += JSON.parse(text).length;
-    if (key) assert.ok(!text.includes(key), `${f}: API key`);
-    assert.ok(!/sk_(test|live)_[A-Za-z0-9]{10,}/.test(text), `${f}: an API key`);
-    assert.ok(!/eyJ[A-Za-z0-9_-]{30,}\.[A-Za-z0-9_-]{30,}\./.test(text), `${f}: a token`);
-    assert.ok(!/[a-z0-9-]+\.authkit\.app/.test(text), `${f}: the AuthKit domain`);
-    for (const m of text.matchAll(/"(?:token|secret|accept_invitation_url|link|refresh_token|client_secret|password)": "([^"]*)"/g)) assert.match(m[1], /^<redacted/, `${f}: ${m[0].slice(0, 40)}`);
-    for (const m of text.matchAll(/"email": "([^"]+)"/g)) assert.ok(m[1].startsWith('twerkos-capture-') || m[1] === 'nope', `${f}: an address of the environment (${m[1]})`);
-  }
-  S.save('G9', { files, entries, note: 'checked: no API key, no token, no AuthKit domain, secrets redacted, only addresses this capture created' });
 });

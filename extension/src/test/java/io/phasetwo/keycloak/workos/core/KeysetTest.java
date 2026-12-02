@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** Cursor semantics of list pages, as captured from real WorkOS (captures/workos-real/next-scope/followup.json). */
+/** Cursor semantics of list pages, as WorkOS pages them. */
 class KeysetTest {
   private static Keyset.Source<Map<String, Object>> five() {
     List<Keyset.Row<Map<String, Object>>> rows = new ArrayList<>();

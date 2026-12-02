@@ -67,7 +67,7 @@ public final class Events {
           "connection.deleted");
 
   /**
-   * Names real WorkOS accepts that this server never produces (Directory Sync and the like). They are
+   * Names WorkOS accepts that this server never produces (Directory Sync and the like). They are
    * accepted in filters and subscriptions, so an app written for WorkOS is not refused, and simply never fire.
    */
   public static boolean known(String name) {
@@ -193,7 +193,7 @@ public final class Events {
     return Keyset.map(src, this::dashboardJson);
   }
 
-  /** One event of this environment in the admin UI's shape, or null. */
+  /** One event of this environment as the admin UI's JSON, or null. */
   public Map<String, Object> find(String id) {
     WosEventEntity e = id == null ? null : ctx.em.find(WosEventEntity.class, id);
     return e == null || !ctx.realm.getId().equals(e.getRealmId()) ? null : dashboardJson(e);

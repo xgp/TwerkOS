@@ -1,5 +1,7 @@
 # Implementation plan: AuthKit-compatible proof of concept on Keycloak and Phase Two
 
+> The research notes this cites under `research-output/` are not published in this repository.
+
 **Status: draft for the project owner to validate. Implementation has not started.** Written 15 November 2026 as a handoff for whichever coding agent implements the proof.
 
 This plan consolidates decisions and analysis held in `research-output/`. Where it and an analysis document disagree, the order of authority is:
@@ -62,7 +64,7 @@ Unsupported operations must return a clear error, never a partial or silent resu
 | native-apps server extensions | 0.3.0 released JARs | Stated support: Keycloak 26.4 to 26.8 |
 | `@workos-inc/node` | 12.3.0 | |
 | `@workos-inc/authkit-nextjs` | 4.6.3 | |
-| `@workos/openapi-spec` | 0.164.0 | Contract reference for request and response shapes |
+| `@workos/openapi-spec` | 0.164.0 | Contract reference for request and response formats |
 | `@workos/emulate` | 0.20.0 | Comparison target; generated against an older spec and stale in places |
 | Example application | `workos/next-authkit-example` | Pin a commit; change environment values only |
 
@@ -70,16 +72,16 @@ Licence for new code in this repository: Elastic License 2.0, described as sourc
 
 ## 5. Proposed design
 
-### 5.1 Shape
+### 5.1 Structure
 
 One Keycloak extension set, deployed as provider JARs:
 
 | Part | Responsibility |
 |---|---|
 | Request filter | A pre-matching JAX-RS filter that maps root paths (`/user_management/*`, `/sso/jwks/*`, and the management paths in scope) to the realm resource below, choosing the realm from the request hostname |
-| Realm resource `workos` | The WorkOS-shaped endpoints, served natively at `/realms/{realm}/workos/...` |
+| Realm resource `workos` | The WorkOS API endpoints, served natively at `/realms/{realm}/workos/...` |
 | Store | The extension's own tables: sessions, refresh-token families, authorization codes, pending-authentication tokens, Magic Auth and password-reset records, API keys and client registry |
-| Token issuer | Mints WorkOS-shaped access tokens signed with the realm's active RS256 key; serves the JWKS alias and the discovery document |
+| Token issuer | Mints access tokens with WorkOS's claims, signed with the realm's active RS256 key; serves the JWKS alias and the discovery document |
 | Headless driver | Runs Keycloak's authentication flow for a backend caller and translates each step to WorkOS's grants and errors |
 
 Fallback if the filter cannot be made to work (checkpoint 1): the same realm resource behind an external reverse proxy that rewrites the root paths. A separate service is the last resort.
@@ -104,7 +106,7 @@ Organization resolution at sign-in: one active membership selects it; none leave
 
 - Access token claims: `iss`, `sub`, `sid`, `jti`, `exp`, `iat`, `auth_time` (number), and `org_id`, `role`, `roles`, `permissions` when an organization is selected. No `sub_type`. Default lifetime 300 seconds.
 - Refresh tokens are opaque and rotate on every use. A retired token presented within 30 seconds of its successor's first use returns the same successor and a new access token. After that, HTTP 400 with `{"error":"invalid_grant"}`. Never answer a dead refresh token with 401: the Node SDK discards the body of a 401.
-- Refresh with `organization_id` re-scopes the session if the user has an active membership; otherwise an OAuth-shaped `organization_membership_not_found`, without rotating.
+- Refresh with `organization_id` re-scopes the session if the user has an active membership; otherwise an OAuth error `organization_membership_not_found`, without rotating.
 - A switch into an organization that needs a sign-in the session lacks must return an error body containing `authkit_redirect_url`; with Node 12 this is the only field that makes authkit-nextjs redirect.
 - Sign-out (`GET /user_management/sessions/logout`) and `POST /user_management/sessions/revoke` end the compatible session, its refresh family, and the Keycloak user session.
 
@@ -113,7 +115,7 @@ Organization resolution at sign-in: one active membership selects it; none leave
 - Phase Two organizations are the single source of organizations, memberships and role names. The native Keycloak `organization` feature is disabled.
 - Session-scoped organization is held in this extension's session record. That follows the build-here-first rule and avoids changing `keycloak-orgs`. Confirm this is sufficient before considering any change there.
 - Roles: `admin` and `member`, mapped from Phase Two organization roles by a static table that also supplies `permissions`.
-- Public IDs use the migrator's conventions so the two projects agree: `workos.id` on users and organizations, `workos.org_membership_id` on memberships, metadata as `workos.metadata.<key>`. Entities without one get a generated WorkOS-shaped ID stored in the same attribute.
+- Public IDs use the migrator's conventions so the two projects agree: `workos.id` on users and organizations, `workos.org_membership_id` on memberships, metadata as `workos.metadata.<key>`. Entities without one get a generated ID in WorkOS's format stored in the same attribute.
 
 ### 5.6 Headless sign-in
 
@@ -121,8 +123,8 @@ Organization resolution at sign-in: one active membership selects it; none leave
 - Write a driver in this repository that runs that flow for a caller authenticated with the environment API key, holding the continuation server-side and exposing it as WorkOS's `pending_authentication_token`, valid only for the step that issued it.
 - Translate: the `password` grant answers the username and password steps in one call; a pending TOTP step becomes `mfa_challenge`; a pending email verification becomes `email_verification_required`; the remaining grants answer the corresponding step.
 - Organization selection is done in the translation layer after authentication completes, before tokens are minted.
-- Magic Auth issuance, factor enrolment, password reset and user creation are not flow steps; implement them against Keycloak's credential and user models with WorkOS's response and error shapes.
-- A password sign-in for a user whose organization requires SSO returns OAuth-shaped `sso_required` with connection IDs.
+- Magic Auth issuance, factor enrolment, password reset and user creation are not flow steps; implement them against Keycloak's credential and user models with WorkOS's response and error formats.
+- A password sign-in for a user whose organization requires SSO returns an OAuth error `sso_required` with connection IDs.
 
 The grant-by-grant mapping has not been worked out in detail. Do that on paper before writing the driver.
 
@@ -181,7 +183,7 @@ Listed so the gaps are visible when validating it.
 | Gap | Why it matters | When it must be closed |
 |---|---|---|
 | No real WorkOS behaviour has been observed. Expected outcomes rest on documentation and the emulator's notes; step-up HTTP statuses are undocumented | Assertions could be wrong | Step 0 |
-| The request filter rewrite is unproven | The whole in-Keycloak shape depends on it | Checkpoint 1 |
+| The request filter rewrite is unproven | The whole in-Keycloak design depends on it | Checkpoint 1 |
 | The headless grant-to-step mapping is a sketch, and whether a Keycloak flow can serve WorkOS's choose-your-method calls is open | Largest risk to the size | Before checkpoint 3 |
 | How the hosted callback obtains the Keycloak session, and how sign-out reaches Keycloak's browser session, is described only in outline | Core of the hosted bridge | Checkpoint 2 design |
 | No table schemas, endpoint-by-endpoint specification, or module layout | The implementer must design these | Step 0 and checkpoint 2 |

@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 class IdsTest {
   @Test
-  void idsAreWorkOSShaped() {
+  void idsUseWorkOSFormat() {
     String id = Ids.id("user");
     assertTrue(id.matches("user_[0-9A-HJKMNP-TV-Z]{26}"), id);
     assertNotEquals(Ids.id("user"), Ids.id("user"));

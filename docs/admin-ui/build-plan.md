@@ -1,7 +1,6 @@
 # Admin UI: build plan
 
-The order of work for a coding agent building the WorkOS-style admin UI. What to build is in
-[workos-dashboard-spec.md](workos-dashboard-spec.md), and how to build it in
+The order of work for a coding agent building the admin UI. What to build and how is in
 [keycloak-implementation-spec.md](keycloak-implementation-spec.md). Each step lists its
 deliverables and the tests that prove it is done. Steps are in dependency order. A step is not
 done until its tests pass in CI (`mvn verify -Pcypress-tests,integration-tests` for the extension,
@@ -530,8 +529,8 @@ Built:
 - an email switched off is decided when it is asked for, not when the background send runs;
 - deliveries are kept 30 days (was 7) for the delivery log; the event log keeps its 30 days, not the
   spec's 90 (the WorkOS API's own retention);
-- test-event samples are captured payloads where a capture exists (12 of 45 types) and synthesized in
-  the same shapes for the rest, with fresh IDs;
+- test-event samples are synthetic for all 45 types, with the keys of WorkOS's event schemas and
+  fresh IDs;
 - Edit configuration reads metadata and discovery documents with Keycloak's importer; `http` is accepted
   in staging only;
 - the connection page has no Sessions tab (P2), and the organization page lists disabled connections.

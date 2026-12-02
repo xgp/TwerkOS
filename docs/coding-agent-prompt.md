@@ -1,5 +1,7 @@
 # Prompt for the implementing agent
 
+> The research notes this cites under `research-output/` are not published in this repository.
+
 You are implementing a proof of concept in `twerkos/`. You have no prior context; everything you need is in that directory.
 
 **Work through the whole proof of concept, from setup to the final checkpoint, without stopping to check in with me.** The acceptance criteria are already written. Your job is to build until they are met, record the evidence, and hand me a finished result with an honest account of what passed and what did not. I do not want to supervise this.
@@ -15,7 +17,7 @@ Scope, in brief: hosted sign-in, headless sign-in through the Node SDK, five ide
 1. `implementation-plan.md`: goal, scope, rules, proposed design, the sequence of work, and a list of what the plan does not yet contain (§8).
 2. `research-output/pm-decision-record.md`: my decisions and working agreements.
 3. `research-output/decided-scope-plan.md` §3 and `research-output/poc-scope-options.md` (Option 1): the acceptance criteria and negative cases. These define done.
-4. `research-output/technical-gap-analysis.md` §6 to §8, and `research-output/appendix/a-sdk-contracts.md`: why the design is shaped this way, and exactly what the SDKs send and require, with file and line references.
+4. `research-output/technical-gap-analysis.md` §6 to §8, and `research-output/appendix/a-sdk-contracts.md`: why the design is what it is, and exactly what the SDKs send and require, with file and line references.
 
 Order of authority when documents disagree: this prompt, then the decision record, then the plan, then everything else. The other files in `research-output/` are reference, and some contain recommendations I did not adopt.
 

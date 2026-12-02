@@ -33,7 +33,7 @@ async function userToken(email) {
 }
 const asUser = (token, method, path) => fetch(`${KC}${path}`, { method, headers: { authorization: `Bearer ${token}`, 'x-forwarded-host': 'env-a.localhost', 'x-forwarded-proto': 'https', 'x-forwarded-port': '8443' } });
 
-test('I1 sendInvitation: shape, default expiry and role, a templated email, a Phase Two row while pending; I9 token stored hashed and encrypted', async () => {
+test('I1 sendInvitation: fields, default expiry and role, a templated email, a Phase Two row while pending; I9 token stored hashed and encrypted', async () => {
   const { w, um, save, note } = await S.setup('I1-I9');
   const { o, inviter } = await orgAndInviter(w, um);
   const email = uniqueEmail('invitee');
@@ -117,7 +117,7 @@ test('I3 revoke, I4 accept: states, the Phase Two row removed, the Phase Two mem
   assert.ok(!(await p2invitations(p2.id)).some((x) => x.email === u.email));
   const p2roles = await kc('GET', `/realms/env-a/users/${await kcUserId('env-a', u.email)}/orgs/${p2.id}/roles`);
   assert.ok(p2roles.some((x) => x.name === 'admin'), 'the Phase Two membership holds the role');
-  // accept for an email with no user: the user is made, unverified (real WorkOS has one from invitation time)
+  // accept for an email with no user: the user is made, unverified (WorkOS has one from invitation time)
   const c = await um.sendInvitation({ email: uniqueEmail('nouser'), organizationId: o.id });
   const acc2 = await um.acceptInvitation(c.id);
   const made = (await um.listUsers({ email: c.email })).data[0];
@@ -143,7 +143,7 @@ test('I5 headless: a password sign-in with the invitation token accepts it and l
   const m = (await um.listOrganizationMemberships({ userId: u.id, organizationId: o.id })).data[0];
   assert.equal(m.status, 'active');
   assert.equal(m.id, pending.id, 'the pending membership kept its ID');
-  // an unverified invitee: accepting through the invited address verifies it (captured)
+  // an unverified invitee: accepting through the invited address verifies it
   const unv = await newUser(um, { verified: false });
   const i2 = await um.sendInvitation({ email: unv.email, organizationId: o.id });
   const s2 = await um.authenticateWithPassword({ clientId: env.clientId, email: unv.email, password: PASSWORD, invitationToken: i2.token });
@@ -421,7 +421,7 @@ test('S1–S4 deactivate and reactivate: status, sessions ended, not a member fo
   assert.deepEqual((await um.listOrganizationMemberships({ userId: u.id, statuses: ['inactive'] })).data.map((m) => m.id), [ma.id]);
   assert.equal((await um.listOrganizationMemberships({ userId: u.id, statuses: ['active', 'inactive'] })).data.length, 2);
   assert.deepEqual((await um.listOrganizationMemberships({ organizationId: a.id, statuses: ['inactive'] })).data.map((m) => m.id), [ma.id]);
-  // the role of an inactive membership can still be changed (captured)
+  // the role of an inactive membership can still be changed
   assert.equal((await um.updateOrganizationMembership(ma.id, { roleSlug: 'admin' })).status, 'inactive');
   // S4
   const r = await um.reactivateOrganizationMembership(ma.id);
@@ -451,7 +451,7 @@ test('S5 pending: an open invitation of an existing user shows as a pending memb
   const a = (await um.listOrganizationMemberships({ userId: u.id })).data;
   assert.equal(a[0].id, p[0].id);
   assert.equal(a[0].status, 'active');
-  // an invitation to an address with no user has no pending membership here (NS-11; real WorkOS has one: stated limit)
+  // an invitation to an address with no user has no pending membership here (NS-11; WorkOS has one: stated limit)
   await um.sendInvitation({ email: uniqueEmail('nouser'), organizationId: o.id });
   assert.equal((await um.listOrganizationMemberships({ organizationId: o.id, statuses: ['pending'] })).data.length, 0);
   save();

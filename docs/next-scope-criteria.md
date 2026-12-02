@@ -2,8 +2,7 @@
 
 Written 26 November 2026 by the implementing agent, before building (NS-17). Sources:
 
-- the real WorkOS captures in `captures/workos-real/next-scope/` (Demo environment, 26 November 2026);
-- `research-output/appendix/b-workos-auth-docs.md` and `e-workos-enterprise-docs.md`;
+- the WorkOS documentation (research notes, not published here);
 - the SDK sources: `@workos-inc/node` 12.4.0 and `workos` (Python) 10.9.0.
 
 "Met" means a recorded run through the unchanged SDK packages, with evidence under
@@ -36,7 +35,6 @@ message where one was captured.
 | G6 | Deleting a user in the Keycloak admin console removes the extension's rows for that user (sessions, refresh tokens, pending steps, codes, factors, ID-map rows) and ends their sessions |
 | G7 | The Keycloak event listener is enabled for every environment by the environment setup call, and survives a restart |
 | G8 | `Idempotency-Key`: a replayed POST with the same key and body returns the first response (same status and body, one object created). Records are per environment and kept 24 h. The key is stored as a hash and the response encrypted |
-| G9 | Captures of every new operation exist under `captures/workos-real/next-scope/`, with secrets and the environment's other records removed |
 
 Negative cases: G-N1 the same idempotency key in another environment is unknown there. G-N2 the same
 key with a different body is processed as a new request (real WorkOS). G-N3 an idempotency key on
@@ -49,7 +47,7 @@ Organizations.
 
 | # | Criterion |
 |---|---|
-| W1 | `createOrganization` with `name`, `domainData`, `externalId`, `metadata` → 201 with the captured shape; `created_at` = `updated_at`; the organization is a Phase Two organization visible in Phase Two's API |
+| W1 | `createOrganization` with `name`, `domainData`, `externalId`, `metadata` → 201 with WorkOS's organization fields; `created_at` = `updated_at`; the organization is a Phase Two organization visible in Phase Two's API |
 | W2 | `getOrganization`, `getOrganizationByExternalId`; `updateOrganization` changes name, metadata (a `null` value removes a key), `external_id` (also to `null`) and replaces the domain set with `domain_data`; `updated_at` moves |
 | W3 | `deleteOrganization` → 202 `Accepted`; afterwards 404; its memberships, invitations, roles and sessions for it are gone |
 | W4 | `listOrganizations` with `domains` filter |
@@ -78,7 +76,7 @@ Users.
 
 | # | Criterion |
 |---|---|
-| W10 | `updateUser`: names, `metadata` (null removes), `external_id`, `locale`, `email_verified`, password (Keycloak policy, WorkOS error shape) |
+| W10 | `updateUser`: names, `metadata` (null removes), `external_id`, `locale`, `email_verified`, password (Keycloak policy, WorkOS error format) |
 | W11 | Email change: the email changes, `email_verified` becomes false unless set in the same call; the user signs in with the new address and not the old |
 | W12 | `getUserByExternalId` |
 | W13 | `deleteUser` → 200 empty; then 404; memberships gone; refresh → 400 `invalid_grant`; the extension's rows are removed |
@@ -106,7 +104,7 @@ unknown connection → 404.
 | # | Criterion |
 |---|---|
 | R1 | `createEnvironmentRole` creates a Keycloak realm role marked `workos.role=true`, mirrored as a same-named Phase Two role in every organization, including organizations created later (through this API or in Phase Two) |
-| R2 | `listEnvironmentRoles`, `getEnvironmentRole`, `updateEnvironmentRole`; `setEnvironmentRolePermissions`, `addEnvironmentRolePermission`; permission slugs are role attributes; shape as captured (`type: EnvironmentRole`) |
+| R2 | `listEnvironmentRoles`, `getEnvironmentRole`, `updateEnvironmentRole`; `setEnvironmentRolePermissions`, `addEnvironmentRolePermission`; permission slugs are role attributes; WorkOS's role fields (`type: EnvironmentRole`) |
 | R3 | Permissions: `createPermission`, `listPermissions`, `getPermission`, `updatePermission`, `deletePermission` (removed from every role) |
 | R4 | Organization roles (NS-07): `createOrganizationRole` (slug must start `org-`), list (environment roles first, then the organization's), get, update, delete, set/add/remove permissions; `type: OrganizationRole`; legacy `GET /organizations/{id}/roles` |
 | R5 | A membership holds several roles; `role` is the first by priority and `roles` all of them; the access token carries `role`, `roles` and the union of `permissions` |
@@ -128,7 +126,7 @@ Invitations (I).
 
 | # | Criterion |
 |---|---|
-| I1 | `sendInvitation` → 201 with the captured shape, `pending`, default expiry 7 days, `role_slug` default role when an organization is named; an email goes out through a Keycloak template; a Phase Two invitation row mirrors it while pending |
+| I1 | `sendInvitation` → 201 with WorkOS's invitation fields, `pending`, default expiry 7 days, `role_slug` default role when an organization is named; an email goes out through a Keycloak template; a Phase Two invitation row mirrors it while pending |
 | I2 | `getInvitation`, `findInvitationByToken`, `listInvitations` (by organization, by email), `resendInvitation` (new email, same token) |
 | I3 | `revokeInvitation` → `revoked`, `revoked_at`; the Phase Two row is gone |
 | I4 | `acceptInvitation` → `accepted`, `accepted_user_id`; the Phase Two membership exists with the invitation's roles; the Phase Two row is gone |
@@ -178,10 +176,10 @@ unknown organization → 404. P-N5 a link of one environment is unknown on anoth
 
 | # | Criterion |
 |---|---|
-| E1 | Each write through this API appends one event in the same transaction: `user.*`, `organization.*`, `organization_domain.*`, `organization_membership.*`, `invitation.*`, `role.*`, `organization_role.*`, `permission.*`, `session.created`, `session.revoked`, `authentication.*_succeeded/_failed`, `connection.deleted`; shapes as captured |
+| E1 | Each write through this API appends one event in the same transaction: `user.*`, `organization.*`, `organization_domain.*`, `organization_membership.*`, `invitation.*`, `role.*`, `organization_role.*`, `permission.*`, `session.created`, `session.revoked`, `authentication.*_succeeded/_failed`, `connection.deleted`; each event's data has the keys of its schema in `@workos/openapi-spec` |
 | E2 | `listEvents({ events })` returns them oldest first with `list_metadata.after`; `after`, `rangeStart`/`rangeEnd`, `organizationId` filter; envelope as captured |
 | E3 | Out-of-band changes reach the log through the listener: user created/updated/deleted in the admin console, Phase Two organization, membership, role and invitation changes |
-| E4 | Webhook endpoints: create (secret returned), list, update (events, status), delete; shapes and errors as captured |
+| E4 | Webhook endpoints: create (secret returned), list, update (events, status), delete; fields and errors as WorkOS's |
 | E5 | A matching event is delivered as a POST whose `WorkOS-Signature` the unchanged SDK's `webhooks.constructEvent` accepts with the endpoint secret |
 | E6 | Delivery is durable: a failing endpoint is retried with back-off, and a delivery pending at restart is delivered after it |
 | E7 | A disabled endpoint, or one not subscribed to the event, receives nothing |

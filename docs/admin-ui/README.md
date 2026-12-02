@@ -1,4 +1,4 @@
-# Admin UI (WorkOS dashboard clone): specifications
+# Admin UI: specifications
 
 The next phase gives adopters an administrative UI that works like the WorkOS dashboard, so that
 moving from WorkOS does not mean learning Keycloak's admin console. Nothing here is built yet.
@@ -6,13 +6,12 @@ These documents are the specification a coding agent builds from.
 
 | Read | For |
 |---|---|
-| [workos-dashboard-spec.md](workos-dashboard-spec.md) | What the WorkOS dashboard does, page by page: fields, defaults, rules, confirmations. Observed in a WorkOS staging environment and checked against the WorkOS docs. Each area is marked P1, P2 or Out. |
-| [keycloak-implementation-spec.md](keycloak-implementation-spec.md) | How each part is built on Keycloak, Phase Two's extensions and this repository's extension. Decisions UI-D1 to UI-D10, every "Differs from WorkOS" point, and the owner's decisions on the open questions. |
+| [keycloak-implementation-spec.md](keycloak-implementation-spec.md) | What each area of the admin UI does and how it is built on Keycloak, Phase Two's extensions and this repository's extension. Decisions UI-D1 to UI-D10, every "Differs from WorkOS" point, and the owner's decisions on the open questions. |
 | [build-plan.md](build-plan.md) | Ordered steps with deliverables and tests, starting with step 0, which validates the assumptions on the local stack. |
 | [validation.md](validation.md) | Step 0: the eleven assumptions checked on the local stack, with evidence, and the spec corrections they caused. |
 | [authit-review.md](authit-review.md) | What the earlier Auth.it UI and extensions contribute, and the defects not to repeat. |
 
-## The shape of the solution
+## The structure of the solution
 
 - **One single-page app**, served by Keycloak from the master realm at
   `/realms/master/twerkos/`. Team members sign in to the master realm. Team roles (Admin,
@@ -21,7 +20,7 @@ These documents are the specification a coding agent builds from.
 - **One environment is one realm**, as it already is for the WorkOS-compatible API. A new setting
   marks each environment as staging or production.
 - **A dashboard API inside the existing extension** (`/admin/realms/{realm}/workos/dashboard/…`)
-  returns WorkOS-shaped objects through the same services as the public API. It authenticates with
+  returns objects in WorkOS's format through the same services as the public API. It authenticates with
   Keycloak admin tokens, never with API keys.
 - **Configuration before code.** Sign-in methods are switched in the environment's Keycloak browser
   flow. The password policy, registration, locales, SMTP, client session lifetimes and CORS are

@@ -38,7 +38,7 @@ public final class Assets {
     this.ctx = ctx;
   }
 
-  /** The checked bytes to store for an upload, or a WorkOS-shaped 422 naming the field "file". */
+  /** The checked bytes to store for an upload, or a 422 in WorkOS's validation format naming the field "file". */
   public static byte[] check(String kind, String contentType, byte[] bytes) {
     boolean favicon = "favicon".equals(kind);
     if (!Set.of("logo", "logo_icon", "favicon").contains(kind))

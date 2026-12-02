@@ -387,18 +387,18 @@ public final class Webhooks {
     return Keyset.map(src, this::deliveryJson);
   }
 
-  /** One delivery of the endpoint in the admin UI's shape. */
+  /** One delivery of the endpoint as the admin UI's JSON. */
   public Map<String, Object> delivery(String endpointId, String id) {
     require(endpointId);
     return deliveryJson(requireDelivery(endpointId, id));
   }
 
-  /** The endpoints in the admin UI's shape (secrets masked). */
+  /** The endpoints as the admin UI's JSON (secrets masked). */
   public Keyset.Source<Map<String, Object>> dashboardSource() {
     return Keyset.map(source(), this::dashboardJson);
   }
 
-  /** One endpoint in the admin UI's shape. */
+  /** One endpoint as the admin UI's JSON. */
   public Map<String, Object> dashboardGet(String id) {
     return dashboardJson(require(id));
   }
@@ -460,8 +460,8 @@ public final class Webhooks {
       java.util.regex.Pattern.compile("^([a-z_]+)_01HXEXAMPLE0+$");
 
   /**
-   * A test event of this type: the sample payload (captured from WorkOS where a capture exists, see
-   * {@code workos/webhook-samples.json}) with fresh IDs and times, as a full event object.
+   * A test event of this type: the synthetic sample payload ({@code
+   * workos/webhook-samples.json}) with fresh IDs and times, as a full event object.
    */
   @SuppressWarnings("unchecked")
   public static Map<String, Object> sample(String name, long now) {
@@ -563,7 +563,7 @@ public final class Webhooks {
                 + t
                 + ", v1="
                 + Crypto.hmacSha256Hex(secret == null ? "" : secret, t + "." + body));
-        // exactly "application/json", as WorkOS sends it (captured): no charset parameter
+        // exactly "application/json", as WorkOS sends it: no charset parameter
         ByteArrayEntity entity = new ByteArrayEntity(body.getBytes(StandardCharsets.UTF_8));
         entity.setContentType("application/json");
         post.setEntity(entity);

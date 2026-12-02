@@ -446,11 +446,9 @@ public final class Orgs {
         txt(recordKey + "." + e.getDomain()).contains(Directory.dnsValue(e.getDomain(), o.getId()));
     if (found) dm.setVerified(true);
     Map<String, Object> json = dir.domainJson(o, e.getDomain());
-    // A check that finds no record leaves the domain pending and reports an update, as real WorkOS
-    // did when asked to
-    // verify a domain with no record (captured). WorkOS's verification_failed marks the end of its
-    // own retry period,
-    // which this single check does not have.
+    // A check that finds no record leaves the domain pending and reports an update, as WorkOS
+    // does for a domain with no record. WorkOS's verification_failed marks the end of its own retry
+    // period, which this single check does not have.
     events.emit(
         found ? "organization_domain.verified" : "organization_domain.updated",
         json,

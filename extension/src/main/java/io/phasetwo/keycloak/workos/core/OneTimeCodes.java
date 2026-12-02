@@ -98,9 +98,7 @@ public final class OneTimeCodes {
       throw WorkOSException.coded(
           400,
           "one_time_code_previously_used",
-          "One-time code for '"
-              + email
-              + "' was previously used."); // wording as real WorkOS (captured)
+          "One-time code for '" + email + "' was previously used."); // WorkOS's wording
     if (c.getAttempts() >= MAX_ATTEMPTS)
       throw WorkOSException.coded(
           400,
@@ -112,9 +110,7 @@ public final class OneTimeCodes {
     if (presented == null || !Ids.safeEquals(presented.trim(), c.getCode())) {
       c.setAttempts(c.getAttempts() + 1);
       throw WorkOSException.coded(
-          400,
-          "invalid_one_time_code",
-          "Invalid one-time code"); // wording as real WorkOS (captured)
+          400, "invalid_one_time_code", "Invalid one-time code"); // WorkOS's wording
     }
     c.setUsedAt(ctx.now());
   }

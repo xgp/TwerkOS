@@ -456,7 +456,7 @@ public final class Invitations {
 
   /**
    * Checks an invitation token offered to a sign-in grant, before the credentials are spent on it.
-   * Unknown token: 404 "Invite not found" (captured). Used, revoked or expired: 400 invitation_invalid.
+   * Unknown token: 404 "Invite not found". Used, revoked or expired: 400 invitation_invalid.
    */
   public WosInvitationEntity redeemable(String token) {
     WosInvitationEntity i = byToken(token);
@@ -471,7 +471,7 @@ public final class Invitations {
 
   /**
    * Redeems for the signed-in user if the invitation is theirs. An invitation addressed to another
-   * email is left untouched and the sign-in goes on without it, as real WorkOS does (captured).
+   * email is left untouched and the sign-in goes on without it, as WorkOS does.
    * Accepting through the invited address proves the mailbox, so the email counts as verified.
    */
   public OrganizationModel redeem(WosInvitationEntity i, UserModel u) {

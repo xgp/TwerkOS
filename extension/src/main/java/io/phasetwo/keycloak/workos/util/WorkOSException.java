@@ -38,13 +38,13 @@ public class WorkOSException extends RuntimeException {
         .build();
   }
 
-  /** OAuth-shaped: {"error", "error_description"}. */
+  /** OAuth error format: {"error", "error_description"}. */
   public static WorkOSException oauth(int status, String error, String description) {
     return new WorkOSException(
         status, Json.obj().with("error", error).with("error_description", description));
   }
 
-  /** Plain shape: {"code", "message"}. */
+  /** Plain format: {"code", "message"}. */
   public static WorkOSException coded(int status, String code, String message) {
     return new WorkOSException(status, Json.obj().with("code", code).with("message", message));
   }
@@ -79,7 +79,7 @@ public class WorkOSException extends RuntimeException {
     return oauth(400, "invalid_request", description);
   }
 
-  /** 422 {"message":"Validation failed","errors":[{"field","code"}]}: the shape of WorkOS's field validation. */
+  /** 422 {"message":"Validation failed","errors":[{"field","code"}]}: WorkOS's field validation format. */
   public static WorkOSException validation(String field, String sentence) {
     return new WorkOSException(
         422,
@@ -100,7 +100,7 @@ public class WorkOSException extends RuntimeException {
                     .toList()));
   }
 
-  /** 422 {"code":"invalid_request_parameters","message":"Validation failed","errors":[{"code","message"}]}: User Management's shape. */
+  /** 422 {"code":"invalid_request_parameters","message":"Validation failed","errors":[{"code","message"}]}: User Management's format. */
   public static WorkOSException invalidParameters(List<String[]> codeAndMessage) {
     return new WorkOSException(
         422,
