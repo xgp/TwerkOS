@@ -39,14 +39,17 @@ export function Overview() {
           </div>
         )}
         <Card
-          title="Your access"
+          title={
+            <>
+              Your access
+              <span data-testid="permissions" className="sr-only">
+                {Object.entries(perms).filter(([, v]) => v).map(([k]) => k).join(", ")}
+              </span>
+            </>
+          }
           description="What your team role allows in this environment. The server checks every change."
           rows={Object.entries(perms).map(([k, v]) => [k.replace(/_/g, " "), v ? <StatusBadge key={k} tone="success">Allowed</StatusBadge> : <StatusBadge key={k}>No</StatusBadge>])}
-        >
-          <span data-testid="permissions" className="sr-only">
-            {Object.entries(perms).filter(([, v]) => v).map(([k]) => k).join(", ")}
-          </span>
-        </Card>
+        />
       </div>
     </>
   );

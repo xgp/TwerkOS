@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useToast } from "./Toast";
 
 /** An ID in a chip; a click copies it. */
-export function CopyChip({ value, label }: { value: string; label?: string }) {
+/** A copy button showing the value, or `text` instead when the value is too long to show (a block). */
+export function CopyChip({ value, label, text }: { value: string; label?: string; text?: string }) {
   const toast = useToast();
   const [copied, setCopied] = useState(false);
   return (
@@ -22,7 +23,7 @@ export function CopyChip({ value, label }: { value: string; label?: string }) {
       }}
       className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-line bg-well px-2 py-0.5 font-mono text-xs text-muted hover:text-ink"
     >
-      <span className="truncate">{value}</span>
+      <span className="truncate">{text ?? value}</span>
       <span aria-hidden>{copied ? "✓" : "⧉"}</span>
     </button>
   );

@@ -11,14 +11,31 @@ import { ApiKeysTable } from "./ApiKeysPage";
 type App = Schemas["Application"];
 type Uri = Schemas["UriEntry"];
 
-/** The .env block of an application: client ID, and where the API key comes from (shown once). */
+/**
+ * The .env lines the WorkOS SDKs read: client ID, where the API key comes from (shown once), and the
+ * API host as WORKOS_API_HOSTNAME (no port), WORKOS_API_PORT and WORKOS_API_HTTPS when they differ
+ * from the defaults (443, https).
+ */
+export function envLines(clientId: string, apiBase: string): string {
+  const u = new URL(apiBase);
+  const lines = [
+    `WORKOS_CLIENT_ID=${clientId}`,
+    "WORKOS_API_KEY=sk_test_…  # create one on the API Keys page; it is shown once",
+    `WORKOS_API_HOSTNAME=${u.hostname}`,
+  ];
+  if (u.port) lines.push(`WORKOS_API_PORT=${u.port}`);
+  if (u.protocol === "http:") lines.push("WORKOS_API_HTTPS=false");
+  return lines.join("\n");
+}
+
+/** The .env block of an application, with a copy button. */
 export function EnvBlock({ clientId, apiBase }: { clientId: string; apiBase: string }) {
-  const text = `WORKOS_CLIENT_ID=${clientId}\nWORKOS_API_KEY=sk_test_…  # create one on the API Keys page; it is shown once\nWORKOS_API_HOSTNAME=${new URL(apiBase).host}`;
+  const text = envLines(clientId, apiBase);
   return (
     <div className="relative rounded-md border border-line bg-well p-3 font-mono text-xs leading-6" data-testid="env-block">
-      <pre className="whitespace-pre-wrap">{text}</pre>
+      <pre className="whitespace-pre-wrap break-all pr-16">{text}</pre>
       <span className="absolute right-2 top-2">
-        <CopyChip value={text} label=".env" />
+        <CopyChip value={text} label=".env" text="Copy" />
       </span>
     </div>
   );
