@@ -13,6 +13,10 @@ Start TwerkOS locally using the setup guide at https://raw.githubusercontent.com
 Or follow [the quickstart](docs/quickstart.md) yourself: one `docker run`, then the admin UI, a plain
 OpenID Connect app and WorkOS's AuthKit example, in about ten minutes.
 
+[![A one-minute tour: the admin UI with two environments, organizations, branding the sign-in pages, a plain OpenID Connect app, WorkOS's AuthKit example on the unchanged SDK, and the user's sessions](docs/images/demo.gif)](docs/images/demo.mp4)
+
+*A one-minute tour of the quickstart's demo, at 1.5× speed. [Full-quality video (MP4)](docs/images/demo.mp4).*
+
 ---
 
 ## What is built, and how
@@ -28,13 +32,15 @@ top of that, it adds one extension, an admin UI and a sign-in theme:
 | WorkOS concept | In TwerkOS |
 |---|---|
 | Environment (Staging, Production) | A Keycloak realm, with its own hostname. A pre-matching filter routes WorkOS API paths (`/user_management/…`, `/organizations/…`) on that hostname to the realm |
-| WorkOS API | The extension's REST resources, answering WorkOS's wire format (IDs, field order, errors, pagination), checked against captures of the real service. What it does not cover answers 501 ([not-implemented.md](docs/not-implemented.md)) |
+| WorkOS API | The extension's REST resources, answering WorkOS's wire format (IDs, field order, errors, pagination), checked by acceptance suites through the unchanged SDKs. What it does not cover answers 501 ([not-implemented.md](docs/not-implemented.md)) |
 | Users, organizations, memberships, roles | Keycloak users, Phase Two organizations and their roles, with WorkOS IDs and fields stored as attributes ([data-model.md](docs/data-model.md)) |
 | AuthKit hosted sign-in | Keycloak authentication flows and a Keycloakify sign-in theme, bridged to WorkOS's `authorize` / `authenticate`. Codes use PKCE, and tokens are signed with the realm's keys |
 | SSO connections, Admin Portal | Keycloak identity providers (SAML and OIDC), set up through Phase Two's idp-wizard and Admin Portal |
 | Applications, API keys | Keycloak clients with `client_…` IDs; hashed `sk_…` keys in the extension's tables |
 | Sessions, events, webhooks | The extension's own tables, fed by Keycloak's event listener; webhooks go through an outbox with retries |
 | Dashboard and team | A React admin UI served by Keycloak from the master realm. Team members are master-realm users; their team roles grant Keycloak admin permissions on each environment |
+
+![The admin UI: an organization's page, with its domain, policies and Admin Portal setup](docs/images/admin-organization.png)
 
 It is checked with unchanged SDKs: `@workos-inc/node` 12.4.0 and `@workos-inc/authkit-nextjs` 4.6.3,
 `workos` (Python) 10.9.0, and `@workos-inc/node` 12.3.0 as a regression pin. The claim covers the

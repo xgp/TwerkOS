@@ -1,8 +1,10 @@
 # Admin UI: specifications
 
-The next phase gives adopters an administrative UI that works like the WorkOS dashboard, so that
-moving from WorkOS does not mean learning Keycloak's admin console. Nothing here is built yet.
-These documents are the specification a coding agent builds from.
+The admin UI gives adopters an administrative UI that uses WorkOS's concepts and terms, so that
+moving from WorkOS does not mean learning Keycloak's admin console. It is built; these documents are
+the specification it was built from.
+
+![The admin UI's overview of the Staging environment](../images/admin-overview.png)
 
 | Read | For |
 |---|---|

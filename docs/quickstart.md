@@ -81,6 +81,9 @@ Open **http://localhost:8080/realms/master/twerkos/** and sign in as `admin@demo
 
 - You start in **Staging**. The environment switcher at the top left moves you to **Production**,
   which has its own users, organizations and settings.
+
+  ![The admin UI's overview of Staging, with the environment switcher open on Staging and Production](images/admin-environments.png)
+
 - Look around: **Organizations** (Acme, Globex), **Users**, **Applications** (client IDs, redirect
   URIs), **API Keys**, **Authentication**, **Branding**, **Events**.
 - Sign out (avatar, top right) and sign in as `support@demo.test` to see what a read-only team role
@@ -100,13 +103,23 @@ node oidc-app.mjs
 Open **http://localhost:3001**, choose **Sign in**, and sign in as `dana@acme.test` /
 `correct horse battery staple`. The app shows the ID token and the access token.
 
+![The OIDC demo app, signed in as dana@acme.test, showing the ID token's claims](images/oidc-app.png)
+
 Now change how Staging signs people in, and use **Sign in again** after each change:
 
 - **Authentication → Methods:** turn off Password, or turn on Magic Auth (emailed codes need email;
   see [Email](#email-optional)).
+
+  ![Authentication methods: Single Sign-On, Email + Password, Passkeys and Magic Auth](images/admin-authentication.png)
+
 - **Authentication → Features:** make multi-factor authentication required. Dana is asked to set up
   an authenticator app at the next sign-in.
 - **Branding:** change the colours or upload a logo. The sign-in pages change at once.
+
+  ![The branding editor with a logo, a violet button and a tinted page, and its preview](images/admin-branding.png)
+
+  ![Staging's sign-in page with that branding](images/signin-branded.png)
+
 - **Authentication → Features → Sign-up:** turn it off, then use **Sign up** in the app.
 
 The app talks to Staging on port 8080. If you published another port, start it with
@@ -147,12 +160,19 @@ npm run dev
 Open **http://localhost:3000**, choose **Sign in**, and sign in as `dana@acme.test`. Dana belongs to
 two organizations, so the hosted page asks which one; choose Acme. The app says "Welcome back, Dana".
 
+![The hosted page asking Dana to choose Acme or Globex](images/authkit-organization.png)
+
+![The AuthKit example: "Welcome back, Dana"](images/authkit-signed-in.png)
+
 More to try:
 
 - Call the API with the same key:
   `curl -H "Authorization: Bearer sk_test_TwerkOSDemoStagingKeyNotASecret0000" http://staging.localhost:8080/organizations`
 - In the admin UI, **Users → Dana → Sessions** shows the app's session. Revoke it, and the app signs
   Dana out at its next token refresh.
+
+  ![Dana's sessions in the admin UI](images/admin-user-sessions.png)
+
 - Point the app at Production: create an API key there (**API Keys**), then set
   `WORKOS_CLIENT_ID=client_01DEM0PR0D0000000000000000`, the new key and
   `WORKOS_API_HOSTNAME=production.localhost`.

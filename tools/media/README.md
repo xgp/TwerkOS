@@ -1,0 +1,48 @@
+# Screenshots and the demo video
+
+The docs' screenshots (`docs/images/*.png`) and the README's demo (`docs/images/demo.gif`, linked to
+`docs/images/demo.mp4`) are made by two scripts that drive the quickstart's demo with Playwright and
+Google Chrome. Re-run them whenever the admin UI or the sign-in pages change.
+
+## Set up the demo
+
+As in [the quickstart](../../docs/quickstart.md), with a fresh container: the video changes Staging's
+branding, so it must start from the template's state.
+
+```
+docker rm -f twerkos
+docker run -d --name twerkos -p 8080:8080 \
+  -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+  -v "$PWD/demo/templates:/opt/keycloak/data/twerkos-import:ro" \
+  quay.io/garth/twerkos:latest start-dev      # ready at "Applied the template demo.json"
+node demo/oidc-app/server.mjs &               # http://localhost:3001
+# the AuthKit Next.js example on http://localhost:3000, set up as in quickstart.md §5
+```
+
+Ports 3000 and 3001 must be free: stop the development stack's apps first (`bin/poc stop-apps`). The
+scripts use `conformance/`'s Playwright (`npm install` there) and the installed Google Chrome.
+
+## Record
+
+```
+node tools/media/record-demo.mjs local/media      # local/media/demo.webm, about a minute
+node tools/media/screenshots.mjs                  # docs/images/*.png; works on a fresh or a recorded demo
+```
+
+Then encode the video (ffmpeg):
+
+```
+cd local/media
+ffmpeg -i demo.webm -c:v libx264 -preset slow -crf 24 -pix_fmt yuv420p -movflags +faststart demo.mp4
+ffmpeg -i demo.webm -vf "setpts=PTS/1.5,fps=8,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" demo.gif
+cp demo.mp4 demo.gif ../../docs/images/
+```
+
+The GIF plays inline in the README (about 3 MB); the MP4 is the full-quality, normal-speed version.
+
+## What they show
+
+Only TwerkOS, the demo template's data (Staging and Production, Acme and Globex, Dana), a logo made for
+the demo (`BRAND` and `LOGO` in `lib.mjs`), and the two example apps. The AuthKit example's
+screenshot is cropped to the app's own card. Recordings do not show the mouse, so the video draws a
+cursor and a caption into each page.
