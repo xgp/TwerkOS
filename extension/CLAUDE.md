@@ -56,8 +56,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   and the keys derived from it), `Connections` (the SSO connection page and idp-wizard's provider
   list), `DeveloperSettings` (email toggles, SMTP, Admin Portal settings, Domains), `Team` (the admin
   UI's team members), `Activity` (the Activity Log), `Environments` (environment creation), and the P2
-  services `Impersonation`, `EmailLog`, `Analytics`, `Search`, and `Seed` (the Docker image's
-  first-start environment)),
+  services `Impersonation`, `EmailLog`, `Analytics`, `Search`, and `Templates` (environment
+  templates applied at start)),
   plus `Keyset` (cursor pagination), `Background` (after-commit jobs), `Emails`, `Reconcile`,
   `Cleanup`, `Purge`.
 - `auth/` — the sign-in extensions of the admin UI: `ext-workos-signup-gate` (+ form action),
@@ -135,7 +135,7 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `DashboardAuthorizationTest`, `DashboardAuthenticationTest`, `DashboardApplicationsTest`,
   `DashboardBrandingTest`, `EnvironmentNameTest`, `DashboardDeveloperTest` (with `support/SmtpStub`, an
   in-test SMTP server), `DashboardTeamTest`, `SupportViewerWritesTest` (every write route of
-  `dashboard.yaml` refuses a Support Viewer), `DashboardP2Test` (step 11). `core/SeedTest` starts a server of its own with the seed settings. The container also loads keycloak-themes, zxcvbn and, when it is built,
+  `dashboard.yaml` refuses a Support Viewer), `DashboardP2Test` (step 11). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
   the login theme (`../login-theme/dist_keycloak`), and selects the stack's email providers. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.

@@ -89,7 +89,7 @@ export function EnvironmentSwitcher({ environments, current }: { environments: E
 }
 
 /** Create environment (Admin): a realm bound as an environment, with its team roles and flows. */
-function CreateEnvironmentDialog({ onClose }: { onClose: () => void }) {
+export function CreateEnvironmentDialog({ onClose }: { onClose: () => void }) {
   const { oidc, env } = useApp();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -108,6 +108,8 @@ function CreateEnvironmentDialog({ onClose }: { onClose: () => void }) {
           }),
         );
         await qc.invalidateQueries({ queryKey: ["environments"] });
+        // the first environment of an empty team makes its creator the team's Admin (D-68)
+        await qc.invalidateQueries({ queryKey: ["team"] });
         onClose();
         navigate(`/${created.id}/get-started`);
       }}

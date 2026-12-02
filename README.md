@@ -29,7 +29,8 @@ missing is in [docs/not-implemented.md](docs/not-implemented.md).
 |---|---|
 | `extension/` | The Keycloak provider JAR (Java 21, Keycloak 26.8.2, keycloak-orgs 0.200). Built to the Phase Two extension standards (`extension/README.md`, `extension/CLAUDE.md`). Routing filter, `workos` realm resource and operator API, JPA store, token issuer, hosted bridge, headless grants; management writes, roles, invitations, portal links, event log, webhook outbox, Keycloak event listener, purge job |
 | `stack/` | Docker Compose for development: Postgres, Keycloak (Phase Two's image), Caddy (TLS), Mailpit. `setup/` builds the environments |
-| `Dockerfile`, `docker/` | The packaged image, built from source on `quay.io/phasetwo/phasetwo-keycloak`, and its Compose file with Postgres ([docs/docker.md](docs/docker.md)) |
+| `Dockerfile`, `docker/` | The image, built from source on `quay.io/phasetwo/phasetwo-keycloak`, and a production Compose file with Postgres ([docs/docker.md](docs/docker.md)) |
+| `demo/` | The quickstart's demo template and its OpenID Connect app ([docs/quickstart.md](docs/quickstart.md)) |
 | `apps/` | Scripts to fetch the upstream example app and WorkOS's custom-UI example, each with only its SDK pins changed; the org-switch harness app; the outbound-request observer |
 | `conformance/` | Acceptance suites through the unchanged SDKs (`node:test`, Playwright driving Google Chrome; `sdk-latest/` for the latest Node set, `python/` for the Python SDK), evidence, report |
 | `captures/` | Ground truth: real WorkOS responses (`workos-real/next-scope/` for writes, roles, invitations, events and webhook deliveries), emulator shapes, the TLS experiment |
@@ -37,16 +38,16 @@ missing is in [docs/not-implemented.md](docs/not-implemented.md).
 
 ## Try it
 
-With Docker only, no other tools:
+[docs/quickstart.md](docs/quickstart.md) takes about ten minutes, with Docker and Node only:
 
-```
-docker build -t twerkos .
-docker run -p 8080:8080 twerkos
-```
+- one `docker run` with the embedded database and a demo template (Staging and Production
+  environments, organizations, users, a team);
+- the admin UI;
+- a plain OpenID Connect app on Keycloak's standard flow;
+- WorkOS's AuthKit Next.js example on the unchanged WorkOS SDK.
 
-Then open http://localhost:8080/realms/master/twerkos/ and sign in as `admin` / `admin`. An
-environment called Staging is ready, with its WorkOS API at `http://127.0.0.1:8080`.
-[docs/docker.md](docs/docker.md) has the first steps, the settings, and Docker Compose with Postgres.
+It ends with a prompt to hand the whole setup to a coding agent. To run the image in production, see
+[docs/docker.md](docs/docker.md).
 
 ## Run it (development)
 

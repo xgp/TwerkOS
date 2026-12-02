@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1
 # TwerkOS in one image: Phase Two's Keycloak (keycloak-orgs, idp-wizard, the Admin Portal, ...) plus the
-# TwerkOS extension, admin UI and sign-in theme, built from this repository. Docker is all it needs:
+# TwerkOS extension, admin UI and sign-in theme, built from this repository.
 #
 #   docker build -t twerkos .
-#   docker run --rm -p 8080:8080 twerkos
 #
-# then open http://localhost:8080/realms/master/twerkos/ (admin / admin). docs/docker.md has the rest,
-# including Postgres with docker/docker-compose.yml.
+# The image holds no demo settings: no admin account, no environments, no HTTP-only mode. Production:
+# `start --optimized` (the default command) with Postgres (docs/docker.md). Trying it: `start-dev` with
+# the demo template mounted (docs/quickstart.md).
 
 # ---------------------------------------------------------------------------------------- build
 FROM maven:3.9.11-eclipse-temurin-21 AS build
@@ -37,29 +37,15 @@ COPY --chmod=644 --from=build /src/dashboard/target/twerkos-dashboard.jar /opt/k
 COPY --chmod=644 --from=build /src/login-theme/dist_keycloak/twerkos-login-theme.jar /opt/keycloak/providers/
 COPY --chmod=644 docker/keycloak.conf /opt/keycloak/conf/keycloak.conf
 
-# Defaults for trying it; each is overridable with -e / environment:.
-# The base image turns HTTP off with this variable, which outranks keycloak.conf
-ENV KC_HTTP_ENABLED=true \
-    # the first admin (master realm), who is also made an Admin of the TwerkOS team
-    KC_BOOTSTRAP_ADMIN_USERNAME=admin \
-    KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
-    # the environment the first start creates: its name, type, API hostname and public origin.
-    # The admin UI answers on any other hostname (localhost); the environment's WorkOS API and
-    # sign-in pages on this one.
-    KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_SEED_ENVIRONMENT=Staging \
-    KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_SEED_TYPE=staging \
-    KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_SEED_HOSTNAME=127.0.0.1 \
-    KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_SEED_ORIGIN=http://127.0.0.1:8080 \
-    KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_SEED_TEAM_ADMIN=admin \
-    # its first application's redirect URI (the AuthKit Next.js example's)
-    KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_SEED_REDIRECT_URI=http://localhost:3000/callback
+# Optimized for Postgres, the production database. `start-dev` (H2, HTTP) re-augments at start.
+RUN /opt/keycloak/bin/kc.sh build --db=postgres
 
-# Pre-built for H2. Another database (KC_DB=postgres) is picked up at start, which then re-augments
-# once (about 20 seconds).
-RUN /opt/keycloak/bin/kc.sh build
+# Environment templates (docs/templates.md) mounted here are applied at start, each once per database.
+# The image ships none.
+RUN mkdir -p /opt/keycloak/data/twerkos-import
 
-EXPOSE 8080 9000
+EXPOSE 8080 8443 9000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=120s --retries=12 \
   CMD ["bash", "-c", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
 ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]
-CMD ["start"]
+CMD ["start", "--optimized"]

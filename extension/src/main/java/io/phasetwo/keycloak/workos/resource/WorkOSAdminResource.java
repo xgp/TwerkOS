@@ -7,6 +7,7 @@ import io.phasetwo.keycloak.workos.core.Environments;
 import io.phasetwo.keycloak.workos.core.Orgs;
 import io.phasetwo.keycloak.workos.core.Purge;
 import io.phasetwo.keycloak.workos.core.Reconcile;
+import io.phasetwo.keycloak.workos.core.TeamRoles;
 import io.phasetwo.keycloak.workos.representation.ApiKeyRepresentation;
 import io.phasetwo.keycloak.workos.representation.ApplicationRepresentation;
 import io.phasetwo.keycloak.workos.representation.ConfigRepresentation;
@@ -37,6 +38,8 @@ import org.keycloak.Config;
 import org.keycloak.events.admin.OperationType;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
+import org.keycloak.models.RoleModel;
+import org.keycloak.models.UserModel;
 import org.keycloak.services.ErrorResponse;
 import org.keycloak.services.resources.admin.AdminEventBuilder;
 import org.keycloak.services.resources.admin.fgap.AdminPermissionEvaluator;
@@ -266,6 +269,12 @@ public class WorkOSAdminResource {
                   s.apply("hostname"),
                   s.apply("origin"));
           RealmModel created = session.realms().getRealmByName(env.getRealm());
+          // the first environment of an empty team makes its creator the team's first Admin (D-68)
+          UserModel caller = auth.adminAuth().getUser();
+          RoleModel admin = realm.getRole(TeamRoles.ADMIN);
+          if (admin != null
+              && TeamRoles.memberCount(session, realm) == 0
+              && !TeamRoles.isMember(realm, caller)) caller.grantRole(admin);
           return EnvironmentSummaries.of(created, env);
         });
   }

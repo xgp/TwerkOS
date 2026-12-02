@@ -10,10 +10,11 @@ import io.phasetwo.keycloak.workos.core.Flows;
 import io.phasetwo.keycloak.workos.core.OrgPolicies;
 import io.phasetwo.keycloak.workos.core.Purge;
 import io.phasetwo.keycloak.workos.core.Reconcile;
-import io.phasetwo.keycloak.workos.core.Seed;
 import io.phasetwo.keycloak.workos.core.TeamRoles;
+import io.phasetwo.keycloak.workos.core.Templates;
 import io.phasetwo.keycloak.workos.core.Webhooks;
 import io.phasetwo.keycloak.workos.routing.HostRealmResolver;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ScheduledExecutorService;
@@ -41,13 +42,8 @@ import org.keycloak.services.resource.RealmResourceProviderFactory;
  *   <li>{@code host-reload-seconds}: how often host bindings are re-read, default 15;
  *   <li>{@code outbox-interval-millis}: pause between webhook outbox runs, default 1000;
  *   <li>{@code purge-interval-seconds}: pause between purge runs, default 3600;
- *   <li>{@code seed-environment}: the name of an environment to create at the first start when
- *       there is none (the Docker image sets it; off by default), with {@code seed-type} (default
- *       staging), {@code seed-hostname} (default 127.0.0.1), {@code seed-origin} (default
- *       http://&lt;seed-hostname&gt;:8080) and {@code seed-team-admin}, the master user made an
- *       Admin of the team (default admin), and {@code seed-redirect-uri}, the redirect URI of
- *       the environment's first application (default http://localhost:3000/callback; empty for
- *       none). See {@link Seed}.
+ *   <li>{@code template-dir}: environment templates applied at start, each once per database
+ *       (default {@code <kc.home.dir>/data/twerkos-import}; see {@link Templates}).
  * </ul>
  */
 @JBossLog
@@ -60,7 +56,7 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
   private long hostReloadSeconds;
   private long outboxIntervalMillis;
   private long purgeIntervalSeconds;
-  private Seed.Settings seed;
+  private Path templateDir;
 
   @Override
   public String getId() {
@@ -78,15 +74,12 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
     hostReloadSeconds = positive(config, "hostReloadSeconds", 15);
     outboxIntervalMillis = positive(config, "outboxIntervalMillis", 1000);
     purgeIntervalSeconds = positive(config, "purgeIntervalSeconds", 3600);
-    String seedHost = config.get("seedHostname", "127.0.0.1");
-    seed =
-        new Seed.Settings(
-            config.get("seedEnvironment"),
-            config.get("seedType", WorkOS.ENVIRONMENT_STAGING),
-            seedHost,
-            config.get("seedOrigin", "http://" + seedHost + ":8080"),
-            config.get("seedTeamAdmin", "admin"),
-            config.get("seedRedirectUri", "http://localhost:3000/callback"));
+    String home = System.getProperty("kc.home.dir");
+    String dir = config.get("templateDir");
+    templateDir =
+        dir != null && !dir.isBlank()
+            ? Path.of(dir)
+            : home == null ? null : Path.of(home, "data", "twerkos-import");
     executor =
         MoreExecutors.getExitingScheduledExecutorService(new ScheduledThreadPoolExecutor(threads));
   }
@@ -172,21 +165,25 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
     }
   }
 
-  /**
-   * The first-start environment (D-67). Tried again every 5 seconds, up to a minute, while the
-   * team admin does not exist yet.
-   */
-  private void seed(KeycloakSessionFactory factory, int attempt) {
-    boolean done;
-    try {
-      done = KeycloakModelUtils.runJobInTransactionWithResult(factory, s -> Seed.run(s, seed));
-    } catch (Throwable e) {
-      log.warn("The first-start environment could not be created", e);
-      return;
+  /** Environment templates (D-68): each file not applied yet, in its own transaction. */
+  private void applyTemplates(KeycloakSessionFactory factory) {
+    for (Path file : Templates.files(templateDir)) {
+      try {
+        KeycloakModelUtils.runJobInTransaction(
+            factory,
+            s -> {
+              if (Templates.applied(s, file)) return;
+              try {
+                Templates.apply(s, file);
+              } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+              }
+            });
+      } catch (Throwable e) {
+        log.errorf(e, "The template %s was not applied; it is tried again at the next start", file);
+      }
     }
-    if (done) HostRealmResolver.reload(factory);
-    else if (attempt < 12) executor.schedule(() -> seed(factory, attempt + 1), 5, TimeUnit.SECONDS);
-    else log.warnf("Team admin %s not found; the first-start seed gave up", seed.teamAdmin());
+    HostRealmResolver.reload(factory);
   }
 
   @Override
@@ -198,7 +195,7 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
             HostRealmResolver.reload(factory);
             backfillEnvironmentIds(factory);
             backfillOrgPolicies(factory);
-            if (seed.enabled()) seed(factory, 0);
+            applyTemplates(factory);
           }
         });
     executor.scheduleWithFixedDelay(

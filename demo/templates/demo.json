@@ -1,0 +1,78 @@
+{
+  "team": {
+    "name": "TwerkOS demo",
+    "members": [
+      { "email": "admin@demo.test", "password": "${TWERKOS_DEMO_PASSWORD:-demo-admin-password}", "first_name": "Ada", "last_name": "Admin", "role": "admin" },
+      { "email": "support@demo.test", "password": "${TWERKOS_DEMO_PASSWORD:-demo-admin-password}", "first_name": "Sam", "last_name": "Support", "role": "support-viewer" }
+    ]
+  },
+  "environments": [
+    {
+      "name": "Staging",
+      "realm": "staging",
+      "type": "staging",
+      "hostname": "staging.localhost",
+      "origin": "http://staging.localhost:${TWERKOS_PORT:-8080}",
+      "roles": [
+        { "slug": "admin", "name": "Admin", "description": "Organization administrator" }
+      ],
+      "applications": [
+        {
+          "client_id": "client_01DEM0STAG1NG0000000000000",
+          "name": "AuthKit example",
+          "redirect_uris": ["http://localhost:${AUTHKIT_APP_PORT:-3000}/callback"],
+          "logout_uris": ["http://localhost:${AUTHKIT_APP_PORT:-3000}/"],
+          "initiate_login_uri": "http://localhost:${AUTHKIT_APP_PORT:-3000}/login"
+        }
+      ],
+      "api_keys": [
+        { "name": "Demo key (public: never use it outside a demo)", "value": "sk_test_TwerkOSDemoStagingKeyNotASecret0000" }
+      ],
+      "oidc_clients": [
+        {
+          "client_id": "oidc-demo",
+          "name": "OIDC demo app",
+          "redirect_uris": ["http://localhost:${OIDC_APP_PORT:-3001}/callback"],
+          "post_logout_redirect_uris": ["http://localhost:${OIDC_APP_PORT:-3001}/"]
+        }
+      ],
+      "organizations": [
+        { "name": "Acme", "domains": ["acme.test"] },
+        { "name": "Globex", "domains": ["globex.test"] }
+      ],
+      "users": [
+        {
+          "email": "dana@acme.test", "password": "correct horse battery staple", "first_name": "Dana", "last_name": "Developer",
+          "memberships": [ { "organization": "Acme", "role": "admin" }, { "organization": "Globex" } ]
+        },
+        {
+          "email": "gil@globex.test", "password": "correct horse battery staple", "first_name": "Gil", "last_name": "Globex",
+          "memberships": [ { "organization": "Globex" } ]
+        },
+        { "email": "nobody@example.test", "password": "correct horse battery staple", "first_name": "No", "last_name": "Body" }
+      ]
+    },
+    {
+      "name": "Production",
+      "realm": "production",
+      "type": "production",
+      "hostname": "production.localhost",
+      "origin": "http://production.localhost:${TWERKOS_PORT:-8080}",
+      "applications": [
+        {
+          "client_id": "client_01DEM0PR0D0000000000000000",
+          "name": "AuthKit example",
+          "redirect_uris": ["http://localhost:${AUTHKIT_APP_PORT:-3000}/callback"],
+          "logout_uris": ["http://localhost:${AUTHKIT_APP_PORT:-3000}/"]
+        }
+      ],
+      "organizations": [ { "name": "Acme", "domains": ["acme.test"] } ],
+      "users": [
+        {
+          "email": "dana@acme.test", "password": "correct horse battery staple", "first_name": "Dana", "last_name": "Developer",
+          "memberships": [ { "organization": "Acme" } ]
+        }
+      ]
+    }
+  ]
+}

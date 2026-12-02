@@ -66,7 +66,7 @@ paths:
     get:
       operationId: getTeam
       summary: The team (admin realm only)
-      description: The admin realm's display name and how many users hold a team role. 403 for a caller without a team role.
+      description: The admin realm's display name, how many users hold a team role, and what the caller may do. A caller without a team role gets role null (an empty server's first admin, who may create the first environment; D-68).
       responses:
         "200":
           description: The team

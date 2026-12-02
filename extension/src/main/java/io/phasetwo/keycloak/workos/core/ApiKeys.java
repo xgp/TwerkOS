@@ -20,6 +20,17 @@ public final class ApiKeys {
     return create(name, null, null, null, null).rep();
   }
 
+  /**
+   * Creates a key with a given value, for environment templates (D-68): {@code sk_test_} and at
+   * least 32 letters or digits. Null: a new value.
+   */
+  public ApiKeyRepresentation create(String name, String value) {
+    if (value != null && !value.matches("sk_test_[A-Za-z0-9]{32,}"))
+      throw new IllegalArgumentException(
+          "API key " + name + ": a value is sk_test_ and at least 32 letters or digits");
+    return create(name, null, null, null, null, value).rep();
+  }
+
   public record Created(ApiKeyRepresentation rep, WosApiKeyEntity entity) {}
 
   /**
@@ -28,7 +39,17 @@ public final class ApiKeys {
    */
   public Created create(
       String name, Long expiresAt, String createdById, String createdByName, String clientId) {
-    String value = "sk_test_" + Ids.base62(48);
+    return create(name, expiresAt, createdById, createdByName, clientId, null);
+  }
+
+  private Created create(
+      String name,
+      Long expiresAt,
+      String createdById,
+      String createdByName,
+      String clientId,
+      String given) {
+    String value = given != null ? given : "sk_test_" + Ids.base62(48);
     WosApiKeyEntity e = new WosApiKeyEntity();
     e.setId(Ids.id("api_key"));
     e.setRealmId(ctx.realm.getId());

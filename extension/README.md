@@ -181,12 +181,7 @@ latter calls Have I Been Pwned with a five-character hash prefix and fails open.
 | `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_HOST_RELOAD_SECONDS` | `15` | How often host bindings are re-read |
 | `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_OUTBOX_INTERVAL_MILLIS` | `1000` | Pause between webhook outbox runs |
 | `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_PURGE_INTERVAL_SECONDS` | `3600` | Pause between purge runs |
-| `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_SEED_ENVIRONMENT` | none (off) | The first start creates an environment of this name when the server has none, once per database (`core/Seed`, D-67). The Docker image sets `Staging` |
-| `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_SEED_TYPE` | `staging` | Its type |
-| `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_SEED_HOSTNAME` | `127.0.0.1` | Its API hostname |
-| `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_SEED_ORIGIN` | `http://<hostname>:8080` | Its public origin |
-| `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_SEED_TEAM_ADMIN` | `admin` | The master user the seed makes an Admin of the team |
-| `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_SEED_REDIRECT_URI` | `http://localhost:3000/callback` | The redirect URI of the environment's first application, "Default application"; empty for no application |
+| `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_TEMPLATE_DIR` | `<kc.home.dir>/data/twerkos-import` | Environment templates applied at start, each once per database (`core/Templates`, D-68, `../docs/templates.md`) |
 | `KC_SPI_PASSWORD_POLICY_WORKOS_PWNED_PWNED_URL` | `https://api.pwnedpasswords.com` | Base URL of the breached-password range API |
 
 ### WorkOS API

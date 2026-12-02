@@ -1141,16 +1141,9 @@ includes, with defaults that need no overrides ([docker.md](docker.md)).
   extension uses (`PortalLinkActionToken`, `OrganizationAdminAuth.DEFAULT_ORG_ROLES`) are unchanged.
 - **Built from source.** The `Dockerfile` builds the extension, the admin UI and the sign-in theme in
   a Maven + Node stage, so trying it needs Docker only. The tests are not run in the image build.
-- **Defaults.** Plain HTTP on 8080, any hostname, H2 (`dev-file`), the email providers the stack
-  selects, `admin` / `admin`. With `KC_DB=postgres` the server re-augments once at start.
-- **First-start environment** (`core/Seed`, extension setting `seed-environment`, off unless set; the
-  image sets `Staging`). When the server has no environment it creates one through the same path as
-  the admin UI's environment creation, and grants the bootstrap admin the Admin team role, so the admin
-  UI works at once. It also gives the environment an application ("Default application", redirect
-  URI `http://localhost:3000/callback`, the AuthKit example's), because WorkOS environments come with
-  one and an SDK needs a client ID. It retries for a minute while the bootstrap admin does not exist yet. A master
-  realm attribute (`_providerConfig.workos.seeded`) records that it ran; it never runs again on that
-  database.
+- **Defaults** (superseded by D-68: the image holds no demo defaults). Plain HTTP on 8080, any
+  hostname, H2 (`dev-file`), the email providers the stack selects, `admin` / `admin`.
+- **First-start environment** (`core/Seed`): replaced by environment templates (D-68).
 - **Hostnames.** An environment answers only on its own hostname, and the admin UI only on a hostname
   no environment uses. Without a proxy and DNS, the image binds the environment to `127.0.0.1` and
   leaves `localhost` to the admin UI; both are settings.
@@ -1165,3 +1158,39 @@ includes, with defaults that need no overrides ([docker.md](docker.md)).
   stays, unchanged, after it. The standalone SSO API is affected too: needs-owner §14.
 - **Not in the image.** The proxy rule of the development stack that keeps the master realm off the
   environment hostnames: the master realm answers on every hostname. docker.md says so.
+
+## D-68 The image is for production; the demo is a template
+
+The owner asked for one image that serves both a demo and production, with nothing in it that a
+production deployment would have to clear out, and a first-time-user guide ([quickstart.md](quickstart.md))
+that can also be handed to a coding agent.
+
+- **The image** holds only TwerkOS's own settings (`docker/keycloak.conf`: Keycloak organizations off,
+  health, the email providers). It holds no admin account, environment, HTTP-only mode or hostname
+  policy. The default command is `start --optimized`, pre-built for Postgres. The demo runs
+  `start-dev` (H2, HTTP) and passes the bootstrap admin on the command line.
+- **Environment templates** (`core/Templates`) replace D-67's built-in seed. JSON files in
+  `<kc.home.dir>/data/twerkos-import` (setting `template-dir`) are applied at start, each once per
+  database (master attribute `_providerConfig.workos.template.<file>`), in one transaction per file.
+  An environment whose realm exists is skipped. A template creates environments through the admin
+  UI's path (`Environments.create`), with roles, applications (fixed client IDs allowed), API keys
+  (fixed values allowed, `sk_test_` and 32+ characters), plain OIDC clients, organizations
+  (verified domains) and users with memberships, through the same `core/` services as the API; then
+  team members. Strings take `${VAR}` and `${VAR:-default}`. A Keycloak realm export
+  (`--import-realm`) was not used: it carries no WorkOS data and skips the environment binding (flows,
+  IDs, team roles). The image ships no template; the demo's is `demo/templates/demo.json`, with public
+  passwords and a public API key, and says so.
+- **Demo hostnames.** Staging and Production answer on `staging.localhost` and
+  `production.localhost` (RFC 6761: browsers, curl and Node on macOS and most Linux resolve them to
+  loopback); the admin UI stays on `localhost`. The quickstart gives the `/etc/hosts` line for systems
+  that do not.
+- **An empty production server.** The bootstrap admin is not a team member, so the admin UI said "You
+  have no environments" with no way forward. The team summary now answers a non-member with
+  `role: null` (it was 403), and the admin UI offers "Create your first environment" to a caller who
+  may create realms. Creating an environment while the team has no member makes the creator its
+  first Admin; once the team has a member, it grants nothing (`FirstRunTest`).
+- **The first environment shown** is the last one used, else the first staging environment (it was
+  the first by name, which put Production first).
+- **Demo apps.** `demo/oidc-app/server.mjs` is a dependency-free OIDC client of Keycloak's standard
+  flow (code + PKCE, ID token signature, issuer, audience and nonce checked). The AuthKit app is
+  WorkOS's Next.js example from `apps/fetch-example-app.sh`, unchanged but for its SDK pins.

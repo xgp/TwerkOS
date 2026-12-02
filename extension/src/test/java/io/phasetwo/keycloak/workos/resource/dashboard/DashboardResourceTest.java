@@ -165,7 +165,15 @@ class DashboardResourceTest extends AbstractDashboardTest {
                         "t-" + UUID.randomUUID().toString().substring(0, 8) + "@team.test"))
                 .toRepresentation()
                 .getUsername());
-    adminAs(outsider, REALM, "team").get().then().statusCode(403);
+    // the summary answers them with no role and nothing to manage (D-68: an empty server's first
+    // admin uses it to see that they may create the first environment); the team itself is closed
+    JsonPath out =
+        adminAs(outsider, REALM, "team").get().then().statusCode(200).extract().jsonPath();
+    assertThat(out.get("role") == null, is(true));
+    assertThat(out.getBoolean("can_manage"), is(false));
+    assertThat(out.getBoolean("can_create_environments"), is(false));
+    adminAs(outsider, REALM, "team", "members").get().then().statusCode(403);
+    adminAs(outsider, REALM, "team", "activity").get().then().statusCode(403);
     adminAs(null, REALM, "team").get().then().statusCode(401);
   }
 }

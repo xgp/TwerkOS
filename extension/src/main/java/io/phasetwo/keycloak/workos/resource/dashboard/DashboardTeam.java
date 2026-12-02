@@ -82,17 +82,21 @@ public class DashboardTeam {
         + "/twerkos/";
   }
 
-  /** The team, for the team menu: its name, member count and what the caller may do. */
+  /**
+   * The team, for the team menu: its name, member count and what the caller may do. A caller without
+   * a team role gets role null and can_manage false: on an empty server, the admin who may create the
+   * first environment (D-68).
+   */
   @GET
   public TeamRepresentation summary() {
-    requireMember();
     String name = master.getDisplayName();
+    boolean member = TeamRoles.isMember(master, auth.adminAuth().getUser());
     return TeamRepresentation.builder()
         .object("team")
         .name(name == null || name.isBlank() ? master.getName() : name)
         .memberCount(TeamRoles.memberCount(session, master))
         .role(team().roleOf(auth.adminAuth().getUser()))
-        .canManage(auth.users().canManage())
+        .canManage(member && auth.users().canManage())
         .canCreateEnvironments(AdminPermissions.realms(session, auth.adminAuth()).canCreateRealm())
         .build();
   }

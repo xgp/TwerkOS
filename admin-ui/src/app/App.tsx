@@ -1,6 +1,9 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router";
 import { NAV } from "./nav";
-import { useEnvironments } from "./queries";
+import { useState } from "react";
+import { useEnvironments, useTeam } from "./queries";
+import { CreateEnvironmentDialog } from "./layout/EnvironmentSwitcher";
+import { Button } from "../ui";
 import { lastEnvironmentId, useCurrentEnvironment } from "./environment";
 import { Shell } from "./layout/Shell";
 import { Overview } from "./pages/Overview";
@@ -108,14 +111,15 @@ export function App() {
   );
 }
 
-/** Opens the last environment used in this tab, or the first the team member can see. */
+/** Opens the last environment used in this tab, else the first staging one the team member can see. */
 function FirstEnvironment() {
   const envs = useEnvironments();
   if (envs.isPending) return <Centered>Loading…</Centered>;
   if (envs.isError) return <Centered>Could not load environments: {envs.error.message}</Centered>;
   const last = lastEnvironmentId();
-  const target = envs.data.find((e) => e.id === last) ?? envs.data[0];
-  if (!target) return <Centered>You have no environments. Ask an Admin of your team for access.</Centered>;
+  // the last one used; else the first staging environment, where a new team member starts in WorkOS
+  const target = envs.data.find((e) => e.id === last) ?? envs.data.find((e) => e.type === "staging") ?? envs.data[0];
+  if (!target) return <NoEnvironment />;
   return <Navigate to={`/${target.id}/get-started`} replace />;
 }
 
@@ -130,6 +134,33 @@ function EnvironmentGate() {
 
 function OutletWithKey({ id }: { id: string }) {
   return <Outlet key={id} />;
+}
+
+/**
+ * No environment to open: an admin who may create one (an empty server's first admin) is offered the
+ * first environment, and becomes the team's Admin by creating it (D-68); anyone else asks an Admin.
+ */
+function NoEnvironment() {
+  const team = useTeam();
+  const [creating, setCreating] = useState(false);
+  if (team.isPending) return <Centered>Loading…</Centered>;
+  if (!team.data?.can_create_environments)
+    return <Centered>You have no environments. Ask an Admin of your team for access.</Centered>;
+  return (
+    <Centered>
+      <div className="max-w-md space-y-3 text-center" data-testid="first-environment">
+        <h1 className="text-lg font-semibold text-ink">Create your first environment</h1>
+        <p>
+          An environment has its own users, organizations, applications and settings, and answers the WorkOS API on its
+          own hostname. You become an Admin of the team when you create the first one.
+        </p>
+        <Button variant="primary" onClick={() => setCreating(true)} data-testid="create-first-environment">
+          Create environment
+        </Button>
+      </div>
+      {creating && <CreateEnvironmentDialog onClose={() => setCreating(false)} />}
+    </Centered>
+  );
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
