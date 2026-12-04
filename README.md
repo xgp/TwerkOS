@@ -1,6 +1,6 @@
 # TwerkOS
 
-TwerkOS is a self-hosted, open-source stand-in for WorkOS, built on Keycloak. Applications written
+TwerkOS is a self-hosted, open-source stand-in for [WorkOS](https://workos.com), built on [Keycloak](https://keycloak.org) with [Phase Two's](https://phasetwo.io) extensions. Applications written
 for WorkOS AuthKit and the WorkOS SDKs run against it by changing only their configuration, and teams
 manage it from an admin UI that uses WorkOS's concepts and terms.
 
