@@ -46,3 +46,31 @@ Only TwerkOS, the demo template's data (Staging and Production, Acme and Globex,
 the demo (`BRAND` and `LOGO` in `lib.mjs`), and the two example apps. The AuthKit example's
 screenshot is cropped to the app's own card. Recordings do not show the mouse, so the video draws a
 cursor and a caption into each page.
+
+## The narrated walkthrough
+
+A three-minute walkthrough with a voice, for posting (it is not kept in the repository). The script
+is `narration.json`, one entry per scene; the voice is set in `voice.json`: ElevenLabs (the key as
+`ELEVENLABS_API_KEY` in `local/.env`) or macOS's `say`, each with its own respellings in `words`.
+
+Set up the demo as above, then add a webhook endpoint and an SSO connection, with a receiver for the
+webhooks:
+
+```
+node tools/media/webhook-receiver.mjs &          # http://localhost:3002
+tools/media/setup-narrated.sh
+```
+
+The AuthKit example must use the container on port 8080 (`WORKOS_API_PORT=8080` in its `.env.local`).
+Then:
+
+```
+node tools/media/narrate.mjs local/media/narration            # the voice, one file per sentence
+node tools/media/record-narrated.mjs local/media/narration    # walkthrough.webm and cues.json
+node tools/media/assemble-narrated.mjs local/media/narration  # walkthrough.mp4
+```
+
+The recording is timed by the voice, so record again after any change to the voice or the script.
+Playwright's video does not keep wall-clock time, so the recorder draws the number of the current
+sentence in the bottom 6px of each frame; the assembler reads it to place each sentence's audio, then
+crops it off.

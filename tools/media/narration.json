@@ -1,0 +1,58 @@
+{
+  "_comment": "The narrated walkthrough's script, by scene. Each sentence is spoken (tools/media/narrate.mjs) and shown as a caption (tools/media/record-narrated.mjs).",
+  "scenes": [
+    { "id": "title", "sentences": [
+      "TwerkOS is a set of Keycloak extensions that serve the WorkOS API.",
+      "Apps written for AuthKit and the WorkOS SDKs run against it unchanged.",
+      "Here's what that looks like."
+    ]},
+    { "id": "start", "sentences": [
+      "It ships as a Keycloak image.",
+      "One docker run, and a template creates two environments, Staging and Production, with a couple of organizations and users to try."
+    ]},
+    { "id": "admin", "sentences": [
+      "Teams manage it from an admin UI that uses WorkOS's concepts and terms:",
+      "environments, organizations, members, roles, domains, SSO connections.",
+      "If you've used WorkOS's dashboard, you know your way around."
+    ]},
+    { "id": "config", "sentences": [
+      "Moving an app is configuration.",
+      "This is the Next.js AuthKit example, unmodified.",
+      "Point the API hostname at your environment, use its API key and client ID, and that's it."
+    ]},
+    { "id": "signin", "sentences": [
+      "Sign-in goes through the hosted pages.",
+      "Dana belongs to two organizations, so she picks one,",
+      "and the app gets a session with her organization, role and permissions, the same as it would from WorkOS."
+    ]},
+    { "id": "branding", "sentences": [
+      "Branding works the way you'd expect.",
+      "Change it here, and the hosted pages pick it up."
+    ]},
+    { "id": "events", "sentences": [
+      "The sign-in shows up as events,",
+      "and events go out to webhooks, signed the way WorkOS signs them.",
+      "The user's sessions are here too, and you can end them."
+    ]},
+    { "id": "keycloak", "sentences": [
+      "Underneath, it's all Keycloak.",
+      "Each environment is a realm. SSO connections are identity providers.",
+      "Sign-in is Keycloak's login, so SAML and OIDC brokering, MFA and passkeys come with it.",
+      "Organizations come from Phase Two's keycloak-orgs extension."
+    ]},
+    { "id": "internals", "sentences": [
+      "The WorkOS API is a realm resource.",
+      "A filter routes WorkOS's paths to the right realm by hostname, which is all the SDKs need.",
+      "Webhooks go out through an outbox that survives restarts."
+    ]},
+    { "id": "tests", "sentences": [
+      "To check it, the acceptance suites run WorkOS's own Node, Next.js and Python SDKs, unchanged, against it.",
+      "And there's a list of what isn't built yet: Directory Sync, Audit Logs, fine-grained authorization and others."
+    ]},
+    { "id": "end", "sentences": [
+      "It's Apache 2.0, and the quickstart takes a few minutes.",
+      "Keycloak does the hard ninety percent.",
+      "If you build on it, I'd like to hear what you make."
+    ]}
+  ]
+}

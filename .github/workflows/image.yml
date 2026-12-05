@@ -1,4 +1,5 @@
-# Builds the TwerkOS image (Dockerfile) on every push to main and publishes it to Quay:
+# Builds the TwerkOS image (Dockerfile) on every push to main that changes more than docs, tools and
+# media, and publishes it to Quay:
 #   quay.io/garth/twerkos:<UTC timestamp, yyyymmddHHMMSS>  and  quay.io/garth/twerkos:latest
 # for linux/amd64 and linux/arm64. Credentials: repository secrets QUAY_USERNAME and
 # QUAY_ROBOT_TOKEN (a Quay robot account with write access to the repository).
@@ -7,6 +8,13 @@ name: Image
 on:
   push:
     branches: [main]
+    # A push that changes only these does not build or publish an image.
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+      - 'docs/**'
+      - '.dev/**'
+      - 'tools/**'
   workflow_dispatch:
 
 permissions:
