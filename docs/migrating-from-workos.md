@@ -1,0 +1,103 @@
+# Migrating from WorkOS
+
+TwerkOS can take over one WorkOS environment: its organizations, users, memberships, roles,
+domains, invitations, SSO connections and webhook endpoints, **with every WorkOS ID kept**, so the
+`org_…`, `user_…`, `om_…` and `conn_…` IDs your database stores stay valid. It then follows the
+WorkOS Events API until you move DNS, so changes made on WorkOS keep arriving. Nothing is ever
+written to WorkOS.
+
+You do it from the admin UI's **Migration** section (team members who can manage both users and the
+environment), or with the same calls under `/admin/realms/{realm}/workos/migration`
+([extension/README.md](../extension/README.md)).
+
+## Before you start
+
+- **A WorkOS API key** of the environment (`sk_live_…`). It is stored encrypted, shown only by its
+  last four characters, and deleted when the migration finishes.
+- **The WorkOS client ID**, for the password fallback (below).
+- **Your applications' client IDs and redirect URIs**, from the WorkOS dashboard. Create each
+  application in TwerkOS with its existing client ID. The WorkOS API does not list applications.
+- **The password hash export** from WorkOS support (a CSV of `email,password_hash,first_name,last_name`).
+  Ask for it close to cutover. It is optional: without it, users still sign in with their WorkOS
+  password through the fallback.
+- **The connection file** with each SSO connection's IdP details
+  ([migration-connection-file.md](migration-connection-file.md)).
+- **Hostnames.** If WorkOS serves your API or your SSO URLs on a hostname you own (a WorkOS custom
+  domain), add it to the environment as an alias. TwerkOS then answers on it once DNS moves.
+
+## What moves, and what does not
+
+| | |
+|---|---|
+| Organizations, with external IDs, metadata and domains (verified domains stay verified) | Imported, IDs kept |
+| Users, with names, email verification, external IDs, metadata, locale, timestamps | Imported, IDs kept |
+| Memberships, with their roles and status (active, inactive, pending) | Imported, IDs kept. A pending membership is carried by its invitation |
+| Environment roles, organization roles, permissions | Imported, IDs kept |
+| Pending invitations | Imported with their IDs and links; no email is sent |
+| SSO connections | Imported as organization identity providers with their `conn_` IDs, from the connection file |
+| Webhook endpoints | Imported with their IDs and signing secrets, **disabled** until cutover |
+| IT contacts | Kept with the organization, for the SSO connection messages |
+| Linked OAuth identities | Linked when the environment has the same social provider |
+| Password hashes | bcrypt (`$2a$`, `$2b$`, `$2y$`), argon2id and PBKDF2 (SHA-256, SHA-512) are stored as they are and rehashed to TwerkOS's algorithm at the first sign-in. Other formats rely on the fallback |
+| Sessions and refresh tokens, TOTP factors, OIDC client secrets, SCIM tokens, Audit Logs, events history | **Not carried over**: WorkOS does not release them. Users sign in again and enrol again in MFA |
+| Directory Sync | Not available yet; directories stay on WorkOS |
+
+Imports and the sync write no TwerkOS events and send no email or webhook. WorkOS already
+announced those changes, and your receivers would otherwise get each one twice.
+
+## The steps
+
+1. **Connect.** On *WorkOS source*, enter the key and the client ID. TwerkOS checks the key against
+   WorkOS and records its fingerprint; a key of another WorkOS environment is refused unless you
+   confirm a new source. Tick *Also accept this key* to let your apps keep their `WORKOS_API_KEY`.
+   Set the *SSO host*: the hostname your customers' IdP admins will add.
+2. **Upload** the password CSV and the connection file, in either order, before or after the import.
+3. **Import.** On *Data sync*, start the import. Each step reads WorkOS page by page and saves its
+   cursor, so a failure resumes where it stopped. A re-run skips what has not changed. Objects that
+   could not be carried over are listed (with a CSV download). An object whose email or external ID
+   belongs to a different TwerkOS object fails as a *conflict* and nothing is overwritten.
+4. **Live sync.** When the import is done, TwerkOS follows the WorkOS Events API, starting one minute
+   before the import began, so nothing changed during the import is lost. Changes usually arrive
+   within seconds. The lag, the cursor and failures are on *Data sync*.
+5. **Applications.** Each application, webhook receiver and Events API consumer gets a checklist:
+   the API host, the key, the issuer, redirect URIs. Add integrations the list cannot know about.
+   An app on WorkOS Connect (`/oauth2/*` on the AuthKit domain) blocks cutover: TwerkOS does not
+   serve it yet.
+6. **SSO connections.** A connection whose ACS URL is already on a hostname of this environment
+   needs nothing (*no change*). Any other connection needs one URL added by its IdP admin, next to
+   the one it has: `https://<SSO host>/sso/saml/acs/<key>` (or `/sso/oidc/callback/<key>` for OIDC).
+   The SP entity ID and certificate stay the same. Copy or send the prepared message to the
+   organization's IT contact, and track each connection. A sign-in that arrives on the new URL marks
+   it verified.
+7. **Cutover.** When the checklist is clear, acknowledge the configuration freeze on WorkOS (it
+   sends no events for connection, redirect URI or branding changes), confirm the DNS records are
+   ready, and start. Imported webhook endpoints are enabled. Then move DNS. The sync keeps following
+   WorkOS for the tail (24 hours by default) for writes that reached WorkOS before DNS settled, then
+   stops. Re-send pending invitations from here if you want new links sent.
+8. **Finish** after the tail. Staged secrets are deleted, and the WorkOS key is deleted once the
+   password fallback ends.
+
+**Rolling back** before the tail ends is moving DNS back to WorkOS. Writes made on TwerkOS in the
+meantime are not copied to WorkOS.
+
+## Passwords
+
+Hashes from the export are stored with each user. They also stay valid after the export: if a user
+changed their password on WorkOS later, or has no hash, their first sign-in on TwerkOS checks the
+password with WorkOS (`POST /user_management/authenticate`). If WorkOS accepts it, TwerkOS stores it
+and never asks WorkOS again. A password the stored hash accepts is never sent to WorkOS. This
+fallback runs from the import until 14 days after cutover (configurable). It stops for a user as soon
+as TwerkOS sets that user's password.
+
+## Your applications
+
+| What the app uses | Change |
+|---|---|
+| API base | None if your custom API domain moves to TwerkOS; otherwise the SDK's API hostname setting |
+| `WORKOS_API_KEY` | None with *Also accept this key*; otherwise a key of the environment |
+| `WORKOS_CLIENT_ID` | None (kept) |
+| Issuer check (`WORKOS_ISSUER`) | None for WorkOS's default issuer mode. For WorkOS's legacy mode (`iss` = `https://api.workos.com`), set the environment's `issuer-mode` to `legacy` |
+| Stored IDs | None (kept) |
+| Webhook receivers | None: same URL, same secret. Some event types WorkOS sends are not sent by TwerkOS |
+| Events API consumers | Reset the stored cursor; event IDs start again |
+| Sessions | Users sign in again |

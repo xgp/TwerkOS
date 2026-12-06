@@ -304,3 +304,51 @@ a registry repository and CI credentials.
 **Decided.** The owner created `quay.io/garth/twerkos` and the repository secrets `QUAY_USERNAME` and
 `QUAY_ROBOT_TOKEN`. `.github/workflows/image.yml` publishes every push to `main` for amd64 and arm64,
 tagged with the UTC timestamp and `latest`. The quickstart pulls `latest`.
+
+## 16. Migration from WorkOS: the owner's decisions O-1 to O-9 (plan §3): open, defaults in use
+
+The migration was built with every default of [migration-implementation-plan.md](migration-implementation-plan.md)
+§3, unanswered: imports and the sync emit no events or webhooks (O-1); imported webhook endpoints are
+disabled until cutover (O-2); no invitation emails, with "re-send pending invitations" at cutover
+(O-3); the WorkOS key is stored encrypted until finish (O-4); "also accept this key" is an opt-in
+checkbox (O-5); "last seen" comes only from requests TwerkOS served (O-6); `manage-users` and
+`manage-realm` are needed (O-7); keycloak-bcrypt 1.8.0 is in the image (O-8); the fallback runs 14
+days after cutover (O-9). Two refinements, recorded as decisions: imported invitations and webhook
+endpoints keep their WorkOS IDs, tokens and secrets (D-76), and the fallback also runs before
+cutover (D-77).
+
+## 17. Migration: questions for WorkOS support (plan §11): open
+
+Each changes what an operator can do, not the design. Until answered, the defaults in brackets hold.
+
+- **The certificate endpoints** (`saml_idp_signing_certs`, `saml_sp_signing_cert`,
+  `saml_sp_encryption_certs`) answer 404 "Connections API migration capabilities … not enabled for
+  your environment" (D-70). Will WorkOS enable them for a migration, and do they return SP private
+  keys? [The connection file supplies the IdP details; SP private keys only for connections moved to
+  customer-owned key pairs.]
+- **A bulk export of connection configuration** (IdP metadata URL, entity ID, SSO URL, OIDC client
+  ID, each connection's ACS URL and SP entity ID). [The operator copies them from the dashboard.]
+- **Whether WorkOS serves a connection whose `acs_url` override is on a customer domain** CNAMEd to
+  WorkOS, so the new URL works before DNS moves. [Verification before DNS moves is the operator's
+  word; after, a sign-in on the new URL verifies it.]
+- **Whether existing connections moved to the custom API domain**, and the exact OIDC redirect URI
+  and SP metadata URL formats. [Each connection's URL is read from the dashboard into the file.]
+- **The environment's issuer mode.** [`client_id`; `issuer-mode: legacy` is available.]
+- **`mfa_challenge` and `sso_required` ordering** on the password grant: observed only with MFA off
+  (D-71). [mfa_challenge counts as a right password; sso_required does not.]
+
+## 18. Migration: what is not built (plan Phase 5.3, §10): open
+
+- **AuthnRequest signing with an imported SP signing key** (D-78): the key is imported (passive);
+  requests are still signed with the environment's key. An IdP that checks signed AuthnRequests
+  (rare, off by default in Okta and Entra) needs the new certificate. Building it means copying
+  Keycloak's `performLogin` into `workos-saml`. Decide whether it is worth a second marked internal
+  site.
+- **An OIDC sign-in through `/sso/oidc/callback/{key}`** was not run end to end: the rehearsal's
+  OIDC connection is imported and its route redirects, but the stack's IdP serves its discovery on an
+  internal host the browser cannot reach. The SAML sign-in through the legacy ACS was run.
+- **The conformance suite against a migrated environment** (plan §10 step 5) was run as a subset: the
+  rehearsal calls the unchanged Node SDK 12.3.0 with the WorkOS key, client ID and stored IDs
+  (organizations, users, memberships with status, password sign-in with issuer check, JWKS,
+  invitations, roles). The full acceptance suite needs its apps bound to env-m and was not run against
+  it.

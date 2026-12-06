@@ -62,30 +62,14 @@ operations in [supported-operations.md](docs/supported-operations.md); the last 
 
 ## Migrating from WorkOS
 
-An application moves by changing its WorkOS settings: `WORKOS_API_HOSTNAME` (with `WORKOS_API_PORT` and
-`WORKOS_API_HTTPS` if needed), a new API key, and its client ID. What changes, and what helps today:
-
-- **Data.** [workos-keycloak-migrator](https://github.com/xgp/workos-keycloak-migrator) copies users,
-  organizations, memberships, roles with their permissions, and directory users from the WorkOS API
-  into a Keycloak realm. It can re-run idempotently and keep syncing through WorkOS webhooks until you
-  switch over. It stores each object's WorkOS ID as `workos.id`, and TwerkOS serves those IDs, so
-  `user_…` and `org_…` IDs in your database stay valid. Bind the migrated realm as an environment
-  with `PUT /admin/realms/{realm}/workos/environment` ([extension/README.md](extension/README.md)).
-  The migrator and TwerkOS share these conventions, but they have not yet been run together end to
-  end.
-- **Passwords.** WorkOS does not export password hashes. The migrator's slow-migration extension
-  checks a user's password against WorkOS at their first sign-in, then keeps it in Keycloak.
-- **Client IDs** can be kept: an application can be created with your existing `client_…` ID
-  (operator API, or an [environment template](docs/templates.md)).
-- **API keys and webhook secrets** cannot be exported; create new ones.
-- **Sessions** do not move; users sign in once more.
-- **SSO connections.** WorkOS does not export IdP secrets or SSO URLs, so the migrator creates stub
-  connections to complete. Each customer's identity provider also needs TwerkOS's callback URLs; the
-  Admin Portal link gives their IT team the setup wizard.
-- **Not covered.** Directory Sync, Audit Logs, Fine-Grained Authorization and some other products
-  answer 501 ([not-implemented.md](docs/not-implemented.md)). Behaviour that differs from WorkOS is
-  listed under the stated limits in [supported-operations.md](docs/supported-operations.md) and in
-  [admin-ui-differences.md](docs/admin-ui-differences.md).
+The admin UI's **Migration** section moves one WorkOS environment into a TwerkOS environment:
+organizations, users, memberships, roles, domains, invitations, SSO connections and webhook endpoints,
+**keeping every WorkOS ID**, then follows the WorkOS Events API until you move DNS. Users keep their
+passwords (imported bcrypt, argon2id or PBKDF2 hashes, and a check against WorkOS at first sign-in).
+SSO connections keep their SP entity ID and keep working on an ACS URL on a hostname you own; the
+others need one URL added by their IdP admin, with a prepared message. Apps keep their client ID,
+stored IDs and, optionally, their API key. Sessions, MFA factors, OIDC client secrets and Directory
+Sync do not move. The guide is [docs/migrating-from-workos.md](docs/migrating-from-workos.md).
 
 ## Documentation
 
@@ -94,6 +78,7 @@ An application moves by changing its WorkOS settings: `WORKOS_API_HOSTNAME` (wit
 | [docs/quickstart.md](docs/quickstart.md) | Try it locally, by hand or with a coding agent |
 | [docs/docker.md](docs/docker.md) | Run the image in production (`quay.io/garth/twerkos`) |
 | [docs/templates.md](docs/templates.md) | Environment templates: environments, users and team members from a JSON file |
+| [docs/migrating-from-workos.md](docs/migrating-from-workos.md), [docs/migration-connection-file.md](docs/migration-connection-file.md) | Moving a WorkOS environment in, with its IDs; the SSO connection file and its JSON Schema |
 | [docs/supported-operations.md](docs/supported-operations.md), [docs/not-implemented.md](docs/not-implemented.md) | What the WorkOS API covers, and what it does not |
 | [docs/admin-ui-differences.md](docs/admin-ui-differences.md) | Where the admin UI differs from WorkOS's dashboard |
 | [docs/data-model.md](docs/data-model.md) | What the extension stores, and what stays in Keycloak |

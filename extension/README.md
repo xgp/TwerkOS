@@ -62,7 +62,9 @@ answers on no other host. Applications (client IDs) and API keys belong to one e
 | PUT | `config` | Set settings. A null value removes a key; absent keys are left alone; an unknown key is refused | 204 |
 | DELETE | `config` | Remove every setting | 204 |
 | POST | `applications` | Create or update an application: `{"client_id", "name", "redirect_uris", "logout_redirect_uris", "initiate_login_uri"}` | 201, `Location` |
-| POST | `api-keys` | Create an API key: `{"name"}`. The response is the only place the value appears | 201, `Location` |
+| POST | `api-keys` | Create an API key: `{"name"}`. The response is the only place the value appears. With `"value"`, imports a key a migrated WorkOS environment's apps use (`sk_live_` or `sk_test_` and 32 or more letters or digits; only its hash is kept; the response carries no value) | 201, `Location` |
+| GET, PUT | `hostnames` | The primary hostname, the aliases the environment also answers on, and the issuer host: `{"aliases": [...], "issuer_host"}`. An alias may not be a hostname another environment uses | 200 |
+| * | `migration/…` | Migration from WorkOS ([../docs/migrating-from-workos.md](../docs/migrating-from-workos.md)): the admin UI's routes (`dashboard/migration/…` in `dashboard.yaml`), mirrored for scripted migrations: `source`, `passwords` (CSV body), `connections-file`, `import`, `pause`, `resume`, `cancel`, `steps`, `items`, `events`, `events/skip`, `apps`, `connections`, `directories`, `cutover`, `cutover/start`, `cutover/resend-invitations`, `finish`. Needs `manage-users` and `manage-realm`. Answers never carry the WorkOS key, a hash, a private key or a client secret | |
 | PUT | `organizations/{orgId}/domains/{domain}/verified` | Mark a domain of a Phase Two organization verified by hand | 204 |
 | POST | `purge` | Run the purge now; returns rows deleted per table | 200 |
 | POST | `reconcile` | Settle invitations and organizations against Phase Two now | 204 |
@@ -98,8 +100,12 @@ Realm attributes named `_providerConfig.workos.<key>`, written through `config` 
 | `emails.<type>.enabled` | `true` | `false` stops the `magic_auth`, `invitation`, `email_verification` or `password_reset` emails; the WorkOS events are still emitted |
 | `portal.logo-redirect-url`, `portal.success-url.sso`, `portal.success-url.domain-verification` | none | Admin Portal settings of the admin UI, stored and shown; phasetwo-admin-portal 0.66 and idp-wizard 0.65 do not use them yet |
 | `portal.support-email` | none | Admin Portal support email (team settings) |
+| `issuer-mode` | `client_id` | `legacy` makes tokens and discovery documents carry `iss` = `https://api.workos.com`, as WorkOS's legacy issuer mode does (a migrated environment whose apps check it) |
 
 `_providerConfig.workos.hostname` is the binding itself and is set by `PUT environment`;
+`_providerConfig.workos.hostname-aliases` (comma separated) and `_providerConfig.workos.issuer-host` are
+set by `PUT hostnames`: the environment also answers on the aliases, and the issuer host replaces the
+origin's host in issuers and in the URLs the environment hands out;
 `_providerConfig.workos.environment-id` is the environment's ID, set once at the first binding.
 `_providerConfig.workos.environment-name` is the environment's name in the admin UI, written by `PUT
 environment` and back-filled at start-up from the realm display name; the branding display name does
@@ -183,6 +189,9 @@ latter calls Have I Been Pwned with a five-character hash prefix and fails open.
 | `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_PURGE_INTERVAL_SECONDS` | `3600` | Pause between purge runs |
 | `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_TEMPLATE_DIR` | `<kc.home.dir>/data/twerkos-import` | Environment templates applied at start, each once per database (`core/Templates`, D-68, `../docs/templates.md`) |
 | `KC_SPI_PASSWORD_POLICY_WORKOS_PWNED_PWNED_URL` | `https://api.pwnedpasswords.com` | Base URL of the breached-password range API |
+| `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_MIGRATION_BASE_URL` | `https://api.workos.com` | The WorkOS API a migration reads. Server-wide on purpose: no environment can send its key, or its users' passwords through the fallback, elsewhere |
+| `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_MIGRATION_REQUESTS_PER_SECOND` | `20` | A migration's WorkOS request rate, per environment (WorkOS publishes higher limits, D-70) |
+| `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_MIGRATION_TICK_MILLIS` | `5000` | Pause between migration job runs (import pages, sync polls, the tail) |
 
 ### WorkOS API
 
@@ -250,6 +259,18 @@ its "Import from URL" does (`https`, and `http` in staging). Configure manually
 (`dashboard/organizations/{id}/connections/setup`) makes a one-time portal link that opens idp-wizard
 at `/realms/<realm>/wizard/wizard/<provider>/<protocol>?org_id=<Phase Two organization>`; the list of
 providers is idp-wizard 0.65's (`core/Connections.WIZARD_PROVIDERS`).
+
+### Migration from WorkOS
+
+`core/migration/` imports a WorkOS environment through the services' import entry points, keeping
+WorkOS's IDs, follows the WorkOS Events API, checks passwords against WorkOS for users whose hash
+is missing or out of date (`auth/LegacyPasswordCredentialProvider`), tracks SSO connections and
+integrations, and runs cutover. One node runs a migration's job at a time (a row lock with a lease).
+`broker/` holds the `workos-saml` and `workos-oidc` identity providers, which also answer on WorkOS's
+SSO URLs (`/sso/saml/acs/{key}`, `/sso/saml/metadata/{key}`, `/sso/oidc/callback/{key}` on the
+environment's hostnames). The image includes keycloak-bcrypt 1.8.0 (Apache-2.0, pinned and
+attestation-checked in the build) for imported bcrypt hashes. The user guide is
+[../docs/migrating-from-workos.md](../docs/migrating-from-workos.md).
 
 ### Branding
 

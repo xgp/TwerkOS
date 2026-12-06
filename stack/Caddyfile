@@ -22,8 +22,9 @@ https://kc.localhost:8443 {
 	}
 }
 
-# One hostname per environment, plus the stand-in corporate IdP.
-https://env-a.localhost:8443, https://env-b.localhost:8443, https://idp.localhost:8443 {
+# One hostname per environment, plus the stand-in corporate IdP. env-m and sso-m: the migration
+# rehearsal's environment and its SSO host alias (stack/scripts/migration-rehearsal).
+https://env-a.localhost:8443, https://env-b.localhost:8443, https://idp.localhost:8443, https://env-m.localhost:8443, https://sso-m.localhost:8443 {
 	tls internal
 	import admin-host-only
 	reverse_proxy keycloak:8080 {

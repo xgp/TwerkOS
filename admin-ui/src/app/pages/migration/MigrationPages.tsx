@@ -24,7 +24,8 @@ export function useMigration() {
     queryKey: keys.status(realm),
     enabled: !!realm,
     queryFn: async () => check(await api.GET("/dashboard/migration")),
-    refetchInterval: (q) => (["importing", "syncing", "cutover"].includes(q.state.data?.state ?? "") ? 3000 : false),
+    // while a migration is open, its state moves on the server: importing, syncing, the tail
+    refetchInterval: (q) => (["importing", "syncing", "cutover"].includes(q.state.data?.state ?? "") ? 3000 : ["draft", "paused", "failed"].includes(q.state.data?.state ?? "") ? 10_000 : false),
   });
 }
 

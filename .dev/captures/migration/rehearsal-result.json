@@ -1,0 +1,244 @@
+{
+  "1-seed": {
+    "emulator seeded: 3 organizations, 50 users, 2 connections, 1 webhook endpoint, 2 pending invitations": {
+      "ok": true
+    }
+  },
+  "prepare": {
+    "env-m bound, SSO host alias, application with the WorkOS client ID, corp IdP clients, connection file": {
+      "ok": true
+    }
+  },
+  "2-import": {
+    "bulk import done, live sync running": {
+      "ok": true,
+      "detail": {
+        "roles": {
+          "ok": 4,
+          "note": 0,
+          "failed": 0,
+          "skipped": 0
+        },
+        "organizations": {
+          "ok": 3,
+          "note": 0,
+          "failed": 0,
+          "skipped": 0
+        },
+        "organization_roles": {
+          "ok": 0,
+          "note": 0,
+          "failed": 0,
+          "skipped": 0
+        },
+        "it_contacts": {
+          "ok": 1,
+          "note": 0,
+          "failed": 0,
+          "skipped": 0
+        },
+        "connections": {
+          "ok": 2,
+          "note": 0,
+          "failed": 0,
+          "skipped": 0
+        },
+        "users": {
+          "ok": 51,
+          "note": 0,
+          "failed": 0,
+          "skipped": 0
+        },
+        "identities": {
+          "ok": 0,
+          "note": 0,
+          "failed": 0,
+          "skipped": 0
+        },
+        "memberships": {
+          "ok": 52,
+          "note": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        "invitations": {
+          "ok": 2,
+          "note": 0,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webhook_endpoints": {
+          "ok": 0,
+          "note": 1,
+          "failed": 0,
+          "skipped": 0
+        }
+      }
+    },
+    "no failed objects": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "3-sync": {
+    "user changed on WorkOS arrives": {
+      "ok": true,
+      "detail": {
+        "ms": 2049
+      }
+    },
+    "membership added on WorkOS arrives": {
+      "ok": true,
+      "detail": {
+        "ms": 8149
+      }
+    },
+    "organization deleted on WorkOS is deleted here": {
+      "ok": true,
+      "detail": {
+        "ms": 6124
+      }
+    }
+  },
+  "4-signin": {
+    "a user with an imported hash (bcrypt) signs in": {
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    "a user without a hash signs in through the WorkOS fallback": {
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    "the second sign-in is local (the password was stored)": {
+      "ok": true
+    },
+    "the MFA user (WorkOS answers mfa_challenge) signs in through the fallback": {
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    "a wrong password is refused": {
+      "ok": true,
+      "detail": {
+        "status": 400
+      }
+    },
+    "the IdP posted the SAML response to the legacy ACS URL (the AuthnRequest named it; corp registers no other)": {
+      "ok": true,
+      "detail": {
+        "acs": "https://sso-m.localhost:8443/sso/saml/acs/8464qcfacw"
+      }
+    },
+    "SSO sign-in through the legacy ACS URL: the profile carries the WorkOS connection ID": {
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "connection_id": "conn_01M96T4YEXJAZ5XP8464QCFACW",
+        "email": "sso-user@acme-r.test"
+      }
+    },
+    "the SSO tracker marks the connection verified on its new URL": {
+      "ok": true,
+      "detail": {
+        "status": "verified",
+        "verified_url": "sso-m.localhost/sso/saml/acs/8464qcfacw"
+      }
+    }
+  },
+  "5-sdk": {
+    "organizations.getOrganization with a stored org_ ID": {
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "id": "org_01M96T4YB601YZYCFD6FEEQRQE"
+      }
+    },
+    "organizations.listOrganizations": {
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "count": 2
+      }
+    },
+    "userManagement.getUser with a stored user_ ID": {
+      "ok": true,
+      "detail": {
+        "ok": true
+      }
+    },
+    "userManagement.listOrganizationMemberships: statuses kept": {
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "status": "inactive",
+        "sameId": true
+      }
+    },
+    "userManagement.authenticateWithPassword (imported hash), token issuer verifies": {
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "iss": "https://env-m.localhost:8443/user_management/client_01REHEARSA1M1GRAT10N0000"
+      }
+    },
+    "userManagement.getJwksUrl and the JWKS answer": {
+      "ok": true,
+      "detail": {
+        "ok": true
+      }
+    },
+    "userManagement.listInvitations: the pending invitations": {
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "pending": 2
+      }
+    },
+    "authorization roles kept (GET /authorization/roles)": {
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "slugs": [
+          "admin",
+          "member"
+        ]
+      }
+    }
+  },
+  "6-cutover": {
+    "checklist clear": {
+      "ok": true,
+      "detail": {
+        "blockers": []
+      }
+    },
+    "cutover started; tail 2 minutes": {
+      "ok": true,
+      "detail": {
+        "tail_until": "2026-12-06T23:16:04.268Z"
+      }
+    },
+    "imported webhook endpoint enabled at cutover, with its WorkOS secret": {
+      "ok": true
+    },
+    "finished after the tail": {
+      "ok": true
+    },
+    "the stored WorkOS key is gone": {
+      "ok": true,
+      "detail": {
+        "key_stored": false,
+        "staged_passwords": 0,
+        "staged_connections": 0
+      }
+    },
+    "apps keep working with the original key after the finish": {
+      "ok": true
+    }
+  }
+}

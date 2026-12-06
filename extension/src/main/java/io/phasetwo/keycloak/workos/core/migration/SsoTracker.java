@@ -85,6 +85,12 @@ public final class SsoTracker {
     if (key == null)
       key = ConnectionImport.alias(String.valueOf(idp.getConfig().get(Directory.ID_ATTR)));
     String host = ssoHost();
+    // an SSO host without a port is served on the environment's port (a non-default one in
+    // development)
+    if (!host.contains(":")) {
+      int port = URI.create(ctx.origin()).getPort();
+      if (port > 0) host = host + ":" + port;
+    }
     boolean saml = io.phasetwo.keycloak.workos.WorkOS.SAML_PROVIDER_ID.equals(idp.getProviderId());
     return scheme() + "://" + host + (saml ? "/sso/saml/acs/" : "/sso/oidc/callback/") + key;
   }

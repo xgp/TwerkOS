@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/xgp/TwerkOS/docs/migration-connection-file.schema.json",
+  "title": "TwerkOS migration connection file",
+  "description": "The IdP details of each WorkOS SSO connection, which the WorkOS API does not return. One entry per connection, keyed by its conn_ ID. See migration-connection-file.md.",
+  "type": "object",
+  "propertyNames": { "pattern": "^conn_[0-9A-Z]{26}$" },
+  "additionalProperties": {
+    "oneOf": [
+      { "$ref": "#/$defs/saml" },
+      { "$ref": "#/$defs/oidc" }
+    ]
+  },
+  "$defs": {
+    "url": { "type": "string", "pattern": "^https?://" },
+    "pem": { "type": "string", "minLength": 1 },
+    "keyPair": {
+      "type": "object",
+      "required": ["private_key", "certificate"],
+      "properties": {
+        "private_key": { "$ref": "#/$defs/pem", "description": "PEM, PKCS#8 (-----BEGIN PRIVATE KEY-----)" },
+        "certificate": { "$ref": "#/$defs/pem", "description": "PEM X.509 certificate" }
+      },
+      "additionalProperties": false
+    },
+    "saml": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "const": "saml" },
+        "acs_url": { "$ref": "#/$defs/url", "description": "The ACS URL the IdP has registered for this connection: https://auth.workos.com/sso/saml/acs/{key}, or one on a host you own" },
+        "sp_entity_id": { "type": "string", "description": "The SP entity ID the IdP has registered (WorkOS's, kept)" },
+        "idp_metadata_url": { "$ref": "#/$defs/url" },
+        "idp_metadata_xml": { "type": "string" },
+        "idp_entity_id": { "type": "string" },
+        "idp_sso_url": { "$ref": "#/$defs/url" },
+        "idp_certificate": { "$ref": "#/$defs/pem", "description": "The IdP's signing certificate, when there is no metadata" },
+        "sp_signing_key_pair": { "$ref": "#/$defs/keyPair" },
+        "sp_encryption_key_pairs": { "type": "array", "items": { "$ref": "#/$defs/keyPair" } },
+        "encrypts_assertions": { "type": "boolean", "description": "The IdP encrypts assertions: without an encryption key pair the connection is blocked until the IdP takes the new certificate" },
+        "attribute_map": {
+          "type": "object",
+          "properties": {
+            "email": { "type": "string" },
+            "first_name": { "type": "string" },
+            "last_name": { "type": "string" },
+            "idp_id": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "anyOf": [
+        { "required": ["idp_metadata_url"] },
+        { "required": ["idp_metadata_xml"] },
+        { "required": ["idp_sso_url", "idp_certificate"] }
+      ],
+      "additionalProperties": false
+    },
+    "oidc": {
+      "type": "object",
+      "required": ["type", "discovery_url", "client_id"],
+      "properties": {
+        "type": { "const": "oidc" },
+        "redirect_uri": { "$ref": "#/$defs/url", "description": "The redirect URI the IdP has registered for this connection" },
+        "discovery_url": { "$ref": "#/$defs/url" },
+        "client_id": { "type": "string" },
+        "client_secret": { "type": "string", "description": "When you still have it; otherwise the IdP admin issues a new one" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

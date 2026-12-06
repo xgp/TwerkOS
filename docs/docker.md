@@ -2,7 +2,9 @@
 
 The image (`Dockerfile`) is Phase Two's Keycloak (`quay.io/phasetwo/phasetwo-keycloak:26.8.2`, with
 keycloak-orgs, idp-wizard and the Admin Portal) plus the TwerkOS extension, admin UI and sign-in
-theme. It holds only what TwerkOS needs ([`docker/keycloak.conf`](../docker/keycloak.conf)):
+theme, and [keycloak-bcrypt](https://github.com/leroyguillaume/keycloak-bcrypt) 1.8.0 (Apache-2.0,
+pinned by digest and checked with `gh attestation verify` in the build) for bcrypt password hashes
+imported from WorkOS ([migrating-from-workos.md](migrating-from-workos.md)). It holds only what TwerkOS needs ([`docker/keycloak.conf`](../docker/keycloak.conf)):
 
 - Keycloak's own organizations turned off (Phase Two's replace them);
 - the health endpoints on port 9000;
@@ -37,6 +39,7 @@ What a deployment sets:
 | `KC_HOSTNAME` | The admin hostname as a URL, e.g. `https://admin.auth.example.com`. The TwerkOS admin UI and Keycloak's admin console are there |
 | TLS | Either a proxy in front of port 8080, with `KC_HTTP_ENABLED=true` and `KC_PROXY_HEADERS=xforwarded`; or Keycloak's own TLS on 8443, with `KC_HTTPS_CERTIFICATE_FILE` and `KC_HTTPS_CERTIFICATE_KEY_FILE` |
 | `KC_BOOTSTRAP_ADMIN_USERNAME`, `KC_BOOTSTRAP_ADMIN_PASSWORD` | A temporary first admin, created at the first start only. Replace it with a permanent admin |
+| `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_MIGRATION_BASE_URL` | Only to test a migration against a WorkOS stand-in; the default is `https://api.workos.com` |
 
 Every environment has its own hostname (`auth.example.com`, `auth-staging.example.com`, …). Point
 each hostname at the proxy as well, and send its requests to the same container. The proxy should
