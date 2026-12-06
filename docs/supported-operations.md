@@ -65,6 +65,7 @@ Grants refused with `invalid_request` ("not supported by this server"): device c
 | `sso.getProfileAndToken` | `POST /sso/token` | key, or PKCE verifier | 10-minute code; returns `access_token`, `expires_in` and `profile` |
 | `sso.getProfile` | `GET /sso/profile` | the SSO access token | Valid 10 minutes |
 | `sso.getConnection`, `listConnections`, `deleteConnection` | `GET /connections/{id}`, `GET /connections`, `DELETE /connections/{id}` | key | Enterprise connections only; filters `organization_id`, `connection_type`, `domain`. Delete removes the Keycloak identity provider |
+| (IdP-facing, no SDK method) | `POST /sso/saml/acs/{key}`, `GET /sso/saml/metadata/{key}`, `GET /sso/oidc/callback/{key}` | public | WorkOS's own SSO URLs, for connections migrated from WorkOS ([migrating-from-workos.md](migrating-from-workos.md)): the IdP keeps the ACS URL or redirect URI it has. Unknown key: 404 `entity_not_found` |
 
 ## Users, factors, codes
 
