@@ -128,13 +128,14 @@ class TrackerCutoverTest extends AbstractMigrationTest {
     // blocked (no IdP details)
     Map<String, Object> a = connection(env, String.valueOf(onWorkOS.get("id")));
     assertThat(a.get("status"), is("not_started"));
-    assertThat(a.get("new_url"), is("http://" + sso + "/sso/saml/acs/keyA"));
+    // the SSO host is served on the environment's port (8080 here)
+    assertThat(a.get("new_url"), is("http://" + sso + ":8080/sso/saml/acs/keyA"));
     assertThat(a.get("contact_email"), is("it@acme-t.example"));
     assertThat(connection(env, String.valueOf(onOwnHost.get("id"))).get("status"), is("no_change"));
     assertThat(connection(env, String.valueOf(noFile.get("id"))).get("status"), is("blocked"));
     // the message names the new URL and the unchanged SP entity ID, and nothing secret
     String message = String.valueOf(a.get("message"));
-    assertThat(message, containsString("http://" + sso + "/sso/saml/acs/keyA"));
+    assertThat(message, containsString("http://" + sso + ":8080/sso/saml/acs/keyA"));
     assertThat(message, containsString("https://auth.workos.example/keyA"));
     assertThat(message, containsString("Okta"));
     assertThat(message, not(containsString("PRIVATE KEY")));

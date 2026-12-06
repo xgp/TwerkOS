@@ -316,6 +316,8 @@ Also fixed on the way: the host map reloaded before the binding committed (D-74)
 | 8 Cutover | **Done** | `TrackerCutoverTest`: blockers prevent start; start enables webhook endpoints and sets the times; the sync runs during the tail and stops after it; finish waits for the tail, removes the key and staged secrets | |
 | Operator API (§8) | **Done**: the same class mounted at `/admin/realms/{realm}/workos/migration` | used by every container test | D-76 |
 
+Full suite (`mvn test`, 145 tests, with the database matrix): all pass after `TrackerCutoverTest` was updated for the SSO URL's port; no existing test changed.
+
 Also: `MigrationUnitTest` (7: hash formats, bcrypt cost, argon2id and PBKDF2 PHC decoding, the
 connection file's validation, CSV parsing, external keys); the database matrix runs a migration on
 PostgreSQL, MySQL and MariaDB (`AbstractDbCompatibilityTest.migrationTablesWork`, all three pass).
