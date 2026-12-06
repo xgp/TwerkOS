@@ -444,6 +444,30 @@ gone reads as absent.
   caused them (D-41).
 - **Lists** are one bounded query per page (`core/Keyset`), ordered by creation time and an ID.
 
+## 6a. Migration from WorkOS
+
+Seven tables (`jpa-changelog-workos-20261208.xml`), each with `REALM_ID`, removed with the realm
+([migrating-from-workos.md](migrating-from-workos.md), `.dev/decisions.md` D-69 onward). Imported
+objects keep their WorkOS IDs in the places above (`workos.id`, `workos.org_membership_id`,
+`WOS_ORG`, `WOS_ID_MAP`, the invitation and webhook endpoint rows' own IDs); the migration adds no
+other place for an ID.
+
+| Table | Key | What it holds |
+|---|---|---|
+| `WOS_MIGRATION` | `REALM_ID` | The environment's migration: state, the WorkOS key (encrypted; removed at finish), its fingerprint and last four characters, the client ID, settings (JSON), the Events API cursor and start, the job's lease, cutover times |
+| `WOS_MIGRATION_STEP` | realm \| step | Each import step: state, cursor, counts |
+| `WOS_MIGRATION_ITEM` | realm \| kind \| WorkOS ID | Each imported object's result (ok, note, failed, skipped), its message and a SHA-256 of the source object, so a re-run skips unchanged ones |
+| `WOS_MIGRATION_EVENT` | realm \| event ID | Each WorkOS event applied: dedupe and the recent events list; deleted at finish |
+| `WOS_MIGRATION_PASSWORD` | realm \| SHA-256 of the email | Hashes for users not imported yet, encrypted; removed when applied, at cancel and at finish |
+| `WOS_MIGRATION_CONNECTION` | realm \| connection ID | The SSO tracker: status, current URL, contact, note, sent and verified times; a connection file entry, encrypted, until its connection is imported |
+| `WOS_MIGRATION_APP` | ID | Integrations added by hand, and the ticks on every entry's checklist |
+
+Users carry `workos.password_pending` (the time their WorkOS password may still be checked against
+WorkOS, D-71) until they sign in through the fallback, TwerkOS sets their password, or the fallback
+ends. Organizations carry `workos.it_contacts` and, when WorkOS had one, `workos.stripe_customer_id`.
+Migrated identity providers carry `legacyAcsUrl` or `legacyRedirectUri`, `workosExternalKey` and,
+until details arrive, `workos.needs_idp_details`.
+
 ## 7. Known gaps
 
 - **No foreign keys.** Unchanged; cleanup now runs on Keycloak's and Phase Two's model events.
