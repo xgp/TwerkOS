@@ -1319,3 +1319,83 @@ certificate endpoints. The rehearsal (§10) uses the emulator; the container tes
 not see the uncommitted hostname; the map caught up on the 15 s timer (2 s in tests). The first
 WorkOS call after binding could answer 404. The reload now runs after the commit, on the request
 thread (`HostRealmResolver.reloadAfterCommit`), and hostname aliases (Phase 1) use the same call.
+
+## D-75 The legacy SSO URLs hand the browser to the broker endpoint (replaces D-72's direct call)
+
+Building Phase 5 showed that D-72's in-process call to `IdentityBrokerService.getEndpoint` cannot
+work for a real browser: Keycloak scopes its authentication-session cookie to `/realms/{realm}/` on
+the environment's frontend host, so a browser never sends it with a POST to `/sso/saml/acs/{key}`,
+and the broker would find no sign-in in progress. Instead:
+
+- `POST /sso/saml/acs/{key}` answers an auto-submitting form (as Keycloak's own SAML pages do,
+  with a CSP that allows posting only to the environment's origin) that re-posts `SAMLResponse` and
+  `RelayState` to `/realms/{realm}/broker/{alias}/endpoint` on the environment's host.
+- `GET /sso/oidc/callback/{key}` redirects there with its query; the token request names the legacy
+  redirect URI (`WorkOSOidcIdentityProvider.LegacyEndpoint`).
+- The `workos-saml` endpoint accepts a `Destination` equal to the broker URL **or** the provider's
+  `legacyAcsUrl` (D-72's override of `handleSamlResponse`, unchanged). The response's signature and
+  every other check are Keycloak's.
+- No Keycloak-internal call is needed for routing; the one internal site left is the copied
+  `handleSamlResponse` (marked `// KC 26.8:`).
+
+Observed in `SamlLegacyAcsTest`: a response signed by the IdP and addressed to the legacy URL passes
+the destination and signature checks (and stops, being unsolicited, at Keycloak's generic broker
+error); one addressed elsewhere is refused "Invalid Request"; one signed by another key is refused
+"Invalid signature". The AuthnRequest naming the legacy URL is checked in the rehearsal (§10), where
+a Keycloak realm acts as the IdP and refuses any ACS URL it has not registered.
+
+## D-76 What the import changed from the plan while being built
+
+- **Steps.** `roles` reads permissions (paged) then every environment role; there is no separate
+  `domains` step (domains come with their organization, with their IDs and states); memberships and
+  organization roles are read per imported organization (D-70); `identities` reads per imported user.
+- **One transaction per object**, not per page (plan Phase 2.4). A Keycloak model error marks the
+  whole transaction for rollback, so one bad object would have undone its page. Each object is
+  written in its own transaction; the cursor and the step's counts commit after the page. A crash
+  mid-page re-reads that page and skips what is already there by its source hash, so nothing is lost
+  or written twice.
+- **IDs kept for more than the plan said:** invitations keep their ID and their **token** (WorkOS
+  lists it), so links already sent keep working once DNS moves (the plan said new IDs and tokens);
+  webhook endpoints keep their ID and secret (D-70). Organization domains keep their IDs.
+- **Pending memberships** are not members in TwerkOS (D-31): the membership is recorded as a note,
+  and the organization's invitation for that user takes the membership's ID, so
+  `GET /user_management/organization_memberships/{om_…}` still answers `pending`.
+- **IT contacts**: TwerkOS kept none (its IT contact dialog only emails a setup link); imported
+  contacts go in the organization attribute `workos.it_contacts`, read by the SSO tracker.
+- **Users without a hash** are not flagged as notes (every user would be a note); they carry the
+  fallback mark (`workos.password_pending`, D-71).
+- **The connection file** gains `idp_certificate` (for an IdP without a metadata document) and
+  `encrypts_assertions` (marks the connection blocked when no encryption key pair is given). Entries
+  are kept encrypted (`WOS_MIGRATION_CONNECTION.CONFIG_ENC`) until their connection is imported,
+  then applied and removed.
+- **Password CSV upload** takes the CSV as the request body (`text/csv`), not multipart: the admin UI
+  sends the file's contents; it is read as a stream and never written to disk.
+- **The operator API** mounts the admin UI's class (`DashboardMigration`) at
+  `/admin/realms/{realm}/workos/migration`, with the same permission check (O-7), so the two cannot
+  drift; its errors use the admin UI's `{code, message}` body.
+- **The WorkOS base URL is server-wide** (`migration-base-url`), never per environment: an operator
+  who could point it elsewhere could collect users' passwords through the fallback.
+
+## D-77 The WorkOS password fallback runs from the import, and asks the local hash first
+
+- It runs while the migration is importing, syncing, paused or failed, and after cutover until
+  `FALLBACK_UNTIL` (plan Phase 4 said only until `FALLBACK_UNTIL`, which is unset before cutover, and
+  the rehearsal signs in with it before cutover).
+- Keycloak does not define the order of credential validators (Phase 0.3). The fallback first checks
+  the user's stored password itself, so a password the local hash accepts is never sent to WorkOS.
+- A right WorkOS password that this environment's policy would refuse (it was accepted on WorkOS) is
+  stored under the realm's hash algorithm anyway; the policy applies at the next change.
+- It has a credential type of its own (`workos-legacy-password`), so the account console never shows
+  a second password, and answers `isConfiguredFor("password")` for flagged users, so the password
+  form is offered to users who have no TwerkOS password yet.
+
+## D-78 SP key pairs are passive realm keys; AuthnRequest signing with them is not built
+
+An imported SP encryption key pair becomes a passive `rsa-enc` key of the realm. Keycloak's SAML
+broker tries every enabled encryption key when it decrypts (`SAMLDecryptionKeysLocator`, KC 26.8),
+and never uses a passive key to sign or encrypt anything, so the IdP keeps encrypting to the
+certificate it has and nothing else changes. An imported SP signing key pair is stored the same way
+(passive `rsa`) and its key ID kept on the provider, but **`workos-saml` still signs AuthnRequests
+with the realm's active key**: signing with the provider's own key needs a copy of Keycloak's
+`performLogin` (about 90 lines). Signed AuthnRequests are rare and off by default in Okta and Entra
+(analysis); an IdP that checks them needs the new certificate. Recorded in needs-owner.

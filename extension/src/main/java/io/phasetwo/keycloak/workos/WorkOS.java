@@ -58,6 +58,12 @@ public final class WorkOS {
   /** The issuer WorkOS puts in tokens of environments in its legacy issuer mode (D-27). */
   public static final String LEGACY_ISSUER = "https://api.workos.com";
 
+  /** Identity provider of a migrated SAML connection: also answers on WorkOS's ACS URL (broker/). */
+  public static final String SAML_PROVIDER_ID = "workos-saml";
+
+  /** Identity provider of a migrated OIDC connection: also answers on WorkOS's callback URL. */
+  public static final String OIDC_PROVIDER_ID = "workos-oidc";
+
   /**
    * {@code staging} (default) or {@code production}. Drives the admin UI's staging and production
    * rules (redirect schemes, wildcards).

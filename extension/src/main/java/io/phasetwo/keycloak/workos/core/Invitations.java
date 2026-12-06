@@ -5,6 +5,7 @@ import io.phasetwo.keycloak.workos.model.jpa.entity.WosInvitationEntity;
 import io.phasetwo.keycloak.workos.util.Crypto;
 import io.phasetwo.keycloak.workos.util.Ids;
 import io.phasetwo.keycloak.workos.util.Json;
+import io.phasetwo.keycloak.workos.util.Params;
 import io.phasetwo.keycloak.workos.util.WorkOSException;
 import io.phasetwo.service.model.InvitationModel;
 import io.phasetwo.service.model.OrganizationModel;
@@ -531,5 +532,92 @@ public final class Invitations {
   public Map<String, Object> jsonByToken(String token) {
     WosInvitationEntity e = byToken(token);
     return e == null ? null : json(e);
+  }
+
+  // ------------------------------------------------------------------ migration import
+
+  /**
+   * Creates or updates a pending invitation from a WorkOS invitation, keeping its ID, expiry, role
+   * and token, so links already sent keep working once the hosts move (migration import). No email
+   * (plan O-3). Invitations that are not pending are not imported.
+   *
+   * @param membershipId the ID of WorkOS's pending membership for this organization and email, or
+   *     null
+   */
+  public WosInvitationEntity importInvitation(Map<String, Object> w, String membershipId) {
+    String id = Params.str(w, "id");
+    String email = Params.str(w, "email");
+    if (id == null || email == null)
+      throw new IllegalArgumentException("an invitation needs an id and an email");
+    email = email.trim().toLowerCase();
+    OrganizationModel o = null;
+    if (Params.str(w, "organization_id") != null) {
+      o = dir.orgByPublicId(Params.str(w, "organization_id"));
+      if (o == null)
+        throw new IllegalArgumentException(
+            "organization " + Params.str(w, "organization_id") + " is not imported");
+    }
+    WosInvitationEntity i = find(id);
+    List<String> slugs = List.of();
+    if (o != null) {
+      Roles roles = new Roles(ctx);
+      roles.mirrorInto(o);
+      String slug =
+          Params.str(w, "role_slug") == null ? roles.defaultRole() : Params.str(w, "role_slug");
+      if (roles.envRole(slug) == null && !roles.isOrgRole(o, slug)) slug = roles.defaultRole();
+      slugs = List.of(slug);
+    }
+    String token = Params.str(w, "token");
+    if (token == null || token.isBlank()) token = Ids.base62(25);
+    UserModel inviter =
+        Params.str(w, "inviter_user_id") == null
+            ? null
+            : dir.userByPublicId(Params.str(w, "inviter_user_id"));
+    long expires =
+        Users.epoch(Params.str(w, "expires_at")) == null
+            ? ctx.now() + defaultDays() * 86_400_000L
+            : Users.epoch(Params.str(w, "expires_at"));
+    if (i == null) {
+      WosInvitationEntity other = byToken(token);
+      if (other != null) token = Ids.base62(25); // a token already in use here: a new one
+      i = new WosInvitationEntity();
+      i.setId(id);
+      i.setRealmId(ctx.realm.getId());
+      i.setCreatedAt(
+          Users.epoch(Params.str(w, "created_at")) == null
+              ? ctx.now()
+              : Users.epoch(Params.str(w, "created_at")));
+      i.setTokenHash(Ids.sha256(token));
+      i.setTokenEnc(Crypto.encrypt(ctx.session, ctx.realm, token));
+      ctx.em.persist(i);
+    }
+    i.setEmail(email);
+    i.setOrgId(o == null ? null : o.getId());
+    i.setState("pending");
+    i.setExpiresAt(expires);
+    i.setInviterUserId(inviter == null ? null : inviter.getId());
+    i.setRoleSlugs(Json.write(slugs));
+    i.setMembershipId(
+        o == null
+            ? null
+            : membershipId != null
+                ? membershipId
+                : i.getMembershipId() != null ? i.getMembershipId() : Ids.id("om"));
+    i.setUpdatedAt(
+        Users.epoch(Params.str(w, "updated_at")) == null
+            ? ctx.now()
+            : Users.epoch(Params.str(w, "updated_at")));
+    ctx.em.flush();
+    if (o != null && i.getP2InvitationId() == null) mirror(i, o, inviter, slugs);
+    return i;
+  }
+
+  /** Marks an imported invitation revoked, accepted or expired as WorkOS reports it (migration sync). */
+  public void importClose(WosInvitationEntity i, String state) {
+    unmirror(i);
+    i.setState(state);
+    if ("revoked".equals(state)) i.setRevokedAt(ctx.now());
+    if ("accepted".equals(state)) i.setAcceptedAt(ctx.now());
+    i.setUpdatedAt(ctx.now());
   }
 }

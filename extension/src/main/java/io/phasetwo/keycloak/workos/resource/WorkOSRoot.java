@@ -984,6 +984,59 @@ public class WorkOSRoot {
 
   // ------------------------------------------------------------------ standalone SSO API
 
+  // ------------------------------------------------------------------ WorkOS's SSO URLs
+  // (migration)
+
+  /**
+   * WorkOS's SAML ACS URL of a migrated connection (migration plan Phase 5, D-72, D-75): the
+   * response is re-posted to the provider's broker endpoint, where the browser's session cookie
+   * applies; that endpoint accepts the WorkOS URL as the destination.
+   */
+  @POST
+  @Path("sso/saml/acs/{key}")
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  public Response legacySamlAcs(
+      @PathParam("key") String key,
+      @jakarta.ws.rs.FormParam("SAMLRequest") String samlRequest,
+      @jakarta.ws.rs.FormParam("SAMLResponse") String samlResponse,
+      @jakarta.ws.rs.FormParam("RelayState") String relayState) {
+    requireHost();
+    org.keycloak.models.IdentityProviderModel idp =
+        io.phasetwo.keycloak.workos.broker.LegacySso.byKey(
+            ctx, key, io.phasetwo.keycloak.workos.WorkOS.SAML_PROVIDER_ID);
+    if (idp == null) return io.phasetwo.keycloak.workos.broker.LegacySso.notFound(key);
+    java.util.Map<String, String> fields = new java.util.LinkedHashMap<>();
+    fields.put("SAMLRequest", samlRequest);
+    fields.put("SAMLResponse", samlResponse);
+    fields.put("RelayState", relayState);
+    return io.phasetwo.keycloak.workos.broker.LegacySso.samlRepost(ctx, idp, fields);
+  }
+
+  /** WorkOS's SP metadata URL of a migrated SAML connection: the metadata naming the WorkOS ACS URL. */
+  @GET
+  @Path("sso/saml/metadata/{key}")
+  public Response legacySamlMetadata(@PathParam("key") String key) {
+    requireHost();
+    org.keycloak.models.IdentityProviderModel idp =
+        io.phasetwo.keycloak.workos.broker.LegacySso.byKey(
+            ctx, key, io.phasetwo.keycloak.workos.WorkOS.SAML_PROVIDER_ID);
+    if (idp == null) return io.phasetwo.keycloak.workos.broker.LegacySso.notFound(key);
+    return io.phasetwo.keycloak.workos.broker.LegacySso.metadata(session, idp);
+  }
+
+  /** WorkOS's OIDC redirect URI of a migrated connection: redirected to its broker endpoint. */
+  @GET
+  @Path("sso/oidc/callback/{key}")
+  public Response legacyOidcCallback(@PathParam("key") String key) {
+    requireHost();
+    org.keycloak.models.IdentityProviderModel idp =
+        io.phasetwo.keycloak.workos.broker.LegacySso.byKey(
+            ctx, key, io.phasetwo.keycloak.workos.WorkOS.OIDC_PROVIDER_ID);
+    if (idp == null) return io.phasetwo.keycloak.workos.broker.LegacySso.notFound(key);
+    return io.phasetwo.keycloak.workos.broker.LegacySso.oidcRedirect(
+        ctx, idp, uriInfo.getQueryParameters());
+  }
+
   @GET
   @Path("sso/authorize")
   public Response ssoAuthorize() {

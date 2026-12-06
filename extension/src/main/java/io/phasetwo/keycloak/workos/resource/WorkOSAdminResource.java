@@ -163,6 +163,20 @@ public class WorkOSAdminResource {
     }
   }
 
+  // ------------------------------------------------------------------ migration
+
+  /**
+   * Migration from WorkOS, for scripted migrations (migration plan §8): the admin UI's routes,
+   * mirrored. Needs {@code manage-users} and {@code manage-realm} (plan O-7).
+   */
+  @Path("migration")
+  public io.phasetwo.keycloak.workos.resource.dashboard.DashboardMigration migration() {
+    var perms = new io.phasetwo.keycloak.workos.resource.dashboard.DashboardPermissions(auth);
+    perms.requireMigration();
+    return new io.phasetwo.keycloak.workos.resource.dashboard.DashboardMigration(
+        new DashboardCall(session, realm, perms, adminEvent));
+  }
+
   // ------------------------------------------------------------------ settings
 
   /** The environment's settings that are set. None of them is a secret, so none is masked. */

@@ -340,4 +340,102 @@ public final class Users {
     return new WorkOSException(
         400, Json.obj().with("code", code).with("message", message).with("errors", List.of(err)));
   }
+
+  // ------------------------------------------------------------------ migration import
+
+  /** User attribute: the WorkOS password fallback may run for this user (D-71); epoch ms of import. */
+  public static final String PASSWORD_PENDING_ATTR = "workos.password_pending";
+
+  /**
+   * Creates or updates a user from a WorkOS user object, keeping its ID and timestamps (migration
+   * import). No password policy, no email, no event (the session carries {@code workos.import}).
+   * Matches by WorkOS ID, then by email when that user has no WorkOS ID.
+   *
+   * @param hash an exported password hash, or null
+   * @return the user and what happened to the password ({@code PasswordHashes} format, or null)
+   * @throws io.phasetwo.keycloak.workos.core.migration.ImportConflict when the email belongs to a
+   *     user with another WorkOS ID
+   */
+  public UserModel importUser(Map<String, Object> w, String hash) {
+    String id = Params.str(w, "id");
+    String email = Params.str(w, "email");
+    if (id == null || email == null || !validEmail(email.trim()))
+      throw new IllegalArgumentException("a user needs an id and a valid email");
+    email = email.trim().toLowerCase();
+    UserModel u = dir.userByPublicId(id);
+    if (u == null) {
+      UserModel byEmail = dir.userByEmail(email);
+      if (byEmail == null) byEmail = ctx.session.users().getUserByUsername(ctx.realm, email);
+      if (byEmail != null) {
+        String other = byEmail.getFirstAttribute(Directory.ID_ATTR);
+        if (other != null && !other.equals(id))
+          throw new io.phasetwo.keycloak.workos.core.migration.ImportConflict(
+              "the email " + email + " belongs to user " + other);
+        u = byEmail;
+      }
+    } else if (!email.equals(u.getEmail())) {
+      UserModel other = ctx.session.users().getUserByEmail(ctx.realm, email);
+      if (other != null && !other.getId().equals(u.getId()))
+        throw new io.phasetwo.keycloak.workos.core.migration.ImportConflict(
+            "the email " + email + " belongs to another user");
+    }
+    String ext = Params.str(w, "external_id");
+    if (ext != null) {
+      UserModel other = dir.userByExternalId(ext);
+      if (other != null && (u == null || !other.getId().equals(u.getId())))
+        throw new io.phasetwo.keycloak.workos.core.migration.ImportConflict(
+            "the external_id " + ext + " belongs to another user");
+    }
+    boolean created = u == null;
+    if (created) {
+      u = ctx.session.users().addUser(ctx.realm, email);
+      u.setEnabled(true);
+    }
+    if (!email.equals(u.getEmail())) {
+      boolean usernameIsEmail =
+          u.getUsername() != null && u.getUsername().equalsIgnoreCase(u.getEmail());
+      u.setEmail(email);
+      if (usernameIsEmail || created) u.setUsername(email);
+    }
+    u.setSingleAttribute(Directory.ID_ATTR, id);
+    u.setEmailVerified(Boolean.TRUE.equals(w.get("email_verified")));
+    u.setFirstName(Params.str(w, "first_name"));
+    u.setLastName(Params.str(w, "last_name"));
+    setOrRemove(u, Directory.NAME_ATTR, Params.str(w, "name"));
+    setOrRemove(u, "locale", Params.str(w, "locale"));
+    setOrRemove(u, "picture", Params.str(w, "profile_picture_url"));
+    setOrRemove(u, Directory.EXTERNAL_ID_ATTR, ext);
+    setOrRemove(u, Directory.LAST_SIGN_IN_ATTR, Params.str(w, "last_sign_in_at"));
+    for (String a : List.copyOf(u.getAttributes().keySet()))
+      if (a.startsWith(Directory.METADATA_PREFIX)) u.removeAttribute(a);
+    if (w.get("metadata") instanceof Map<?, ?> md)
+      for (Map.Entry<?, ?> e : md.entrySet())
+        if (e.getValue() != null)
+          u.setSingleAttribute(
+              Directory.METADATA_PREFIX + e.getKey(), String.valueOf(e.getValue()));
+    Long createdAt = epoch(Params.str(w, "created_at"));
+    if (createdAt != null) u.setCreatedTimestamp(createdAt);
+    setOrRemove(u, Directory.UPDATED_AT_ATTR, Params.str(w, "updated_at"));
+    if (hash != null) io.phasetwo.keycloak.workos.core.migration.PasswordHashes.store(ctx, u, hash);
+    else if (created || u.getFirstAttribute(PASSWORD_PENDING_ATTR) != null)
+      // no hash yet: the WorkOS fallback covers this user until TwerkOS sets a password (D-71)
+      io.phasetwo.keycloak.workos.core.migration.PasswordHashes.markPending(ctx, u);
+    return u;
+  }
+
+  static Long epoch(String iso) {
+    if (iso == null || iso.isBlank()) return null;
+    try {
+      return java.time.Instant.parse(iso).toEpochMilli();
+    } catch (Exception e) {
+      return null;
+    }
+  }
+
+  /** Deletes a user that WorkOS deleted (migration sync): no event, no email. */
+  public void importDelete(UserModel u) {
+    new Sessions(ctx).revokeAllForUser(u);
+    new Cleanup(ctx).userRemoved(u.getId());
+    new UserManager(ctx.session).removeUser(ctx.realm, u);
+  }
 }

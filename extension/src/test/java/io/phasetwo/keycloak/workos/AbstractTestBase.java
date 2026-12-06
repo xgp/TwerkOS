@@ -94,6 +94,20 @@ public abstract class AbstractTestBase {
         .asList(File.class);
   }
 
+  /**
+   * The WorkOS API stand-in for the migration tests (support/WorkOSStub), started before any
+   * container so its port can be the server's migration base URL.
+   */
+  public static final io.phasetwo.keycloak.workos.support.WorkOSStub workosStub = startStub();
+
+  private static io.phasetwo.keycloak.workos.support.WorkOSStub startStub() {
+    try {
+      return new io.phasetwo.keycloak.workos.support.WorkOSStub();
+    } catch (IOException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
   public static Keycloak keycloak;
   public static final KeycloakContainer container =
       configure(new KeycloakContainer(KEYCLOAK_IMAGE));
@@ -108,6 +122,11 @@ public abstract class AbstractTestBase {
             // the outbox and host bindings at test speed
             .withEnv("KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_HOST_RELOAD_SECONDS", "2")
             .withEnv("KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_OUTBOX_INTERVAL_MILLIS", "500")
+            // migrations read the WorkOS stub, at test speed
+            .withEnv(
+                "KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_MIGRATION_BASE_URL",
+                "http://host.testcontainers.internal:" + workosStub.port())
+            .withEnv("KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_MIGRATION_TICK_MILLIS", "500")
             // the email providers the stack selects (stack/docker-compose.yml, admin UI step 8)
             .withEnv("KC_SPI_EMAIL_TEMPLATE__PROVIDER", "workos-email")
             .withEnv("KC_SPI_EMAIL_SENDER__PROVIDER", "ext-email-override")
@@ -149,6 +168,7 @@ public abstract class AbstractTestBase {
 
   @BeforeAll
   public static void beforeAll() {
+    org.testcontainers.Testcontainers.exposeHostPorts(workosStub.port());
     container.start();
     keycloak =
         Keycloak.getInstance(

@@ -2,6 +2,7 @@ package io.phasetwo.keycloak.workos.core;
 
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosInvitationEntity;
 import io.phasetwo.keycloak.workos.util.Json;
+import io.phasetwo.keycloak.workos.util.Params;
 import io.phasetwo.keycloak.workos.util.WorkOSException;
 import io.phasetwo.service.model.OrganizationMemberModel;
 import io.phasetwo.service.model.OrganizationModel;
@@ -412,5 +413,71 @@ public final class Members {
         .with("user", null)
         .with("email", i.getEmail())
         .with("invitation_id", i.getId());
+  }
+
+  // ------------------------------------------------------------------ migration import
+
+  /**
+   * Creates or updates a membership from a WorkOS organization membership, keeping its ID, roles
+   * and status (migration import). A {@code pending} membership is not a member in TwerkOS (D-31):
+   * it is carried by its invitation, which takes the membership's ID; this records nothing and
+   * returns a note.
+   *
+   * @return notes (roles the environment does not have, a pending membership); empty when all
+   *     carried over
+   */
+  public List<String> importMembership(Map<String, Object> w) {
+    String id = Params.str(w, "id");
+    OrganizationModel o = dir.orgByPublicId(Params.str(w, "organization_id"));
+    UserModel u = dir.userByPublicId(Params.str(w, "user_id"));
+    if (id == null) throw new IllegalArgumentException("a membership needs an id");
+    if (o == null)
+      throw new IllegalArgumentException(
+          "organization " + Params.str(w, "organization_id") + " is not imported");
+    if (u == null)
+      throw new IllegalArgumentException("user " + Params.str(w, "user_id") + " is not imported");
+    String status = Params.str(w, "status");
+    List<String> notes = new ArrayList<>();
+    if ("pending".equals(status)) {
+      if (o.hasMembership(u)) importDelete(o, u);
+      notes.add("pending: carried by the organization's invitation for " + u.getEmail());
+      return notes;
+    }
+    String existing = dir.membershipInternal(id);
+    if (existing != null && !existing.equals(o.getId() + ":" + u.getId()))
+      throw new io.phasetwo.keycloak.workos.core.migration.ImportConflict(
+          "membership " + id + " belongs to another organization or user");
+    if (!o.hasMembership(u)) o.grantMembership(u);
+    OrganizationMemberModel m = o.getMembershipDetails(u);
+    String held = m.getFirstAttribute(Directory.MEMBERSHIP_ID_ATTR);
+    if (held != null && !held.equals(id)) {
+      dir.forgetId("membership", o.getId() + ":" + u.getId());
+      m.removeAttribute(Directory.MEMBERSHIP_ID_ATTR);
+    }
+    dir.assignMembershipId(o, u, id);
+    dir.membershipId(o, u); // indexes it
+    roles.mirrorInto(o);
+    List<String> slugs = new ArrayList<>();
+    if (w.get("roles") instanceof List<?> rs)
+      for (Object r : rs)
+        if (r instanceof Map<?, ?> rm && rm.get("slug") != null)
+          slugs.add(String.valueOf(rm.get("slug")));
+    if (slugs.isEmpty() && w.get("role") instanceof Map<?, ?> rm && rm.get("slug") != null)
+      slugs.add(String.valueOf(rm.get("slug")));
+    if (slugs.isEmpty()) slugs.add(roles.defaultRole());
+    List<String> missing = roles.importMemberRoles(o, u, slugs);
+    if (!missing.isEmpty())
+      notes.add("roles not in this environment: " + String.join(", ", missing));
+    if ("inactive".equals(status)) m.setSingleAttribute(Directory.STATUS_ATTR, "inactive");
+    else m.removeAttribute(Directory.STATUS_ATTR);
+    if (Params.str(w, "updated_at") != null)
+      m.setSingleAttribute(Directory.UPDATED_AT_ATTR, Params.str(w, "updated_at"));
+    return notes;
+  }
+
+  /** Removes a membership that WorkOS deleted (migration sync): no event. */
+  public void importDelete(OrganizationModel o, UserModel u) {
+    dir.forgetId("membership", o.getId() + ":" + u.getId());
+    o.revokeMembership(u);
   }
 }

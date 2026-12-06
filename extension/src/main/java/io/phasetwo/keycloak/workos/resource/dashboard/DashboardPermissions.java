@@ -64,6 +64,15 @@ public final class DashboardPermissions {
     auth.realm().requireManageIdentityProviders();
   }
 
+  /**
+   * Migration from WorkOS (migration plan O-7): it writes users and the realm's configuration at
+   * once, so it needs both {@code manage-users} and {@code manage-realm}.
+   */
+  public void requireMigration() {
+    auth.users().requireManage();
+    auth.realm().requireManageRealm();
+  }
+
   /** What the caller may do in this environment, by area, for the SPA to hide what it cannot. */
   public Map<String, Boolean> summary() {
     Map<String, Boolean> m = new LinkedHashMap<>();
@@ -76,6 +85,7 @@ public final class DashboardPermissions {
     m.put("manage_clients", auth.clients().canManage() && auth.realm().canManageRealm());
     m.put("view_identity_providers", auth.realm().canViewIdentityProviders());
     m.put("manage_identity_providers", auth.realm().canManageIdentityProviders());
+    m.put("migration", auth.users().canManage() && auth.realm().canManageRealm());
     return m;
   }
 }

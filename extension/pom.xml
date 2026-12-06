@@ -192,6 +192,9 @@
     <dependency><groupId>org.keycloak</groupId><artifactId>keycloak-model-storage-private</artifactId><version>${keycloak.version}</version><scope>provided</scope></dependency>
     <dependency><groupId>org.keycloak</groupId><artifactId>keycloak-core</artifactId><version>${keycloak.version}</version><scope>provided</scope></dependency>
     <dependency><groupId>org.keycloak</groupId><artifactId>keycloak-common</artifactId><version>${keycloak.version}</version><scope>provided</scope></dependency>
+    <!-- the SAML broker classes the workos-saml provider extends (migration Phase 5); in the server -->
+    <dependency><groupId>org.keycloak</groupId><artifactId>keycloak-saml-core</artifactId><version>${keycloak.version}</version><scope>provided</scope></dependency>
+    <dependency><groupId>org.keycloak</groupId><artifactId>keycloak-saml-core-public</artifactId><version>${keycloak.version}</version><scope>provided</scope></dependency>
 
     <!-- sibling extension: compile-time only, the server image ships it; exact version, no range -->
     <dependency><groupId>io.phasetwo.keycloak</groupId><artifactId>keycloak-orgs</artifactId><version>${keycloak-orgs.version}</version><scope>provided</scope>

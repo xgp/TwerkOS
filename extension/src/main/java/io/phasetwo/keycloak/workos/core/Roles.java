@@ -825,4 +825,129 @@ public final class Roles {
         after,
         order);
   }
+
+  // ------------------------------------------------------------------ migration import
+
+  private static long epoch(Object iso, long fallback) {
+    if (!(iso instanceof String s) || s.isBlank()) return fallback;
+    try {
+      return java.time.Instant.parse(s).toEpochMilli();
+    } catch (Exception e) {
+      return fallback;
+    }
+  }
+
+  /**
+   * Creates or updates a permission from a WorkOS permission object, keeping its ID and timestamps
+   * (migration import; the caller's session carries {@code workos.import}, so no event).
+   */
+  public WosPermissionEntity importPermission(Map<String, Object> w) {
+    String slug = Params.str(w, "slug");
+    if (slug == null || !slug.matches(PERMISSION_SLUG))
+      throw new IllegalArgumentException("permission slug not accepted: " + slug);
+    WosPermissionEntity p = permission(slug);
+    if (p == null) {
+      p = new WosPermissionEntity();
+      String id = Params.str(w, "id");
+      p.setId(
+          id != null && ctx.em.find(WosPermissionEntity.class, id) == null
+              ? id
+              : Ids.id("permission"));
+      p.setRealmId(ctx.realm.getId());
+      p.setSlug(slug);
+      p.setCreatedAt(epoch(w.get("created_at"), ctx.now()));
+      ctx.em.persist(p);
+    }
+    p.setName(Params.str(w, "name") == null ? slug : Params.str(w, "name"));
+    p.setDescription(Params.str(w, "description"));
+    p.setUpdatedAt(epoch(w.get("updated_at"), ctx.now()));
+    ctx.em.flush();
+    return p;
+  }
+
+  private List<String> knownPermissions(Object raw) {
+    List<String> out = new ArrayList<>();
+    if (raw instanceof List<?> l)
+      for (Object x : l) {
+        String slug = x instanceof Map<?, ?> m ? String.valueOf(m.get("slug")) : String.valueOf(x);
+        if (permission(slug) != null) out.add(slug);
+      }
+    return out;
+  }
+
+  /**
+   * Creates or updates an environment role from a WorkOS role object, keeping its ID, timestamps
+   * and permissions (migration import).
+   */
+  public RoleModel importEnvRole(Map<String, Object> w) {
+    String slug = Params.str(w, "slug");
+    if (slug == null || !slug.matches(SLUG))
+      throw new IllegalArgumentException("role slug not accepted: " + slug);
+    RoleModel r = envRole(slug);
+    if (r == null) {
+      if (ctx.realm.getRole(slug) != null)
+        throw new IllegalArgumentException("a Keycloak role named " + slug + " already exists");
+      r = newEnvRole(slug, Params.str(w, "name"), Params.str(w, "description"));
+      mirrorEverywhere(slug, r.getDescription());
+    }
+    if (Params.str(w, "name") != null) r.setSingleAttribute(NAME, Params.str(w, "name"));
+    r.setDescription(Params.str(w, "description"));
+    if (Params.str(w, "id") != null) r.setSingleAttribute(ID, Params.str(w, "id"));
+    if (Params.str(w, "created_at") != null)
+      r.setSingleAttribute(CREATED, Params.str(w, "created_at"));
+    if (Params.str(w, "updated_at") != null)
+      r.setSingleAttribute(UPDATED, Params.str(w, "updated_at"));
+    r.setAttribute(PERMISSIONS, knownPermissions(w.get("permissions")));
+    return r;
+  }
+
+  /**
+   * Creates or updates an organization role from a WorkOS role object of type {@code
+   * OrganizationRole}, keeping its ID, timestamps and permissions (migration import).
+   */
+  public void importOrgRole(OrganizationModel o, Map<String, Object> w) {
+    String slug = Params.str(w, "slug");
+    if (slug == null || !slug.matches(SLUG))
+      throw new IllegalArgumentException("role slug not accepted: " + slug);
+    if (envRole(slug) != null || P2_ADMIN_ROLES.contains(slug))
+      throw new IllegalArgumentException("an environment role is named " + slug);
+    WosOrgRoleEntity e =
+        ctx.em
+            .createQuery(
+                "select r from WosOrgRoleEntity r where r.orgId = :o and r.slug = :s",
+                WosOrgRoleEntity.class)
+            .setParameter("o", o.getId())
+            .setParameter("s", slug)
+            .getResultStream()
+            .findFirst()
+            .orElse(null);
+    if (o.getRoleByName(slug) == null) o.addRole(slug);
+    if (e == null) {
+      e = new WosOrgRoleEntity();
+      String id = Params.str(w, "id");
+      e.setId(id != null && ctx.em.find(WosOrgRoleEntity.class, id) == null ? id : Ids.id("role"));
+      e.setRealmId(ctx.realm.getId());
+      e.setOrgId(o.getId());
+      e.setSlug(slug);
+      e.setCreatedAt(epoch(w.get("created_at"), ctx.now()));
+      ctx.em.persist(e);
+    }
+    e.setName(Params.str(w, "name") == null ? slug : Params.str(w, "name"));
+    e.setDescription(Params.str(w, "description"));
+    o.getRoleByName(slug).setDescription(Params.str(w, "description"));
+    e.setPermissions(Json.write(knownPermissions(w.get("permissions"))));
+    e.setUpdatedAt(epoch(w.get("updated_at"), ctx.now()));
+    ctx.em.flush();
+  }
+
+  /**
+   * Replaces a member's roles with the slugs a WorkOS membership carries, skipping slugs the
+   * environment does not have (migration import). Returns the slugs it could not grant.
+   */
+  public List<String> importMemberRoles(OrganizationModel o, UserModel u, List<String> slugs) {
+    List<String> ok = new ArrayList<>(), missing = new ArrayList<>();
+    for (String s : slugs) (envRole(s) != null || isOrgRole(o, s) ? ok : missing).add(s);
+    if (!ok.isEmpty()) setRoles(o, u, ok, 400);
+    return missing;
+  }
 }
