@@ -335,7 +335,7 @@ Each changes what an operator can do, not the design. Until answered, the defaul
   and SP metadata URL formats. [Each connection's URL is read from the dashboard into the file.]
 - **The environment's issuer mode.** [`client_id`; `issuer-mode: legacy` is available.]
 - **`mfa_challenge` and `sso_required` ordering** on the password grant: observed only with MFA off
-  (D-71). [mfa_challenge counts as a right password; sso_required does not.]
+  (D-71); the development environment's dashboard offers no MFA switch (Authentication: Methods, Features, Add-ons). [mfa_challenge counts as a right password; sso_required does not.]
 
 ## 18. Migration: what is not built (plan Phase 5.3, §10): open
 
