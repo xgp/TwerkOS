@@ -45,6 +45,8 @@ services:
       - ../extension/target/keycloak-workos-compat.jar:/opt/keycloak/providers/keycloak-workos-compat.jar:ro
       - ../dashboard/target/twerkos-dashboard.jar:/opt/keycloak/providers/twerkos-dashboard.jar:ro
       - ../login-theme/dist_keycloak/twerkos-login-theme.jar:/opt/keycloak/providers/twerkos-login-theme.jar:ro
+      # keycloak-bcrypt (D-69), fetched by the extension's build with its digest pinned (pom.xml)
+      - ../extension/target/test-providers/keycloak-bcrypt-1.8.0.jar:/opt/keycloak/providers/keycloak-bcrypt-1.8.0.jar:ro
     ports:
       - "127.0.0.1:28080:8080"
     healthcheck:

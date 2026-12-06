@@ -28,14 +28,24 @@ public final class Ctx {
     String fe = realm.getAttribute("frontendUrl");
     if (fe != null && !fe.isBlank()) {
       URI u = URI.create(fe);
-      return u.getScheme() + "://" + u.getAuthority();
+      // an issuer host (migration, core/Hostnames) replaces the host, keeping the scheme; it names
+      // its own port, if any
+      String ih = Hostnames.issuerHost(realm);
+      return u.getScheme() + "://" + (ih != null ? ih : u.getAuthority());
     }
     URI base = session.getContext().getUri().getBaseUri();
     return base.getScheme() + "://" + base.getAuthority();
   }
 
-  /** Issuer of session access tokens: {origin}/user_management/{client_id}. */
+  /**
+   * Issuer of session access tokens: {origin}/user_management/{client_id}, or WorkOS's own {@code
+   * https://api.workos.com} when the environment is in legacy issuer mode (a migrated environment
+   * whose apps check that value).
+   */
   public String issuer(String clientId) {
+    if (io.phasetwo.keycloak.workos.WorkOS.ISSUER_MODE_LEGACY.equals(
+        realm.getAttribute(io.phasetwo.keycloak.workos.WorkOS.CONFIG_ISSUER_MODE)))
+      return io.phasetwo.keycloak.workos.WorkOS.LEGACY_ISSUER;
     return origin() + "/user_management/" + clientId;
   }
 

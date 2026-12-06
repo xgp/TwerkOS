@@ -1,6 +1,5 @@
 package io.phasetwo.keycloak.workos.resource;
 
-import io.phasetwo.keycloak.workos.WorkOS;
 import io.phasetwo.keycloak.workos.core.ApiKeys;
 import io.phasetwo.keycloak.workos.core.Clients;
 import io.phasetwo.keycloak.workos.core.Ctx;
@@ -112,9 +111,9 @@ public class WorkOSRoot {
 
   /** Requests must arrive on the environment's own hostname: no cross-environment access by path. */
   private void requireHost() {
-    String bound = ctx.realm.getAttribute(WorkOS.CONFIG_HOSTNAME);
     String host = session.getContext().getUri().getRequestUri().getHost();
-    if (bound == null || host == null || !bound.equalsIgnoreCase(host))
+    // the primary hostname or one of its aliases (core/Hostnames)
+    if (!io.phasetwo.keycloak.workos.core.Hostnames.serves(ctx.realm, host))
       throw new WorkOSException(404, Json.obj().with("message", "Not Found"));
   }
 

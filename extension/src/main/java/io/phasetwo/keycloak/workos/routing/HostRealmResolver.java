@@ -1,6 +1,6 @@
 package io.phasetwo.keycloak.workos.routing;
 
-import io.phasetwo.keycloak.workos.WorkOS;
+import io.phasetwo.keycloak.workos.core.Hostnames;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.jbosslog.JBossLog;
@@ -58,9 +58,11 @@ public final class HostRealmResolver {
                   .getRealmsStream()
                   .forEach(
                       r -> {
-                        String h = r.getAttribute(WorkOS.CONFIG_HOSTNAME);
-                        if (h != null && !h.isBlank()) {
-                          String prev = m.putIfAbsent(h.toLowerCase(), r.getName());
+                        // the primary hostname, then its aliases (migration, core/Hostnames)
+                        for (String h : Hostnames.all(r)) {
+                          int colon = h.lastIndexOf(':');
+                          String key = colon < 0 ? h : h.substring(0, colon);
+                          String prev = m.putIfAbsent(key, r.getName());
                           if (prev != null && !prev.equals(r.getName()))
                             log.errorf(
                                 "Host %s claimed by realms %s and %s; keeping %s",
