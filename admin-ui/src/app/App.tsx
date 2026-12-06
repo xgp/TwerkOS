@@ -1,4 +1,13 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router";
+import {
+  MigrationAppsPage,
+  MigrationCutoverPage,
+  MigrationDataPage,
+  MigrationDirectoriesPage,
+  MigrationSourcePage,
+  MigrationSsoPage,
+  MigrationStatusPage,
+} from "./pages/migration/MigrationPages";
 import { NAV } from "./nav";
 import { useState } from "react";
 import { useEnvironments, useTeam } from "./queries";
@@ -98,6 +107,13 @@ export function App() {
             <Route path="webhooks/:webhookId" element={<WebhookPage />} />
             <Route path="admin-portal" element={<AdminPortalPage />} />
             <Route path="domains" element={<DomainsPage />} />
+            <Route path="migration" element={<MigrationStatusPage />} />
+            <Route path="migration/source" element={<MigrationSourcePage />} />
+            <Route path="migration/data" element={<MigrationDataPage />} />
+            <Route path="migration/apps" element={<MigrationAppsPage />} />
+            <Route path="migration/sso" element={<MigrationSsoPage />} />
+            <Route path="migration/directories" element={<MigrationDirectoriesPage />} />
+            <Route path="migration/cutover" element={<MigrationCutoverPage />} />
             <Route path="sso/connections/:connectionId" element={<ConnectionPage />} />
             {NAV.filter((n) => !BUILT.includes(n.path)).map((n) => (
               <Route key={n.path} path={`${n.path}/*`} element={<Placeholder item={n} />} />

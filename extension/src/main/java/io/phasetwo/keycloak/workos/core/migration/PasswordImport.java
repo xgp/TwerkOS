@@ -105,7 +105,7 @@ public final class PasswordImport {
   }
 
   private String id(String email) {
-    return ctx.realm.getId() + "|" + email;
+    return ctx.realm.getId() + "|" + io.phasetwo.keycloak.workos.util.Ids.sha256(email);
   }
 
   private void stage(String email, String hash, String format) {

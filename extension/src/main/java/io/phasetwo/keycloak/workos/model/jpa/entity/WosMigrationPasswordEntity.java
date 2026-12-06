@@ -15,9 +15,9 @@ import lombok.Setter;
 @Entity
 @Table(name = "WOS_MIGRATION_PASSWORD")
 public class WosMigrationPasswordEntity {
-  /** realm ID | lower-case email. */
+  /** realm ID | SHA-256 of the lower-case email. */
   @Id
-  @Column(name = "ID", length = 400)
+  @Column(name = "ID", length = 128)
   @Access(AccessType.PROPERTY)
   protected String id;
 

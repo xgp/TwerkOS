@@ -99,7 +99,7 @@
   <!-- WOS_MIGRATION_PASSWORD: staged password hashes for users not imported yet; removed once applied -->
   <changeSet author="phasetwo" id="workos-wos-migration-password-create-table">
     <createTable tableName="WOS_MIGRATION_PASSWORD">
-      <column name="ID" type="VARCHAR(400)"><constraints nullable="false"/></column>
+      <column name="ID" type="VARCHAR(128)"><constraints nullable="false"/></column>
       <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
       <column name="EMAIL" type="VARCHAR(320)"/>
       <column name="HASH_ENC" type="CLOB"/>
