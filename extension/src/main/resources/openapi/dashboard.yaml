@@ -2261,6 +2261,494 @@ paths:
               schema:
                 $ref: "#/components/schemas/Event"
         "404": { $ref: "#/components/responses/NotFound" }
+  /dashboard/migration:
+    get:
+      operationId: getMigration
+      summary: "The migration: state, figures, steps, blockers"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationStatus"
+        "400": { $ref: "#/components/responses/BadRequest" }
+    delete:
+      operationId: deleteMigration
+      summary: "Delete a cancelled or finished migration"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      responses:
+        "204":
+          description: OK
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/source:
+    get:
+      operationId: getMigrationSource
+      summary: "The WorkOS source: last four characters and fingerprint of the key, never the key"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationSource"
+        "400": { $ref: "#/components/responses/BadRequest" }
+    put:
+      operationId: putMigrationSource
+      summary: "Check the WorkOS key against WorkOS and save it encrypted"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                key: { type: string, description: "sk_live_ or sk_test_; write-only" }
+                client_id: { type: string }
+                accept_key: { type: boolean, description: "also accept this key as an API key of the environment (O-5)" }
+                new_source: { type: boolean, description: "confirms a key of a different WorkOS source" }
+                sso_host: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationSource"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/hostnames:
+    get:
+      operationId: getMigrationHostnames
+      summary: "Primary hostname, aliases and the issuer host"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Hostnames"
+        "400": { $ref: "#/components/responses/BadRequest" }
+    put:
+      operationId: putMigrationHostnames
+      summary: "Replace the aliases and the issuer host"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                aliases: { type: array, items: { type: string } }
+                issuer_host: { type: [string, "null"] }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Hostnames"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/passwords:
+    post:
+      operationId: uploadMigrationPasswords
+      summary: "Upload the password hash CSV from WorkOS support (the body is the CSV)"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationPasswordImport"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/connections-file:
+    post:
+      operationId: uploadMigrationConnectionsFile
+      summary: "Upload the connection file (docs/migration-connection-file.md)"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationConnectionFile"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/steps:
+    get:
+      operationId: listMigrationSteps
+      summary: "The bulk import steps with their counts"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationStepList"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/items:
+    get:
+      operationId: listMigrationItems
+      summary: "Per-object results; format=csv for the CSV"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [ok, note, failed, skipped] } }
+        - { name: kind, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer } }
+        - { name: format, in: query, schema: { type: string, enum: [csv] } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationItemList"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/import:
+    post:
+      operationId: startMigrationImport
+      summary: "Start or re-run the import (every step, or one)"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                step: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationStatus"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/pause:
+    post:
+      operationId: pauseMigration
+      summary: "Pause the import or the sync"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationStatus"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/resume:
+    post:
+      operationId: resumeMigration
+      summary: "Resume a paused or failed migration"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationStatus"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/cancel:
+    post:
+      operationId: cancelMigration
+      summary: "Cancel: the key and staged secrets are removed"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationStatus"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/events:
+    get:
+      operationId: listMigrationEvents
+      summary: "Recently applied WorkOS events"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      parameters:
+        - { name: limit, in: query, schema: { type: integer } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationEventList"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/events/skip:
+    post:
+      operationId: skipMigrationEvent
+      summary: "Skip the event the sync is stopped at"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationStatus"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/apps:
+    get:
+      operationId: listMigrationApps
+      summary: "The applications inventory with each checklist"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationAppList"
+        "400": { $ref: "#/components/responses/BadRequest" }
+    post:
+      operationId: addMigrationApp
+      summary: "Add an integration by hand"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, kind]
+              properties:
+                name: { type: string }
+                kind: { type: string }
+                client_id: { type: string }
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationApp"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/apps/{id}:
+    patch:
+      operationId: patchMigrationApp
+      summary: "Tick manual checklist items or change the kind"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind: { type: string }
+                checks: { type: object, additionalProperties: { type: boolean } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationApp"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/connections:
+    get:
+      operationId: listMigrationConnections
+      summary: "The SSO connections tracker"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationConnectionList"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/connections/{id}:
+    get:
+      operationId: getMigrationConnection
+      summary: "One connection, with the IT admin message"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationConnection"
+        "400": { $ref: "#/components/responses/BadRequest" }
+    patch:
+      operationId: patchMigrationConnection
+      summary: "Set the status, the contact or the note"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [not_started, sent, url_added, verified] }
+                contact_email: { type: [string, "null"] }
+                note: { type: [string, "null"] }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationConnection"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/connections/{id}/send:
+    post:
+      operationId: sendMigrationConnectionMessage
+      summary: "Send the IT admin message to the contact"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationConnection"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/connections/send:
+    post:
+      operationId: sendMigrationConnectionMessages
+      summary: "Send the message for several connections"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: { type: array, items: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationConnectionList"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/directories:
+    get:
+      operationId: listMigrationDirectories
+      summary: "WorkOS directories, read only: Directory Sync is not available yet"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationDirectoryList"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/cutover:
+    get:
+      operationId: getMigrationCutover
+      summary: "The cutover checklist, DNS records and times"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationCutover"
+        "400": { $ref: "#/components/responses/BadRequest" }
+    put:
+      operationId: putMigrationCutover
+      summary: "Acknowledgements, tail and fallback lengths"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                freeze_acknowledged: { type: boolean }
+                dns_ready: { type: boolean }
+                tail_seconds: { type: integer }
+                fallback_days: { type: integer }
+                window: { type: [string, "null"] }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationCutover"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/cutover/start:
+    post:
+      operationId: startMigrationCutover
+      summary: "Start cutover (refused while blockers remain)"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationCutover"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/cutover/resend-invitations:
+    post:
+      operationId: resendMigrationInvitations
+      summary: "Re-send pending invitations"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationResent"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/finish:
+    post:
+      operationId: finishMigration
+      summary: "Finish after the tail"
+      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationCutover"
+        "400": { $ref: "#/components/responses/BadRequest" }
   /dashboard/webhooks:
     get:
       operationId: listWebhookEndpoints
@@ -3189,6 +3677,8 @@ components:
         object: { type: string, const: domains }
         environment_type: { type: string, enum: [staging, production] }
         origin: { type: string }
+        hostname_aliases: { type: array, items: { type: string }, description: "further hostnames the environment answers on (migration)" }
+        issuer_host: { type: [string, "null"] }
         data:
           type: array
           items:
@@ -3921,7 +4411,7 @@ components:
           $ref: "#/components/schemas/ListMetadata"
     Permissions:
       type: object
-      required: [view_users, manage_users, view_events, view_realm, manage_realm, view_clients, manage_clients, view_identity_providers, manage_identity_providers]
+      required: [view_users, manage_users, view_events, view_realm, manage_realm, view_clients, manage_clients, view_identity_providers, manage_identity_providers, migration]
       properties:
         view_users: { type: boolean }
         manage_users: { type: boolean }
@@ -3932,6 +4422,9 @@ components:
         manage_clients: { type: boolean }
         view_identity_providers: { type: boolean }
         manage_identity_providers: { type: boolean }
+        migration:
+          type: boolean
+          description: manage_users and manage_realm, the Migration section (migration plan O-7)
     DashboardPing:
       type: object
       required: [object, environment, permissions]
@@ -3943,6 +4436,268 @@ components:
           $ref: "#/components/schemas/Environment"
         permissions:
           $ref: "#/components/schemas/Permissions"
+    Hostnames:
+      type: object
+      required: [object, primary, aliases]
+      properties:
+        object: { type: string, const: hostnames }
+        primary: { type: [string, "null"] }
+        aliases: { type: array, items: { type: string } }
+        issuer_host: { type: [string, "null"] }
+    MigrationSource:
+      type: object
+      required: [object, key_stored]
+      properties:
+        object: { type: string, const: migration_source }
+        key_last4: { type: [string, "null"] }
+        key_fingerprint: { type: [string, "null"] }
+        key_stored: { type: boolean }
+        client_id: { type: [string, "null"] }
+        accept_key: { type: boolean }
+        sso_host: { type: [string, "null"] }
+        api_base_url: { type: string }
+        passwords_uploaded_at: { type: [string, "null"] }
+        staged_passwords: { type: integer }
+        staged_connections: { type: integer }
+    MigrationStep:
+      type: object
+      required: [step, state, source_count, ok, note, failed, skipped]
+      properties:
+        object: { type: string, const: migration_step }
+        step: { type: string }
+        state: { type: string, enum: [pending, running, done, failed] }
+        source_count: { type: integer }
+        ok: { type: integer }
+        note: { type: integer }
+        failed: { type: integer }
+        skipped: { type: integer }
+        started_at: { type: [string, "null"] }
+        finished_at: { type: [string, "null"] }
+    MigrationStepList:
+      type: object
+      required: [object, data]
+      properties:
+        object: { type: string, const: list }
+        data: { type: array, items: { $ref: "#/components/schemas/MigrationStep" } }
+    MigrationChecklistItem:
+      type: object
+      required: [id, label, status]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        status: { type: string, enum: [ok, warning, blocking] }
+        page: { type: [string, "null"] }
+        detail: { type: [string, "null"] }
+    MigrationStatus:
+      type: object
+      required: [object, state]
+      properties:
+        object: { type: string, const: migration }
+        state: { type: string, enum: [none, draft, importing, syncing, paused, cutover, finished, failed, cancelled] }
+        paused_from: { type: [string, "null"] }
+        error: { type: [string, "null"] }
+        source: { $ref: "#/components/schemas/MigrationSource" }
+        records_mirrored: { type: integer }
+        records_failed: { type: integer }
+        sync_lag_seconds: { type: [integer, "null"] }
+        event_cursor: { type: [string, "null"] }
+        event_range_start: { type: [string, "null"] }
+        last_poll_at: { type: [string, "null"] }
+        last_event_at: { type: [string, "null"] }
+        failed_event: { type: [string, "null"] }
+        events_applied_24h: { type: integer }
+        events_failed_24h: { type: integer }
+        events_per_hour:
+          type: array
+          items:
+            type: object
+            required: [hour, applied]
+            properties:
+              hour: { type: string }
+              applied: { type: integer }
+        steps: { type: array, items: { $ref: "#/components/schemas/MigrationStep" } }
+        ready_for_cutover: { type: boolean }
+        blockers: { type: array, items: { $ref: "#/components/schemas/MigrationChecklistItem" } }
+        cutover_at: { type: [string, "null"] }
+        tail_until: { type: [string, "null"] }
+        fallback_until: { type: [string, "null"] }
+        created_at: { type: [string, "null"] }
+        updated_at: { type: [string, "null"] }
+    MigrationPasswordImport:
+      type: object
+      required: [object, rows, applied, staged, unsupported_format, errors]
+      properties:
+        object: { type: string, const: password_import }
+        rows: { type: integer }
+        applied: { type: integer }
+        staged: { type: integer }
+        unsupported_format: { type: integer }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              row: { type: integer }
+              error: { type: string }
+    MigrationConnectionFile:
+      type: object
+      required: [object, entries, staged, applied, errors]
+      properties:
+        object: { type: string, const: connection_file }
+        entries: { type: integer }
+        staged: { type: integer }
+        applied: { type: integer }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              connection_id: { type: string }
+              errors: { type: array, items: { type: string } }
+    MigrationItem:
+      type: object
+      required: [kind, workos_id, status]
+      properties:
+        object: { type: string, const: migration_item }
+        kind: { type: string }
+        workos_id: { type: string }
+        status: { type: string, enum: [ok, note, failed, skipped] }
+        message: { type: [string, "null"] }
+        updated_at: { type: [string, "null"] }
+    MigrationItemList:
+      type: object
+      required: [object, data]
+      properties:
+        object: { type: string, const: list }
+        data: { type: array, items: { $ref: "#/components/schemas/MigrationItem" } }
+    MigrationEvent:
+      type: object
+      required: [id, event, result]
+      properties:
+        object: { type: string, const: migration_event }
+        id: { type: string }
+        event: { type: string }
+        result: { type: string, enum: [applied, ignored, failed, skipped] }
+        message: { type: [string, "null"] }
+        attempts: { type: [integer, "null"] }
+        event_created_at: { type: [string, "null"] }
+        applied_at: { type: [string, "null"] }
+    MigrationEventList:
+      type: object
+      required: [object, data]
+      properties:
+        object: { type: string, const: list }
+        data: { type: array, items: { $ref: "#/components/schemas/MigrationEvent" } }
+    MigrationAppCheck:
+      type: object
+      required: [id, label, status, manual]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        status: { type: string, enum: [ok, note, blocking] }
+        manual: { type: boolean }
+        done: { type: [boolean, "null"] }
+    MigrationApp:
+      type: object
+      required: [id, name, kind, status, checks]
+      properties:
+        object: { type: string, const: migration_app }
+        id: { type: string }
+        name: { type: string }
+        kind: { type: string }
+        client_id: { type: [string, "null"] }
+        derived: { type: boolean }
+        last_seen_at: { type: [string, "null"] }
+        status: { type: string, enum: [ok, note, blocking] }
+        checks: { type: array, items: { $ref: "#/components/schemas/MigrationAppCheck" } }
+    MigrationAppList:
+      type: object
+      required: [object, data]
+      properties:
+        object: { type: string, const: list }
+        data: { type: array, items: { $ref: "#/components/schemas/MigrationApp" } }
+    MigrationConnection:
+      type: object
+      required: [id, status, new_url]
+      properties:
+        object: { type: string, const: migration_connection }
+        id: { type: string }
+        alias: { type: string }
+        name: { type: [string, "null"] }
+        organization_id: { type: [string, "null"] }
+        organization_name: { type: [string, "null"] }
+        type: { type: string, enum: [saml, oidc] }
+        connection_type: { type: string }
+        enabled: { type: boolean }
+        status: { type: string, enum: [not_started, sent, url_added, verified, no_change, blocked] }
+        current_url: { type: [string, "null"] }
+        current_host: { type: [string, "null"] }
+        new_url: { type: string }
+        sp_entity_id: { type: [string, "null"] }
+        needs_idp_details: { type: boolean }
+        contact_email: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+        sent_at: { type: [string, "null"] }
+        verified_at: { type: [string, "null"] }
+        verified_url: { type: [string, "null"] }
+        message: { type: string, description: the IT admin message (single connection only) }
+    MigrationConnectionList:
+      type: object
+      required: [object, data]
+      properties:
+        object: { type: string, const: list }
+        data: { type: array, items: { $ref: "#/components/schemas/MigrationConnection" } }
+    MigrationDirectoryList:
+      type: object
+      required: [object, available, data]
+      properties:
+        object: { type: string, const: list }
+        available: { type: boolean }
+        message: { type: string }
+        error: { type: [string, "null"] }
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: [string, "null"] }
+              type: { type: [string, "null"] }
+              state: { type: [string, "null"] }
+              organization_id: { type: [string, "null"] }
+    MigrationCutover:
+      type: object
+      required: [object, state, ready, items, blockers]
+      properties:
+        object: { type: string, const: migration_cutover }
+        state: { type: string }
+        ready: { type: boolean }
+        items: { type: array, items: { $ref: "#/components/schemas/MigrationChecklistItem" } }
+        blockers: { type: array, items: { $ref: "#/components/schemas/MigrationChecklistItem" } }
+        freeze_acknowledged: { type: boolean }
+        dns_ready: { type: boolean }
+        tail_seconds: { type: integer }
+        fallback_days: { type: integer }
+        window: { type: [string, "null"] }
+        dns_records:
+          type: array
+          items:
+            type: object
+            properties:
+              host: { type: string }
+              now: { type: string }
+              at_cutover: { type: string }
+        cutover_at: { type: [string, "null"] }
+        tail_until: { type: [string, "null"] }
+        fallback_until: { type: [string, "null"] }
+        can_finish: { type: boolean }
+        rollback: { type: string }
+    MigrationResent:
+      type: object
+      required: [object, count]
+      properties:
+        object: { type: string, const: invitations_resent }
+        count: { type: integer }
     Error:
       type: object
       required: [code, message]

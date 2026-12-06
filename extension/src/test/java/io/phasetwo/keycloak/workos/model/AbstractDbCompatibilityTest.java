@@ -53,6 +53,8 @@ abstract class AbstractDbCompatibilityTest {
     network = Network.newNetwork();
     db = createDbContainer(network);
     db.start();
+    // the migration test reads the WorkOS stub on the host
+    org.testcontainers.Testcontainers.exposeHostPorts(AbstractTestBase.workosStub.port());
     keycloakContainer =
         AbstractTestBase.configure(new KeycloakContainer(AbstractTestBase.KEYCLOAK_IMAGE))
             .withNetwork(network)
@@ -151,5 +153,90 @@ abstract class AbstractDbCompatibilityTest {
     assertThat(workos(key, "organizations/" + id).delete().statusCode() / 100, is(2));
     workos(key, "organizations/" + id).get().then().statusCode(404);
     admin("purge").post().then().statusCode(200);
+  }
+
+  /** The migration tables (D-69 onward): an import, staged secrets, a synced event. */
+  @Test
+  void migrationTablesWork() throws Exception {
+    admin("environment")
+        .body(Map.of("hostname", "db.test", "origin", "http://db.test:8080"))
+        .put()
+        .then()
+        .statusCode(204);
+    var src = AbstractTestBase.workosStub.environment();
+    var org =
+        src.addOrganization(
+            "Db Org",
+            "db-ext",
+            java.util.List.<String[]>of(new String[] {"db-org.example", "verified"}));
+    var user = src.addUser("db-user@db-org.example", "Db", "User", true);
+    src.addMembership(org, user, "inactive");
+    src.addInvitation("db-invite@db-org.example", org, "pending");
+    src.addWebhookEndpoint("https://hooks.example/db", "user.created");
+    var conn = src.addConnection(org, "GenericSAML", "Db SAML");
+    admin("migration/source")
+        .body(Map.of("key", src.key, "client_id", src.clientId))
+        .put()
+        .then()
+        .statusCode(200);
+    admin("migration/passwords")
+        .contentType("text/csv")
+        .body(
+            "email,password_hash\ndb-user@db-org.example,$2b$10$sIewuOVzf8J/cDlVLSwluOUS/DRNXUSJNespveUtil/WjfC1x5CTS\n")
+        .post()
+        .then()
+        .statusCode(200)
+        .body("staged", is(1));
+    admin("migration/connections-file")
+        .body(
+            Map.of(
+                String.valueOf(conn.get("id")),
+                Map.of(
+                    "type",
+                    "saml",
+                    "idp_sso_url",
+                    "https://idp.example/sso",
+                    "idp_certificate",
+                    "MIIBkTCB+wIJAKHBfpegPjMCMA0GCSqGSIb3DQEBCwUAMBExDzANBgNVBAMMBnVudXNlZDAeFw0yNjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMBExDzANBgNVBAMMBnVudXNlZDBcMA0GCSqGSIb3DQEBAQUAA0sAMEgCQQC7")))
+        .post()
+        .then()
+        .statusCode(200);
+    admin("migration/import").body(Map.of()).post().then().statusCode(200);
+    long deadline = System.currentTimeMillis() + 120_000;
+    String state = null;
+    while (System.currentTimeMillis() < deadline) {
+      state = admin("migration").get().jsonPath().getString("state");
+      if ("syncing".equals(state) || "failed".equals(state)) break;
+      Thread.sleep(500);
+    }
+    assertThat(state, is("syncing"));
+    src.updateUser(user, "first_name", "Synced");
+    deadline = System.currentTimeMillis() + 60_000;
+    String first = null;
+    String key =
+        admin("api-keys")
+            .body(Map.of("name", "db2"))
+            .post()
+            .then()
+            .statusCode(201)
+            .extract()
+            .path("value");
+    while (System.currentTimeMillis() < deadline) {
+      first =
+          workos(key, "user_management/users/" + user.get("id"))
+              .get()
+              .jsonPath()
+              .getString("first_name");
+      if ("Synced".equals(first)) break;
+      Thread.sleep(500);
+    }
+    assertThat(first, is("Synced"));
+    admin("migration/items").get().then().statusCode(200);
+    admin("migration/events").get().then().statusCode(200);
+    admin("migration/apps").get().then().statusCode(200);
+    admin("migration/connections").get().then().statusCode(200);
+    admin("migration/cutover").get().then().statusCode(200);
+    admin("migration/cancel").post().then().statusCode(200);
+    admin("migration").delete().then().statusCode(204);
   }
 }
