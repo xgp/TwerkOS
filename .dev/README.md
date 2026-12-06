@@ -17,6 +17,7 @@ documentation is in [`docs/`](../docs/) and the [README](../README.md).
 |---|---|
 | [decisions.md](decisions.md) | Every design decision (D-01 onward), with the evidence |
 | [progress.md](progress.md) | Each checkpoint's state and the acceptance results |
+| [migration-from-workos.md](migration-from-workos.md), [migration-implementation-plan.md](migration-implementation-plan.md), [migration-agent-prompt.md](migration-agent-prompt.md) | Moving an existing WorkOS environment into TwerkOS: the analysis, the implementation plan (draft, not started) and the brief for the implementing agent |
 | [needs-owner.md](needs-owner.md) | Questions for the project owner, open and decided |
 | [admin-ui/](admin-ui/README.md) | The admin UI's implementation specification, build plan, step 0 validation and the Auth.it review |
 
