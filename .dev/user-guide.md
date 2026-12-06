@@ -431,6 +431,24 @@ Try `sam@globex.test` (OIDC) or `ian@initech.test` (SAML) at the corporate IdP.
 
 **Suite:** `bin/poc test custom-ui`.
 
+## 8b. Migration from WorkOS (env-m)
+
+The rehearsal of [migration-implementation-plan.md](migration-implementation-plan.md) §10 moves a
+seeded WorkOS emulator into a fresh environment, `env-m` (`https://env-m.localhost:8443`, with the SSO
+host alias `https://sso-m.localhost:8443`):
+
+```
+TWERKOS_MIGRATION_BASE_URL=http://host.docker.internal:4100 bin/poc up   # the migration reads the emulator
+bin/poc setup
+stack/scripts/migration-rehearsal/rehearse.sh   # seeds and starts the emulator on :4100, then steps 1-6
+```
+
+It writes `local/migration-rehearsal/` (the seed, a password CSV of rehearsal users, the connection
+file, `result.json`). Step 2 runs in the admin UI (`admin-ui/e2e/migration.spec.ts`); the SSO sign-in
+uses the `corp` realm as the IdP, registered with the legacy ACS URL only. Without
+`TWERKOS_MIGRATION_BASE_URL` the stack reads `https://api.workos.com`. Live probes of a real WorkOS
+account are in `stack/scripts/workos-live/` (they read `.env`).
+
 ## 9. Troubleshooting
 
 | Symptom | Fix |
