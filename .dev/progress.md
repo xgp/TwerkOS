@@ -274,3 +274,30 @@ Recorded in [next-scope-criteria.md](next-scope-criteria.md) §9.
   environment, and timestamps on an exact second written without milliseconds (D-51).
 - The proof of concept's criteria above still pass on the regression pins after every change of this
   scope; the one test that changed is rule 4's (D-48).
+
+# Migration
+
+The WorkOS-to-TwerkOS migration ([migration-implementation-plan.md](migration-implementation-plan.md)),
+built on branch `migration` from 6 December 2026. Decisions D-69 onward.
+
+## Phase 0: ground truth
+
+| # | Check | Answer | How | Changes |
+|---|---|---|---|---|
+| 0.1 | keycloak-bcrypt verifies `$2b$10$` on KC 26.8.2 with the realm on the default algorithm, and rehashes | **Yes**, observed. Rehashed to argon2 after the sign-in commits; wrong passwords refused before and after | `migration/BcryptImportTest` | D-69 |
+| 0.2 | Passwords over 72 bytes; does `maxLength(72)` run at sign-in? | **No policy at sign-in** (nor on the rehash); bcrypt reads 72 bytes. WorkOS refuses passwords over 72 characters, so its hashes never come from longer ones | same, and live `long-passwords.json` | D-69 |
+| 0.3 | `isValid` offers a password to every `password` validator when the built-in fails | **Yes**, from source: `UserCredentialManager.isValid` runs every `CredentialInputValidator` provider factory and removes an input as soon as one accepts it; the order between providers is not defined | KC 26.8.2 source | P4 keeps the credential-provider design |
+| 0.4 | A SAML provider subclass accepts a legacy `Destination` | **Yes, but not by a validator subclass**: `DestinationValidator`'s constructor is private. The endpoint's `PostBinding.handleSamlResponse` is overridden instead | source; P5 tests confirm | D-72 |
+| 0.5 | Internal forward keeps the POST body and URL | **Not needed**: the legacy route calls `IdentityBrokerService.getEndpoint(alias).postBinding(...)` directly, so the request URL is the legacy one | source; P5 tests confirm | D-72 |
+| 0.6 | The emulator serves WorkOS pagination and the Events API faithfully | **Yes for the rehearsal**, with eight listed differences | the three live probes rerun against the emulator | D-73 |
+| 0.7 | The OpenAPI spec lists every field the importer reads | **Mostly.** IT contacts: yes. Connection `saml_options`: **no**, the connection object has no IdP configuration (connection file needed, as planned). Organization roles are under `/authorization/organizations/{id}/roles`. Memberships need an organization or user filter | `@workos/openapi-spec` 0.164.0, then live | D-70 |
+
+Observed live (development environment, `captures/migration/`): list order, cursors and the 100
+limit; membership filters and default statuses; roles not paginated; webhook secrets readable;
+invitations creating users; certificate endpoints gated by WorkOS support; IT contacts; error
+envelopes; rate-limit headers; the Events API's parameters, ordering, cursor and asynchronous event
+creation; the password grant's answers for wrong password, unverified email, several organizations,
+an enrolled factor and no password. **Still assumed:** a 429 and its `Retry-After`; `mfa_challenge`
+and `mfa_enrollment` (MFA off in that environment); `sso_required` ordering (not counted, D-71).
+
+Also fixed on the way: the host map reloaded before the binding committed (D-74).

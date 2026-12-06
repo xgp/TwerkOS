@@ -153,7 +153,7 @@ public final class Environment {
     new TeamRoles(ctx).sync();
     new Flows(ctx).ensure(); // the environment's sign-in and registration flows (UI-D7)
     new Branding(ctx).useTheme(); // the TwerkOS sign-in theme, when installed (UI-D9)
-    HostRealmResolver.reload(ctx.session.getKeycloakSessionFactory());
+    HostRealmResolver.reloadAfterCommit(ctx.session);
     return get();
   }
 

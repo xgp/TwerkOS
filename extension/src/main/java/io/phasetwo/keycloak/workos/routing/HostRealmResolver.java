@@ -4,6 +4,8 @@ import io.phasetwo.keycloak.workos.WorkOS;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.jbosslog.JBossLog;
+import org.keycloak.models.AbstractKeycloakTransaction;
+import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.models.utils.KeycloakModelUtils;
 
@@ -23,6 +25,27 @@ public final class HostRealmResolver {
 
   public static String realmNameFor(String host) {
     return host == null ? null : hostToRealm.get(host.toLowerCase());
+  }
+
+  /**
+   * Reloads the map once the current transaction has committed, on the request thread, so the
+   * caller's response is sent after the new binding is visible. A reload inside the transaction
+   * reads in a transaction of its own and cannot see the uncommitted attribute.
+   */
+  public static void reloadAfterCommit(KeycloakSession session) {
+    KeycloakSessionFactory factory = session.getKeycloakSessionFactory();
+    session
+        .getTransactionManager()
+        .enlistAfterCompletion(
+            new AbstractKeycloakTransaction() {
+              @Override
+              protected void commitImpl() {
+                reload(factory);
+              }
+
+              @Override
+              protected void rollbackImpl() {}
+            });
   }
 
   public static void reload(KeycloakSessionFactory factory) {

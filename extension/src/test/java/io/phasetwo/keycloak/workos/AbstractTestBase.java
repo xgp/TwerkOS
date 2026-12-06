@@ -62,11 +62,27 @@ public abstract class AbstractTestBase {
   public static final File LOGIN_THEME =
       new File("../login-theme/dist_keycloak/twerkos-login-theme.jar");
 
+  /**
+   * Third-party providers that are not on Maven Central, fetched by the build into {@code
+   * target/test-providers} with a pinned digest (pom.xml): keycloak-bcrypt (D-69).
+   */
+  public static final File TEST_PROVIDERS = new File("target/test-providers");
+
   public static List<File> getDeps(String... more) {
     List<File> out = new ArrayList<>();
     for (String d : deps) out.addAll(resolve(d));
     for (String d : more) out.addAll(resolve(d));
     if (LOGIN_THEME.isFile()) out.add(LOGIN_THEME);
+    File[] extra = TEST_PROVIDERS.listFiles((dir, name) -> name.endsWith(".jar"));
+    if (extra == null || extra.length == 0)
+      throw new IllegalStateException(
+          "target/test-providers is empty: run the build through generate-test-resources"
+              + " (mvn test) so keycloak-bcrypt is fetched");
+    for (File f : extra) {
+      // the server runs as another user and reads the file as it was written (umask)
+      f.setReadable(true, false);
+      out.add(f);
+    }
     return out;
   }
 

@@ -50,6 +50,8 @@
     <dnsjava.version>3.7.1</dnsjava.version>
     <wildfly-client-config.version>1.0.1.Final</wildfly-client-config.version>
     <resteasy.version>6.2.12.Final</resteasy.version>
+    <keycloak-bcrypt.version>1.8.0</keycloak-bcrypt.version>
+    <keycloak-bcrypt.sha256>d7ec1c1d32c40d50e523089e9776feeaba4ac78ac8e810084ba58cf581cfb244</keycloak-bcrypt.sha256>
     <ossrh.url>https://ossrh-staging-api.central.sonatype.com</ossrh.url>
   </properties>
 
@@ -89,6 +91,27 @@
                 <relocation><pattern>com.nulabinc.zxcvbn</pattern><shadedPattern>io.phasetwo.keycloak.workos.shaded.zxcvbn</shadedPattern></relocation>
               </relocations>
               <filters><filter><artifact>com.nulab-inc:zxcvbn</artifact><excludes><exclude>META-INF/MANIFEST.MF</exclude><exclude>META-INF/versions/**</exclude></excludes></filter></filters>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- keycloak-bcrypt (Apache-2.0) verifies the bcrypt hashes a WorkOS migration imports (D-69). It is
+           not on Maven Central: the release JAR is fetched once, pinned by SHA-256 (the digest that
+           `gh attestation verify` confirmed for the v1.8.0 release), cached in the local repository,
+           and loaded by the container tests. The Dockerfile verifies its attestation itself. -->
+      <plugin>
+        <groupId>com.googlecode.maven-download-plugin</groupId>
+        <artifactId>download-maven-plugin</artifactId>
+        <version>1.13.0</version>
+        <executions>
+          <execution>
+            <id>keycloak-bcrypt</id>
+            <phase>generate-test-resources</phase>
+            <goals><goal>wget</goal></goals>
+            <configuration>
+              <url>https://github.com/leroyguillaume/keycloak-bcrypt/releases/download/v${keycloak-bcrypt.version}/keycloak-bcrypt-${keycloak-bcrypt.version}.jar</url>
+              <outputDirectory>${project.build.directory}/test-providers</outputDirectory>
+              <sha256>${keycloak-bcrypt.sha256}</sha256>
             </configuration>
           </execution>
         </executions>
