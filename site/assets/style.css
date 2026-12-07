@@ -85,6 +85,8 @@ img, video { max-width: 100%; }
 .chrome { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--sunken); }
 .chrome i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
 .chrome span { margin-left: 10px; font-size: 12px; color: var(--muted); }
+.focus-clips .shot { transition: opacity .35s, transform .35s, box-shadow .35s; opacity: .6; }
+.focus-clips .shot.in-focus { opacity: 1; transform: scale(1.015); }
 .shot video { display: block; width: 100%; aspect-ratio: 960 / 610; background: #fff; }
 
 .feature { padding: 80px 0; }
@@ -174,4 +176,4 @@ img, video { max-width: 100%; }
   .feature, .sovereign, .people { padding: 56px 0; }
   .prose h1 { font-size: 32px; }
 }
-@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .btn, .shot { transition: none; } }

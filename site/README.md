@@ -17,7 +17,7 @@ npm run serve        # builds site/dist and serves it on http://localhost:8099
 | `layout.html` | The page frame: header, footer, metadata |
 | `index.body.html` | The landing page |
 | `build.mjs` | The build; the docs sidebar's groups are `GROUPS` |
-| `assets/style.css`, `assets/site.js` | Styles (light and dark), and the clips' player: a clip plays only while on screen, and not at all with reduced motion |
+| `assets/style.css`, `assets/site.js` | Styles (light and dark), and the clips' player: the clip nearest the middle of the screen plays once scrolling settles, the others pause, rewind and dim; with reduced motion, posters with controls |
 | `assets/clips/` | The landing page's clips, cut by `clips.sh` from the narrated videos (`tools/media/README.md`) |
 | `assets/og.png` | The social preview: the landing page's first screen at 1200×630 |
 
