@@ -1389,7 +1389,7 @@ a Keycloak realm acts as the IdP and refuses any ACS URL it has not registered.
   a second password, and answers `isConfiguredFor("password")` for flagged users, so the password
   form is offered to users who have no TwerkOS password yet.
 
-## D-78 SP key pairs are passive realm keys; AuthnRequest signing with them is not built
+## D-78 SP key pairs are passive realm keys; AuthnRequest signing with them is not built (signing: see D-79)
 
 An imported SP encryption key pair becomes a passive `rsa-enc` key of the realm. Keycloak's SAML
 broker tries every enabled encryption key when it decrypts (`SAMLDecryptionKeysLocator`, KC 26.8),
@@ -1399,3 +1399,39 @@ certificate it has and nothing else changes. An imported SP signing key pair is 
 with the realm's active key**: signing with the provider's own key needs a copy of Keycloak's
 `performLogin` (about 90 lines). Signed AuthnRequests are rare and off by default in Okta and Entra
 (analysis); an IdP that checks them needs the new certificate. Recorded in needs-owner.
+
+## D-79 An imported SP signing key signs the connection's requests, through a session wrapper
+
+Replaces the "not built" part of D-78. When the connection file gives `sp_signing_key_pair`, the
+import turns on signed AuthnRequests (`wantAuthnRequestsSigned`): a key pair is only carried over
+because the IdP checks the requests. `workos-saml` then runs Keycloak's own `performLogin`, SP
+metadata export and logout requests with a session whose key manager answers with the imported
+key wherever the SAML broker asks for the realm's active RSA signing key (`getActiveRsaKey`,
+`getActiveKey(SIG, RS*/PS*)`, `getKeysStream(SIG, RS*/PS*)`); every other call goes to the real
+session (`broker/SpSigningKey`, a JDK proxy). The key stays passive, so the environment's tokens and
+every other provider are unaffected.
+
+Copying `performLogin` (about 90 lines that change between Keycloak versions) was the alternative.
+The wrapper keeps Keycloak's code in charge of the request format and depends only on the public
+`KeyManager` interface. Checked in `SamlLegacyAcsTest`: the AuthnRequest's XML signature verifies
+with the imported certificate and not with the environment's, and SP metadata publishes the
+imported certificate only. Signed logout requests use the same path and are not tested separately.
+
+## D-80 Requests name the WorkOS URL only when it is ours; otherwise the new URL on the SSO host
+
+Changes plan Phase 5.1 ("AuthnRequests and SP metadata naming [the legacy URL], OIDC authorize and
+token requests using it"). That is right only when the connection's WorkOS URL is on a hostname this
+environment serves (a customer domain CNAMEd to WorkOS that moves with DNS). For the usual URL on
+WorkOS's own host, the IdP would send the browser back to WorkOS, which no longer has the user's
+sign-in. So a migrated connection names the WorkOS URL when this environment serves its host, and
+otherwise the new URL on the SSO host, the one the IdP admin adds (`LegacySso.requestUrl`): in
+AuthnRequests and SP metadata (`workos-saml`), in the authorization and token requests
+(`workos-oidc`). The SAML endpoint accepts responses addressed to either. A sign-in through the new
+URL verifies the connection in the tracker: a signed SAML response addressed to it, or a successful
+OIDC token request naming it, with the ID token checked.
+
+Found running the OIDC sign-in in the rehearsal, where the OIDC connection's tracker status stayed
+put. Checked in `SamlLegacyAcsTest` (a WorkOS-hosted ACS URL is replaced by the new URL in the
+AuthnRequest and metadata) and in the rehearsal (the OIDC redirect URI is on WorkOS's host; the
+browser goes to the new URL and never to WorkOS's, and the connection is verified).
+

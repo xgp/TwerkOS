@@ -310,13 +310,13 @@ Also fixed on the way: the host map reloaded before the binding committed (D-74)
 | 2 Source and bulk import | **Done.** `WorkOSClient` (GET only, 429/5xx with `Retry-After`, 10 s, per-environment rate), source with fingerprint guard, password CSV and connection file uploads, the importer (10 steps, cursors, source hashes, one transaction per object) | `ImportTest` (4): a full import keeps every ID (organizations with domain IDs and states, users, memberships with roles and status, pending membership via its invitation, roles and permissions, org roles, invitations, webhook endpoint with its secret, disabled), emits no events; a re-run skips all; a conflict fails and overwrites nothing; a wrong key is refused, a different source needs confirming, the key is never returned; a failed page resumes from the saved cursor (pages 1 and 2 read once) with two 429s honoured. Roles are not paginated on WorkOS (D-70), so "roles paginate past 100" does not apply | D-70, D-76 |
 | 3 Live sync | **Done.** Events API polling, dedupe, the overlapping rescan, failure hold and skip, lag | `SyncTest` (2): a change made during the import arrives afterwards; user change, membership add, organization delete, user add and delete arrive; an event delivered twice is applied once; a failing event holds the cursor, later events apply, five attempts fail the migration, skip resumes. "Restarted mid-batch" is covered by design (each event commits with its row and the cursor), not by a test | D-70 |
 | 4 Password fallback | **Done** (`auth/LegacyPasswordCredentialProvider`) | `FallbackTest` (1): the imported bcrypt hash signs in without asking WorkOS; no hash: WorkOS checked once (`mfa_challenge` counts), then local; wrong password refused; a password changed on WorkOS after the export works; after the fallback's end the WorkOS password does not | D-71, D-77 |
-| 5 Legacy SSO URLs and SP keys | **Done, with one gap.** `workos-saml`/`workos-oidc`, `/sso/saml/acs|metadata/{key}`, `/sso/oidc/callback/{key}`, SP encryption keys as passive keys. **Not built:** AuthnRequest signing with an imported SP signing key | `SamlLegacyAcsTest` (1): legacy destination accepted, unrelated destination refused, forged signature refused, the broker URL still accepted, unknown key 404, metadata names the legacy URL, the encryption key is a passive realm key. The AuthnRequest naming the legacy URL and a full SSO sign-in: rehearsal step 4. Encrypted-assertion decryption with the imported key: not tested | D-72, D-75, D-78 |
+| 5 Legacy SSO URLs and SP keys | **Done.** `workos-saml`/`workos-oidc`, `/sso/saml/acs|metadata/{key}`, `/sso/oidc/callback/{key}`, SP encryption keys as passive keys; an imported SP signing key signs AuthnRequests and logout requests and is the certificate in SP metadata (7 December); requests name the WorkOS URL only when this environment serves its host, otherwise the new URL on the SSO host (7 December) | `SamlLegacyAcsTest` (3): legacy destination accepted, unrelated destination refused, forged signature refused, the broker URL still accepted, unknown key 404, metadata names the legacy URL, the encryption key is a passive realm key; the AuthnRequest's signature verifies with the imported certificate and not the environment's, metadata publishes only the imported one; an ACS URL on WorkOS's host is replaced by the new URL in the AuthnRequest and metadata, and a response addressed to the new URL is accepted. Full SSO sign-ins (SAML and OIDC): rehearsal step 4. Encrypted-assertion decryption with the imported key and signed logout requests: not tested | D-72, D-75, D-78, D-79, D-80 |
 | 6 SSO tracker and applications | **Done** | `TrackerCutoverTest`: statuses (not started, no change, blocked), the message (new URL, SP entity ID, IdP notes, no secrets), send to the IT contact after commit (SMTP stub), status changes; applications checklist (key imported, redirect URIs), a Connect app blocks | |
 | 7 Admin UI | **Done.** Migration section (Status, WorkOS source, Data sync, Applications, SSO connections, Directories, Cutover), nav entry for O-7's permission with a state badge, routes in `dashboard.yaml` | `DashboardContractTest` (unit); `migration.test.ts` (vitest); `e2e/migration.spec.ts` (Playwright, rehearsal step 2) | |
 | 8 Cutover | **Done** | `TrackerCutoverTest`: blockers prevent start; start enables webhook endpoints and sets the times; the sync runs during the tail and stops after it; finish waits for the tail, removes the key and staged secrets | |
 | Operator API (§8) | **Done**: the same class mounted at `/admin/realms/{realm}/workos/migration` | used by every container test | D-76 |
 
-Full suite (`mvn test`, 145 tests, with the database matrix): all pass after `TrackerCutoverTest` was updated for the SSO URL's port; no existing test changed.
+Full suite (`mvn test`, 145 tests, with the database matrix): all pass after `TrackerCutoverTest` was updated for the SSO URL's port; no existing test changed. On 7 December the migration tests (now 25 with `SamlLegacyAcsTest`'s two new ones) pass; `TrackerCutoverTest` once timed out waiting 30 s for cutover readiness in a long run and passed on both reruns (intermittent, not investigated further).
 
 Also: `MigrationUnitTest` (7: hash formats, bcrypt cost, argon2id and PBKDF2 PHC decoding, the
 connection file's validation, CSV parsing, external keys); the database matrix runs a migration on
@@ -326,18 +326,39 @@ PostgreSQL, MySQL and MariaDB (`AbstractDbCompatibilityTest.migrationTablesWork`
 
 Run with `stack/scripts/migration-rehearsal/rehearse.sh` against the development stack (started with
 `TWERKOS_MIGRATION_BASE_URL=http://host.docker.internal:4100`) and the WorkOS emulator 0.20.0, from a
-freshly seeded emulator: **29 passed, 0 failed** (6 December 2026,
-`captures/migration/rehearsal-result.json`).
+freshly seeded emulator: **35 passed, 0 failed** (7 December 2026,
+`captures/migration/rehearsal-result.json`; the first run, 6 December, had 29 checks and no OIDC
+sign-in).
 
 | Step | Result |
 |---|---|
 | 1 Seed the emulator: 3 organizations with domains and roles, 50 users (45 with passwords, one with TOTP, two in two organizations), memberships active, inactive and pending, 2 pending invitations, a SAML and an OIDC connection, a webhook endpoint | Passed |
 | 2 In the admin UI (`e2e/migration.spec.ts`): connect the source, upload the CSV (40 hashes) and the connection file, run the import | Passed: all steps done, 0 failed objects (51 users: the 50 and the user WorkOS makes for an invitation to a new address) |
 | 3 While syncing: change a user, add a membership, delete an organization on the emulator | Passed: each arrived in 2 to 8 s |
-| 4 Sign in: a user with an imported bcrypt hash; a user without one (fallback), then locally; the TOTP user (WorkOS answers `mfa_challenge`); a wrong password refused; an SSO user through the legacy ACS URL on the SSO host alias (`sso-m.localhost`) | Passed. The IdP (realm `corp`, registering only the legacy ACS URL) accepted the AuthnRequest, posted to the legacy URL; the profile from `/sso/token` carries the WorkOS `conn_` ID; the tracker marked the connection verified |
-| 5 The unchanged Node SDK 12.3.0 with the WorkOS key, client ID and stored IDs | Passed, as a subset: getOrganization, listOrganizations, getUser, listOrganizationMemberships (inactive status and the WorkOS `om_` ID kept), authenticateWithPassword (issuer verified), JWKS, listInvitations, roles. The full acceptance suite was not run against the migrated environment (needs-owner §18) |
+| 4 Sign in: a user with an imported bcrypt hash; a user without one (fallback), then locally; the TOTP user (WorkOS answers `mfa_challenge`); a wrong password refused; a SAML user and an OIDC user through their migrated SSO URLs | Passed. SAML: the ACS URL is on the SSO host alias (`sso-m.localhost`, a domain that moves with DNS), the IdP (realm `corp`) registers only that URL, accepted the AuthnRequest naming it and posted there. OIDC: the redirect URI is on WorkOS's host; the IdP has it and the new URL on the SSO host (the IdP admin's addition); the authorization request named the new URL, the browser never went to WorkOS's. Both profiles from `/sso/token` carry the WorkOS `conn_` ID, and the tracker marked both connections verified |
+| 5 The unchanged Node SDK 12.3.0 with the WorkOS key, client ID and stored IDs | Passed (the rehearsal's own SDK calls). Then the conformance suites against env-m (below) |
 | 6 Cutover with a 2-minute tail, finish | Passed: checklist clear, webhook endpoint enabled with its WorkOS secret, finish after the tail, the stored key gone, the original key still accepted |
 
-**Not exercised:** an OIDC sign-in through the legacy callback (the connection imports and its route
-redirects; the stack's IdP discovery is on an internal host); AuthnRequest signing with an imported
-key (not built); a 429 from live WorkOS.
+The stack's corporate IdP publishes only its browser host in discovery, which the Keycloak container
+cannot reach; the rehearsal points the imported OIDC provider's token, userinfo and JWKS URLs at the
+internal host, as `bin/poc setup` does for `globex-oidc`. A stack artifact: a real IdP's URLs are
+reachable from both sides.
+
+### Conformance suites against the migrated environment
+
+After the rehearsal, `run.mjs conformance-ready` gives env-m the stack-local settings env-a has (SMTP
+to Mailpit, password policy, brute force, http webhook receivers, the test DNS resolver, the suite's
+redirect URIs on the migrated application). Then `TWERKOS_ENVS=env-a=env-m` runs the suites' env-a
+against env-m with the WorkOS key and client ID (`conformance/lib/env.mjs`). The suites' Keycloak
+calls that named the realms `env-a`/`env-b`, their hosts and client IDs now read them from the same
+environment entry (no assertion changed; the unmapped run is unchanged). **83 of 90 pass**
+(`captures/migration/conformance-env-m.json`): roles, management, events, matrix and portal in full.
+The 7 others need what `bin/poc setup` seeds in env-a and the WorkOS source does not have (the user
+solo, the Globex and Initech connections, the SSO-required organization: E1, N-E, X1, X-N, H10), an
+example app bound to env-m (I6), or are correct for a migrated environment (G5: the purge keeps events
+with a pending delivery, and the imported webhook endpoint's receiver does not exist). Not run:
+hosted, providers, custom-ui and enterprise-idps, which drive the example apps bound to env-a..env-d
+or the owner's IdPs.
+
+**Not exercised:** encrypted-assertion decryption with an imported key; signed logout requests; a
+429 from live WorkOS.

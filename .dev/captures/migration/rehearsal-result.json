@@ -84,19 +84,19 @@
     "user changed on WorkOS arrives": {
       "ok": true,
       "detail": {
-        "ms": 2049
+        "ms": 2062
       }
     },
     "membership added on WorkOS arrives": {
       "ok": true,
       "detail": {
-        "ms": 8149
+        "ms": 8196
       }
     },
     "organization deleted on WorkOS is deleted here": {
       "ok": true,
       "detail": {
-        "ms": 6124
+        "ms": 6160
       }
     }
   },
@@ -131,22 +131,56 @@
     "the IdP posted the SAML response to the legacy ACS URL (the AuthnRequest named it; corp registers no other)": {
       "ok": true,
       "detail": {
-        "acs": "https://sso-m.localhost:8443/sso/saml/acs/8464qcfacw"
+        "url": "https://sso-m.localhost:8443/sso/saml/acs/q3hq2v15tg"
       }
     },
-    "SSO sign-in through the legacy ACS URL: the profile carries the WorkOS connection ID": {
+    "SAML: the browser was never sent to WorkOS's SSO URLs": {
+      "ok": true
+    },
+    "SAML sign-in through the legacy URL: the profile carries the WorkOS connection ID": {
       "ok": true,
       "detail": {
         "status": 200,
-        "connection_id": "conn_01M96T4YEXJAZ5XP8464QCFACW",
+        "connection_id": "conn_01M97W0G604FTQAEQ3HQ2V15TG",
         "email": "sso-user@acme-r.test"
       }
     },
-    "the SSO tracker marks the connection verified on its new URL": {
+    "the SSO tracker marks the SAML connection verified on its new URL": {
       "ok": true,
       "detail": {
         "status": "verified",
-        "verified_url": "sso-m.localhost/sso/saml/acs/8464qcfacw"
+        "verified_url": "sso-m.localhost/sso/saml/acs/q3hq2v15tg"
+      }
+    },
+    "the OIDC connection (redirect URI on WorkOS's host) needs the IdP admin to add the new URL": {
+      "ok": true,
+      "detail": {
+        "status": "not_started",
+        "new_url": "https://sso-m.localhost:8443/sso/oidc/callback/4vxckmnxw1"
+      }
+    },
+    "the IdP redirected to the new callback URL on the SSO host, not to WorkOS's (the authorization request named it)": {
+      "ok": true,
+      "detail": {
+        "url": "https://sso-m.localhost:8443/sso/oidc/callback/4vxckmnxw1"
+      }
+    },
+    "OIDC: the browser was never sent to WorkOS's SSO URLs": {
+      "ok": true
+    },
+    "OIDC sign-in through the legacy URL: the profile carries the WorkOS connection ID": {
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "connection_id": "conn_01M97W0G6287WK544VXCKMNXW1",
+        "email": "sso-oidc@globex-r.test"
+      }
+    },
+    "the SSO tracker marks the OIDC connection verified on its new URL": {
+      "ok": true,
+      "detail": {
+        "status": "verified",
+        "verified_url": "sso-m.localhost/sso/oidc/callback/4vxckmnxw1"
       }
     }
   },
@@ -155,7 +189,7 @@
       "ok": true,
       "detail": {
         "ok": true,
-        "id": "org_01M96T4YB601YZYCFD6FEEQRQE"
+        "id": "org_01M97W0G29JWA28RW6QWEGBD7V"
       }
     },
     "organizations.listOrganizations": {
@@ -220,7 +254,7 @@
     "cutover started; tail 2 minutes": {
       "ok": true,
       "detail": {
-        "tail_until": "2026-12-06T23:16:04.268Z"
+        "tail_until": "2026-12-07T09:07:52.705Z"
       }
     },
     "imported webhook endpoint enabled at cutover, with its WorkOS secret": {

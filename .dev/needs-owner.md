@@ -317,9 +317,12 @@ days after cutover (O-9). Two refinements, recorded as decisions: imported invit
 endpoints keep their WorkOS IDs, tokens and secrets (D-76), and the fallback also runs before
 cutover (D-77).
 
-## 17. Migration: questions for WorkOS support (plan §11): open
+## 17. Migration: open questions about WorkOS (plan §11): open, for a paying customer to ask
 
-Each changes what an operator can do, not the design. Until answered, the defaults in brackets hold.
+WorkOS support does not answer accounts without a paid plan (owner, 2026-12-07), so these stay open
+until a paying customer who is migrating asks them, or the behaviour can be seen in that customer's
+account. Each changes what an operator can do, not the design. Until answered, the defaults in
+brackets hold, and the migration guide does not depend on any answer.
 
 - **The certificate endpoints** (`saml_idp_signing_certs`, `saml_sp_signing_cert`,
   `saml_sp_encryption_certs`) answer 404 "Connections API migration capabilities … not enabled for
@@ -337,18 +340,15 @@ Each changes what an operator can do, not the design. Until answered, the defaul
 - **`mfa_challenge` and `sso_required` ordering** on the password grant: observed only with MFA off
   (D-71); the development environment's dashboard offers no MFA switch (Authentication: Methods, Features, Add-ons). [mfa_challenge counts as a right password; sso_required does not.]
 
-## 18. Migration: what is not built (plan Phase 5.3, §10): open
+## 18. Migration: what was not built on 6 December: done (2026-12-07)
 
-- **AuthnRequest signing with an imported SP signing key** (D-78): the key is imported (passive);
-  requests are still signed with the environment's key. An IdP that checks signed AuthnRequests
-  (rare, off by default in Okta and Entra) needs the new certificate. Building it means copying
-  Keycloak's `performLogin` into `workos-saml`. Decide whether it is worth a second marked internal
-  site.
-- **An OIDC sign-in through `/sso/oidc/callback/{key}`** was not run end to end: the rehearsal's
-  OIDC connection is imported and its route redirects, but the stack's IdP serves its discovery on an
-  internal host the browser cannot reach. The SAML sign-in through the legacy ACS was run.
-- **The conformance suite against a migrated environment** (plan §10 step 5) was run as a subset: the
-  rehearsal calls the unchanged Node SDK 12.3.0 with the WorkOS key, client ID and stored IDs
-  (organizations, users, memberships with status, password sign-in with issuer check, JWKS,
-  invitations, roles). The full acceptance suite needs its apps bound to env-m and was not run against
-  it.
+- **AuthnRequest signing with an imported SP signing key:** built (D-79). The import turns signed
+  requests on; Keycloak's own code signs with the imported key through a session wrapper, with no
+  second copy of Keycloak internals.
+- **An OIDC sign-in through the migrated callback URL:** run in the rehearsal. It found that requests
+  named the WorkOS URL even when that URL is on WorkOS's own host, which would send the browser back
+  to WorkOS; fixed (D-80).
+- **The conformance suites against a migrated environment:** 83 of 90 pass; the 7 others need data
+  that `bin/poc setup` seeds, or an example app bound to env-m, or are correct for a migrated
+  environment (progress.md, "Conformance suites against the migrated environment"). The browser
+  suites that drive the example apps were not run against env-m.
