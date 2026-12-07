@@ -2,9 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { environment, uniqueEmail, PASSWORD } from '../lib/env.mjs';
+import { environment, uniqueEmail, PASSWORD, stack } from '../lib/env.mjs';
 import { suite, fails, tag, newUser, kc, kcUserId } from '../lib/suite.mjs';
 import { sql } from '../lib/checks.mjs';
+// the Keycloak realms behind env-a and env-b (TWERKOS_ENVS can point them at another environment)
+const REALM_A = stack().envs['env-a'].realm, REALM_B = stack().envs['env-b'].realm;
 
 const S = suite('groundwork');
 
@@ -141,7 +143,7 @@ test('G4 a row added or removed between two pages neither repeats nor hides anot
 test('G5 the purge job removes expired and used rows past their retention, and nothing still valid', async () => {
   const { w, um, env, raw, note, save } = await S.setup('G5');
   const u = await newUser(um), keep = await newUser(um);
-  const kcId = await kcUserId('env-a', u.email), keepId = await kcUserId('env-a', keep.email);
+  const kcId = await kcUserId(REALM_A, u.email), keepId = await kcUserId(REALM_A, keep.email);
   await um.createMagicAuth({ email: u.email }); await um.createMagicAuth({ email: keep.email });
   await um.createPasswordReset({ email: u.email }); await um.createPasswordReset({ email: keep.email });
   const s = await um.authenticateWithPassword({ clientId: env.clientId, email: u.email, password: PASSWORD });
@@ -157,9 +159,9 @@ test('G5 the purge job removes expired and used rows past their retention, and n
   const old = Date.now() - 40 * 86400_000;
   for (const t of ['wos_one_time_code', 'wos_password_reset']) sql(`update ${t} set expires_at = ${old} where user_id = '${kcId}'`);
   sql(`update wos_session set updated_at = ${old} where id = '${sid}'`);
-  sql(`update wos_idempotency set expires_at = ${old} where realm_id = (select id from realm where name = 'env-a') and created_at > ${Date.now() - 60000}`);
+  sql(`update wos_idempotency set expires_at = ${old} where realm_id = (select id from realm where name = '${REALM_A}') and created_at > ${Date.now() - 60000}`);
   sql(`update wos_portal_link set expires_at = ${old} where org_id = (select org_id from wos_org where public_id = '${o.id}')`);
-  sql(`update wos_event set created_at = ${old} where realm_id = (select id from realm where name = 'env-a') and data like '%${u.id}%'`);
+  sql(`update wos_event set created_at = ${old} where realm_id = (select id from realm where name = '${REALM_A}') and data like '%${u.id}%'`);
   const counts = () => ({
     codes: +sql(`select count(*) from wos_one_time_code where user_id = '${kcId}'`), resets: +sql(`select count(*) from wos_password_reset where user_id = '${kcId}'`),
     sessions: +sql(`select count(*) from wos_session where user_id = '${kcId}'`), refresh: +sql(`select count(*) from wos_refresh_token where session_id = '${sid}'`),
@@ -169,7 +171,7 @@ test('G5 the purge job removes expired and used rows past their retention, and n
     keptSessions: +sql(`select count(*) from wos_session where user_id = '${keepId}' and status = 'active'`) });
   const before = counts();
   assert.ok(before.codes >= 1 && before.resets >= 1 && before.sessions >= 1 && before.refresh >= 2 && before.portal >= 1 && before.events >= 1);
-  const deleted = await kc('POST', '/admin/realms/env-a/workos/purge');
+  const deleted = await kc('POST', `/admin/realms/${REALM_A}/workos/purge`);
   note(`purge removed: ${JSON.stringify(deleted)}`);
   const after = counts();
   note(`rows of the aged user before ${JSON.stringify(before)} and after ${JSON.stringify(after)}`);
@@ -194,12 +196,12 @@ test('G6, G7 deleting a user in the Keycloak admin console removes the extension
   await um.createMagicAuth({ email: u.email });
   await um.createPasswordReset({ email: u.email });
   await w.multiFactorAuth.createUserAuthFactor({ userId: u.id, type: 'totp' });
-  const kcId = await kcUserId('env-a', u.email);
+  const kcId = await kcUserId(REALM_A, u.email);
   const tables = ['wos_session', 'wos_one_time_code', 'wos_password_reset', 'wos_auth_factor', 'wos_challenge'];
   const count = () => Object.fromEntries([...tables.map((t) => [t, +sql(`select count(*) from ${t} where user_id = '${kcId}'`)]), ['wos_id_map', +sql(`select count(*) from wos_id_map where internal_id like '%:${kcId}'`)], ['wos_refresh_token', +sql(`select count(*) from wos_refresh_token where session_id = '${JSON.parse(Buffer.from(s.accessToken.split('.')[1], 'base64url')).sid}'`)]]);
   const before = count();
   assert.ok(Object.values(before).every((n) => n >= 1), JSON.stringify(before));
-  await kc('DELETE', `/admin/realms/env-a/users/${kcId}`); // what the admin console does
+  await kc('DELETE', `/admin/realms/${REALM_A}/users/${kcId}`); // what the admin console does
   const after = count();
   note(`rows before ${JSON.stringify(before)}, after ${JSON.stringify(after)}`);
   assert.ok(Object.values(after).every((n) => n === 0), JSON.stringify(after));
@@ -222,7 +224,7 @@ test('G8 Idempotency-Key: a replay returns the first response and creates nothin
   assert.equal(replay.status, 201);
   assert.deepEqual(replay.body, first.body);
   assert.equal(replay.headers.get('idempotent-replayed'), 'true');
-  assert.equal((await kc('GET', `/realms/env-a/orgs?search=${encodeURIComponent(body.name)}`)).length, 1, 'one organization');
+  assert.equal((await kc('GET', `/realms/${REALM_A}/orgs?search=${encodeURIComponent(body.name)}`)).length, 1, 'one organization');
   // the SDK's own retry key (12.4.0 sends one on every POST) goes the same way
   const viaSdk = await w.organizations.createOrganization({ name: `G8 sdk ${t}` }, { idempotencyKey: `${key}-sdk` });
   const viaSdk2 = await w.organizations.createOrganization({ name: `G8 sdk ${t}` }, { idempotencyKey: `${key}-sdk` });

@@ -11,9 +11,23 @@ export const SDK_SET = process.env.SDK_SET ?? 'pins';
 const sdkRequire = createRequire(new URL(SDK_SET === 'latest' ? '../sdk-latest/package.json' : '../package.json', import.meta.url));
 export const { WorkOS } = sdkRequire('@workos-inc/node');
 export const SDK_VERSION = sdkRequire('@workos-inc/node/package.json').version;
-export const EVIDENCE = new URL(`../evidence/${TARGET}${SDK_SET === 'latest' ? '-latest' : ''}/`, import.meta.url);
 
-export function stack() { return JSON.parse(readFileSync(new URL('local/stack.json', ROOT))); }
+/**
+ * TWERKOS_ENVS=env-a=env-m runs the suites' env-a against another environment (migration plan §10
+ * step 5: a migrated environment, with the WorkOS key and client ID). The target's entry is read
+ * from local/stack.json or, for env-m, from local/migration-rehearsal/env-m.json (run.mjs writes it).
+ */
+const ENV_MAP = Object.fromEntries((process.env.TWERKOS_ENVS ?? '').split(',').filter(Boolean).map((p) => p.split('=')));
+// a mapped run keeps its evidence apart: evidence/twerkos-env-m/
+const MAPPED = [...new Set(Object.values(ENV_MAP))].join('-');
+export const EVIDENCE = new URL(`../evidence/${TARGET}${MAPPED ? '-' + MAPPED : ''}${SDK_SET === 'latest' ? '-latest' : ''}/`, import.meta.url);
+export function stack() {
+  const s = JSON.parse(readFileSync(new URL('local/stack.json', ROOT)));
+  for (const [from, to] of Object.entries(ENV_MAP)) {
+    s.envs[from] = s.envs[to] ?? JSON.parse(readFileSync(new URL(`local/migration-rehearsal/${to}.json`, ROOT)));
+  }
+  return s;
+}
 
 let emulator;
 export async function emulatorInstance() {

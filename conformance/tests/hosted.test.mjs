@@ -4,12 +4,14 @@ import { test, after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { decodeJwt, SignJWT, generateKeyPair, exportJWK } from 'jose';
-import { environment, rejects, PASSWORD, EVIDENCE, ROOT } from '../lib/env.mjs';
+import { environment, rejects, PASSWORD, EVIDENCE, ROOT, stack } from '../lib/env.mjs';
 import { Wire } from '../lib/wire.mjs';
 import { verifyAccessToken, assertOauthError } from '../lib/checks.mjs';
 import { launch, context, keycloakPassword, pickOrganization, isWorkosHost } from '../lib/browser.mjs';
 import { outbound, tokens, sealSession, APP_DIRS } from '../lib/apps.mjs';
 import { writeFileSync, mkdirSync } from 'node:fs';
+// the Keycloak realms behind env-a and env-b (TWERKOS_ENVS can point them at another environment)
+const REALM_A = stack().envs['env-a'].realm, REALM_B = stack().envs['env-b'].realm;
 
 let browser;
 before(async () => { browser = await launch(); });
@@ -229,7 +231,7 @@ test('NC4 state altered in transit: the SDK rejects the callback and no session 
   // Redirected requests cannot be routed, so the final password POST is answered by walking its
   // redirect chain by hand (Keycloak -> bridge callback -> app callback) and altering the state.
   let tampered;
-  await ctx.route('https://env-a.localhost:8443/realms/env-a/login-actions/authenticate**', async (route) => {
+  await ctx.route(`https://env-a.localhost:8443/realms/${REALM_A}/login-actions/authenticate**`, async (route) => {
     if (route.request().method() !== 'POST') return route.continue();
     const resp = await route.fetch({ maxRedirects: 0 });
     const loc = resp.headers()['location'];

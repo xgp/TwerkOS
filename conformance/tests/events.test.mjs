@@ -3,11 +3,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { environment, uniqueEmail, PASSWORD, ROOT } from '../lib/env.mjs';
+import { environment, uniqueEmail, PASSWORD, ROOT, stack } from '../lib/env.mjs';
 import { suite, fails, tag, newUser, kc, kcUserId } from '../lib/suite.mjs';
 import { sql } from '../lib/checks.mjs';
 import { receiver } from '../lib/hook-receiver.mjs';
 import { eventSchemas, SPEC_VERSION } from '../lib/event-schemas.mjs';
+// the Keycloak realms behind env-a and env-b (TWERKOS_ENVS can point them at another environment)
+const REALM_A = stack().envs['env-a'].realm, REALM_B = stack().envs['env-b'].realm;
 
 const S = suite('events');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -134,19 +136,19 @@ test('E3 changes made outside the API reach the log through the listener', async
   const t = tag(), from = new Date(Date.now() - 1000).toISOString();
   // a user made and changed in the admin console
   const email = `console-${t}@example.test`;
-  const made = await kc('POST', '/admin/realms/env-a/users', { username: email, email, enabled: true, emailVerified: true, firstName: 'Con', lastName: 'Sole' }, { raw: true });
+  const made = await kc('POST', `/admin/realms/${REALM_A}/users`, { username: email, email, enabled: true, emailVerified: true, firstName: 'Con', lastName: 'Sole' }, { raw: true });
   const kcId = made.headers.get('location').split('/').pop();
-  await kc('PUT', `/admin/realms/env-a/users/${kcId}`, { firstName: 'Changed' });
+  await kc('PUT', `/admin/realms/${REALM_A}/users/${kcId}`, { firstName: 'Changed' });
   // an organization, a member, a role and a role grant made in Phase Two
-  const org = await kc('POST', '/realms/env-a/orgs', { name: `P2 ${t}`, domains: [`p2-${t}.example.test`] }, { raw: true });
+  const org = await kc('POST', `/realms/${REALM_A}/orgs`, { name: `P2 ${t}`, domains: [`p2-${t}.example.test`] }, { raw: true });
   const p2id = org.headers.get('location').split('/').pop();
-  await kc('PUT', `/realms/env-a/orgs/${p2id}`, { name: `P2 ${t}`, displayName: `P2 renamed ${t}` }, { ok: [204] });
-  await kc('PUT', `/realms/env-a/orgs/${p2id}/members/${kcId}`, undefined, { ok: [201] });
-  await kc('POST', `/realms/env-a/orgs/${p2id}/roles`, { name: `org-p2-${t}` }, { ok: [201] });
-  await kc('PUT', `/realms/env-a/orgs/${p2id}/roles/admin/users/${kcId}`, undefined, { ok: [201] });
-  await kc('DELETE', `/realms/env-a/orgs/${p2id}/members/${kcId}`, undefined, { ok: [204] });
-  await kc('DELETE', `/realms/env-a/orgs/${p2id}`, undefined, { ok: [204] });
-  await kc('DELETE', `/admin/realms/env-a/users/${kcId}`);
+  await kc('PUT', `/realms/${REALM_A}/orgs/${p2id}`, { name: `P2 ${t}`, displayName: `P2 renamed ${t}` }, { ok: [204] });
+  await kc('PUT', `/realms/${REALM_A}/orgs/${p2id}/members/${kcId}`, undefined, { ok: [201] });
+  await kc('POST', `/realms/${REALM_A}/orgs/${p2id}/roles`, { name: `org-p2-${t}` }, { ok: [201] });
+  await kc('PUT', `/realms/${REALM_A}/orgs/${p2id}/roles/admin/users/${kcId}`, undefined, { ok: [201] });
+  await kc('DELETE', `/realms/${REALM_A}/orgs/${p2id}/members/${kcId}`, undefined, { ok: [204] });
+  await kc('DELETE', `/realms/${REALM_A}/orgs/${p2id}`, undefined, { ok: [204] });
+  await kc('DELETE', `/admin/realms/${REALM_A}/users/${kcId}`);
   const all = await eventsSince(w, ALL, from);
   // membership events carry IDs only: find this test's user and organization first
   const ids = all.filter((e) => JSON.stringify(e).includes(t) && ['user.created', 'organization.created'].includes(e.event)).map((e) => e.data.id);
@@ -193,12 +195,12 @@ test('E4 webhook endpoints: create (secret), list, get, update, delete; E-N3 the
     if (bad.startsWith('http://')) { await w.webhooks.deleteWebhookEndpoint({ id: e.body.id }); continue; } // the local environments allow http receivers (workos.webhooks.allow_http); env-b below, with the setting removed, does not
     assert.deepEqual(e.body, { message: 'The `endpoint_url` must be an HTTPS URL', code: 'invalid_url' });
   }
-  await kc('PUT', '/admin/realms/env-b/workos/config', { config: { 'webhooks.allow-http': null } });
+  await kc('PUT', `/admin/realms/${REALM_B}/workos/config`, { config: { 'webhooks.allow-http': null } });
   try {
     const b = await environment('env-b');
     const e = await fails(() => b.workos.webhooks.createWebhookEndpoint({ endpointUrl: `http://hooks-${t}.example.test/hook`, events: ['user.created'] }), 422, 'invalid_url');
     assert.equal(e.message, 'The `endpoint_url` must be an HTTPS URL');
-  } finally { await kc('PUT', '/admin/realms/env-b/workos/config', { config: { 'webhooks.allow-http': 'true' } }); }
+  } finally { await kc('PUT', `/admin/realms/${REALM_B}/workos/config`, { config: { 'webhooks.allow-http': 'true' } }); }
   const unknown = await raw('POST', '/webhook_endpoints', { body: { endpoint_url: `${url}2`, events: ['nope.nope'] } });
   assert.deepEqual(unknown.body, { code: 'invalid_request_parameters', message: 'Validation failed', errors: [{ code: 'unknown_event_type', message: '`nope.nope` is not a supported event type' }] });
   const none = await raw('POST', '/webhook_endpoints', { body: { endpoint_url: `${url}3`, events: [] } });
@@ -303,9 +305,9 @@ test('E6 delivery is durable: a failing endpoint is retried with back-off, and a
   } finally { await up.close(); }
   await w.webhooks.deleteWebhookEndpoint({ id: down.id });
   // G7: the realm's listener is still there, and still hears the admin console
-  assert.ok((await kc('GET', '/admin/realms/env-a/events/config')).eventsListeners.includes('ext-event-workos'));
+  assert.ok((await kc('GET', `/admin/realms/${REALM_A}/events/config`)).eventsListeners.includes('ext-event-workos'));
   const from = new Date(Date.now() - 1000).toISOString();
-  await kc('POST', '/admin/realms/env-a/users', { username: `after-${t}@example.test`, email: `after-${t}@example.test`, enabled: true });
+  await kc('POST', `/admin/realms/${REALM_A}/users`, { username: `after-${t}@example.test`, email: `after-${t}@example.test`, enabled: true });
   assert.ok((await w.events.listEvents({ events: ['user.created'], rangeStart: from })).data.some((e) => e.data.email === `after-${t}@example.test`));
   save();
 });
@@ -347,6 +349,6 @@ test('E-N1, E-N2, E-N4, E-N6 event negative cases', async () => {
   await fails(() => um.sendInvitation({ email: u.email, organizationId: o.id, roleSlug: 'no-such-role' }), 400, 'invalid_role');
   const evs = (await eventsSince(w, ['organization.created', 'organization_domain.created', 'organization_membership.created', 'invitation.created'], from)).filter((e) => JSON.stringify(e).includes(t) || JSON.stringify(e).includes(u.id));
   assert.deepEqual(evs.map((e) => e.event), ['organization.created'], 'only the write that succeeded');
-  assert.equal(await kcUserId('env-a', u.email) !== undefined, true);
+  assert.equal(await kcUserId(REALM_A, u.email) !== undefined, true);
   save();
 });

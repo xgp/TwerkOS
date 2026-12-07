@@ -10,6 +10,8 @@ import { verifyAccessToken } from '../lib/checks.mjs';
 import { launch, context, keycloakPassword } from '../lib/browser.mjs';
 import { kc, createUser } from '../../stack/setup/kc.mjs';
 import { writeFileSync, mkdirSync } from 'node:fs';
+// the Keycloak realms behind env-a and env-b (TWERKOS_ENVS can point them at another environment)
+const REALM_A = stack().envs['env-a'].realm, REALM_B = stack().envs['env-b'].realm;
 
 let browser;
 before(async () => { browser = await launch(); });
@@ -58,7 +60,7 @@ test('P1 connection_id sends the browser to that IdP; organization_id of an orga
     const r = await run(url);
     const hit = r.navigations.find((n) => n.includes(`https://idp.localhost:8443${idpPath}`));
     assert.ok(hit, `${label} reached ${idpPath}: ${r.navigations.join(' | ')}`);
-    assert.ok(!r.navigations.some((n) => n.includes('/realms/env-a/login-actions')), `${label}: hosted page skipped`);
+    assert.ok(!r.navigations.some((n) => n.includes(`/realms/${REALM_A}/login-actions`)), `${label}: hosted page skipped`);
     out[label] = r.navigations;
   }
   save('P1', out);
@@ -134,7 +136,7 @@ test('P5 listConnections shows each enterprise connection with its organization,
 test('P7 just-in-time provisioning off (admin UI): a new SSO user of the verified domain is refused with organization_membership_required; on again, provisioned', async () => {
   const env = await environment('env-a');
   const c = (await connections(env)).globex;
-  const jit = (on) => kc('PUT', `/admin/realms/env-a/workos/dashboard/organizations/${c.organizationId}/jit`, { sso_jit: on });
+  const jit = (on) => kc('PUT', `/admin/realms/${REALM_A}/workos/dashboard/organizations/${c.organizationId}/jit`, { sso_jit: on });
   const who = uniqueEmail('jit', 'globex.test');
   await createUser('corp', { email: who, password: PASSWORD, first: 'Jit', last: 'User' });
   await jit(false);
@@ -180,13 +182,13 @@ test('N-P enterprise sign-in matching an existing account whose email is unverif
   ctx.on('request', (r) => { if (r.url().startsWith('http://localhost:3999/')) landed = r.url(); });
   await page.goto(url);
   await corpLogin(email)(page);
-  await page.waitForURL('https://env-a.localhost:8443/realms/env-a/**');
+  await page.waitForURL(`https://env-a.localhost:8443/realms/${REALM_A}/**`);
   await page.waitForLoadState('networkidle');
   const text = await page.innerText('body');
   assert.ok(/already exists|Account already exists|link/i.test(text), `Keycloak asks to confirm the existing account: ${text.slice(0, 200)}`);
   assert.equal(landed, undefined, 'no code issued');
-  const users = await kc('GET', `/admin/realms/env-a/users?email=${encodeURIComponent(email)}&exact=true`);
-  const links = await kc('GET', `/admin/realms/env-a/users/${users[0].id}/federated-identity`);
+  const users = await kc('GET', `/admin/realms/${REALM_A}/users?email=${encodeURIComponent(email)}&exact=true`);
+  const links = await kc('GET', `/admin/realms/${REALM_A}/users/${users[0].id}/federated-identity`);
   assert.deepEqual(links, [], 'not linked');
   save('N-P-existing-unverified', { page: text.slice(0, 400), navigations: record.navigations, federatedIdentities: links });
   await ctx.close();

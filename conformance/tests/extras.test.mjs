@@ -1,10 +1,12 @@
 // X1–X4 and their negative cases (.dev/next-scope-criteria.md §6), through the unchanged SDK.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { environment, uniqueEmail, PASSWORD } from '../lib/env.mjs';
+import { environment, uniqueEmail, PASSWORD, stack } from '../lib/env.mjs';
 import { suite, fails, tag, newUser, kc, kcUserId } from '../lib/suite.mjs';
 import { sql, waitMail } from '../lib/checks.mjs';
 import { launch, context } from '../lib/browser.mjs';
+// the Keycloak realms behind env-a and env-b (TWERKOS_ENVS can point them at another environment)
+const REALM_A = stack().envs['env-a'].realm, REALM_B = stack().envs['env-b'].realm;
 
 const S = suite('extras');
 const CB = 'http://localhost:3999/callback';
@@ -49,7 +51,7 @@ test('X1 standalone SSO API: authorize by connection and by organization, getPro
     const r = await fresh(url, corpLogin(email));
     assert.ok(r.landed?.searchParams.get('code'), `${label}: ${r.html} ${r.navigations.join(' | ')}`);
     assert.equal(r.landed.searchParams.get('state'), `state-${label}`);
-    assert.ok(!r.navigations.some((n) => n.includes('/realms/env-a/login-actions/authenticate')), 'straight to the identity provider, no hosted page');
+    assert.ok(!r.navigations.some((n) => n.includes(`/realms/${REALM_A}/login-actions/authenticate`)), 'straight to the identity provider, no hosted page');
     const { accessToken, profile } = await w.sso.getProfileAndToken({ code: r.landed.searchParams.get('code'), clientId: env.clientId });
     const conn = label.includes('SAML') ? initech : globex;
     assert.equal(profile.object, 'profile');
@@ -252,7 +254,7 @@ test('X4 provider=MicrosoftOAuth, GitHubOAuth and AppleOAuth route to the provid
     assert.ok(!record.navigations.some((n) => n.includes('/login-actions/authenticate')), `${provider}: the hosted page is skipped`);
     const q = hit.searchParams;
     out[provider] = { reached: `${hit.origin}${hit.pathname}`, redirect_uri: q.get('redirect_uri'), client_id: q.get('client_id') };
-    if (q.get('redirect_uri')) assert.match(q.get('redirect_uri'), new RegExp(`^https://env-b\\.localhost:8443/realms/env-b/broker/[a-z]+/endpoint$`));
+    if (q.get('redirect_uri')) assert.match(q.get('redirect_uri'), new RegExp(`^https://env-b\\.localhost:8443/realms/${REALM_B}/broker/[a-z]+/endpoint$`));
     await ctx.close();
   }
   // env-a has none of them (Google only)

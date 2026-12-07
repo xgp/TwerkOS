@@ -113,7 +113,10 @@ async function prepare() {
   const oidc = conns.find((c) => c.connection_type === 'GenericOIDC');
   const acs = `https://${SSO_HOST}:8443/sso/saml/acs/${externalKey(saml.id)}`;
   const spEntity = `https://auth.workos.example/${externalKey(saml.id)}`;
+  // SAML: the ACS URL is on a customer domain that moves with DNS (the SSO host): nothing to change.
+  // OIDC: the redirect URI is on WorkOS's host; the IdP admin added the new URL next to it (D-80).
   const redirect = `https://${SSO_HOST}:8443/sso/oidc/callback/${externalKey(oidc.id)}`;
+  const workosRedirect = `https://auth.workos.example/sso/oidc/callback/${externalKey(oidc.id)}`;
   for (const id of [spEntity, 'rehearsal-oidc']) {
     const found = (await kc('GET', `/admin/realms/corp/clients?clientId=${encodeURIComponent(id)}`)).body;
     for (const c of found) await kc('DELETE', `/admin/realms/corp/clients/${c.id}`);
@@ -123,10 +126,12 @@ async function prepare() {
     attributes: { saml_assertion_consumer_url_post: acs, 'saml.server.signature': 'true', 'saml.client.signature': 'false', 'saml.assertion.signature': 'true', saml_name_id_format: 'email', 'saml.force.name.id.format': 'true' },
     protocolMappers: ['email', 'firstName', 'lastName'].map((a) => ({ name: a, protocol: 'saml', protocolMapper: 'saml-user-property-mapper', config: { 'user.attribute': a, 'attribute.name': a, 'attribute.nameformat': 'Basic' } })),
   });
-  await kc('POST', '/admin/realms/corp/clients', { clientId: 'rehearsal-oidc', protocol: 'openid-connect', enabled: true, publicClient: false, secret: 'rehearsal-oidc-secret', redirectUris: [redirect], standardFlowEnabled: true });
-  const corpUser = (await kc('GET', '/admin/realms/corp/users?exact=true&username=sso-user%40acme-r.test')).body[0];
-  if (corpUser) await kc('DELETE', `/admin/realms/corp/users/${corpUser.id}`);
-  await kc('POST', '/admin/realms/corp/users', { username: 'sso-user@acme-r.test', email: 'sso-user@acme-r.test', firstName: 'Sso', lastName: 'User', enabled: true, emailVerified: true, credentials: [{ type: 'password', value: 'Corp-Sso-Passw0rd!', temporary: false }] });
+  await kc('POST', '/admin/realms/corp/clients', { clientId: 'rehearsal-oidc', protocol: 'openid-connect', enabled: true, publicClient: false, secret: 'rehearsal-oidc-secret', redirectUris: [workosRedirect, redirect], standardFlowEnabled: true });
+  for (const [em, first] of [['sso-user@acme-r.test', 'Sso'], ['sso-oidc@globex-r.test', 'Oidc']]) {
+    const existing = (await kc('GET', `/admin/realms/corp/users?exact=true&username=${encodeURIComponent(em)}`)).body[0];
+    if (existing) await kc('DELETE', `/admin/realms/corp/users/${existing.id}`);
+    await kc('POST', '/admin/realms/corp/users', { username: em, email: em, firstName: first, lastName: 'User', enabled: true, emailVerified: true, credentials: [{ type: 'password', value: 'Corp-Sso-Passw0rd!', temporary: false }] });
+  }
   // the connection file the operator gets from the WorkOS dashboard or support (§6.6)
   const file = {
     [saml.id]: {
@@ -135,9 +140,14 @@ async function prepare() {
       idp_sso_url: 'https://idp.localhost:8443/realms/corp/protocol/saml',
       attribute_map: { email: 'email', first_name: 'firstName', last_name: 'lastName' },
     },
-    [oidc.id]: { type: 'oidc', redirect_uri: redirect, discovery_url: 'http://keycloak:8080/realms/corp/.well-known/openid-configuration', client_id: 'rehearsal-oidc', client_secret: 'rehearsal-oidc-secret' },
+    [oidc.id]: { type: 'oidc', redirect_uri: workosRedirect, discovery_url: 'http://keycloak:8080/realms/corp/.well-known/openid-configuration', client_id: 'rehearsal-oidc', client_secret: 'rehearsal-oidc-secret' },
   };
   fs.writeFileSync(path.join(dir, 'connection-file.json'), JSON.stringify(file, null, 2), { mode: 0o600 });
+  // the conformance suite's entry for env-m (TWERKOS_ENVS=env-a=env-m): the WorkOS key and client ID
+  fs.writeFileSync(path.join(dir, 'env-m.json'), JSON.stringify({
+    realm: REALM, host: 'env-m.localhost', origin: ENV, port: 8443, https: true, clientId: CLIENT_ID,
+    issuer: `${ENV}/user_management/${CLIENT_ID}`, apiKey: KEY, orgs: {}, users: {},
+  }, null, 2), { mode: 0o600 });
   fs.writeFileSync(path.join(dir, 'ids.json'), JSON.stringify({ saml: saml.id, oidc: oidc.id, acs, redirect, spEntity, clientId: CLIENT_ID, itContact: it.status }, null, 2));
   record('1-seed', 'emulator seeded: 3 organizations, 50 users, 2 connections, 1 webhook endpoint, 2 pending invitations', orgs.length === 3 && conns.length === 2);
   record('prepare', 'env-m bound, SSO host alias, application with the WorkOS client ID, corp IdP clients, connection file', true);
@@ -216,14 +226,39 @@ async function signin() {
 
 async function ssoSignin() {
   const ids = JSON.parse(fs.readFileSync(path.join(dir, 'ids.json'), 'utf8'));
+  await ssoFlow('SAML', ids.saml, ids.acs, 'sso-user@acme-r.test', 'the IdP posted the SAML response to the legacy ACS URL (the AuthnRequest named it; corp registers no other)');
+  await oidcBackChannel(ids.oidc);
+  const before = (await mig('GET', `/connections/${ids.oidc}`)).body;
+  record('4-signin', 'the OIDC connection (redirect URI on WorkOS\'s host) needs the IdP admin to add the new URL', before.status !== 'no_change' && before.new_url === ids.redirect, { status: before.status, new_url: before.new_url });
+  await ssoFlow('OIDC', ids.oidc, ids.redirect, 'sso-oidc@globex-r.test', 'the IdP redirected to the new callback URL on the SSO host, not to WorkOS\'s (the authorization request named it)');
+}
+
+/**
+ * The stack's corporate IdP publishes only its browser host (idp.localhost) in discovery, which the
+ * Keycloak container cannot reach; bin/poc setup splits globex-oidc's URLs the same way. The imported
+ * provider's back-channel URLs (token, userinfo, JWKS) are pointed at the internal host. A stack
+ * artifact, not a migration step: a real IdP's discovery URLs are reachable from both sides.
+ */
+async function oidcBackChannel(connId) {
+  const alias = connId.toLowerCase().replace('_', '-');
+  const idp = (await kc('GET', `/admin/realms/${REALM}/identity-provider/instances/${alias}`)).body;
+  const internal = (u) => u && u.replace('https://idp.localhost:8443', 'http://keycloak:8080');
+  for (const k of ['tokenUrl', 'userInfoUrl', 'jwksUrl']) idp.config[k] = internal(idp.config[k]);
+  // Keycloak asks for the secret again when the token URL changes (it returns it masked)
+  idp.config.clientSecret = JSON.parse(fs.readFileSync(path.join(dir, 'connection-file.json'), 'utf8'))[connId].client_secret;
+  await kc('PUT', `/admin/realms/${REALM}/identity-provider/instances/${alias}`, idp);
+}
+
+async function ssoFlow(kind, connId, legacyUrl, username, legacyCheck) {
+  const step = '4-signin';
   const { chromium } = require('playwright');
   const browser = await chromium.launch({ channel: 'chrome', headless: !process.env.HEADED });
   const ctx = await browser.newContext({ ignoreHTTPSErrors: true });
   const page = await ctx.newPage();
-  const posts = [];
+  const seen = [];
   const navs = [];
   page.on('request', (rq) => {
-    if (rq.method() === 'POST') posts.push(rq.url());
+    seen.push(rq.method() + ' ' + rq.url());
     if (rq.isNavigationRequest()) navs.push(rq.method() + ' ' + rq.url().slice(0, 160));
   });
   // the app's callback: a listener on its port takes the code (a redirect's target is not routable)
@@ -234,12 +269,16 @@ async function ssoSignin() {
     rs.end('ok');
   });
   await new Promise((r) => server.listen(Number(new URL(CALLBACK).port), '127.0.0.1', r));
+  const done = async () => {
+    await browser.close();
+    server.close();
+  };
   try {
     const u = new URL(`${ENV}/sso/authorize`);
-    u.search = new URLSearchParams({ connection: ids.saml, client_id: CLIENT_ID, redirect_uri: CALLBACK, response_type: 'code', state: 'rehearsal' }).toString();
+    u.search = new URLSearchParams({ connection: connId, client_id: CLIENT_ID, redirect_uri: CALLBACK, response_type: 'code', state: 'rehearsal' }).toString();
     await page.goto(u.toString());
     await page.waitForURL(/idp\.localhost.*\/realms\/corp\//, { timeout: 30_000 });
-    await page.fill('#username', 'sso-user@acme-r.test');
+    await page.fill('#username', username);
     await page.fill('#password', 'Corp-Sso-Passw0rd!');
     await page.click('#kc-login');
     // first sign-in: the broker may ask to review the profile
@@ -251,30 +290,26 @@ async function ssoSignin() {
       await sleep(500);
     }
   } catch (e) {
-    record('4-signin', 'SSO sign-in through the legacy ACS URL', false, { error: String(e).slice(0, 300), url: page.url() });
-    await page.screenshot({ path: path.join(dir, 'sso-failure.png') }).catch(() => {});
-    await browser.close();
-    server.close();
+    record(step, `${kind} sign-in through the migrated SSO URL`, false, { error: String(e).slice(0, 300), url: page.url() });
+    await page.screenshot({ path: path.join(dir, `sso-failure-${kind}.png`) }).catch(() => {});
+    await done();
     return;
   }
   if (!code) {
-    await page.screenshot({ path: path.join(dir, 'sso-failure.png') }).catch(() => {});
-    record('4-signin', 'SSO stopped at', false, { navs: navs.slice(-6), text: (await page.locator('body').innerText().catch(() => '')).slice(0, 400) });
+    await page.screenshot({ path: path.join(dir, `sso-failure-${kind}.png`) }).catch(() => {});
+    record(step, `${kind} SSO stopped at`, false, { navs: navs.slice(-6), text: (await page.locator('body').innerText().catch(() => '')).slice(0, 400) });
   }
-  await browser.close();
-  server.close();
-  const throughLegacy = posts.some((p) => p.startsWith(ids.acs));
-  record('4-signin', 'the IdP posted the SAML response to the legacy ACS URL (the AuthnRequest named it; corp registers no other)', throughLegacy, { acs: ids.acs });
-  if (!code) {
-    record('4-signin', 'SSO sign-in through the legacy ACS URL', false, { posts });
-    return;
-  }
+  await done();
+  const throughLegacy = seen.some((p) => p.split(' ')[1].startsWith(legacyUrl));
+  record(step, legacyCheck, throughLegacy, { url: legacyUrl });
+  record(step, `${kind}: the browser was never sent to WorkOS's SSO URLs`, !seen.some((p) => p.includes('auth.workos.example/sso/')));
+  if (!code) return;
   const t = await twerkos('POST', '/sso/token', { client_id: CLIENT_ID, client_secret: KEY, grant_type: 'authorization_code', code });
-  record('4-signin', 'SSO sign-in through the legacy ACS URL: the profile carries the WorkOS connection ID', t.status === 200 && t.body.profile?.connection_id === ids.saml, {
+  record(step, `${kind} sign-in through the migrated SSO URL: the profile carries the WorkOS connection ID`, t.status === 200 && t.body.profile?.connection_id === connId, {
     status: t.status, connection_id: t.body.profile?.connection_id, email: t.body.profile?.email,
   });
-  const c = (await mig('GET', `/connections/${ids.saml}`)).body;
-  record('4-signin', 'the SSO tracker marks the connection verified on its new URL', c.status === 'verified', { status: c.status, verified_url: c.verified_url });
+  const c = (await mig('GET', `/connections/${connId}`)).body;
+  record(step, `the SSO tracker marks the ${kind} connection verified on its new URL`, c.status === 'verified', { status: c.status, verified_url: c.verified_url });
 }
 
 // ------------------------------------------------------------------ step 5: the WorkOS SDK, unchanged
@@ -360,7 +395,33 @@ async function startCutover() {
   record('6-cutover', 'imported webhook endpoint enabled at cutover, with its WorkOS secret', hooks.length === 1 && hooks[0].status === 'enabled');
 }
 
-const phases = { prepare, import: importViaApi, imported: awaitImported, sync, signin, sdk, cutover };
+// ------------------------------------------------------------------ the conformance suites against env-m
+
+/**
+ * After the rehearsal: give env-m the stack-local settings bin/poc setup gives env-a..env-d (SMTP to
+ * Mailpit, the password policy and brute-force settings, http webhook receivers, the test DNS
+ * resolver), so conformance/ (TWERKOS_ENVS=env-a=env-m) tests the migrated data and not the setup.
+ */
+async function conformanceReady() {
+  const realm = (await kc('GET', `/admin/realms/${REALM}`)).body;
+  await kc('PUT', `/admin/realms/${REALM}`, {
+    ...realm,
+    verifyEmail: true, resetPasswordAllowed: true, registrationAllowed: true,
+    passwordPolicy: 'length(10) and notEmail(undefined) and notUsername(undefined) and maxLength(72)',
+    bruteForceProtected: true, failureFactor: 5, permanentLockout: false, waitIncrementSeconds: 60, maxFailureWaitSeconds: 900, quickLoginCheckMilliSeconds: 0,
+    smtpServer: { host: 'mailpit', port: '1025', from: `noreply@${REALM}.localhost`, fromDisplayName: REALM },
+  });
+  await kc('PUT', `/admin/realms/${REALM}/workos/config`, { config: { 'webhooks.allow-http': 'true', 'webhooks.retry-seconds': '2,2,4', 'dns-resolver': 'dns://host.docker.internal:5354' } });
+  // the suite's apps are the customer's apps: the redirect URIs env-a's application has, as an
+  // operator copies them from the WorkOS dashboard
+  const a = (await kc('GET', '/admin/realms/env-a/clients?clientId=client_01TWERK0SENVA0000000000AAA')).body[0];
+  const redirects = JSON.parse(a.attributes['workos.redirect_uris'] ?? '[]');
+  const logouts = JSON.parse(a.attributes['workos.logout_redirect_uris'] ?? '[]');
+  await kc('POST', `/admin/realms/${REALM}/workos/applications`, { client_id: CLIENT_ID, name: 'Rehearsal app', redirect_uris: [CALLBACK, ...redirects], logout_redirect_uris: logouts });
+  console.log('env-m has the stack-local settings; run conformance/ with TWERKOS_ENVS=env-a=env-m');
+}
+
+const phases = { prepare, import: importViaApi, imported: awaitImported, sync, signin, sdk, cutover, 'conformance-ready': conformanceReady };
 for (const p of process.argv.slice(2)) {
   if (!phases[p]) throw new Error('unknown phase ' + p + '; phases: ' + Object.keys(phases).join(', '));
   console.log(`--- ${p}`);

@@ -2,12 +2,14 @@
 import { test, after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { decodeJwt, decodeProtectedHeader } from 'jose';
-import { environment, rejects, uniqueEmail, PASSWORD, EVIDENCE } from '../lib/env.mjs';
+import { environment, rejects, uniqueEmail, PASSWORD, EVIDENCE, stack } from '../lib/env.mjs';
 import { Wire } from '../lib/wire.mjs';
 import { assertOauthError } from '../lib/checks.mjs';
 import { launch, context, keycloakPassword } from '../lib/browser.mjs';
 import { sealSession } from '../lib/apps.mjs';
 import { writeFileSync, mkdirSync } from 'node:fs';
+// the Keycloak realms behind env-a and env-b (TWERKOS_ENVS can point them at another environment)
+const REALM_A = stack().envs['env-a'].realm, REALM_B = stack().envs['env-b'].realm;
 
 let browser;
 before(async () => { browser = await launch(); });
@@ -116,7 +118,7 @@ test('N-E one environment\'s client ID on the other\'s hostname: authorize, JWKS
   assert.equal(disc.status, 404);
   assert.equal(auth.status, 400); assert.equal(auth.headers.get('location'), null); assert.equal(auth.headers.get('x-workos-error'), 'client_id_invalid');
   // path-based access to the other realm on this host is refused too
-  const viaPath = await fetch(`${b.origin}/realms/env-a/workos/sso/jwks/${a.clientId}`);
+  const viaPath = await fetch(`${b.origin}/realms/${REALM_A}/workos/sso/jwks/${a.clientId}`);
   assert.equal(viaPath.status, 404);
   save('N-E-cross-host', { jwks: jwks.status, discovery: disc.status, authorize: { status: auth.status, location: auth.headers.get('location'), error: auth.headers.get('x-workos-error') }, otherRealmByPath: viaPath.status });
 });
