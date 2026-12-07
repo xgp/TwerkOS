@@ -17,8 +17,8 @@ OpenID Connect app and WorkOS's AuthKit example, in about ten minutes.
 
 *A one-minute tour of the quickstart's demo, at 1.5× speed. [Full-quality video (MP4)](docs/images/demo.mp4).*
 
-**Narrated videos:** [a three-minute walkthrough of TwerkOS](YOUTUBE_URL_WALKTHROUGH) ·
-[migrating from WorkOS, in four and a half minutes](YOUTUBE_URL_MIGRATION)
+**Narrated videos:** [a three-minute walkthrough of TwerkOS](https://youtu.be/geaFM2q8nUs) ·
+[migrating from WorkOS, in four and a half minutes](https://youtu.be/PWrVoE1HgZk)
 
 ---
 
@@ -80,9 +80,9 @@ invitation or webhook, and imported webhook endpoints stay disabled until cutove
 a spare environment, see what came across and what each app and SSO connection would have to change,
 then delete the environment ([Try it first](docs/migrating-from-workos.md#try-it-first)).
 
-[![The Migration section's status page after an import: 118 records mirrored, the live sync following WorkOS](docs/images/admin-migration.png)](YOUTUBE_URL_MIGRATION)
+[![The Migration section's status page after an import: 118 records mirrored, the live sync following WorkOS](docs/images/admin-migration.png)](https://youtu.be/PWrVoE1HgZk)
 
-*The migration video: the Migration section run against WorkOS's emulator, narrated. [Watch on YouTube](YOUTUBE_URL_MIGRATION).*
+*The migration video: the Migration section run against WorkOS's emulator, narrated. [Watch on YouTube](https://youtu.be/PWrVoE1HgZk).*
 
 ## Documentation
 

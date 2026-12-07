@@ -10,9 +10,9 @@ You do it from the admin UI's **Migration** section (team members who can manage
 environment), or with the same calls under `/admin/realms/{realm}/workos/migration`
 ([extension/README.md](../extension/README.md)).
 
-[![The Migration section's status page after an import](images/admin-migration.png)](YOUTUBE_URL_MIGRATION)
+[![The Migration section's status page after an import](images/admin-migration.png)](https://youtu.be/PWrVoE1HgZk)
 
-*A narrated tour of the Migration section, four and a half minutes. [Watch on YouTube](YOUTUBE_URL_MIGRATION).*
+*A narrated tour of the Migration section, four and a half minutes. [Watch on YouTube](https://youtu.be/PWrVoE1HgZk).*
 
 ## Try it first
 
