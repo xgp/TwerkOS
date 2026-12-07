@@ -305,7 +305,10 @@ a registry repository and CI credentials.
 `QUAY_ROBOT_TOKEN`. `.github/workflows/image.yml` publishes every push to `main` for amd64 and arm64,
 tagged with the UTC timestamp and `latest`. The quickstart pulls `latest`.
 
-## 16. Migration from WorkOS: the owner's decisions O-1 to O-9 (plan §3): open, defaults in use
+## 16. Migration from WorkOS: the owner's decisions O-1 to O-9 (plan §3): decided (2026-12-07)
+
+The owner accepted every default below, and D-79 (an imported SP signing key turns signed
+AuthnRequests on) and D-80 (requests name the new URL when the WorkOS one is not served here) as built.
 
 The migration was built with every default of [migration-implementation-plan.md](migration-implementation-plan.md)
 §3, unanswered: imports and the sync emit no events or webhooks (O-1); imported webhook endpoints are
