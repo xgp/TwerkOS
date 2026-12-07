@@ -35,7 +35,7 @@
         "idp_entity_id": { "type": "string" },
         "idp_sso_url": { "$ref": "#/$defs/url" },
         "idp_certificate": { "$ref": "#/$defs/pem", "description": "The IdP's signing certificate, when there is no metadata" },
-        "sp_signing_key_pair": { "$ref": "#/$defs/keyPair" },
+        "sp_signing_key_pair": { "$ref": "#/$defs/keyPair", "description": "The SP signing key pair the connection used on WorkOS; its AuthnRequests are then signed with it" },
         "sp_encryption_key_pairs": { "type": "array", "items": { "$ref": "#/$defs/keyPair" } },
         "encrypts_assertions": { "type": "boolean", "description": "The IdP encrypts assertions: without an encryption key pair the connection is blocked until the IdP takes the new certificate" },
         "attribute_map": {

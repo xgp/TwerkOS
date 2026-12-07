@@ -92,12 +92,16 @@ public class WorkOSSamlEndpoint extends SAMLEndpoint {
                       realm.getName()))
               .toString();
       String legacy = config.getConfig().get(ConnectionImport.LEGACY_ACS_URL);
+      // the URL requests name (D-80): the new URL on the SSO host when the WorkOS one is not ours
+      String named = LegacySso.requestUrl(session, realm, config, legacy);
+      String dest = statusResponse.getDestination();
       boolean ok =
-          destinationValidator.validate(expected, statusResponse.getDestination())
-              || (legacy != null
+          destinationValidator.validate(expected, dest)
+              || (dest != null
+                  && legacy != null
                   && !legacy.isBlank()
-                  && statusResponse.getDestination() != null
-                  && destinationValidator.validate(legacy, statusResponse.getDestination()));
+                  && destinationValidator.validate(legacy, dest))
+              || (dest != null && named != null && destinationValidator.validate(named, dest));
       if (!ok) {
         event.event(EventType.IDENTITY_PROVIDER_RESPONSE);
         event.detail(Details.REASON, Errors.INVALID_DESTINATION);

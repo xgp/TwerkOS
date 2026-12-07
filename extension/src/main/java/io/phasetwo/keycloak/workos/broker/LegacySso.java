@@ -2,7 +2,9 @@ package io.phasetwo.keycloak.workos.broker;
 
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.Directory;
+import io.phasetwo.keycloak.workos.core.Hostnames;
 import io.phasetwo.keycloak.workos.core.migration.ConnectionImport;
+import io.phasetwo.keycloak.workos.core.migration.SsoTracker;
 import io.phasetwo.keycloak.workos.util.Json;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedMap;
@@ -15,6 +17,7 @@ import org.keycloak.broker.provider.IdentityProvider;
 import org.keycloak.broker.provider.IdentityProviderFactory;
 import org.keycloak.models.IdentityProviderModel;
 import org.keycloak.models.KeycloakSession;
+import org.keycloak.models.RealmModel;
 
 /**
  * WorkOS's SSO URLs of migrated connections ({@code /sso/saml/acs/{key}}, {@code
@@ -40,6 +43,23 @@ public final class LegacySso {
         .filter(i -> key.equals(i.getConfig().get(ConnectionImport.EXTERNAL_KEY)))
         .findFirst()
         .orElse(null);
+  }
+
+  /**
+   * The SSO URL a migrated connection's requests name (D-80): the URL the IdP has registered ({@code
+   * legacy}) when this environment serves its host (a customer domain that moves with DNS);
+   * otherwise the new URL on the SSO host, which the IdP admin adds ({@link SsoTracker#newUrl}). A
+   * URL on WorkOS's own host is never named: the IdP would send the browser back to WorkOS.
+   */
+  public static String requestUrl(
+      KeycloakSession session, RealmModel realm, IdentityProviderModel idp, String legacy) {
+    if (legacy == null || legacy.isBlank()) return null;
+    try {
+      if (Hostnames.serves(realm, URI.create(legacy.trim()).getHost())) return legacy.trim();
+    } catch (IllegalArgumentException e) {
+      // not a URL: fall through to the new one
+    }
+    return new SsoTracker(new Ctx(session, realm)).newUrl(idp);
   }
 
   /** WorkOS's error envelope for an unknown connection. */

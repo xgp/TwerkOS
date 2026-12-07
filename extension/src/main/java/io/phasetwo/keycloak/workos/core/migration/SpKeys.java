@@ -15,14 +15,15 @@ import org.keycloak.models.IdentityProviderModel;
  * Keycloak key of the realm, named after the provider: passive keys are never chosen to sign
  * tokens or encrypt, but Keycloak's SAML broker tries every enabled encryption key when it decrypts
  * an assertion ({@code SAMLDecryptionKeysLocator}, KC 26.8), so the IdP keeps encrypting to the
- * certificate it has. The signing key's ID is kept on the provider ({@link #SIGNING_KID}), and
- * {@code workos-saml} signs its AuthnRequests and publishes its metadata with it.
+ * certificate it has. The signing key's component ID is kept on the provider ({@link
+ * #SIGNING_KID}), signed AuthnRequests are turned on, and {@code workos-saml} signs its
+ * AuthnRequests and logout requests and publishes its metadata with that key (D-79).
  *
  * <p>The private keys go straight into the key components, as Keycloak stores its own; they are
  * never logged or returned.
  */
 public final class SpKeys {
-  /** IdP config: the kid of the provider's own SP signing key. */
+  /** IdP config: the component ID of the provider's own SP signing key. */
   public static final String SIGNING_KID = "workosSpSigningKid";
 
   /** IdP config: the IdP encrypts assertions and no encryption key pair was given. */
@@ -48,7 +49,9 @@ public final class SpKeys {
               String.valueOf(kp.get("certificate")),
               "RS256");
       c.put(SIGNING_KID, k.getId());
-      notes.add("SP signing key pair imported");
+      // the reason to carry a signing key over: the IdP checks the requests it signs
+      c.put("wantAuthnRequestsSigned", "true");
+      notes.add("SP signing key pair imported; AuthnRequests are signed with it");
     }
     int enc = 0;
     if (entry.get("sp_encryption_key_pairs") instanceof List<?> l)

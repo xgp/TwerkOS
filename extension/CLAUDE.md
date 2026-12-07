@@ -73,7 +73,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   issuer host.
 - `broker/` — `workos-saml` and `workos-oidc` identity providers (Keycloak's, answering on WorkOS's
   SSO URLs too) and `LegacySso`, the `/sso/saml/acs|metadata/{key}` and `/sso/oidc/callback/{key}`
-  routes, which hand the browser on to the broker endpoint (D-75).
+  routes, which hand the browser on to the broker endpoint (D-75); `SpSigningKey`, the session wrapper
+  that makes an imported SP signing key the one Keycloak's SAML broker signs with (D-79).
 - `auth/` — the sign-in extensions of the admin UI: `ext-workos-signup-gate` (+ form action),
   `ext-workos-policy-gate`, `ext-workos-policy-check`, required action `ext-workos-passkey-prompt`;
   and `ext-workos-sso-domain-gate`, first in the first broker login flow (an organization's
