@@ -11,7 +11,8 @@ Start TwerkOS locally using the setup guide at https://raw.githubusercontent.com
 ```
 
 Or follow [the quickstart](docs/quickstart.md) yourself: one `docker run`, then the admin UI, a plain
-OpenID Connect app and WorkOS's AuthKit example, in about ten minutes.
+OpenID Connect app and WorkOS's AuthKit example, in about ten minutes. The docs are also on
+[the website](https://xgp.github.io/TwerkOS/).
 
 [![A one-minute tour: the admin UI with two environments, organizations, branding the sign-in pages, a plain OpenID Connect app, WorkOS's AuthKit example on the unchanged SDK, and the user's sessions](docs/images/demo.gif)](docs/images/demo.mp4)
 
@@ -89,7 +90,8 @@ then delete the environment ([Try it first](docs/migrating-from-workos.md#try-it
 | Read | For |
 |---|---|
 | [docs/quickstart.md](docs/quickstart.md) | Try it locally, by hand or with a coding agent |
-| [docs/docker.md](docs/docker.md) | Run the image in production (`quay.io/garth/twerkos`) |
+| [docs/production.md](docs/production.md) | Host it in production: stateless Keycloak nodes, one database, scaling |
+| [docs/docker.md](docs/docker.md) | The image, its settings and the first start (`quay.io/garth/twerkos`) |
 | [docs/templates.md](docs/templates.md) | Environment templates: environments, users and team members from a JSON file |
 | [docs/migrating-from-workos.md](docs/migrating-from-workos.md), [docs/migration-connection-file.md](docs/migration-connection-file.md) | Moving a WorkOS environment in, with its IDs; the SSO connection file and its JSON Schema |
 | [docs/supported-operations.md](docs/supported-operations.md), [docs/not-implemented.md](docs/not-implemented.md) | What the WorkOS API covers, and what it does not |
@@ -108,6 +110,7 @@ then delete the environment ([Try it first](docs/migrating-from-workos.md#try-it
 | `demo/` | The quickstart's demo template and its OpenID Connect app ([docs/quickstart.md](docs/quickstart.md)) |
 | `apps/` | Scripts to fetch the upstream example app and WorkOS's custom-UI example, each with only its SDK pins changed; the org-switch harness app; the outbound-request observer |
 | `conformance/` | Acceptance suites through the unchanged SDKs (`node:test`, Playwright driving Google Chrome; `sdk-latest/` for the latest Node set, `python/` for the Python SDK), evidence, report |
+| `site/` | The website for GitHub Pages ([xgp.github.io/TwerkOS](https://xgp.github.io/TwerkOS/)): the landing page and `docs/` in the same style ([site/README.md](site/README.md)) |
 | `tools/` | The webhook sample builder; the scripts behind the docs' screenshots, the demo video and the narrated walkthrough and migration videos (`tools/media/`) |
 | `.dev/` | Contributor material: decisions, specifications, plans, the development stack's guide, captures |
 | `bin/poc` | One entry point |

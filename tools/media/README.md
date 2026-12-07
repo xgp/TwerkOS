@@ -94,3 +94,5 @@ node tools/media/assemble-narrated.mjs local/media/migration migration   # migra
 ```
 
 `ONLY=scene-n,…` makes `narrate.mjs` speak just those sentences again.
+
+The website's clips (`site/assets/clips/`) are cut from both videos by `site/clips.sh`.

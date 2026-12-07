@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <meta property="og:title" content="{{title}}">
+  <meta property="og:description" content="{{description}}">
+  <meta property="og:image" content="{{siteUrl}}assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="{{root}}assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{root}}assets/style.css">
+</head>
+<body class="{{bodyClass}}">
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="{{root}}index.html"><img src="{{root}}assets/icon.svg" alt="" width="26" height="26">TwerkOS</a>
+      <nav class="links" aria-label="Site">
+        <a href="{{root}}docs/migrating-from-workos.html">Migrate</a>
+        <a href="{{root}}docs/quickstart.html">Quickstart</a>
+        <a href="{{root}}docs/production.html">Production</a>
+        <a href="{{root}}docs/supported-operations.html">Docs</a>
+        <a class="gh" href="https://github.com/xgp/TwerkOS" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+{{body}}
+  </main>
+  <footer class="foot">
+    <div class="foot-inner">
+      <div>TwerkOS is open source under the Apache License 2.0. Built on <a href="https://www.keycloak.org" rel="noopener">Keycloak</a> and <a href="https://phasetwo.io" rel="noopener">Phase Two</a>'s extensions.</div>
+      <div class="muted">TwerkOS is not affiliated with or endorsed by WorkOS, Inc. WorkOS is a trademark of its owner.</div>
+    </div>
+  </footer>
+  <script src="{{root}}assets/site.js" defer></script>
+</body>
+</html>

@@ -23,6 +23,9 @@ To build it yourself from a clone: `docker build -t twerkos .` (about ten minute
 
 ## Production
 
+For running several nodes, the database, the proxy, upgrades and sizing, see
+[production.md](production.md). This section covers the image itself.
+
 The default command is `start --optimized`. The image is pre-built for Postgres, so it starts in a
 few seconds. [`docker/docker-compose.yml`](../docker/docker-compose.yml) is a working example:
 

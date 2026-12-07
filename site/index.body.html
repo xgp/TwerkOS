@@ -1,0 +1,208 @@
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow">Open-source WorkOS API, on Keycloak</p>
+      <h1>Leave WorkOS without rewriting a line.</h1>
+      <p class="lede">TwerkOS serves the WorkOS API from Keycloak. A guided migration copies your environment with every ID intact, and your AuthKit and SDK apps keep running on your own infrastructure.</p>
+      <div class="cta">
+        <a class="btn primary" href="docs/migrating-from-workos.html#try-it-first">Try it with an API key</a>
+        <a class="btn" href="docs/quickstart.html">Quickstart</a>
+      </div>
+      <p class="videos">Watch: <a href="https://youtu.be/PWrVoE1HgZk" rel="noopener">the migration, 4½ min</a> · <a href="https://youtu.be/geaFM2q8nUs" rel="noopener">the tour, 3 min</a></p>
+    </div>
+    <figure class="shot hero-shot">
+      <div class="chrome"><i></i><i></i><i></i><span>Migration · Data sync</span></div>
+      <video data-src="assets/clips/import.mp4" poster="assets/clips/import.jpg" muted loop playsinline preload="none" aria-label="The Migration section: the import runs and the status page fills in"></video>
+    </figure>
+  </div>
+  <ol class="steps wrap" aria-label="A migration in four steps">
+    <li><b>Connect</b>Paste a WorkOS API key. It's only used to read.</li>
+    <li><b>Import</b>Organizations, users, roles, SSO and webhooks, with IDs kept.</li>
+    <li><b>Sync</b>Changes on WorkOS keep arriving until you're ready.</li>
+    <li><b>Cut over</b>Follow a checklist, move DNS. Rollback is moving it back.</li>
+  </ol>
+</section>
+
+<section class="feature">
+  <div class="wrap feature-grid">
+    <div class="copy">
+      <p class="eyebrow">No risk to try</p>
+      <h2>Try it with a key. WorkOS never changes.</h2>
+      <p>Point a spare environment at your WorkOS account and run the import. TwerkOS only reads: it lists your objects and follows the Events API. Leave out the client ID and even the password check, the one call that isn't a read, stays off.</p>
+      <ul class="ticks">
+        <li>No email, invitation or webhook goes out to your customers</li>
+        <li>Imported webhook endpoints stay disabled until cutover</li>
+        <li>Delete the environment when you're done, and the key goes with it</li>
+      </ul>
+      <a class="more" href="docs/migrating-from-workos.html#try-it-first">How to try it first →</a>
+    </div>
+    <figure class="shot">
+      <div class="chrome"><i></i><i></i><i></i><span>Migration · WorkOS source</span></div>
+      <video data-src="assets/clips/connect.mp4" poster="assets/clips/connect.jpg" muted loop playsinline preload="none" aria-label="Connecting a WorkOS API key and uploading the password export and connection file"></video>
+    </figure>
+  </div>
+</section>
+
+<section class="feature flip">
+  <div class="wrap feature-grid">
+    <div class="copy">
+      <p class="eyebrow">A curated migration</p>
+      <h2>Every ID kept. Changes keep flowing.</h2>
+      <p>The <code>org_</code>, <code>user_</code>, <code>om_</code> and <code>conn_</code> IDs stored in your database stay valid. Each import step saves its place, a re-run skips what hasn't changed, and a conflict is reported, never overwritten. Then the live sync follows WorkOS's Events API, so both run side by side for as long as you need.</p>
+      <ul class="ticks">
+        <li>Passwords move too: exported bcrypt, argon2id and PBKDF2 hashes, or a one-time check with WorkOS at first sign-in</li>
+        <li>Every failed object is listed, with a CSV to download</li>
+      </ul>
+      <a class="more" href="docs/migrating-from-workos.html#what-moves-and-what-does-not">What moves, and what doesn't →</a>
+    </div>
+    <figure class="shot">
+      <div class="chrome"><i></i><i></i><i></i><span>Migration · Data sync</span></div>
+      <video data-src="assets/clips/live.mp4" poster="assets/clips/live.jpg" muted loop playsinline preload="none" aria-label="The live sync applying a user.updated event from WorkOS"></video>
+    </figure>
+  </div>
+</section>
+
+<section class="feature">
+  <div class="wrap feature-grid">
+    <div class="copy">
+      <p class="eyebrow">Your customers</p>
+      <h2>SSO connections keep working.</h2>
+      <p>A connection whose URL is on a domain you own moves with DNS, and needs nothing. Any other needs one URL added by the customer's IdP admin, next to the one they have. The entity ID and certificate don't change. TwerkOS writes the message for their IT contact, and marks the connection verified when a sign-in arrives on the new URL.</p>
+      <a class="more" href="docs/migrating-from-workos.html#the-steps">The steps →</a>
+    </div>
+    <figure class="shot">
+      <div class="chrome"><i></i><i></i><i></i><span>Migration · SSO connections</span></div>
+      <video data-src="assets/clips/sso.mp4" poster="assets/clips/sso.jpg" muted loop playsinline preload="none" aria-label="SSO connections: one needs no change, another needs one URL, with a prepared message for the IT admin"></video>
+    </figure>
+  </div>
+</section>
+
+<section class="feature flip">
+  <div class="wrap feature-grid">
+    <div class="copy">
+      <p class="eyebrow">Cutover</p>
+      <h2>A checklist, then DNS.</h2>
+      <p>The checklist is built from live state: the import is done, the sync is caught up, and no app or SSO connection blocks it. Freeze configuration on WorkOS, start, and move DNS. The sync keeps following WorkOS for a tail, a day by default. Until it ends, rolling back is moving DNS back.</p>
+    </div>
+    <figure class="shot">
+      <div class="chrome"><i></i><i></i><i></i><span>Migration · Cutover</span></div>
+      <video data-src="assets/clips/cutover.mp4" poster="assets/clips/cutover.jpg" muted loop playsinline preload="none" aria-label="The cutover checklist, the window and the DNS records"></video>
+    </figure>
+  </div>
+</section>
+
+<section class="people">
+  <div class="wrap">
+    <p class="eyebrow center">Who does what</p>
+    <h2 class="center">Very little, for everyone.</h2>
+    <div class="cards4">
+      <div class="card"><div class="who">You, the admin</div><p>A key, two uploads and a cutover date.</p></div>
+      <div class="card"><div class="who">Your developers</div><p>Change the API hostname, or nothing if your custom domain moves. Reset any Events API cursor.</p></div>
+      <div class="card"><div class="who">Your customer organizations</div><p>Most do nothing. Those on WorkOS-hosted SSO URLs add one URL.</p></div>
+      <div class="card"><div class="who">Your end users</div><p>Sign in once more. Set up MFA again if they used it.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="feature">
+  <div class="wrap feature-grid">
+    <div class="copy">
+      <p class="eyebrow">Works with your code</p>
+      <h2>The WorkOS SDKs you already use.</h2>
+      <p>Apps written for AuthKit and the WorkOS SDKs run against TwerkOS by changing configuration: the API hostname, and the key if you like. This is WorkOS's own Next.js AuthKit example, unmodified, signing in through TwerkOS's hosted pages and getting the organization, role and permissions it expects.</p>
+      <ul class="ticks">
+        <li>Acceptance suites run the unchanged Node, Next.js and Python SDKs</li>
+        <li>WorkOS's wire format: IDs, field order, errors, pagination</li>
+        <li>Events and webhooks, signed the way WorkOS signs them</li>
+      </ul>
+      <a class="more" href="docs/supported-operations.html">Supported operations →</a>
+    </div>
+    <figure class="shot">
+      <div class="chrome"><i></i><i></i><i></i><span>AuthKit Next.js example</span></div>
+      <video data-src="assets/clips/signin.mp4" poster="assets/clips/signin.jpg" muted loop playsinline preload="none" aria-label="WorkOS's AuthKit Next.js example signing in through TwerkOS and choosing an organization"></video>
+    </figure>
+  </div>
+</section>
+
+<section class="feature flip">
+  <div class="wrap feature-grid">
+    <div class="copy">
+      <p class="eyebrow">Familiar</p>
+      <h2>An admin UI in WorkOS's terms.</h2>
+      <p>Environments, organizations, members, roles, domains, SSO connections, branding, events and webhooks. If you've used WorkOS's dashboard, you know your way around.</p>
+      <a class="more" href="docs/admin-ui-differences.html">Where it differs →</a>
+    </div>
+    <figure class="shot">
+      <div class="chrome"><i></i><i></i><i></i><span>TwerkOS admin UI</span></div>
+      <video data-src="assets/clips/admin.mp4" poster="assets/clips/admin.jpg" muted loop playsinline preload="none" aria-label="The admin UI: switching environment, an organization's users and roles"></video>
+    </figure>
+  </div>
+</section>
+
+<section class="feature">
+  <div class="wrap feature-grid">
+    <div class="copy">
+      <p class="eyebrow">Rock-solid underneath</p>
+      <h2>It's all Keycloak.</h2>
+      <p>Each environment is a Keycloak realm, and each SSO connection is an identity provider. Sign-in is Keycloak's, so SAML and OIDC brokering, MFA and passkeys come with it. Keycloak has run in large production deployments since 2014, is OpenID certified and is a CNCF project. TwerkOS adds WorkOS's API on top. It doesn't replace Keycloak's credential, session or token handling.</p>
+      <a class="more" href="docs/data-model.html">What is stored where →</a>
+    </div>
+    <figure class="shot">
+      <div class="chrome"><i></i><i></i><i></i><span>Keycloak admin console</span></div>
+      <video data-src="assets/clips/keycloak.mp4" poster="assets/clips/keycloak.jpg" muted loop playsinline preload="none" aria-label="Keycloak's admin console: the staging realm's identity providers and authentication flows"></video>
+    </figure>
+  </div>
+</section>
+
+<section class="sovereign">
+  <div class="wrap feature-grid">
+    <div class="copy">
+      <p class="eyebrow">Sovereign and open source</p>
+      <h2>Your servers, your keys, your users.</h2>
+      <ul class="ticks">
+        <li>Apache 2.0, like Keycloak. No per-user pricing, no closed core</li>
+        <li>Runs where you choose, with your database and your signing keys</li>
+        <li>Extend any part of it with Keycloak's SPIs</li>
+      </ul>
+      <a class="more" href="docs/quickstart.html">Run it in ten minutes →</a>
+    </div>
+    <pre class="term" aria-label="Starting TwerkOS with Docker"><span class="dim">$</span> docker run --name twerkos -p 8080:8080 \
+    -e KC_BOOTSTRAP_ADMIN_USERNAME=admin \
+    -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+    -v "$PWD/templates:/opt/keycloak/data/twerkos-import:ro" \
+    quay.io/garth/twerkos:latest start-dev
+<span class="dim">…</span>
+<span class="ok">Applied the template demo.json</span>
+<span class="dim">Admin UI</span>  http://localhost:8080/realms/master/twerkos/</pre>
+  </div>
+</section>
+
+<section class="feature flip">
+  <div class="wrap feature-grid">
+    <div class="copy">
+      <p class="eyebrow">Production</p>
+      <h2>Stateless nodes, one database.</h2>
+      <p>Everything that has to survive is in Postgres, including sessions. Run two or more identical nodes behind a load balancer, and add or replace them freely. TwerkOS's background work, such as webhook delivery and migrations, is claimed in the database, so it's safe on any number of nodes.</p>
+      <a class="more" href="docs/production.html">Hosting it in production →</a>
+    </div>
+    <div class="diagram" role="img" aria-label="A load balancer in front of three identical TwerkOS nodes, all using one Postgres database">
+      <div class="d-box">Load balancer · TLS</div>
+      <div class="d-arrows"><span></span><span></span><span></span></div>
+      <div class="d-row"><div class="d-box node">TwerkOS</div><div class="d-box node">TwerkOS</div><div class="d-box node">TwerkOS</div></div>
+      <div class="d-arrows"><span></span><span></span><span></span></div>
+      <div class="d-box db">Postgres</div>
+    </div>
+  </div>
+</section>
+
+<section class="closing">
+  <div class="wrap center">
+    <h2>See your own migration before you decide.</h2>
+    <p class="lede">All it takes is a WorkOS API key, and nothing changes on WorkOS.</p>
+    <div class="cta center">
+      <a class="btn primary" href="docs/migrating-from-workos.html#try-it-first">Try it first</a>
+      <a class="btn" href="https://youtu.be/PWrVoE1HgZk" rel="noopener">Watch the migration</a>
+      <a class="btn" href="https://github.com/xgp/TwerkOS" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</section>
