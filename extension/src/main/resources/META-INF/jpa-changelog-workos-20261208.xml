@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.5.xsd">
+  <!-- WHY: migrating a WorkOS environment into this one (.dev/migration-implementation-plan.md 6.2, D-69 onward).
+       Every table carries REALM_ID and is removed with the realm (core/Cleanup). -->
+  <!-- WOS_MIGRATION: one migration per environment (the realm) -->
+  <changeSet author="phasetwo" id="workos-wos-migration-create-table">
+    <createTable tableName="WOS_MIGRATION">
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="STATE" type="VARCHAR(16)"/>
+      <column name="PAUSED_FROM" type="VARCHAR(16)"/>
+      <column name="SOURCE_KEY_ENC" type="CLOB"/>
+      <column name="SOURCE_KEY_LAST4" type="VARCHAR(4)"/>
+      <column name="SOURCE_FINGERPRINT" type="VARCHAR(64)"/>
+      <column name="SOURCE_CLIENT_ID" type="VARCHAR(64)"/>
+      <column name="SOURCE_ENV_NAME" type="VARCHAR(255)"/>
+      <column name="SETTINGS" type="CLOB"/>
+      <column name="COUNTS" type="CLOB"/>
+      <column name="EVENT_CURSOR" type="VARCHAR(64)"/>
+      <column name="EVENT_RANGE_START" type="BIGINT"/>
+      <column name="LAST_POLL_AT" type="BIGINT"/>
+      <column name="LAST_RESCAN_AT" type="BIGINT"/>
+      <column name="LAST_EVENT_AT" type="BIGINT"/>
+      <column name="FAILED_EVENT" type="VARCHAR(64)"/>
+      <column name="FAILED_ATTEMPTS" type="INT"/>
+      <column name="ERROR" type="VARCHAR(1024)"/>
+      <column name="LOCKED_BY" type="VARCHAR(64)"/>
+      <column name="LOCKED_UNTIL" type="BIGINT"/>
+      <column name="PASSWORDS_AT" type="BIGINT"/>
+      <column name="CUTOVER_AT" type="BIGINT"/>
+      <column name="TAIL_UNTIL" type="BIGINT"/>
+      <column name="FALLBACK_UNTIL" type="BIGINT"/>
+      <column name="IMPORT_STARTED_AT" type="BIGINT"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="UPDATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="REALM_ID" constraintName="PK_P2_WOS_MIGRATION" tableName="WOS_MIGRATION"/>
+  </changeSet>
+  <!-- WOS_MIGRATION_STEP: bulk import progress and resume, one row per step -->
+  <changeSet author="phasetwo" id="workos-wos-migration-step-create-table">
+    <createTable tableName="WOS_MIGRATION_STEP">
+      <column name="ID" type="VARCHAR(100)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="STEP" type="VARCHAR(32)"/>
+      <column name="POSITION" type="INT"/>
+      <column name="STATE" type="VARCHAR(16)"/>
+      <column name="CURSOR_VALUE" type="VARCHAR(255)"/>
+      <column name="SOURCE_COUNT" type="INT"/>
+      <column name="OK_COUNT" type="INT"/>
+      <column name="NOTE_COUNT" type="INT"/>
+      <column name="FAILED_COUNT" type="INT"/>
+      <column name="SKIPPED_COUNT" type="INT"/>
+      <column name="STARTED_AT" type="BIGINT"/>
+      <column name="FINISHED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_MIGRATION_STEP" tableName="WOS_MIGRATION_STEP"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-migration-step-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_MIGRATION_STEP_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_MIGRATION_STEP_0" tableName="WOS_MIGRATION_STEP"><column name="REALM_ID"/><column name="POSITION"/></createIndex>
+  </changeSet>
+  <!-- WOS_MIGRATION_ITEM: per-object import result -->
+  <changeSet author="phasetwo" id="workos-wos-migration-item-create-table">
+    <createTable tableName="WOS_MIGRATION_ITEM">
+      <column name="ID" type="VARCHAR(200)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="KIND" type="VARCHAR(32)"/>
+      <column name="WORKOS_ID" type="VARCHAR(128)"/>
+      <column name="SOURCE_HASH" type="VARCHAR(64)"/>
+      <column name="STATUS" type="VARCHAR(16)"/>
+      <column name="MESSAGE" type="VARCHAR(1024)"/>
+      <column name="UPDATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_MIGRATION_ITEM" tableName="WOS_MIGRATION_ITEM"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-migration-item-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_MIGRATION_ITEM_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_MIGRATION_ITEM_0" tableName="WOS_MIGRATION_ITEM"><column name="REALM_ID"/><column name="KIND"/><column name="STATUS"/></createIndex>
+  </changeSet>
+  <!-- WOS_MIGRATION_EVENT: applied WorkOS events: dedupe and the recent events list; purged 30 days after finish -->
+  <changeSet author="phasetwo" id="workos-wos-migration-event-create-table">
+    <createTable tableName="WOS_MIGRATION_EVENT">
+      <column name="ID" type="VARCHAR(100)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="EVENT_ID" type="VARCHAR(64)"/>
+      <column name="EVENT" type="VARCHAR(64)"/>
+      <column name="RESULT" type="VARCHAR(16)"/>
+      <column name="MESSAGE" type="VARCHAR(1024)"/>
+      <column name="ATTEMPTS" type="INT"/>
+      <column name="EVENT_CREATED_AT" type="BIGINT"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_MIGRATION_EVENT" tableName="WOS_MIGRATION_EVENT"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-migration-event-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_MIGRATION_EVENT_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_MIGRATION_EVENT_0" tableName="WOS_MIGRATION_EVENT"><column name="REALM_ID"/><column name="CREATED_AT"/></createIndex>
+  </changeSet>
+  <!-- WOS_MIGRATION_PASSWORD: staged password hashes for users not imported yet; removed once applied -->
+  <changeSet author="phasetwo" id="workos-wos-migration-password-create-table">
+    <createTable tableName="WOS_MIGRATION_PASSWORD">
+      <column name="ID" type="VARCHAR(128)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="EMAIL" type="VARCHAR(320)"/>
+      <column name="HASH_ENC" type="CLOB"/>
+      <column name="FORMAT" type="VARCHAR(32)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_MIGRATION_PASSWORD" tableName="WOS_MIGRATION_PASSWORD"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-migration-password-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_MIGRATION_PASSWORD_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_MIGRATION_PASSWORD_0" tableName="WOS_MIGRATION_PASSWORD"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+  <!-- WOS_MIGRATION_CONNECTION: the SSO connection migration tracker -->
+  <changeSet author="phasetwo" id="workos-wos-migration-connection-create-table">
+    <createTable tableName="WOS_MIGRATION_CONNECTION">
+      <column name="ID" type="VARCHAR(100)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="CONNECTION_ID" type="VARCHAR(64)"/>
+      <column name="STATUS" type="VARCHAR(16)"/>
+      <column name="CONFIG_ENC" type="CLOB"/>
+      <column name="CURRENT_ACS_URL" type="VARCHAR(1024)"/>
+      <column name="CONTACT_EMAIL" type="VARCHAR(320)"/>
+      <column name="NOTE" type="VARCHAR(1024)"/>
+      <column name="SENT_AT" type="BIGINT"/>
+      <column name="VERIFIED_AT" type="BIGINT"/>
+      <column name="VERIFIED_URL" type="VARCHAR(1024)"/>
+      <column name="UPDATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_MIGRATION_CONNECTION" tableName="WOS_MIGRATION_CONNECTION"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-migration-connection-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_MIGRATION_CONNECTION_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_MIGRATION_CONNECTION_0" tableName="WOS_MIGRATION_CONNECTION"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+  <!-- WOS_MIGRATION_APP: integrations the operator adds by hand, and the ticks on derived ones -->
+  <changeSet author="phasetwo" id="workos-wos-migration-app-create-table">
+    <createTable tableName="WOS_MIGRATION_APP">
+      <column name="ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="NAME" type="VARCHAR(255)"/>
+      <column name="KIND" type="VARCHAR(32)"/>
+      <column name="CLIENT_ID" type="VARCHAR(64)"/>
+      <column name="CHECKS" type="CLOB"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_MIGRATION_APP" tableName="WOS_MIGRATION_APP"/>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-migration-app-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_MIGRATION_APP_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_MIGRATION_APP_0" tableName="WOS_MIGRATION_APP"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+</databaseChangeLog>

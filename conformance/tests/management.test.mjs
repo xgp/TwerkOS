@@ -1,10 +1,12 @@
 // W1–W17 and their negative cases (.dev/next-scope-criteria.md §2), through the unchanged SDK.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { environment, uniqueEmail, PASSWORD } from '../lib/env.mjs';
+import { environment, uniqueEmail, PASSWORD, stack } from '../lib/env.mjs';
 import { suite, fails, tag, newUser, kc, kcUserId, claims } from '../lib/suite.mjs';
 import { sql } from '../lib/checks.mjs';
 import { startDnsStub } from '../lib/dns-stub.mjs';
+// the Keycloak realms behind env-a and env-b (TWERKOS_ENVS can point them at another environment)
+const REALM_A = stack().envs['env-a'].realm, REALM_B = stack().envs['env-b'].realm;
 
 const S = suite('management');
 const iso = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
@@ -25,7 +27,7 @@ test('W1 createOrganization: name, domains, external_id, metadata; a Phase Two o
   assert.equal(byName[`b-${t}.example.test`].verificationStrategy, 'manual');
   assert.match(byName[`a-${t}.example.test`].id, /^org_domain_/);
   // it is a Phase Two organization, with the WorkOS ID as an attribute
-  const p2 = await kc('GET', `/realms/env-a/orgs?search=${encodeURIComponent(`Org ${t}`)}`);
+  const p2 = await kc('GET', `/realms/${REALM_A}/orgs?search=${encodeURIComponent(`Org ${t}`)}`);
   assert.equal(p2.length, 1);
   assert.equal(p2[0].displayName, `Org ${t}`);
   assert.deepEqual(p2[0].attributes['workos.id'], [o.id]);
@@ -72,7 +74,7 @@ test('W3 deleteOrganization: 202 Accepted, then gone with its memberships, invit
   assert.equal((await um.listOrganizationMemberships({ userId: u.id })).data.length, 0);
   assert.equal((await um.getInvitation(inv.id)).state, 'revoked');
   await fails(() => um.authenticateWithRefreshToken({ clientId: env.clientId, refreshToken: s.refreshToken }), 400, 'invalid_grant');
-  assert.equal((await kc('GET', `/realms/env-a/orgs?search=${encodeURIComponent(o.name)}`)).length, 0);
+  assert.equal((await kc('GET', `/realms/${REALM_A}/orgs?search=${encodeURIComponent(o.name)}`)).length, 0);
   save();
 });
 
@@ -115,7 +117,7 @@ test('W-N1..N7 organization negative cases', async () => {
   assert.notEqual(dup.id, o.id);
   assert.equal(dup.name, o.name);
   // a refused create leaves nothing behind
-  assert.equal((await kc('GET', `/realms/env-a/orgs?search=${encodeURIComponent(`Other ${t}`)}`)).length, 0);
+  assert.equal((await kc('GET', `/realms/${REALM_A}/orgs?search=${encodeURIComponent(`Other ${t}`)}`)).length, 0);
   assert.equal((await raw('POST', '/organizations', { body: { name: 'x' }, key: null })).status, 401);
   save();
 });
@@ -159,20 +161,20 @@ test('W7 a domain verified through its DNS TXT record becomes verified, and rout
     assert.equal(v.state, 'verified');
     assert.ok(dns.queries.some((q) => q === `_org-domain-ownership.dns-${t}.example.test`), 'the server asked the resolver');
     // Phase Two sees the same verified domain (its home-IdP discovery and JIT rules read this flag)
-    const p2 = await kc('GET', `/realms/env-a/orgs?search=${encodeURIComponent(`Org ${t}`)}`);
-    const dom = await kc('GET', `/realms/env-a/orgs/${p2[0].id}/domains/dns-${t}.example.test`);
+    const p2 = await kc('GET', `/realms/${REALM_A}/orgs?search=${encodeURIComponent(`Org ${t}`)}`);
+    const dom = await kc('GET', `/realms/${REALM_A}/orgs/${p2[0].id}/domains/dns-${t}.example.test`);
     assert.equal(dom.verified, true);
     assert.equal(dom.record_value ?? dom.recordValue, d.verificationToken, "the token is the value Phase Two's own verify screen expects");
     // routing follows it: with SSO required and a connection, a password sign-in from that domain is sent to the connection
     // the organization policy (admin UI step 3; the legacy attribute workos.require_sso is read once at first sight)
-    await kc('PUT', `/admin/realms/env-a/workos/dashboard/organizations/${d.organizationId}/organization-policy`, { domain_sso_required: true, guest_sso_required: true, mfa_required: false });
-    await kc('POST', '/admin/realms/env-a/identity-provider/instances', { alias: `idp-${t}`, providerId: 'oidc', enabled: true, hideOnLogin: true,
+    await kc('PUT', `/admin/realms/${REALM_A}/workos/dashboard/organizations/${d.organizationId}/organization-policy`, { domain_sso_required: true, guest_sso_required: true, mfa_required: false });
+    await kc('POST', `/admin/realms/${REALM_A}/identity-provider/instances`, { alias: `idp-${t}`, providerId: 'oidc', enabled: true, hideOnLogin: true,
       config: { authorizationUrl: 'https://idp.invalid/auth', tokenUrl: 'https://idp.invalid/token', clientId: 'x', clientSecret: 'x', 'home.idp.discovery.org': p2[0].id } });
     const u = await um.createUser({ email: `someone@dns-${t}.example.test`, password: PASSWORD, emailVerified: true });
     const e = await fails(() => um.authenticateWithPassword({ clientId: env.clientId, email: u.email, password: PASSWORD }), 400, 'sso_required');
     assert.equal(e.rawData.connection_ids.length, 1);
     await fails(() => w.organizationDomains.verifyOrganizationDomain(d.id), 400, 'domain_already_verified');
-  } finally { await dns.close(); await kc('DELETE', `/admin/realms/env-a/identity-provider/instances/idp-${t}`, undefined, { ok: [204, 404] }); }
+  } finally { await dns.close(); await kc('DELETE', `/admin/realms/${REALM_A}/identity-provider/instances/idp-${t}`, undefined, { ok: [204, 404] }); }
   save();
 });
 
@@ -197,7 +199,7 @@ test('W8 NS-14: a domain another organization has verified cannot be added or ve
     await fails(() => w.organizationDomains.verifyOrganizationDomain(p2.id), 409, 'domain_verified_by_another_organization');
   } finally { await dns.close(); }
   // the environment setting that reproduces WorkOS: the add is accepted, pending
-  await kc('PUT', '/admin/realms/env-b/workos/config', { config: { 'domain-uniqueness': 'off' } });
+  await kc('PUT', `/admin/realms/${REALM_B}/workos/config`, { config: { 'domain-uniqueness': 'off' } });
   try {
     const eb = await environment('env-b', { wire: env.wire });
     const x = await eb.workos.organizations.createOrganization({ name: `Org x ${t}`, domainData: [{ domain: `off-${t}.example.test`, state: 'verified' }] });
@@ -206,7 +208,7 @@ test('W8 NS-14: a domain another organization has verified cannot be added or ve
     assert.equal(d.state, 'pending');
     note(`with workos.domain_uniqueness=off (env-b), organization ${y.id} was given the domain organization ${x.id} has verified, as WorkOS allows`);
   } finally {
-    await kc('PUT', '/admin/realms/env-b/workos/config', { config: { 'domain-uniqueness': null } });
+    await kc('PUT', `/admin/realms/${REALM_B}/workos/config`, { config: { 'domain-uniqueness': null } });
   }
   save();
 });
@@ -216,16 +218,16 @@ test('W9 a conflict made out of band in Phase Two is logged, and domain routing 
   const t = tag();
   const domain = `clash-${t}.example.test`;
   const a = await w.organizations.createOrganization({ name: `Org a ${t}`, domainData: [{ domain, state: 'verified' }] });
-  const pa = (await kc('GET', `/realms/env-a/orgs?search=${encodeURIComponent(`Org a ${t}`)}`))[0];
-  await kc('PUT', `/admin/realms/env-a/workos/dashboard/organizations/${a.id}/organization-policy`, { domain_sso_required: true, guest_sso_required: true, mfa_required: false });
-  await kc('POST', '/admin/realms/env-a/identity-provider/instances', { alias: `idp-${t}`, providerId: 'oidc', enabled: true, hideOnLogin: true,
+  const pa = (await kc('GET', `/realms/${REALM_A}/orgs?search=${encodeURIComponent(`Org a ${t}`)}`))[0];
+  await kc('PUT', `/admin/realms/${REALM_A}/workos/dashboard/organizations/${a.id}/organization-policy`, { domain_sso_required: true, guest_sso_required: true, mfa_required: false });
+  await kc('POST', `/admin/realms/${REALM_A}/identity-provider/instances`, { alias: `idp-${t}`, providerId: 'oidc', enabled: true, hideOnLogin: true,
     config: { authorizationUrl: 'https://idp.invalid/auth', tokenUrl: 'https://idp.invalid/token', clientId: 'x', clientSecret: 'x', 'home.idp.discovery.org': pa.id } });
   const u = await um.createUser({ email: `someone@${domain}`, password: PASSWORD, emailVerified: true });
   await fails(() => um.authenticateWithPassword({ clientId: env.clientId, email: u.email, password: PASSWORD }), 400, 'sso_required');
   // out of band: Phase Two lets a second organization hold and verify the same domain
-  const pb = await kc('POST', '/realms/env-a/orgs', { name: `Org b ${t}`, domains: [domain] }, { raw: true });
+  const pb = await kc('POST', `/realms/${REALM_A}/orgs`, { name: `Org b ${t}`, domains: [domain] }, { raw: true });
   const pbId = pb.headers.get('location').split('/').pop();
-  await kc('PUT', `/admin/realms/env-a/workos/organizations/${pbId}/domains/${domain}/verified`);
+  await kc('PUT', `/admin/realms/${REALM_A}/workos/organizations/${pbId}/domains/${domain}/verified`);
   const since = new Date(Date.now() - 1000).toISOString();
   const s = await um.authenticateWithPassword({ clientId: env.clientId, email: u.email, password: PASSWORD });
   assert.ok(s.organizationId == null, 'neither organization claims the user by domain');
@@ -235,7 +237,7 @@ test('W9 a conflict made out of band in Phase Two is logged, and domain routing 
   assert.ok(line, 'the conflict is logged');
   note(`Keycloak log: ${line.replace(/^.*?WARN/, 'WARN').trim()}`);
   assert.equal(a.domains[0].state, 'verified');
-  await kc('DELETE', `/admin/realms/env-a/identity-provider/instances/idp-${t}`, undefined, { ok: [204, 404] });
+  await kc('DELETE', `/admin/realms/${REALM_A}/identity-provider/instances/idp-${t}`, undefined, { ok: [204, 404] });
   save();
 });
 
@@ -308,7 +310,7 @@ test('W13 deleteUser: 200, then gone with memberships, sessions and every row of
   const s = await um.authenticateWithPassword({ clientId: env.clientId, email: u.email, password: PASSWORD });
   await um.createMagicAuth({ email: u.email });
   await um.createPasswordReset({ email: u.email });
-  const kcId = await kcUserId('env-a', u.email);
+  const kcId = await kcUserId(REALM_A, u.email);
   const count = () => +sql(`select (select count(*) from wos_session where user_id='${kcId}') + (select count(*) from wos_one_time_code where user_id='${kcId}') + (select count(*) from wos_password_reset where user_id='${kcId}') + (select count(*) from wos_id_map where internal_id like '%:${kcId}')`);
   assert.ok(count() >= 4);
   const del = await raw('DELETE', `/user_management/users/${u.id}`);
@@ -320,7 +322,7 @@ test('W13 deleteUser: 200, then gone with memberships, sessions and every row of
   assert.match(e.message, /^UserOrganizationMembership not found: '/);
   await fails(() => um.authenticateWithRefreshToken({ clientId: env.clientId, refreshToken: s.refreshToken }), 400, 'invalid_grant');
   assert.equal(count(), 0);
-  assert.equal(await kcUserId('env-a', u.email), undefined);
+  assert.equal(await kcUserId(REALM_A, u.email), undefined);
   save();
 });
 
@@ -372,8 +374,8 @@ test('W14, W15 createOrganizationMembership: default role, given role, object fi
   assert.equal(re.status, 'active');
   assert.deepEqual(re.role, { slug: 'member' }, 'reactivated with the default role');
   // Phase Two sees the member with the role
-  const p2 = (await kc('GET', `/realms/env-a/orgs?search=${encodeURIComponent(o.name)}`))[0];
-  const roles = await kc('GET', `/realms/env-a/users/${await kcUserId('env-a', u.email)}/orgs/${p2.id}/roles`);
+  const p2 = (await kc('GET', `/realms/${REALM_A}/orgs?search=${encodeURIComponent(o.name)}`))[0];
+  const roles = await kc('GET', `/realms/${REALM_A}/users/${await kcUserId(REALM_A, u.email)}/orgs/${p2.id}/roles`);
   assert.ok(roles.some((r) => r.name === 'member'));
   save();
 });
@@ -408,8 +410,8 @@ test('W17 deleteConnection removes the identity provider', async () => {
   const { w, save } = await S.setup('W17');
   const t = tag();
   const o = await w.organizations.createOrganization({ name: `Org ${t}`, domainData: [{ domain: `conn-${t}.example.test`, state: 'verified' }] });
-  const p2 = (await kc('GET', `/realms/env-a/orgs?search=${encodeURIComponent(o.name)}`))[0];
-  await kc('POST', '/admin/realms/env-a/identity-provider/instances', { alias: `del-${t}`, displayName: `Del ${t}`, providerId: 'oidc', enabled: true, hideOnLogin: true,
+  const p2 = (await kc('GET', `/realms/${REALM_A}/orgs?search=${encodeURIComponent(o.name)}`))[0];
+  await kc('POST', `/admin/realms/${REALM_A}/identity-provider/instances`, { alias: `del-${t}`, displayName: `Del ${t}`, providerId: 'oidc', enabled: true, hideOnLogin: true,
     config: { authorizationUrl: 'https://idp.invalid/auth', tokenUrl: 'https://idp.invalid/token', clientId: 'x', clientSecret: 'x', 'home.idp.discovery.org': p2.id } });
   const list = await w.sso.listConnections({ organizationId: o.id });
   assert.equal(list.data.length, 1);
@@ -419,7 +421,7 @@ test('W17 deleteConnection removes the identity provider', async () => {
   await w.sso.deleteConnection(c.id);
   await fails(() => w.sso.getConnection(c.id), 404, 'entity_not_found');
   assert.deepEqual((await w.sso.listConnections({ organizationId: o.id })).data, []);
-  await kc('GET', `/admin/realms/env-a/identity-provider/instances/del-${t}`, undefined, { ok: [404] });
+  await kc('GET', `/admin/realms/${REALM_A}/identity-provider/instances/del-${t}`, undefined, { ok: [404] });
   await fails(() => w.sso.deleteConnection(c.id), 404, 'entity_not_found');
   await fails(() => w.sso.deleteConnection('conn_01XXXXXXXXXXXXXXXXXXXXXXXX'), 404, 'entity_not_found');
   save();

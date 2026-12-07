@@ -1,5 +1,6 @@
 package io.phasetwo.keycloak.workos.core;
 
+import io.phasetwo.keycloak.workos.WorkOS;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosIdMapEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosOrgDomainEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosOrgEntity;
@@ -541,7 +542,12 @@ public final class Directory {
   public static boolean isEnterprise(IdentityProviderModel idp) {
     String p = idp.getProviderId();
     String t = idp.getConfig().get(CONNECTION_TYPE_KEY);
-    return ("saml".equals(p) || "oidc".equals(p) || "keycloak-oidc".equals(p))
+    // workos-saml and workos-oidc: migrated connections that also answer on WorkOS's URLs (broker/)
+    return ("saml".equals(p)
+            || "oidc".equals(p)
+            || "keycloak-oidc".equals(p)
+            || WorkOS.SAML_PROVIDER_ID.equals(p)
+            || WorkOS.OIDC_PROVIDER_ID.equals(p))
         && (t == null || !t.endsWith("OAuth"));
   }
 
@@ -588,8 +594,8 @@ public final class Directory {
     String t = idp.getConfig().get(CONNECTION_TYPE_KEY);
     if (t != null && !t.isBlank()) return t;
     return switch (idp.getProviderId()) {
-      case "saml" -> "GenericSAML";
-      case "oidc", "keycloak-oidc" -> "GenericOIDC";
+      case "saml", WorkOS.SAML_PROVIDER_ID -> "GenericSAML";
+      case "oidc", "keycloak-oidc", WorkOS.OIDC_PROVIDER_ID -> "GenericOIDC";
       case "google" -> "GoogleOAuth";
       case "microsoft" -> "MicrosoftOAuth";
       default -> idp.getProviderId();

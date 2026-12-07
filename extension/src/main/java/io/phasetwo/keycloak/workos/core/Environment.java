@@ -133,7 +133,7 @@ public final class Environment {
                 r ->
                     !r.getId().equals(ctx.realm.getId())
                         && host.equalsIgnoreCase(r.getAttribute(WorkOS.CONFIG_HOSTNAME)));
-    if (taken)
+    if (taken || Hostnames.takenAsAlias(ctx, host))
       throw new IllegalArgumentException("hostname " + host + " is bound to another realm");
     ctx.realm.setAttribute(WorkOS.CONFIG_HOSTNAME, host);
     ensureId();
@@ -153,7 +153,7 @@ public final class Environment {
     new TeamRoles(ctx).sync();
     new Flows(ctx).ensure(); // the environment's sign-in and registration flows (UI-D7)
     new Branding(ctx).useTheme(); // the TwerkOS sign-in theme, when installed (UI-D9)
-    HostRealmResolver.reload(ctx.session.getKeycloakSessionFactory());
+    HostRealmResolver.reloadAfterCommit(ctx.session);
     return get();
   }
 
@@ -201,6 +201,9 @@ public final class Environment {
         && !WorkOS.ENVIRONMENT_STAGING.equals(type)
         && !WorkOS.ENVIRONMENT_PRODUCTION.equals(type))
       throw new IllegalArgumentException("environment-type must be staging or production");
+    String mode = config.get("issuer-mode");
+    if (mode != null && !"client_id".equals(mode) && !WorkOS.ISSUER_MODE_LEGACY.equals(mode))
+      throw new IllegalArgumentException("issuer-mode must be client_id or legacy");
     config.forEach(
         (k, v) -> {
           if (v == null) ctx.realm.removeAttribute(WorkOS.CONFIG_PREFIX + "." + k);

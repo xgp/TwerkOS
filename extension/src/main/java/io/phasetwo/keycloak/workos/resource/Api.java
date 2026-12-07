@@ -42,9 +42,9 @@ public final class Api {
 
   /** Requests must arrive on the environment's own hostname: no cross-environment access by path. */
   public void requireHost() {
-    String bound = ctx.realm.getAttribute(WorkOS.CONFIG_HOSTNAME);
     String host = uri.getRequestUri().getHost();
-    if (bound == null || host == null || !bound.equalsIgnoreCase(host))
+    // the primary hostname or one of its aliases (core/Hostnames)
+    if (!io.phasetwo.keycloak.workos.core.Hostnames.serves(ctx.realm, host))
       throw new WorkOSException(404, Json.obj().with("message", "Not Found"));
   }
 

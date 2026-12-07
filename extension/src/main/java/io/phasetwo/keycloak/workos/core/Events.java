@@ -88,6 +88,9 @@ public final class Events {
 
   /** @param orgInternalId the Phase Two organization the event concerns, for the organization_id filter; may be null */
   public void emit(String name, Map<String, Object> data, String orgInternalId, String clientId) {
+    // a migration's import and sync write what WorkOS already announced: no second event, no
+    // webhook (migration plan O-1). One check here, so no service can forget it.
+    if (ctx.session.getAttribute(io.phasetwo.keycloak.workos.WorkOS.IMPORT_ATTR) != null) return;
     WosEventEntity e = new WosEventEntity();
     e.setId(Ids.id("event"));
     e.setRealmId(ctx.realm.getId());

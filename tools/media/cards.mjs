@@ -28,10 +28,10 @@ const STYLE = `
   .chips { display:flex; flex-wrap:wrap; gap:10px } .chip { border:1px solid var(--line); border-radius:999px; padding:4px 14px; font-size:18px; color:var(--muted) }
 </style>`;
 
-const doc = (body, script = '') => `<!doctype html><html><head><meta charset="utf-8">${STYLE}</head><body>${body}<script>${script}</script></body></html>`;
+export const doc = (body, script = '') => `<!doctype html><html><head><meta charset="utf-8">${STYLE}</head><body>${body}<script>${script}</script></body></html>`;
 
 /** Reveals the elements matching sel one by one, `ms` apart, after `first` ms. */
-const reveal = (sel, first, ms) => `
+export const reveal = (sel, first, ms) => `
   document.querySelectorAll(${JSON.stringify(sel)}).forEach((el, i) => setTimeout(() => el.classList.add('on'), ${first} + i * ${ms}));`;
 
 export const title = () => doc(`

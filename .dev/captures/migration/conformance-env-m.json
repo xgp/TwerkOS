@@ -1,0 +1,101 @@
+{
+  "target": "env-m after the rehearsal (migrated from the emulator, cutover finished), TWERKOS_ENVS=env-a=env-m, WorkOS key and client ID",
+  "sdk": "@workos-inc/node 12.3.0 (conformance pins)",
+  "suites": {
+    "environments": {
+      "passed": 6,
+      "of": 8,
+      "failed": [
+        {
+          "test": "E1 two environments, each with its own hostname, API key, client ID, signing key and issuer",
+          "ok": false,
+          "why": "needs the user solo@umbrella.test that bin/poc setup seeds in env-a; not in the WorkOS source"
+        },
+        {
+          "test": "N-E refresh token, authorization code and pending token from one environment are refused by the other",
+          "ok": false,
+          "why": "same: signs in as the seeded solo@umbrella.test"
+        }
+      ]
+    },
+    "events": {
+      "passed": 7,
+      "of": 7,
+      "failed": []
+    },
+    "extras": {
+      "passed": 3,
+      "of": 5,
+      "failed": [
+        {
+          "test": "X1 standalone SSO API: authorize by connection and by organization, getProfileAndToken, getProfile",
+          "ok": false,
+          "why": "needs the seeded Globex and Initech SSO connections of env-a"
+        },
+        {
+          "test": "X-N1..N5 SSO API negative cases",
+          "ok": false,
+          "why": "needs the seeded Globex SSO connection"
+        }
+      ]
+    },
+    "groundwork": {
+      "passed": 6,
+      "of": 7,
+      "failed": [
+        {
+          "test": "G5 the purge job removes expired and used rows past their retention, and nothing still valid",
+          "ok": false,
+          "why": "correct behaviour: env-m has its imported webhook endpoint enabled since cutover, with a receiver that does not exist, and the purge keeps events with a pending delivery"
+        }
+      ]
+    },
+    "headless": {
+      "passed": 21,
+      "of": 22,
+      "failed": [
+        {
+          "test": "H10 SSO-required organization: password sign-in returns sso_required with connection IDs, no tokens",
+          "ok": false,
+          "why": "needs the seeded SSO-required organization Globex and its connection"
+        }
+      ]
+    },
+    "invitations": {
+      "passed": 10,
+      "of": 11,
+      "failed": [
+        {
+          "test": "I6 hosted: getAuthorizationUrl with invitationToken signs an existing user in as a member; the emailed link takes a new person through sign-up into the organization",
+          "ok": false,
+          "why": "part (b) goes through the application sign-in endpoint, the :3002 example app, which is bound to env-a"
+        }
+      ]
+    },
+    "management": {
+      "passed": 18,
+      "of": 18,
+      "failed": []
+    },
+    "matrix": {
+      "passed": 1,
+      "of": 1,
+      "failed": []
+    },
+    "portal": {
+      "passed": 3,
+      "of": 3,
+      "failed": []
+    },
+    "roles": {
+      "passed": 8,
+      "of": 8,
+      "failed": []
+    }
+  },
+  "total": {
+    "passed": 83,
+    "of": 90
+  },
+  "not_run": "hosted, providers, custom-ui, enterprise-idps: they drive the example apps, which are bound to env-a..env-d, or the owner's IdPs"
+}

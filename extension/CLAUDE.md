@@ -61,6 +61,20 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   templates applied at start)),
   plus `Keyset` (cursor pagination), `Background` (after-commit jobs), `Emails`, `Reconcile`,
   `Cleanup`, `Purge`.
+- `core/migration/` — migration from WorkOS (`.dev/migration-implementation-plan.md`, D-69 onward):
+  `Migration` (state machine, source, settings), `WorkOSClient` (GET only, plus the fallback's
+  password check), `Importer` (steps, one transaction per object, cursors), `EventSync` (Events API,
+  dedupe, the overlapping rescan), `MigrationJobs` (the timer and the row lock), `PasswordHashes`,
+  `PasswordImport`, `ConnectionFile`, `ConnectionImport`, `SpKeys`, `SsoTracker`, `AppInventory`,
+  `Cutover`. Services gain import entry points (`Users.importUser`, `Orgs.importOrg`,
+  `Members.importMembership`, `Roles.importEnvRole`/`importOrgRole`/`importPermission`,
+  `Invitations.importInvitation`, `Webhooks.importEndpoint`, `ApiKeys.importKey`); `Events.emit`
+  writes nothing while the session carries `workos.import`. `core/Hostnames`: hostname aliases and the
+  issuer host.
+- `broker/` — `workos-saml` and `workos-oidc` identity providers (Keycloak's, answering on WorkOS's
+  SSO URLs too) and `LegacySso`, the `/sso/saml/acs|metadata/{key}` and `/sso/oidc/callback/{key}`
+  routes, which hand the browser on to the broker endpoint (D-75); `SpSigningKey`, the session wrapper
+  that makes an imported SP signing key the one Keycloak's SAML broker signs with (D-79).
 - `auth/` — the sign-in extensions of the admin UI: `ext-workos-signup-gate` (+ form action),
   `ext-workos-policy-gate`, `ext-workos-policy-check`, required action `ext-workos-passkey-prompt`;
   and `ext-workos-sso-domain-gate`, first in the first broker login flow (an organization's
@@ -98,7 +112,10 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `BruteForceProtector`, `AuthenticationManager.backchannelLogout`, `PortalLinkActionToken`,
   `AuthenticationProcessor.getClientData`, `AuthenticationManagementResource.copyFlow`,
   `ExecuteActionsActionToken` with `LoginActionsService.actionTokenProcessor` (team invitations),
-  `RealmManager.importRealm` (environment creation)). Each
+  `RealmManager.importRealm` (environment creation)), plus the migration's copy of
+  `SAMLEndpoint.Binding.handleSamlResponse` (`broker/WorkOSSamlEndpoint`, D-72) and its reliance on
+  `UserCredentialManager.isValid` asking every password validator and on `SAMLDecryptionKeysLocator`
+  trying passive encryption keys (D-77, D-78). Each
   has a `// KC 26.8:` or `// keycloak-orgs 0.200:` comment saying why; re-read them on a version bump.
 
 ## Configuration
@@ -125,7 +142,17 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
 
 - Unit: `KeysetTest`, `IdsTest`, `JsonTest`, `DomainNamesTest`, `RolesOrderTest`,
   `PasswordPoliciesTest`, `PasswordPolicyProvidersTest`, `RedirectRulesTest`, `AssetsTest`,
-  `JwtTemplateTest`.
+  `JwtTemplateTest`, `core/migration/MigrationUnitTest`.
+- Migration container tests (`migration/`): `BcryptImportTest` (keycloak-bcrypt, Phase 0.1),
+  `FoundationsTest`, `ImportTest`, `SyncTest`, `FallbackTest`, `SamlLegacyAcsTest`,
+  `TrackerCutoverTest`, on `support/WorkOSStub` (a WorkOS API stand-in following the live behaviour of
+  D-70; each API key is its own WorkOS environment) and `support/SamlIdp` (signed SAML responses).
+  `AbstractTestBase` starts the stub before the container and passes it as the server's
+  `migration-base-url`; it also loads the jars of `target/test-providers` (keycloak-bcrypt, fetched by
+  the build with its digest pinned). Live checks against a real WorkOS account are scripts, not
+  tests: `../stack/scripts/workos-live/` (they read `.env` and skip without a key). The rehearsal
+  (plan §10) is `../stack/scripts/migration-rehearsal/rehearse.sh` with the admin UI's
+  `e2e/migration.spec.ts`.
 - Container: `AbstractTestBase` (Keycloak with this extension from `target/classes` and the sibling
   libraries in `deps[]`; no context path, because `/auth` is a WorkOS root). `createEnvironment()`
   gives a realm bound to its own hostname with an API key; `workos(env, path)` sends the `Host`

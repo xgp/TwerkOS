@@ -4,6 +4,7 @@ import io.phasetwo.keycloak.workos.core.ApiKeys;
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.Environment;
 import io.phasetwo.keycloak.workos.core.Environments;
+import io.phasetwo.keycloak.workos.core.Hostnames;
 import io.phasetwo.keycloak.workos.core.Orgs;
 import io.phasetwo.keycloak.workos.core.Purge;
 import io.phasetwo.keycloak.workos.core.Reconcile;
@@ -119,6 +120,63 @@ public class WorkOSAdminResource {
     }
   }
 
+  // ------------------------------------------------------------------ hostnames
+
+  /** The primary hostname, its aliases and the issuer host. */
+  @GET
+  @Path("hostnames")
+  @Produces(MediaType.APPLICATION_JSON)
+  public Map<String, Object> getHostnames() {
+    auth.realm().requireViewRealm();
+    if (new Environment(ctx).get() == null)
+      throw new NotFoundException(
+          String.format("Realm %s is not a WorkOS environment", realm.getName()));
+    return new Hostnames(ctx).json();
+  }
+
+  /**
+   * Replaces the aliases and the issuer host: {@code {"aliases": [...], "issuer_host": ...}}. An
+   * alias may not be a hostname another environment answers on.
+   */
+  @PUT
+  @Path("hostnames")
+  @Consumes(MediaType.APPLICATION_JSON)
+  @Produces(MediaType.APPLICATION_JSON)
+  @SuppressWarnings("unchecked")
+  public Map<String, Object> putHostnames(Map<String, Object> body) {
+    auth.realm().requireManageRealm();
+    if (body == null) throw new BadRequestException("A body is required");
+    try {
+      Object a = body.get("aliases");
+      if (a != null && !(a instanceof java.util.List))
+        throw new IllegalArgumentException("aliases is a list of hostnames");
+      Object ih = body.get("issuer_host");
+      if (ih != null && !(ih instanceof String))
+        throw new IllegalArgumentException("issuer_host is a hostname");
+      Map<String, Object> out = new Hostnames(ctx).put((java.util.List<String>) a, (String) ih);
+      event(WorkOSResourceType.WORKOS_HOSTNAMES, OperationType.UPDATE, out);
+      return out;
+    } catch (ClassCastException e) {
+      throw badRequest(new IllegalArgumentException("aliases is a list of hostnames"));
+    } catch (IllegalArgumentException e) {
+      throw badRequest(e);
+    }
+  }
+
+  // ------------------------------------------------------------------ migration
+
+  /**
+   * Migration from WorkOS, for scripted migrations (migration plan §8): the admin UI's routes,
+   * mirrored. Needs {@code manage-users} and {@code manage-realm} (plan O-7).
+   */
+  @Path("migration")
+  public io.phasetwo.keycloak.workos.resource.dashboard.DashboardMigration migration() {
+    var perms = new io.phasetwo.keycloak.workos.resource.dashboard.DashboardPermissions(auth);
+    perms.requireMigration();
+    return new io.phasetwo.keycloak.workos.resource.dashboard.DashboardMigration(
+        new DashboardCall(session, realm, perms, adminEvent));
+  }
+
   // ------------------------------------------------------------------ settings
 
   /** The environment's settings that are set. None of them is a secret, so none is masked. */
@@ -182,6 +240,9 @@ public class WorkOSAdminResource {
 
   /**
    * Creates an API key. The response is the only place its value appears: the server keeps a hash.
+   * With a {@code value}, imports that key instead ({@code sk_live_} or {@code sk_test_} and 32 or
+   * more letters or digits, as a migrated WorkOS environment's apps use it); the response then
+   * carries no value.
    */
   @POST
   @Path("api-keys")
@@ -190,7 +251,15 @@ public class WorkOSAdminResource {
   public Response createApiKey(ApiKeyRepresentation body) {
     auth.realm().requireManageRealm();
     String name = body == null || body.getName() == null ? "default" : body.getName();
-    ApiKeyRepresentation key = new ApiKeys(ctx).create(name);
+    ApiKeyRepresentation key;
+    if (body != null && body.getValue() != null) {
+      try {
+        var imported = new ApiKeys(ctx).importKey(name, body.getValue());
+        key = ApiKeyRepresentation.builder().id(imported.getId()).name(imported.getName()).build();
+      } catch (IllegalArgumentException e) {
+        throw badRequest(e);
+      }
+    } else key = new ApiKeys(ctx).create(name);
     // the admin event carries the key's id and name, never its value
     adminEvent
         .resource(WorkOSResourceType.WORKOS_API_KEY.name())

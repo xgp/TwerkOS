@@ -26,6 +26,13 @@ public final class WorkOS {
    */
   public static final String API_WRITE_ATTR = "workos.api-origin";
 
+  /**
+   * Session attribute set by the migration's importer and event sync on their own transactions:
+   * their writes record no WorkOS event and queue no webhook (migration plan O-1, {@code
+   * core/Events.emit}).
+   */
+  public static final String IMPORT_ATTR = "workos.import";
+
   public static final String CONFIG_PREFIX = "_providerConfig.workos";
 
   /** Hostname the environment answers on. Set by {@code PUT .../workos/environment}. */
@@ -36,6 +43,26 @@ public final class WorkOS {
    * bound and never changed. The admin UI's URLs carry it.
    */
   public static final String CONFIG_ENVIRONMENT_ID = CONFIG_PREFIX + ".environment-id";
+
+  /** Further hostnames the environment answers on, comma separated (migration, core/Hostnames). */
+  public static final String CONFIG_HOSTNAME_ALIASES = CONFIG_PREFIX + ".hostname-aliases";
+
+  /** The hostname named in issuers and handed-out URLs; unset: the primary hostname. */
+  public static final String CONFIG_ISSUER_HOST = CONFIG_PREFIX + ".issuer-host";
+
+  /** {@code client_id} (default): iss = {origin}/user_management/{client_id}; {@code legacy}: WorkOS's. */
+  public static final String CONFIG_ISSUER_MODE = CONFIG_PREFIX + ".issuer-mode";
+
+  public static final String ISSUER_MODE_LEGACY = "legacy";
+
+  /** The issuer WorkOS puts in tokens of environments in its legacy issuer mode (D-27). */
+  public static final String LEGACY_ISSUER = "https://api.workos.com";
+
+  /** Identity provider of a migrated SAML connection: also answers on WorkOS's ACS URL (broker/). */
+  public static final String SAML_PROVIDER_ID = "workos-saml";
+
+  /** Identity provider of a migrated OIDC connection: also answers on WorkOS's callback URL. */
+  public static final String OIDC_PROVIDER_ID = "workos-oidc";
 
   /**
    * {@code staging} (default) or {@code production}. Drives the admin UI's staging and production
@@ -158,5 +185,6 @@ public final class WorkOS {
           "portal.logo-redirect-url",
           "portal.success-url.sso",
           "portal.success-url.domain-verification",
-          "portal.support-email");
+          "portal.support-email",
+          "issuer-mode");
 }

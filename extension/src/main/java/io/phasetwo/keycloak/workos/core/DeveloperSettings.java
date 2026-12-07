@@ -238,6 +238,8 @@ public final class DeveloperSettings {
         .with("object", "domains")
         .with("environment_type", new Environment(ctx).type())
         .with("origin", ctx.origin())
+        .with("hostname_aliases", Hostnames.aliases(ctx.realm))
+        .with("issuer_host", Hostnames.issuerHost(ctx.realm))
         .with("data", cards);
   }
 

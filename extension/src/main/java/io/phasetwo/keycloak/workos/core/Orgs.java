@@ -483,4 +483,161 @@ public final class Orgs {
     }
     return out;
   }
+
+  // ------------------------------------------------------------------ migration import
+
+  /**
+   * Creates or updates an organization from a WorkOS organization object, keeping its ID, its
+   * domains' IDs and states, and its timestamps (migration import). Verified domains are kept
+   * verified without a DNS check. Matches by WorkOS ID, then by external_id when that organization
+   * has no WorkOS ID.
+   *
+   * @return notes about what could not be carried over (empty when everything was)
+   */
+  public List<String> importOrg(Map<String, Object> w) {
+    String id = Params.str(w, "id");
+    String name = Params.str(w, "name");
+    if (id == null || name == null || name.isBlank())
+      throw new IllegalArgumentException("an organization needs an id and a name");
+    List<String> notes = new ArrayList<>();
+    OrganizationModel o = dir.orgByPublicId(id);
+    String ext = Params.str(w, "external_id");
+    if (o == null && ext != null) {
+      OrganizationModel byExt = dir.orgByExternalId(ext);
+      if (byExt != null) {
+        String other = byExt.getFirstAttribute(Directory.ID_ATTR);
+        WosOrgEntity sh = ctx.em.find(WosOrgEntity.class, byExt.getId());
+        if (sh != null) other = sh.getPublicId();
+        if (other != null && !other.equals(id))
+          throw new io.phasetwo.keycloak.workos.core.migration.ImportConflict(
+              "the external_id " + ext + " belongs to organization " + other);
+        o = byExt;
+      }
+    } else if (ext != null) {
+      OrganizationModel other = dir.orgByExternalId(ext);
+      if (other != null && !other.getId().equals(o.getId()))
+        throw new io.phasetwo.keycloak.workos.core.migration.ImportConflict(
+            "the external_id " + ext + " belongs to another organization");
+    }
+    long created = epochOr(w.get("created_at"), ctx.now());
+    long updated = epochOr(w.get("updated_at"), created);
+    if (o == null) {
+      String technical = name.trim();
+      if (dir.orgs().getOrganizationByName(ctx.realm, technical) != null)
+        technical = technical + " (" + id.substring(Math.max(0, id.length() - 10)) + ")";
+      o = dir.orgs().createOrganization(ctx.realm, technical, dir.internalUser(), false);
+      o.setSingleAttribute(Directory.ID_ATTR, id);
+      o.setSingleAttribute(Directory.CREATED_AT_ATTR, Json.iso(created));
+      new Roles(ctx).mirrorInto(o);
+    }
+    o.setDisplayName(name.trim());
+    WosOrgEntity sh = dir.shadow(o);
+    if (!id.equals(sh.getPublicId())) {
+      sh.setPublicId(id);
+      o.setSingleAttribute(Directory.ID_ATTR, id);
+    }
+    sh.setCreatedAt(created);
+    sh.setUpdatedAt(updated);
+    if (ext == null) o.removeAttribute(Directory.EXTERNAL_ID_ATTR);
+    else o.setSingleAttribute(Directory.EXTERNAL_ID_ATTR, ext);
+    for (String a : List.copyOf(o.getAttributes().keySet()))
+      if (a.startsWith(Directory.METADATA_PREFIX)) o.removeAttribute(a);
+    if (w.get("metadata") instanceof Map<?, ?> md)
+      for (Map.Entry<?, ?> e : md.entrySet())
+        if (e.getValue() != null)
+          o.setSingleAttribute(
+              Directory.METADATA_PREFIX + e.getKey(), String.valueOf(e.getValue()));
+    if (Params.str(w, "stripe_customer_id") != null)
+      o.setSingleAttribute("workos.stripe_customer_id", Params.str(w, "stripe_customer_id"));
+    if (w.get("domains") instanceof List<?> ds) notes.addAll(importDomains(o, ds));
+    return notes;
+  }
+
+  private static long epochOr(Object iso, long fallback) {
+    if (!(iso instanceof String s) || s.isBlank()) return fallback;
+    try {
+      return java.time.Instant.parse(s).toEpochMilli();
+    } catch (Exception e) {
+      return fallback;
+    }
+  }
+
+  /** Replaces the organization's domains with WorkOS's, keeping their IDs and states. */
+  private List<String> importDomains(OrganizationModel o, List<?> ds) {
+    List<String> notes = new ArrayList<>();
+    Map<String, Map<?, ?>> wanted = new java.util.LinkedHashMap<>();
+    for (Object x : ds)
+      if (x instanceof Map<?, ?> m && m.get("domain") instanceof String d) {
+        String dn = d.trim().toLowerCase();
+        if (!dn.matches(DOMAIN) || CONSUMER.contains(dn)) {
+          notes.add("domain " + dn + " not carried over: not a domain an organization can have");
+          continue;
+        }
+        boolean verified =
+            "verified".equals(m.get("state")) || "legacy_verified".equals(m.get("state"));
+        if (verified && enforceUniqueness()) {
+          boolean taken =
+              dir.orgs()
+                  .getOrganizationsStreamForDomain(ctx.realm, dn, true)
+                  .anyMatch(other -> !other.getId().equals(o.getId()));
+          if (taken) {
+            notes.add(
+                "domain "
+                    + dn
+                    + " is verified by another organization: set domain-uniqueness to off to keep both");
+            continue;
+          }
+        }
+        wanted.put(dn, m);
+      }
+    for (WosOrgDomainEntity old :
+        ctx.em
+            .createQuery(
+                "select d from WosOrgDomainEntity d where d.orgId = :o", WosOrgDomainEntity.class)
+            .setParameter("o", o.getId())
+            .getResultList()) {
+      Map<?, ?> m = wanted.get(old.getDomain());
+      if (m == null || !String.valueOf(m.get("id")).equals(old.getId())) ctx.em.remove(old);
+    }
+    ctx.em.flush();
+    o.setDomains(new LinkedHashSet<>(wanted.keySet()));
+    for (Map.Entry<String, Map<?, ?>> e : wanted.entrySet()) {
+      Map<?, ?> m = e.getValue();
+      boolean verified =
+          "verified".equals(m.get("state")) || "legacy_verified".equals(m.get("state"));
+      DomainModel dm = o.getDomain(e.getKey());
+      if (dm != null) dm.setVerified(verified);
+      String did = m.get("id") instanceof String s ? s : Ids.id("org_domain");
+      WosOrgDomainEntity row = ctx.em.find(WosOrgDomainEntity.class, did);
+      if (row != null && !row.getOrgId().equals(o.getId())) {
+        notes.add(
+            "domain "
+                + e.getKey()
+                + ": its ID is used by another organization, a new one was made");
+        row = null;
+        did = Ids.id("org_domain");
+      }
+      if (row == null) {
+        row = new WosOrgDomainEntity();
+        row.setId(did);
+        row.setRealmId(ctx.realm.getId());
+        row.setOrgId(o.getId());
+        row.setDomain(e.getKey());
+        ctx.em.persist(row);
+      }
+      Object strategy = m.get("verification_strategy");
+      row.setStrategy("dns".equals(strategy) ? "dns" : verified ? "manual" : null);
+      row.setCreatedAt(epochOr(m.get("created_at"), ctx.now()));
+      row.setUpdatedAt(epochOr(m.get("updated_at"), ctx.now()));
+      ctx.em.flush();
+    }
+    return notes;
+  }
+
+  /** Deletes an organization that WorkOS deleted (migration sync): no event. */
+  public void importDelete(OrganizationModel o) {
+    String id = o.getId();
+    new Cleanup(ctx).organizationRemoved(id);
+    dir.orgs().removeOrganization(ctx.realm, id);
+  }
 }

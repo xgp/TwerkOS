@@ -43,7 +43,12 @@ import org.keycloak.services.resource.RealmResourceProviderFactory;
  *   <li>{@code outbox-interval-millis}: pause between webhook outbox runs, default 1000;
  *   <li>{@code purge-interval-seconds}: pause between purge runs, default 3600;
  *   <li>{@code template-dir}: environment templates applied at start, each once per database
- *       (default {@code <kc.home.dir>/data/twerkos-import}; see {@link Templates}).
+ *       (default {@code <kc.home.dir>/data/twerkos-import}; see {@link Templates});
+ *   <li>{@code migration-base-url}: the WorkOS API a migration reads, default {@code
+ *       https://api.workos.com};
+ *   <li>{@code migration-requests-per-second}: a migration's WorkOS request rate per environment,
+ *       default 20;
+ *   <li>{@code migration-tick-millis}: pause between migration job runs, default 5000.
  * </ul>
  */
 @JBossLog
@@ -56,6 +61,7 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
   private long hostReloadSeconds;
   private long outboxIntervalMillis;
   private long purgeIntervalSeconds;
+  private long migrationTickMillis;
   private Path templateDir;
 
   @Override
@@ -74,6 +80,11 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
     hostReloadSeconds = positive(config, "hostReloadSeconds", 15);
     outboxIntervalMillis = positive(config, "outboxIntervalMillis", 1000);
     purgeIntervalSeconds = positive(config, "purgeIntervalSeconds", 3600);
+    // migration from WorkOS: the API it reads (server-wide, so no environment can send its key or
+    // its users' passwords elsewhere), its request rate per environment, and the job's tick
+    io.phasetwo.keycloak.workos.core.migration.WorkOSClient.configure(
+        config.get("migrationBaseUrl"), positive(config, "migrationRequestsPerSecond", 20));
+    migrationTickMillis = positive(config, "migrationTickMillis", 5000);
     String home = System.getProperty("kc.home.dir");
     String dir = config.get("templateDir");
     templateDir =
@@ -215,6 +226,19 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
         },
         10_000,
         outboxIntervalMillis,
+        TimeUnit.MILLISECONDS);
+    // migrations from WorkOS: import pages, sync polls, the tail (each migration claimed by one
+    // node)
+    executor.scheduleWithFixedDelay(
+        () -> {
+          try {
+            io.phasetwo.keycloak.workos.core.migration.MigrationJobs.tick(factory);
+          } catch (Throwable e) {
+            log.debug("Migration tick failed", e);
+          }
+        },
+        5_000,
+        migrationTickMillis,
         TimeUnit.MILLISECONDS);
     // purge and invitation reconciliation: shortly after start, then at the configured interval
     executor.scheduleWithFixedDelay(

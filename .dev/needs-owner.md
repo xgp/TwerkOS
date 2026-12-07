@@ -304,3 +304,54 @@ a registry repository and CI credentials.
 **Decided.** The owner created `quay.io/garth/twerkos` and the repository secrets `QUAY_USERNAME` and
 `QUAY_ROBOT_TOKEN`. `.github/workflows/image.yml` publishes every push to `main` for amd64 and arm64,
 tagged with the UTC timestamp and `latest`. The quickstart pulls `latest`.
+
+## 16. Migration from WorkOS: the owner's decisions O-1 to O-9 (plan §3): decided (2026-12-07)
+
+The owner accepted every default below, and D-79 (an imported SP signing key turns signed
+AuthnRequests on) and D-80 (requests name the new URL when the WorkOS one is not served here) as built.
+
+The migration was built with every default of [migration-implementation-plan.md](migration-implementation-plan.md)
+§3, unanswered: imports and the sync emit no events or webhooks (O-1); imported webhook endpoints are
+disabled until cutover (O-2); no invitation emails, with "re-send pending invitations" at cutover
+(O-3); the WorkOS key is stored encrypted until finish (O-4); "also accept this key" is an opt-in
+checkbox (O-5); "last seen" comes only from requests TwerkOS served (O-6); `manage-users` and
+`manage-realm` are needed (O-7); keycloak-bcrypt 1.8.0 is in the image (O-8); the fallback runs 14
+days after cutover (O-9). Two refinements, recorded as decisions: imported invitations and webhook
+endpoints keep their WorkOS IDs, tokens and secrets (D-76), and the fallback also runs before
+cutover (D-77).
+
+## 17. Migration: open questions about WorkOS (plan §11): open, for a paying customer to ask
+
+WorkOS support does not answer accounts without a paid plan (owner, 2026-12-07), so these stay open
+until a paying customer who is migrating asks them, or the behaviour can be seen in that customer's
+account. Each changes what an operator can do, not the design. Until answered, the defaults in
+brackets hold, and the migration guide does not depend on any answer.
+
+- **The certificate endpoints** (`saml_idp_signing_certs`, `saml_sp_signing_cert`,
+  `saml_sp_encryption_certs`) answer 404 "Connections API migration capabilities … not enabled for
+  your environment" (D-70). Will WorkOS enable them for a migration, and do they return SP private
+  keys? [The connection file supplies the IdP details; SP private keys only for connections moved to
+  customer-owned key pairs.]
+- **A bulk export of connection configuration** (IdP metadata URL, entity ID, SSO URL, OIDC client
+  ID, each connection's ACS URL and SP entity ID). [The operator copies them from the dashboard.]
+- **Whether WorkOS serves a connection whose `acs_url` override is on a customer domain** CNAMEd to
+  WorkOS, so the new URL works before DNS moves. [Verification before DNS moves is the operator's
+  word; after, a sign-in on the new URL verifies it.]
+- **Whether existing connections moved to the custom API domain**, and the exact OIDC redirect URI
+  and SP metadata URL formats. [Each connection's URL is read from the dashboard into the file.]
+- **The environment's issuer mode.** [`client_id`; `issuer-mode: legacy` is available.]
+- **`mfa_challenge` and `sso_required` ordering** on the password grant: observed only with MFA off
+  (D-71); the development environment's dashboard offers no MFA switch (Authentication: Methods, Features, Add-ons). [mfa_challenge counts as a right password; sso_required does not.]
+
+## 18. Migration: what was not built on 6 December: done (2026-12-07)
+
+- **AuthnRequest signing with an imported SP signing key:** built (D-79). The import turns signed
+  requests on; Keycloak's own code signs with the imported key through a session wrapper, with no
+  second copy of Keycloak internals.
+- **An OIDC sign-in through the migrated callback URL:** run in the rehearsal. It found that requests
+  named the WorkOS URL even when that URL is on WorkOS's own host, which would send the browser back
+  to WorkOS; fixed (D-80).
+- **The conformance suites against a migrated environment:** 83 of 90 pass; the 7 others need data
+  that `bin/poc setup` seeds, or an example app bound to env-m, or are correct for a migrated
+  environment (progress.md, "Conformance suites against the migrated environment"). The browser
+  suites that drive the example apps were not run against env-m.

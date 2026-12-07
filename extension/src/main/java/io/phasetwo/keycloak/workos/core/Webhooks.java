@@ -629,4 +629,79 @@ public final class Webhooks {
       }
     return steps[Math.min(Math.max(attempts, 1), steps.length) - 1];
   }
+
+  // ------------------------------------------------------------------ migration import
+
+  /**
+   * Creates or updates a webhook endpoint from a WorkOS endpoint, keeping its ID and its signing
+   * secret (WorkOS lists it, D-70), disabled until cutover (plan O-2). Event types TwerkOS does not
+   * emit are dropped.
+   *
+   * @return the event types dropped
+   */
+  public List<String> importEndpoint(Map<String, Object> w, boolean enabled) {
+    String id = Params.str(w, "id");
+    String url = Params.str(w, "endpoint_url");
+    if (id == null || url == null)
+      throw new IllegalArgumentException("an endpoint needs an id and a URL");
+    List<String> keep = new ArrayList<>(), dropped = new ArrayList<>();
+    if (w.get("events") instanceof List<?> l)
+      for (Object x : l) (Events.known(String.valueOf(x)) ? keep : dropped).add(String.valueOf(x));
+    if (keep.isEmpty())
+      throw new IllegalArgumentException(
+          "none of its event types is one TwerkOS emits: " + dropped);
+    WosWebhookEndpointEntity e = ctx.em.find(WosWebhookEndpointEntity.class, id);
+    if (e != null && !ctx.realm.getId().equals(e.getRealmId()))
+      throw new io.phasetwo.keycloak.workos.core.migration.ImportConflict(
+          "endpoint ID used elsewhere");
+    WosWebhookEndpointEntity sameUrl =
+        ctx.em
+            .createQuery(
+                "select w from WosWebhookEndpointEntity w where w.realmId = :r and w.url = :u",
+                WosWebhookEndpointEntity.class)
+            .setParameter("r", ctx.realm.getId())
+            .setParameter("u", url)
+            .getResultStream()
+            .findFirst()
+            .orElse(null);
+    if (sameUrl != null && !sameUrl.getId().equals(id))
+      throw new io.phasetwo.keycloak.workos.core.migration.ImportConflict(
+          "an endpoint for " + url + " already exists");
+    String secret = Params.str(w, "secret");
+    if (e == null) {
+      e = new WosWebhookEndpointEntity();
+      e.setId(id);
+      e.setRealmId(ctx.realm.getId());
+      e.setCreatedAt(
+          Users.epoch(Params.str(w, "created_at")) == null
+              ? ctx.now()
+              : Users.epoch(Params.str(w, "created_at")));
+      e.setSecretEnc(
+          Crypto.encrypt(ctx.session, ctx.realm, secret != null ? secret : Ids.base62(25)));
+      e.setStatus(enabled ? "enabled" : "disabled");
+      ctx.em.persist(e);
+    } else if (secret != null) e.setSecretEnc(Crypto.encrypt(ctx.session, ctx.realm, secret));
+    e.setUrl(url);
+    e.setEvents(Json.write(keep));
+    e.setUpdatedAt(ctx.now());
+    ctx.em.flush();
+    return dropped;
+  }
+
+  /** Enables every endpoint of the environment that is disabled (migration cutover). Returns how many. */
+  public int enableAll() {
+    int n = 0;
+    for (WosWebhookEndpointEntity e :
+        ctx.em
+            .createQuery(
+                "select w from WosWebhookEndpointEntity w where w.realmId = :r and w.status = 'disabled'",
+                WosWebhookEndpointEntity.class)
+            .setParameter("r", ctx.realm.getId())
+            .getResultList()) {
+      e.setStatus("enabled");
+      e.setUpdatedAt(ctx.now());
+      n++;
+    }
+    return n;
+  }
 }

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useParams } from "react-router";
 import { PanelLeft } from "lucide-react";
 import { NAV, GROUP_LABEL, entryOf, sectionOf, type NavItem } from "../nav";
+import { usePermissions } from "../permissions";
+import { useMigrationBadge } from "../pages/migration/badge";
 import { useEnvironments } from "../queries";
 import { lastEnvironmentId, rememberEnvironment, useCurrentEnvironment } from "../environment";
 import { EnvironmentSwitcher } from "./EnvironmentSwitcher";
@@ -114,7 +116,9 @@ const itemClass = (active: boolean) =>
   );
 
 function NavGroups({ envId, active }: { envId: string; active: NavItem | undefined }) {
-  const groups = (["main", "products", "developer"] as const).map((g) => ({ g, items: NAV.filter((n) => n.group === g) }));
+  const perms = usePermissions();
+  const migration = useMigrationBadge(perms.migration === true);
+  const groups = (["main", "products", "developer"] as const).map((g) => ({ g, items: NAV.filter((n) => n.group === g && (!n.requires || perms[n.requires])) }));
   return (
     <>
       {groups.map(({ g, items }) => (
@@ -128,6 +132,11 @@ function NavGroups({ envId, active }: { envId: string; active: NavItem | undefin
                   <Link to={`/${envId}/${entryOf(n)}`} data-testid={`nav-${n.path}`} aria-current={active === n ? "page" : undefined} className={itemClass(active === n)}>
                     <Icon size={16} strokeWidth={1.6} aria-hidden />
                     {n.label}
+                    {n.path === "migration" && migration && (
+                      <span data-testid="nav-migration-badge" className="ml-auto rounded bg-subtle px-1.5 text-[11px] text-muted">
+                        {migration}
+                      </span>
+                    )}
                   </Link>
                 </li>
               );

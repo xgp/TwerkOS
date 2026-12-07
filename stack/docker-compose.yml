@@ -41,10 +41,17 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
       KC_HEALTH_ENABLED: "true"
       KC_HTTP_MANAGEMENT_PORT: "9000"
+      # the WorkOS API a migration reads: WorkOS, or the emulator on the host for the rehearsal
+      # (TWERKOS_MIGRATION_BASE_URL=http://host.docker.internal:4100 bin/poc up)
+      KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_MIGRATION_BASE_URL: ${TWERKOS_MIGRATION_BASE_URL:-https://api.workos.com}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ../extension/target/keycloak-workos-compat.jar:/opt/keycloak/providers/keycloak-workos-compat.jar:ro
       - ../dashboard/target/twerkos-dashboard.jar:/opt/keycloak/providers/twerkos-dashboard.jar:ro
       - ../login-theme/dist_keycloak/twerkos-login-theme.jar:/opt/keycloak/providers/twerkos-login-theme.jar:ro
+      # keycloak-bcrypt (D-69), fetched by the extension's build with its digest pinned (pom.xml)
+      - ../extension/target/test-providers/keycloak-bcrypt-1.8.0.jar:/opt/keycloak/providers/keycloak-bcrypt-1.8.0.jar:ro
     ports:
       - "127.0.0.1:28080:8080"
     healthcheck:

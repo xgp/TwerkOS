@@ -11,6 +11,7 @@ import {
   Mail,
   Palette,
   ShieldUser,
+  Truck,
   User,
   Webhook,
 } from "lucide-react";
@@ -34,6 +35,8 @@ export type NavItem = {
   children?: SubItem[];
   /** Links to other sections, under "Related" in the second column. */
   related?: string[];
+  /** Shown only to callers with this permission area (the server still checks every route). */
+  requires?: Permission;
 };
 
 export const NAV: NavItem[] = [
@@ -75,6 +78,19 @@ export const NAV: NavItem[] = [
   },
   { label: "Events", path: "events", icon: Activity, group: "developer", step: 9, description: "Everything that happened in this environment." },
   { label: "Webhooks", path: "webhooks", icon: Webhook, group: "developer", step: 9, description: "Endpoints that receive events.", action: { label: "Create endpoint", permission: "manage_realm" } },
+  {
+    label: "Migration", path: "migration", icon: Truck, group: "developer", step: 12, requires: "migration",
+    description: "Move a WorkOS environment here, keeping every ID.",
+    children: [
+      { label: "Status", path: "migration" },
+      { label: "WorkOS source", path: "migration/source" },
+      { label: "Data sync", path: "migration/data" },
+      { label: "Applications", path: "migration/apps" },
+      { label: "SSO connections", path: "migration/sso" },
+      { label: "Directories", path: "migration/directories" },
+      { label: "Cutover", path: "migration/cutover" },
+    ],
+  },
 ];
 
 export const GROUP_LABEL: Record<NavItem["group"], string | null> = { main: null, products: "Products", developer: "Developer" };

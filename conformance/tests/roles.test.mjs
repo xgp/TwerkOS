@@ -1,13 +1,15 @@
 // R1–R7 and their negative cases (.dev/next-scope-criteria.md §3), through the unchanged SDK.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { environment, PASSWORD } from '../lib/env.mjs';
+import { environment, PASSWORD, stack } from '../lib/env.mjs';
 import { suite, fails, tag, newUser, kc, kcUserId, claims } from '../lib/suite.mjs';
+// the Keycloak realms behind env-a and env-b (TWERKOS_ENVS can point them at another environment)
+const REALM_A = stack().envs['env-a'].realm, REALM_B = stack().envs['env-b'].realm;
 
 const S = suite('roles');
 const P2_ADMIN_ROLES = ['view-organization', 'manage-organization', 'view-members', 'manage-members', 'view-roles', 'manage-roles', 'view-invitations', 'manage-invitations', 'view-identity-providers', 'manage-identity-providers', 'delete-organization'];
-const p2org = async (name, realm = 'env-a') => (await kc('GET', `/realms/${realm}/orgs?search=${encodeURIComponent(name)}`))[0];
-const p2roles = async (id, realm = 'env-a') => (await kc('GET', `/realms/${realm}/orgs/${id}/roles`)).map((r) => r.name);
+const p2org = async (name, realm = REALM_A) => (await kc('GET', `/realms/${realm}/orgs?search=${encodeURIComponent(name)}`))[0];
+const p2roles = async (id, realm = REALM_A) => (await kc('GET', `/realms/${realm}/orgs/${id}/roles`)).map((r) => r.name);
 
 test('R1 an environment role is a marked Keycloak realm role, mirrored into every organization, old and new, made here or in Phase Two', async () => {
   const { w, save } = await S.setup('R1');
@@ -17,7 +19,7 @@ test('R1 an environment role is a marked Keycloak realm role, mirrored into ever
   assert.match(role.id, /^role_/);
   assert.equal(role.type, 'EnvironmentRole');
   assert.deepEqual(role.permissions, []);
-  const realmRole = await kc('GET', `/admin/realms/env-a/roles/auditor-${t}`);
+  const realmRole = await kc('GET', `/admin/realms/${REALM_A}/roles/auditor-${t}`);
   assert.deepEqual(realmRole.attributes['workos.role'], ['true']);
   assert.deepEqual(realmRole.attributes['workos.name'], ['Auditor']);
   assert.equal(realmRole.description, 'Reads everything');
@@ -25,7 +27,7 @@ test('R1 an environment role is a marked Keycloak realm role, mirrored into ever
   const after = await w.organizations.createOrganization({ name: `After ${t}` });
   assert.ok((await p2roles((await p2org(after.name)).id)).includes(`auditor-${t}`), 'mirrored into an organization created later through this API');
   // an organization made in Phase Two gets the environment roles through the listener
-  const made = await kc('POST', '/realms/env-a/orgs', { name: `P2 ${t}` }, { raw: true });
+  const made = await kc('POST', `/realms/${REALM_A}/orgs`, { name: `P2 ${t}` }, { raw: true });
   const p2id = made.headers.get('location').split('/').pop();
   const names = await p2roles(p2id);
   assert.ok(names.includes(`auditor-${t}`) && names.includes('member') && names.includes('admin'), 'mirrored into an organization made in Phase Two');
@@ -52,7 +54,7 @@ test('R2 environment roles: list, get, update, set and add permissions; permissi
   assert.deepEqual(set.permissions, [`reports:read-${t}`]);
   const add = await w.authorization.addEnvironmentRolePermission(`reporter-${t}`, { permissionSlug: `reports:write-${t}` });
   assert.deepEqual(add.permissions, [`reports:read-${t}`, `reports:write-${t}`]);
-  assert.deepEqual((await kc('GET', `/admin/realms/env-a/roles/reporter-${t}`)).attributes['workos.permissions'], [`reports:read-${t}`, `reports:write-${t}`]);
+  assert.deepEqual((await kc('GET', `/admin/realms/${REALM_A}/roles/reporter-${t}`)).attributes['workos.permissions'], [`reports:read-${t}`, `reports:write-${t}`]);
   save();
 });
 
@@ -150,13 +152,13 @@ test('R7 the default role goes to memberships created without one, and can be ch
   const u = await newUser(um), v = await newUser(um);
   assert.deepEqual((await um.createOrganizationMembership({ organizationId: o.id, userId: u.id })).role, { slug: 'member' });
   await w.authorization.createEnvironmentRole({ slug: `guest-${t}`, name: 'Guest' });
-  await kc('PUT', '/admin/realms/env-b/workos/config', { config: { 'default-role': `guest-${t}` } });
+  await kc('PUT', `/admin/realms/${REALM_B}/workos/config`, { config: { 'default-role': `guest-${t}` } });
   try {
     assert.deepEqual((await um.createOrganizationMembership({ organizationId: o.id, userId: v.id })).role, { slug: `guest-${t}` });
     const inv = await um.sendInvitation({ email: `invitee-${t}@example.test`, organizationId: o.id });
     assert.equal(inv.roleSlug, `guest-${t}`);
   } finally {
-    await kc('PUT', '/admin/realms/env-b/workos/config', { config: { 'default-role': null } });
+    await kc('PUT', `/admin/realms/${REALM_B}/workos/config`, { config: { 'default-role': null } });
   }
   assert.equal(env.name, 'env-b');
   save();
@@ -201,8 +203,8 @@ test('R-N1..N6, N8, N9 role and permission negative cases', async () => {
   assert.equal(e6.message, `Role 'org-dup-${t}' cannot be deleted because it has user role assignments.`);
   assert.deepEqual((await um.getOrganizationMembership(m.id)).role, { slug: `org-dup-${t}` });
   // N8 Phase Two's eleven administrative roles are never WorkOS roles, even when a member holds them
-  const p2 = await p2org(o.name), kcId = await kcUserId('env-a', u.email);
-  await kc('PUT', `/realms/env-a/orgs/${p2.id}/roles/manage-members/users/${kcId}`, undefined, { ok: [201, 204] });
+  const p2 = await p2org(o.name), kcId = await kcUserId(REALM_A, u.email);
+  await kc('PUT', `/realms/${REALM_A}/orgs/${p2.id}/roles/manage-members/users/${kcId}`, undefined, { ok: [201, 204] });
   assert.deepEqual((await um.getOrganizationMembership(m.id)).roles, [{ slug: `org-dup-${t}` }]);
   const listed = (await w.authorization.listOrganizationRoles(o.id)).data.map((r) => r.slug);
   for (const r of P2_ADMIN_ROLES) assert.ok(!listed.includes(r), r);
@@ -221,14 +223,14 @@ test('R-N7 with several roles disabled for the environment, role_slugs is refuse
   const { w, um, save } = await S.setup('R-N7', 'env-b');
   const o = await w.organizations.createOrganization({ name: `Org ${tag()}` });
   const u = await newUser(um);
-  await kc('PUT', '/admin/realms/env-b/workos/config', { config: { 'multiple-roles': 'false' } });
+  await kc('PUT', `/admin/realms/${REALM_B}/workos/config`, { config: { 'multiple-roles': 'false' } });
   try {
     const e = await fails(() => um.createOrganizationMembership({ organizationId: o.id, userId: u.id, roleSlugs: ['member', 'admin'] }), 422, 'multiple_roles_not_enabled');
     assert.equal(e.message, 'Multiple roles is not enabled for this environment.');
     const m = await um.createOrganizationMembership({ organizationId: o.id, userId: u.id, roleSlug: 'admin' });
     await fails(() => um.updateOrganizationMembership(m.id, { roleSlugs: ['member', 'admin'] }), 422, 'multiple_roles_not_enabled');
   } finally {
-    await kc('PUT', '/admin/realms/env-b/workos/config', { config: { 'multiple-roles': null } });
+    await kc('PUT', `/admin/realms/${REALM_B}/workos/config`, { config: { 'multiple-roles': null } });
   }
   save();
 });

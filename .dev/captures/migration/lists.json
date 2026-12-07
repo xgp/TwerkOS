@@ -1,0 +1,1010 @@
+{
+  "captured_at": "2026-12-06",
+  "create_organization": {
+    "request": "POST /organizations {name, external_id, metadata, domain_data:[{state:verified}]}",
+    "status": 201,
+    "body": {
+      "object": "organization",
+      "id": "org_01M96MZP2K55601ZB8HAAGYEC8",
+      "name": "Mig probe rg47lt",
+      "allow_profiles_outside_organization": false,
+      "created_at": "2026-12-06T21:43:28.078Z",
+      "updated_at": "2026-12-06T21:43:28.078Z",
+      "domains": [
+        {
+          "object": "organization_domain",
+          "id": "org_domain_01M96MZP4F08DPD7JFQZ04SCRC",
+          "organization_id": "org_01M96MZP2K55601ZB8HAAGYEC8",
+          "domain": "mig-rg47lt.example.net",
+          "verification_strategy": "manual",
+          "state": "verified",
+          "created_at": "2026-12-06T21:43:28.078Z",
+          "updated_at": "2026-12-06T21:43:28.078Z"
+        }
+      ],
+      "metadata": {
+        "tier": "gold"
+      },
+      "external_id": "mig-rg47lt"
+    }
+  },
+  "users_pagination": {
+    "note": "default order; is list_metadata.after the last id of the page?",
+    "pages": [
+      {
+        "request": "GET /user_management/users?limit=3",
+        "status": 200,
+        "ids": [
+          "user_01M96MZNY40FM50WKZXCZP9NZX",
+          "user_01M96MZNSBDAKE9496XHJA19TB",
+          "user_01M96MZNMBVJ22Q7XMSJY7YGXD"
+        ],
+        "created_at": [
+          "2026-12-06T21:43:27.939Z",
+          "2026-12-06T21:43:27.783Z",
+          "2026-12-06T21:43:27.625Z"
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": "user_01M96MZNMBVJ22Q7XMSJY7YGXD"
+        },
+        "cursor_is_last_id": true
+      },
+      {
+        "request": "GET /user_management/users?limit=3&after=<cursor>",
+        "status": 200,
+        "ids": [
+          "user_01M96MZNFBWNDDZSGDA7X6HYE3",
+          "user_01M96MZNAG9JQAA0AST0HPR20M",
+          "user_01M96MZN5N4VJNN0XNZB31GY3P"
+        ],
+        "created_at": [
+          "2026-12-06T21:43:27.465Z",
+          "2026-12-06T21:43:27.311Z",
+          "2026-12-06T21:43:27.156Z"
+        ],
+        "list_metadata": {
+          "before": "user_01M96MZNFBWNDDZSGDA7X6HYE3",
+          "after": "user_01M96MZN5N4VJNN0XNZB31GY3P"
+        },
+        "cursor_is_last_id": true
+      },
+      {
+        "request": "GET /user_management/users?limit=3&after=<cursor>",
+        "status": 200,
+        "ids": [
+          "user_01M96MZN03J3W85MJHJ87BNV2H"
+        ],
+        "created_at": [
+          "2026-12-06T21:43:26.976Z"
+        ],
+        "list_metadata": {
+          "before": "user_01M96MZN03J3W85MJHJ87BNV2H",
+          "after": null
+        },
+        "cursor_is_last_id": false
+      }
+    ]
+  },
+  "users_order_asc": {
+    "status": 200,
+    "created_at": [
+      "2026-12-06T21:43:26.976Z",
+      "2026-12-06T21:43:27.156Z",
+      "2026-12-06T21:43:27.311Z"
+    ]
+  },
+  "users_limit_101": {
+    "status": 422,
+    "body": {
+      "message": "Validation failed",
+      "errors": [
+        {
+          "field": "limit",
+          "code": "limit must not be greater than 100"
+        }
+      ]
+    }
+  },
+  "users_limit_100": {
+    "status": 200
+  },
+  "user_object": {
+    "request": "GET /user_management/users/{id}",
+    "status": 200,
+    "headers": {
+      "x-ratelimit-limit": "3000, 4500;w=60, 3000;w=1",
+      "x-ratelimit-remaining": "2998",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "object": "user",
+      "id": "user_01M96MZN03J3W85MJHJ87BNV2H",
+      "email": "mig-rg47lt-0@example.net",
+      "email_verified": true,
+      "first_name": "Probe",
+      "last_name": "0",
+      "name": null,
+      "profile_picture_url": null,
+      "metadata": {},
+      "last_sign_in_at": null,
+      "locale": null,
+      "created_at": "2026-12-06T21:43:26.976Z",
+      "updated_at": "2026-12-06T21:43:26.976Z",
+      "external_id": null
+    }
+  },
+  "organization_object": {
+    "request": "GET /organizations/{id}",
+    "status": 200,
+    "headers": {
+      "x-ratelimit-limit": "1500, 3000;w=60, 1500;w=1",
+      "x-ratelimit-remaining": "1499",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "object": "organization",
+      "id": "org_01M96MZP2K55601ZB8HAAGYEC8",
+      "name": "Mig probe rg47lt",
+      "allow_profiles_outside_organization": false,
+      "created_at": "2026-12-06T21:43:28.078Z",
+      "updated_at": "2026-12-06T21:43:28.078Z",
+      "domains": [
+        {
+          "object": "organization_domain",
+          "id": "org_domain_01M96MZP4F08DPD7JFQZ04SCRC",
+          "organization_id": "org_01M96MZP2K55601ZB8HAAGYEC8",
+          "domain": "mig-rg47lt.example.net",
+          "verification_strategy": "manual",
+          "state": "verified",
+          "created_at": "2026-12-06T21:43:28.078Z",
+          "updated_at": "2026-12-06T21:43:28.078Z"
+        }
+      ],
+      "metadata": {
+        "tier": "gold"
+      },
+      "external_id": "mig-rg47lt"
+    }
+  },
+  "it_contacts": {
+    "request": "GET /organizations/{id}/it_contacts",
+    "status": 200,
+    "headers": {
+      "x-ratelimit-limit": "1500, 3000;w=60, 1500;w=1",
+      "x-ratelimit-remaining": "1498",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "object": "list",
+      "data": [],
+      "list_metadata": {
+        "before": null,
+        "after": null
+      }
+    }
+  },
+  "organization_roles": {
+    "request": "GET /authorization/organizations/{id}/roles",
+    "status": 200,
+    "headers": {
+      "x-ratelimit-limit": "2000, 3000;w=60, 2000;w=1",
+      "x-ratelimit-remaining": "1999",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "object": "list",
+      "data": [
+        {
+          "object": "role",
+          "id": "role_01HRG04EN2GDG39DEC10HRR3MZ",
+          "description": "The default user role",
+          "name": "Member",
+          "slug": "member",
+          "type": "EnvironmentRole",
+          "resource_type_slug": "organization",
+          "permissions": [],
+          "created_at": "2024-03-08T21:40:00.801Z",
+          "updated_at": "2026-02-03T19:18:38.845Z"
+        },
+        {
+          "object": "role",
+          "id": "role_01M8C14YAJJK8X3MXGVEFW7KZK",
+          "description": "updated",
+          "name": "Twerkos capture role (updated)",
+          "slug": "twerkos-capture-role",
+          "type": "EnvironmentRole",
+          "resource_type_slug": "organization",
+          "permissions": [
+            "twerkos-capture:read"
+          ],
+          "created_at": "2026-11-26T13:36:33.615Z",
+          "updated_at": "2026-11-26T13:36:34.735Z"
+        }
+      ]
+    }
+  },
+  "organization_roles_old_path": {
+    "request": "GET /organizations/{id}/roles",
+    "status": 200,
+    "headers": {
+      "x-ratelimit-limit": "1500, 3000;w=60, 1500;w=1",
+      "x-ratelimit-remaining": "1497",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "object": "list",
+      "data": [
+        {
+          "object": "role",
+          "id": "role_01HRG04EN2GDG39DEC10HRR3MZ",
+          "description": "The default user role",
+          "name": "Member",
+          "slug": "member",
+          "type": "EnvironmentRole",
+          "permissions": [],
+          "created_at": "2024-03-08T21:40:00.801Z",
+          "updated_at": "2026-02-03T19:18:38.845Z"
+        },
+        {
+          "object": "role",
+          "id": "role_01M8C14YAJJK8X3MXGVEFW7KZK",
+          "description": "updated",
+          "name": "Twerkos capture role (updated)",
+          "slug": "twerkos-capture-role",
+          "type": "EnvironmentRole",
+          "permissions": [
+            "twerkos-capture:read"
+          ],
+          "created_at": "2026-11-26T13:36:33.615Z",
+          "updated_at": "2026-11-26T13:36:34.735Z"
+        }
+      ]
+    }
+  },
+  "environment_roles": {
+    "request": "GET /authorization/roles",
+    "status": 200,
+    "headers": {
+      "x-ratelimit-limit": "2000, 3000;w=60, 2000;w=1",
+      "x-ratelimit-remaining": "1998",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "object": "list",
+      "data": [
+        {
+          "object": "role",
+          "id": "role_01HRG04EN2GDG39DEC10HRR3MZ",
+          "description": "The default user role",
+          "name": "Member",
+          "slug": "member",
+          "type": "EnvironmentRole",
+          "resource_type_slug": "organization",
+          "permissions": [],
+          "created_at": "2024-03-08T21:40:00.801Z",
+          "updated_at": "2026-02-03T19:18:38.845Z"
+        },
+        {
+          "object": "role",
+          "id": "role_01M8C14YAJJK8X3MXGVEFW7KZK",
+          "description": "updated",
+          "name": "Twerkos capture role (updated)",
+          "slug": "twerkos-capture-role",
+          "type": "EnvironmentRole",
+          "resource_type_slug": "organization",
+          "permissions": [
+            "twerkos-capture:read"
+          ],
+          "created_at": "2026-11-26T13:36:33.615Z",
+          "updated_at": "2026-11-26T13:36:34.735Z"
+        }
+      ]
+    }
+  },
+  "environment_roles_limit": {
+    "request": "GET /authorization/roles?limit=1",
+    "status": 200,
+    "headers": {
+      "x-ratelimit-limit": "2000, 3000;w=60, 2000;w=1",
+      "x-ratelimit-remaining": "1997",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "object": "list",
+      "data": [
+        {
+          "object": "role",
+          "id": "role_01HRG04EN2GDG39DEC10HRR3MZ",
+          "description": "The default user role",
+          "name": "Member",
+          "slug": "member",
+          "type": "EnvironmentRole",
+          "resource_type_slug": "organization",
+          "permissions": [],
+          "created_at": "2024-03-08T21:40:00.801Z",
+          "updated_at": "2026-02-03T19:18:38.845Z"
+        },
+        {
+          "object": "role",
+          "id": "role_01M8C14YAJJK8X3MXGVEFW7KZK",
+          "description": "updated",
+          "name": "Twerkos capture role (updated)",
+          "slug": "twerkos-capture-role",
+          "type": "EnvironmentRole",
+          "resource_type_slug": "organization",
+          "permissions": [
+            "twerkos-capture:read"
+          ],
+          "created_at": "2026-11-26T13:36:33.615Z",
+          "updated_at": "2026-11-26T13:36:34.735Z"
+        }
+      ]
+    }
+  },
+  "permissions": {
+    "request": "GET /authorization/permissions?limit=2",
+    "status": 200,
+    "headers": {
+      "x-ratelimit-limit": "2000, 3000;w=60, 2000;w=1",
+      "x-ratelimit-remaining": "1999",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "object": "list",
+      "data": [
+        {
+          "object": "permission",
+          "id": "permission_01M8C14WN1CPA34ESDKQP3MDCE",
+          "slug": "twerkos-capture:read",
+          "name": "Twerkos capture read",
+          "description": "capture",
+          "system": false,
+          "resource_type_slug": "organization",
+          "created_at": "2026-11-26T13:36:31.900Z",
+          "updated_at": "2026-11-26T13:36:31.900Z"
+        },
+        {
+          "object": "permission",
+          "id": "permission_01KRHVRS15DH5WCC3MPH1RSFM6",
+          "slug": "widgets:pipes:manage",
+          "name": "Manage Pipes",
+          "description": "View and manage access for the Pipes integrations widget.",
+          "system": true,
+          "resource_type_slug": "organization",
+          "created_at": "2026-05-13T23:46:49.505Z",
+          "updated_at": "2026-05-13T23:46:49.505Z"
+        }
+      ],
+      "list_metadata": {
+        "before": "permission_01KRHVRS15DH5WCC3MPH1RSFM6",
+        "after": null
+      }
+    }
+  },
+  "create_membership": {
+    "status": 201,
+    "body": {
+      "object": "organization_membership",
+      "id": "om_01M96MZR81JY3RMMM49S9JT2FN",
+      "organization_id": "org_01M96MZP2K55601ZB8HAAGYEC8",
+      "organization_name": "Mig probe rg47lt",
+      "user_id": "user_01M96MZN03J3W85MJHJ87BNV2H",
+      "status": "active",
+      "directory_managed": false,
+      "role": {
+        "slug": "member"
+      },
+      "roles": [
+        {
+          "slug": "member"
+        }
+      ],
+      "custom_attributes": {},
+      "created_at": "2026-12-06T21:43:30.302Z",
+      "updated_at": "2026-12-06T21:43:30.302Z",
+      "user": {
+        "object": "user",
+        "id": "user_01M96MZN03J3W85MJHJ87BNV2H",
+        "email": "mig-rg47lt-0@example.net",
+        "email_verified": true,
+        "first_name": "Probe",
+        "last_name": "0",
+        "name": null,
+        "profile_picture_url": null,
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-12-06T21:43:26.976Z",
+        "updated_at": "2026-12-06T21:43:26.976Z",
+        "external_id": null
+      }
+    }
+  },
+  "deactivate_membership": {
+    "status": 200,
+    "headers": {
+      "x-ratelimit-limit": "2000, 4500;w=60, 2000;w=1",
+      "x-ratelimit-remaining": "1997",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "object": "organization_membership",
+      "id": "om_01M96MZREHB8S615CDPHWVVXPF",
+      "organization_id": "org_01M96MZP2K55601ZB8HAAGYEC8",
+      "organization_name": "Mig probe rg47lt",
+      "user_id": "user_01M96MZN5N4VJNN0XNZB31GY3P",
+      "status": "inactive",
+      "directory_managed": false,
+      "role": {
+        "slug": "member"
+      },
+      "roles": [
+        {
+          "slug": "member"
+        }
+      ],
+      "custom_attributes": {},
+      "created_at": "2026-12-06T21:43:30.510Z",
+      "updated_at": "2026-12-06T21:43:30.710Z",
+      "user": {
+        "object": "user",
+        "id": "user_01M96MZN5N4VJNN0XNZB31GY3P",
+        "email": "mig-rg47lt-1@example.net",
+        "email_verified": true,
+        "first_name": "Probe",
+        "last_name": "1",
+        "name": null,
+        "profile_picture_url": null,
+        "last_sign_in_at": null,
+        "locale": null,
+        "created_at": "2026-12-06T21:43:27.156Z",
+        "updated_at": "2026-12-06T21:43:27.156Z",
+        "external_id": null
+      }
+    }
+  },
+  "memberships_unfiltered": {
+    "request": "GET /user_management/organization_memberships?limit=5",
+    "status": 400,
+    "headers": {
+      "x-ratelimit-limit": "2000, 4500;w=60, 2000;w=1",
+      "x-ratelimit-remaining": "1996",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "message": "At least one of organization_id or user_id must be provided.",
+      "code": "missing_user_id_or_organization_id"
+    }
+  },
+  "memberships_by_org": {
+    "request": "GET /user_management/organization_memberships?organization_id=…&statuses=…",
+    "status": 200,
+    "headers": {
+      "x-ratelimit-limit": "2000, 4500;w=60, 2000;w=1",
+      "x-ratelimit-remaining": "1999",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "object": "list",
+      "data": [
+        {
+          "object": "organization_membership",
+          "id": "om_01M96MZREHB8S615CDPHWVVXPF",
+          "organization_id": "org_01M96MZP2K55601ZB8HAAGYEC8",
+          "organization_name": "Mig probe rg47lt",
+          "user_id": "user_01M96MZN5N4VJNN0XNZB31GY3P",
+          "status": "inactive",
+          "directory_managed": false,
+          "role": {
+            "slug": "member"
+          },
+          "roles": [
+            {
+              "slug": "member"
+            }
+          ],
+          "custom_attributes": {},
+          "created_at": "2026-12-06T21:43:30.510Z",
+          "updated_at": "2026-12-06T21:43:30.710Z",
+          "user": {
+            "object": "user",
+            "id": "user_01M96MZN5N4VJNN0XNZB31GY3P",
+            "email": "mig-rg47lt-1@example.net",
+            "email_verified": true,
+            "first_name": "Probe",
+            "last_name": "1",
+            "name": null,
+            "profile_picture_url": null,
+            "last_sign_in_at": null,
+            "locale": null,
+            "created_at": "2026-12-06T21:43:27.156Z",
+            "updated_at": "2026-12-06T21:43:27.156Z",
+            "external_id": null
+          }
+        },
+        {
+          "object": "organization_membership",
+          "id": "om_01M96MZR81JY3RMMM49S9JT2FN",
+          "organization_id": "org_01M96MZP2K55601ZB8HAAGYEC8",
+          "organization_name": "Mig probe rg47lt",
+          "user_id": "user_01M96MZN03J3W85MJHJ87BNV2H",
+          "status": "active",
+          "directory_managed": false,
+          "role": {
+            "slug": "member"
+          },
+          "roles": [
+            {
+              "slug": "member"
+            }
+          ],
+          "custom_attributes": {},
+          "created_at": "2026-12-06T21:43:30.302Z",
+          "updated_at": "2026-12-06T21:43:30.302Z",
+          "user": {
+            "object": "user",
+            "id": "user_01M96MZN03J3W85MJHJ87BNV2H",
+            "email": "mig-rg47lt-0@example.net",
+            "email_verified": true,
+            "first_name": "Probe",
+            "last_name": "0",
+            "name": null,
+            "profile_picture_url": null,
+            "last_sign_in_at": null,
+            "locale": null,
+            "created_at": "2026-12-06T21:43:26.976Z",
+            "updated_at": "2026-12-06T21:43:26.976Z",
+            "external_id": null
+          }
+        }
+      ],
+      "list_metadata": {
+        "before": null,
+        "after": null
+      }
+    }
+  },
+  "memberships_by_org_default_statuses": {
+    "request": "GET /user_management/organization_memberships?organization_id=…",
+    "status": 200,
+    "headers": {
+      "x-ratelimit-limit": "2000, 4500;w=60, 2000;w=1",
+      "x-ratelimit-remaining": "1998",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "object": "list",
+      "data": [
+        {
+          "object": "organization_membership",
+          "id": "om_01M96MZR81JY3RMMM49S9JT2FN",
+          "organization_id": "org_01M96MZP2K55601ZB8HAAGYEC8",
+          "organization_name": "Mig probe rg47lt",
+          "user_id": "user_01M96MZN03J3W85MJHJ87BNV2H",
+          "status": "active",
+          "directory_managed": false,
+          "role": {
+            "slug": "member"
+          },
+          "roles": [
+            {
+              "slug": "member"
+            }
+          ],
+          "custom_attributes": {},
+          "created_at": "2026-12-06T21:43:30.302Z",
+          "updated_at": "2026-12-06T21:43:30.302Z",
+          "user": {
+            "object": "user",
+            "id": "user_01M96MZN03J3W85MJHJ87BNV2H",
+            "email": "mig-rg47lt-0@example.net",
+            "email_verified": true,
+            "first_name": "Probe",
+            "last_name": "0",
+            "name": null,
+            "profile_picture_url": null,
+            "last_sign_in_at": null,
+            "locale": null,
+            "created_at": "2026-12-06T21:43:26.976Z",
+            "updated_at": "2026-12-06T21:43:26.976Z",
+            "external_id": null
+          }
+        }
+      ],
+      "list_metadata": {
+        "before": null,
+        "after": null
+      }
+    }
+  },
+  "create_invitation": {
+    "status": 201,
+    "body": {
+      "object": "invitation",
+      "id": "invitation_01M96MZSAE6Y1VAHW7C6BNFEAY",
+      "email": "mig-rg47lt-invite@example.net",
+      "state": "pending",
+      "accepted_at": null,
+      "revoked_at": null,
+      "expires_at": "2026-12-13T21:43:31.405Z",
+      "organization_id": "org_01M96MZP2K55601ZB8HAAGYEC8",
+      "inviter_user_id": null,
+      "accepted_user_id": null,
+      "role_slug": "member",
+      "created_at": "2026-12-06T21:43:31.361Z",
+      "updated_at": "2026-12-06T21:43:31.361Z",
+      "token": "<redacted>",
+      "accept_invitation_url": "<redacted>"
+    }
+  },
+  "invitations_unfiltered": {
+    "request": "GET /user_management/invitations?limit=3",
+    "status": 200,
+    "headers": {
+      "x-ratelimit-limit": "2000, 4500;w=60, 2000;w=1",
+      "x-ratelimit-remaining": "1996",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "object": "list",
+      "data": [
+        {
+          "object": "invitation",
+          "id": "invitation_01M96MZSAE6Y1VAHW7C6BNFEAY",
+          "email": "mig-rg47lt-invite@example.net",
+          "state": "pending",
+          "accepted_at": null,
+          "revoked_at": null,
+          "expires_at": "2026-12-13T21:43:31.405Z",
+          "organization_id": "org_01M96MZP2K55601ZB8HAAGYEC8",
+          "inviter_user_id": null,
+          "accepted_user_id": null,
+          "role_slug": "member",
+          "created_at": "2026-12-06T21:43:31.361Z",
+          "updated_at": "2026-12-06T21:43:31.361Z",
+          "token": "<redacted>",
+          "accept_invitation_url": "<redacted>"
+        },
+        {
+          "object": "invitation",
+          "id": "invitation_01M8C1E9WJG13B5W2D6YD8Y3M9",
+          "email": "twerkos-capture-inv-roleonly-mwxlpmm0@example.net",
+          "state": "revoked",
+          "accepted_at": null,
+          "revoked_at": "2026-11-26T13:42:57.350Z",
+          "expires_at": "2026-12-03T13:41:40.369Z",
+          "organization_id": null,
+          "inviter_user_id": null,
+          "accepted_user_id": null,
+          "role_slug": null,
+          "created_at": "2026-11-26T13:41:40.303Z",
+          "updated_at": "2026-11-26T13:42:57.348Z",
+          "token": "<redacted>",
+          "accept_invitation_url": "<redacted>"
+        },
+        {
+          "object": "invitation",
+          "id": "invitation_01M8C1E7PKG47V4S3M9BEDS5V2",
+          "email": "twerkos-capture-invitee-app-mwxlpmm0@example.net",
+          "state": "revoked",
+          "accepted_at": null,
+          "revoked_at": "2026-11-26T13:42:57.517Z",
+          "expires_at": "2026-12-03T13:41:38.130Z",
+          "organization_id": null,
+          "inviter_user_id": null,
+          "accepted_user_id": null,
+          "role_slug": null,
+          "created_at": "2026-11-26T13:41:38.079Z",
+          "updated_at": "2026-11-26T13:42:57.516Z",
+          "token": "<redacted>",
+          "accept_invitation_url": "<redacted>"
+        }
+      ],
+      "list_metadata": {
+        "before": null,
+        "after": "invitation_01M8C1E7PKG47V4S3M9BEDS5V2"
+      }
+    }
+  },
+  "identities": {
+    "request": "GET /user_management/users/{id}/identities",
+    "status": 200,
+    "headers": {
+      "x-ratelimit-limit": "3000, 4500;w=60, 3000;w=1",
+      "x-ratelimit-remaining": "2999",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": []
+  },
+  "connections": {
+    "request": "GET /connections?limit=5",
+    "status": 200,
+    "headers": {
+      "x-ratelimit-limit": "2000, 4500;w=60, 2000;w=1",
+      "x-ratelimit-remaining": "1995",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "object": "list",
+      "data": [
+        {
+          "object": "connection",
+          "id": "conn_01KRXNB651XVRPJ1HANSN1BGP5",
+          "organization_id": "org_01HXW2WWGDB8D448R3M3PAAH84",
+          "connection_type": "GenericSAML",
+          "name": "Acme",
+          "state": "inactive",
+          "created_at": "2026-05-18T13:45:25.920Z",
+          "updated_at": "2026-05-18T13:45:25.920Z",
+          "status": "unlinked",
+          "domains": [
+            {
+              "object": "connection_domain",
+              "id": "org_domain_01HXW2WWH28DD7JJEST2E7CW5T",
+              "domain": "acme.com"
+            }
+          ]
+        }
+      ],
+      "list_metadata": {
+        "before": null,
+        "after": null
+      },
+      "listMetadata": {
+        "before": null,
+        "after": null
+      }
+    }
+  },
+  "connection_object": {
+    "request": "GET /connections/{id}",
+    "status": 200,
+    "headers": {
+      "x-ratelimit-limit": "2000, 4500;w=60, 2000;w=1",
+      "x-ratelimit-remaining": "1999",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "object": "connection",
+      "id": "conn_01KRXNB651XVRPJ1HANSN1BGP5",
+      "organization_id": "org_01HXW2WWGDB8D448R3M3PAAH84",
+      "connection_type": "GenericSAML",
+      "name": "Acme",
+      "state": "inactive",
+      "created_at": "2026-05-18T13:45:25.920Z",
+      "updated_at": "2026-05-18T13:45:25.920Z",
+      "status": "unlinked",
+      "domains": [
+        {
+          "object": "connection_domain",
+          "id": "org_domain_01HXW2WWH28DD7JJEST2E7CW5T",
+          "domain": "acme.com"
+        }
+      ]
+    }
+  },
+  "saml_idp_signing_certs": {
+    "request": "GET /connections/{id}/saml_idp_signing_certs",
+    "status": 404,
+    "headers": {
+      "x-ratelimit-limit": "2000, 4500;w=60, 2000;w=1",
+      "x-ratelimit-remaining": "1998",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "message": "This endpoint is part of the Connections API migration capabilities, which are not enabled for your environment. Contact support@workos.com to enable them."
+    }
+  },
+  "saml_sp_signing_cert": {
+    "request": "GET /connections/{id}/saml_sp_signing_cert",
+    "status": 404,
+    "headers": {
+      "x-ratelimit-limit": "2000, 4500;w=60, 2000;w=1",
+      "x-ratelimit-remaining": "1997",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "message": "This endpoint is part of the Connections API migration capabilities, which are not enabled for your environment. Contact support@workos.com to enable them."
+    }
+  },
+  "saml_sp_encryption_certs": {
+    "request": "GET /connections/{id}/saml_sp_encryption_certs",
+    "status": 404,
+    "headers": {
+      "x-ratelimit-limit": "2000, 4500;w=60, 2000;w=1",
+      "x-ratelimit-remaining": "1996",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "message": "This endpoint is part of the Connections API migration capabilities, which are not enabled for your environment. Contact support@workos.com to enable them."
+    }
+  },
+  "create_webhook_endpoint": {
+    "status": 201,
+    "body": {
+      "object": "webhook_endpoint",
+      "id": "we_01M96MZTGREZYS582WFK7XVMK0",
+      "endpoint_url": "https://mig-rg47lt.example.net/hook",
+      "secret": "<redacted>",
+      "status": "enabled",
+      "events": [
+        "user.created"
+      ],
+      "created_at": "2026-12-06T21:43:32.630Z",
+      "updated_at": "2026-12-06T21:43:32.630Z"
+    },
+    "secret_present": true
+  },
+  "webhook_endpoints_list": {
+    "request": "GET /webhook_endpoints",
+    "status": 200,
+    "body": {
+      "object": "list",
+      "data": [
+        {
+          "object": "webhook_endpoint",
+          "id": "we_01M96MZTGREZYS582WFK7XVMK0",
+          "endpoint_url": "https://mig-rg47lt.example.net/hook",
+          "secret": "<redacted>",
+          "status": "enabled",
+          "events": [
+            "user.created"
+          ],
+          "created_at": "2026-12-06T21:43:32.630Z",
+          "updated_at": "2026-12-06T21:43:32.630Z"
+        }
+      ],
+      "list_metadata": {
+        "before": null,
+        "after": null
+      }
+    },
+    "secret_present_in_list": [
+      true
+    ]
+  },
+  "webhook_endpoints_paged": {
+    "request": "GET /webhook_endpoints?limit=1",
+    "status": 200,
+    "headers": {
+      "x-ratelimit-limit": "2000, 4500;w=60, 2000;w=1",
+      "x-ratelimit-remaining": "1993",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "object": "list",
+      "data": [
+        {
+          "object": "webhook_endpoint",
+          "id": "we_01M96MZTGREZYS582WFK7XVMK0",
+          "endpoint_url": "https://mig-rg47lt.example.net/hook",
+          "secret": "<redacted>",
+          "status": "enabled",
+          "events": [
+            "user.created"
+          ],
+          "created_at": "2026-12-06T21:43:32.630Z",
+          "updated_at": "2026-12-06T21:43:32.630Z"
+        }
+      ],
+      "list_metadata": {
+        "before": null,
+        "after": null
+      }
+    }
+  },
+  "not_found_user": {
+    "request": "GET /user_management/users/user_01ZZZZZZZZZZZZZZZZZZZZZZZZ",
+    "status": 404,
+    "headers": {
+      "x-ratelimit-limit": "3000, 4500;w=60, 3000;w=1",
+      "x-ratelimit-remaining": "2999",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "message": "User not found: 'user_01ZZZZZZZZZZZZZZZZZZZZZZZZ'.",
+      "code": "entity_not_found",
+      "entity_id": "user_01ZZZZZZZZZZZZZZZZZZZZZZZZ"
+    }
+  },
+  "not_found_org": {
+    "request": "GET /organizations/org_01ZZZZZZZZZZZZZZZZZZZZZZZZ",
+    "status": 404,
+    "headers": {
+      "x-ratelimit-limit": "1500, 3000;w=60, 1500;w=1",
+      "x-ratelimit-remaining": "1499",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "message": "Organization not found: 'org_01ZZZZZZZZZZZZZZZZZZZZZZZZ'.",
+      "code": "entity_not_found",
+      "entity_id": "org_01ZZZZZZZZZZZZZZZZZZZZZZZZ"
+    }
+  },
+  "bad_key": {
+    "request": "GET /organizations?limit=1 with a wrong key",
+    "status": 401,
+    "headers": {
+      "x-ratelimit-limit": "500, 500;w=1",
+      "x-ratelimit-remaining": "499",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "message": "Unauthorized"
+    }
+  },
+  "bad_cursor": {
+    "request": "GET /user_management/users?after=user_01ZZZZZZZZZZZZZZZZZZZZZZZZ",
+    "status": 200,
+    "headers": {
+      "x-ratelimit-limit": "3000, 4500;w=60, 3000;w=1",
+      "x-ratelimit-remaining": "2998",
+      "x-ratelimit-reset": "1",
+      "x-request-id": "<id>"
+    },
+    "body": {
+      "object": "list",
+      "data": [
+        {
+          "object": "user",
+          "id": "user_01M96MZS9G03GY8CV80CK4V26B",
+          "email": "mig-rg47lt-invite@example.net",
+          "email_verified": false,
+          "first_name": null,
+          "last_name": null,
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": null,
+          "locale": null,
+          "created_at": "2026-12-06T21:43:31.361Z",
+          "updated_at": "2026-12-06T21:43:31.361Z",
+          "external_id": null
+        },
+        {
+          "object": "user",
+          "id": "user_01M96MZNY40FM50WKZXCZP9NZX",
+          "email": "mig-rg47lt-6@example.net",
+          "email_verified": true,
+          "first_name": "Probe",
+          "last_name": "6",
+          "name": null,
+          "profile_picture_url": null,
+          "metadata": {},
+          "last_sign_in_at": null,
+          "locale": null,
+          "created_at": "2026-12-06T21:43:27.939Z",
+          "updated_at": "2026-12-06T21:43:27.939Z",
+          "external_id": null
+        }
+      ],
+      "list_metadata": {
+        "before": "user_01M96MZS9G03GY8CV80CK4V26B",
+        "after": "user_01M96MZNY40FM50WKZXCZP9NZX"
+      }
+    }
+  }
+}

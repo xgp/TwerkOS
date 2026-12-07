@@ -17,6 +17,9 @@ OpenID Connect app and WorkOS's AuthKit example, in about ten minutes.
 
 *A one-minute tour of the quickstart's demo, at 1.5× speed. [Full-quality video (MP4)](docs/images/demo.mp4).*
 
+**Narrated videos:** [a three-minute walkthrough of TwerkOS](https://youtu.be/geaFM2q8nUs) ·
+[migrating from WorkOS, in four and a half minutes](https://youtu.be/PWrVoE1HgZk)
+
 ---
 
 ## What is built, and how
@@ -62,30 +65,24 @@ operations in [supported-operations.md](docs/supported-operations.md); the last 
 
 ## Migrating from WorkOS
 
-An application moves by changing its WorkOS settings: `WORKOS_API_HOSTNAME` (with `WORKOS_API_PORT` and
-`WORKOS_API_HTTPS` if needed), a new API key, and its client ID. What changes, and what helps today:
+The admin UI's **Migration** section moves one WorkOS environment into a TwerkOS environment:
+organizations, users, memberships, roles, domains, invitations, SSO connections and webhook endpoints,
+**keeping every WorkOS ID**, then follows the WorkOS Events API until you move DNS. Users keep their
+passwords (imported bcrypt, argon2id or PBKDF2 hashes, and a check against WorkOS at first sign-in).
+SSO connections keep their SP entity ID and keep working on an ACS URL on a hostname you own; the
+others need one URL added by their IdP admin, with a prepared message. Apps keep their client ID,
+stored IDs and, optionally, their API key. Sessions, MFA factors, OIDC client secrets and Directory
+Sync do not move. The guide is [docs/migrating-from-workos.md](docs/migrating-from-workos.md).
 
-- **Data.** [workos-keycloak-migrator](https://github.com/xgp/workos-keycloak-migrator) copies users,
-  organizations, memberships, roles with their permissions, and directory users from the WorkOS API
-  into a Keycloak realm. It can re-run idempotently and keep syncing through WorkOS webhooks until you
-  switch over. It stores each object's WorkOS ID as `workos.id`, and TwerkOS serves those IDs, so
-  `user_…` and `org_…` IDs in your database stay valid. Bind the migrated realm as an environment
-  with `PUT /admin/realms/{realm}/workos/environment` ([extension/README.md](extension/README.md)).
-  The migrator and TwerkOS share these conventions, but they have not yet been run together end to
-  end.
-- **Passwords.** WorkOS does not export password hashes. The migrator's slow-migration extension
-  checks a user's password against WorkOS at their first sign-in, then keeps it in Keycloak.
-- **Client IDs** can be kept: an application can be created with your existing `client_…` ID
-  (operator API, or an [environment template](docs/templates.md)).
-- **API keys and webhook secrets** cannot be exported; create new ones.
-- **Sessions** do not move; users sign in once more.
-- **SSO connections.** WorkOS does not export IdP secrets or SSO URLs, so the migrator creates stub
-  connections to complete. Each customer's identity provider also needs TwerkOS's callback URLs; the
-  Admin Portal link gives their IT team the setup wizard.
-- **Not covered.** Directory Sync, Audit Logs, Fine-Grained Authorization and some other products
-  answer 501 ([not-implemented.md](docs/not-implemented.md)). Behaviour that differs from WorkOS is
-  listed under the stated limits in [supported-operations.md](docs/supported-operations.md) and in
-  [admin-ui-differences.md](docs/admin-ui-differences.md).
+**Try it before you decide.** A WorkOS API key is all it needs, and TwerkOS only reads with it: it
+lists objects and follows the Events API, and writes nothing to WorkOS. Imports send no email,
+invitation or webhook, and imported webhook endpoints stay disabled until cutover. Run the import into
+a spare environment, see what came across and what each app and SSO connection would have to change,
+then delete the environment ([Try it first](docs/migrating-from-workos.md#try-it-first)).
+
+[![The Migration section's status page after an import: 118 records mirrored, the live sync following WorkOS](docs/images/admin-migration.png)](https://youtu.be/PWrVoE1HgZk)
+
+*The migration video: the Migration section run against WorkOS's emulator, narrated. [Watch on YouTube](https://youtu.be/PWrVoE1HgZk).*
 
 ## Documentation
 
@@ -94,6 +91,7 @@ An application moves by changing its WorkOS settings: `WORKOS_API_HOSTNAME` (wit
 | [docs/quickstart.md](docs/quickstart.md) | Try it locally, by hand or with a coding agent |
 | [docs/docker.md](docs/docker.md) | Run the image in production (`quay.io/garth/twerkos`) |
 | [docs/templates.md](docs/templates.md) | Environment templates: environments, users and team members from a JSON file |
+| [docs/migrating-from-workos.md](docs/migrating-from-workos.md), [docs/migration-connection-file.md](docs/migration-connection-file.md) | Moving a WorkOS environment in, with its IDs; the SSO connection file and its JSON Schema |
 | [docs/supported-operations.md](docs/supported-operations.md), [docs/not-implemented.md](docs/not-implemented.md) | What the WorkOS API covers, and what it does not |
 | [docs/admin-ui-differences.md](docs/admin-ui-differences.md) | Where the admin UI differs from WorkOS's dashboard |
 | [docs/data-model.md](docs/data-model.md) | What the extension stores, and what stays in Keycloak |
@@ -110,7 +108,7 @@ An application moves by changing its WorkOS settings: `WORKOS_API_HOSTNAME` (wit
 | `demo/` | The quickstart's demo template and its OpenID Connect app ([docs/quickstart.md](docs/quickstart.md)) |
 | `apps/` | Scripts to fetch the upstream example app and WorkOS's custom-UI example, each with only its SDK pins changed; the org-switch harness app; the outbound-request observer |
 | `conformance/` | Acceptance suites through the unchanged SDKs (`node:test`, Playwright driving Google Chrome; `sdk-latest/` for the latest Node set, `python/` for the Python SDK), evidence, report |
-| `tools/` | The webhook sample builder; the scripts behind the docs' screenshots and the demo video (`tools/media/`) |
+| `tools/` | The webhook sample builder; the scripts behind the docs' screenshots, the demo video and the narrated walkthrough and migration videos (`tools/media/`) |
 | `.dev/` | Contributor material: decisions, specifications, plans, the development stack's guide, captures |
 | `bin/poc` | One entry point |
 

@@ -31,6 +31,45 @@ public final class ApiKeys {
     return create(name, null, null, null, null, value).rep();
   }
 
+  /**
+   * Imports a key a migrated WorkOS environment used, so its apps keep it (migration plan O-5):
+   * {@code sk_live_} or {@code sk_test_} and at least 32 letters or digits. Only the hash and the
+   * masked parts are stored. Importing the same value again returns the existing key.
+   *
+   * @throws IllegalArgumentException for a malformed value, or a value another environment uses
+   */
+  public WosApiKeyEntity importKey(String name, String value) {
+    if (value == null || !value.matches("sk_(live|test)_[A-Za-z0-9]{32,}"))
+      throw new IllegalArgumentException(
+          "an imported API key is sk_live_ or sk_test_ and at least 32 letters or digits");
+    List<WosApiKeyEntity> same =
+        ctx.em
+            .createQuery(
+                "select k from WosApiKeyEntity k where k.keyHash = :h", WosApiKeyEntity.class)
+            .setParameter("h", Ids.sha256(value))
+            .getResultList();
+    for (WosApiKeyEntity k : same) {
+      if (!ctx.realm.getId().equals(k.getRealmId()))
+        throw new IllegalArgumentException("this API key is used by another environment");
+      return k;
+    }
+    return create(name, null, null, null, null, value).entity();
+  }
+
+  /** The key with this value in this environment, or null. */
+  public WosApiKeyEntity findByValue(String value) {
+    if (value == null) return null;
+    List<WosApiKeyEntity> r =
+        ctx.em
+            .createQuery(
+                "select k from WosApiKeyEntity k where k.keyHash = :h and k.realmId = :r",
+                WosApiKeyEntity.class)
+            .setParameter("h", Ids.sha256(value))
+            .setParameter("r", ctx.realm.getId())
+            .getResultList();
+    return r.isEmpty() ? null : r.get(0);
+  }
+
   public record Created(ApiKeyRepresentation rep, WosApiKeyEntity entity) {}
 
   /**

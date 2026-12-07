@@ -1,9 +1,11 @@
 package io.phasetwo.keycloak.workos.routing;
 
-import io.phasetwo.keycloak.workos.WorkOS;
+import io.phasetwo.keycloak.workos.core.Hostnames;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.jbosslog.JBossLog;
+import org.keycloak.models.AbstractKeycloakTransaction;
+import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.models.utils.KeycloakModelUtils;
 
@@ -25,6 +27,27 @@ public final class HostRealmResolver {
     return host == null ? null : hostToRealm.get(host.toLowerCase());
   }
 
+  /**
+   * Reloads the map once the current transaction has committed, on the request thread, so the
+   * caller's response is sent after the new binding is visible. A reload inside the transaction
+   * reads in a transaction of its own and cannot see the uncommitted attribute.
+   */
+  public static void reloadAfterCommit(KeycloakSession session) {
+    KeycloakSessionFactory factory = session.getKeycloakSessionFactory();
+    session
+        .getTransactionManager()
+        .enlistAfterCompletion(
+            new AbstractKeycloakTransaction() {
+              @Override
+              protected void commitImpl() {
+                reload(factory);
+              }
+
+              @Override
+              protected void rollbackImpl() {}
+            });
+  }
+
   public static void reload(KeycloakSessionFactory factory) {
     try {
       Map<String, String> m = new ConcurrentHashMap<>();
@@ -35,9 +58,11 @@ public final class HostRealmResolver {
                   .getRealmsStream()
                   .forEach(
                       r -> {
-                        String h = r.getAttribute(WorkOS.CONFIG_HOSTNAME);
-                        if (h != null && !h.isBlank()) {
-                          String prev = m.putIfAbsent(h.toLowerCase(), r.getName());
+                        // the primary hostname, then its aliases (migration, core/Hostnames)
+                        for (String h : Hostnames.all(r)) {
+                          int colon = h.lastIndexOf(':');
+                          String key = colon < 0 ? h : h.substring(0, colon);
+                          String prev = m.putIfAbsent(key, r.getName());
                           if (prev != null && !prev.equals(r.getName()))
                             log.errorf(
                                 "Host %s claimed by realms %s and %s; keeping %s",

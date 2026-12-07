@@ -49,7 +49,7 @@ cursor and a caption into each page.
 
 ## The narrated walkthrough
 
-A three-minute walkthrough with a voice, for posting (it is not kept in the repository). The script
+A three-minute walkthrough with a voice, posted on YouTube ([the walkthrough](https://youtu.be/geaFM2q8nUs)); the video is not kept in the repository. The script
 is `narration.json`, one entry per scene; the voice is set in `voice.json`: ElevenLabs (the key as
 `ELEVENLABS_API_KEY` in `local/.env`) or macOS's `say`, each with its own respellings in `words`.
 
@@ -74,3 +74,23 @@ The recording is timed by the voice, so record again after any change to the voi
 Playwright's video does not keep wall-clock time, so the recorder draws the number of the current
 sentence in the bottom 6px of each frame; the assembler reads it to place each sentence's audio, then
 crops it off.
+
+## The migration video
+
+About four and a half minutes, for an admin of a WorkOS environment: the Migration section, run for
+real against the development stack. The rehearsal's WorkOS emulator (`@workos/emulate`, seeded by
+`stack/scripts/migration-rehearsal/seed.mjs`) stands in for WorkOS, and the video says so. The script
+is `migration-narration.json`; it names its own ElevenLabs voice. It is posted on YouTube
+([the migration video](https://youtu.be/PWrVoE1HgZk)), and its status-page frame is `docs/images/admin-migration.png`.
+
+The stack must use the emulator as the migration's WorkOS API
+(`TWERKOS_MIGRATION_BASE_URL=http://host.docker.internal:4100 bin/poc up && bin/poc setup`). Then:
+
+```
+node tools/media/narrate.mjs local/media/migration tools/media/migration-narration.json
+tools/media/setup-migration.sh                                # a fresh emulator and env-m; before every take
+node tools/media/record-migration.mjs local/media/migration   # migration.webm and cues.json
+node tools/media/assemble-narrated.mjs local/media/migration migration   # migration.mp4
+```
+
+`ONLY=scene-n,…` makes `narrate.mjs` speak just those sentences again.

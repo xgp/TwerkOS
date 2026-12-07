@@ -2,11 +2,15 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { environment, uniqueEmail, PASSWORD } from '../lib/env.mjs';
+import { environment, uniqueEmail, PASSWORD, stack } from '../lib/env.mjs';
 import { suite, fails, tag, newUser, kc, kcUserId, claims } from '../lib/suite.mjs';
 import { sql, waitMail, mailTo } from '../lib/checks.mjs';
 import { launch, context, keycloakPassword } from '../lib/browser.mjs';
 import { KC } from '../../stack/setup/kc.mjs';
+// the Keycloak realms behind env-a and env-b (TWERKOS_ENVS can point them at another environment)
+const REALM_A = stack().envs['env-a'].realm, REALM_B = stack().envs['env-b'].realm;
+const { host: HOST_A, origin: ORIGIN_A, clientId: CLIENT_A } = stack().envs['env-a'];
+const esc = (x) => x.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
 const S = suite('invitations');
 const HARNESS = 'http://localhost:3002';
@@ -15,8 +19,8 @@ let browser;
 before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const p2org = async (name) => (await kc('GET', `/realms/env-a/orgs?search=${encodeURIComponent(name)}`))[0];
-const p2invitations = async (id) => kc('GET', `/realms/env-a/orgs/${id}/invitations`);
+const p2org = async (name) => (await kc('GET', `/realms/${REALM_A}/orgs?search=${encodeURIComponent(name)}`))[0];
+const p2invitations = async (id) => kc('GET', `/realms/${REALM_A}/orgs/${id}/invitations`);
 async function orgAndInviter(w, um) {
   const o = await w.organizations.createOrganization({ name: `Inv ${tag()}` });
   const inviter = await newUser(um, { firstName: 'Ina', lastName: 'Viter' });
@@ -25,13 +29,13 @@ async function orgAndInviter(w, um) {
 }
 /** A Keycloak access token of a user, as Phase Two's own API and portal would hold (for the out-of-band cases). */
 async function userToken(email) {
-  await kc('POST', '/admin/realms/env-a/clients', { clientId: 'conformance-cli', publicClient: true, directAccessGrantsEnabled: true, standardFlowEnabled: false }, { ok: [201, 409] });
-  const r = await fetch(`${KC}/realms/env-a/protocol/openid-connect/token`, { method: 'POST', headers: { 'x-forwarded-host': 'env-a.localhost', 'x-forwarded-proto': 'https', 'x-forwarded-port': '8443' },
+  await kc('POST', `/admin/realms/${REALM_A}/clients`, { clientId: 'conformance-cli', publicClient: true, directAccessGrantsEnabled: true, standardFlowEnabled: false }, { ok: [201, 409] });
+  const r = await fetch(`${KC}/realms/${REALM_A}/protocol/openid-connect/token`, { method: 'POST', headers: { 'x-forwarded-host': HOST_A, 'x-forwarded-proto': 'https', 'x-forwarded-port': '8443' },
     body: new URLSearchParams({ grant_type: 'password', client_id: 'conformance-cli', username: email, password: PASSWORD, scope: 'openid email' }) });
   if (!r.ok) throw new Error(`user token: ${r.status} ${await r.text()}`);
   return (await r.json()).access_token;
 }
-const asUser = (token, method, path) => fetch(`${KC}${path}`, { method, headers: { authorization: `Bearer ${token}`, 'x-forwarded-host': 'env-a.localhost', 'x-forwarded-proto': 'https', 'x-forwarded-port': '8443' } });
+const asUser = (token, method, path) => fetch(`${KC}${path}`, { method, headers: { authorization: `Bearer ${token}`, 'x-forwarded-host': HOST_A, 'x-forwarded-proto': 'https', 'x-forwarded-port': '8443' } });
 
 test('I1 sendInvitation: fields, default expiry and role, a templated email, a Phase Two row while pending; I9 token stored hashed and encrypted', async () => {
   const { w, um, save, note } = await S.setup('I1-I9');
@@ -47,7 +51,7 @@ test('I1 sendInvitation: fields, default expiry and role, a templated email, a P
   assert.equal(i.acceptedAt, null); assert.equal(i.revokedAt, null); assert.equal(i.acceptedUserId, null);
   assert.match(i.token, /^[A-Za-z0-9]{25}$/);
   assert.ok(Math.abs(new Date(i.expiresAt) - new Date(i.createdAt) - 7 * 86400_000) < 5000, 'expires in 7 days by default');
-  assert.equal(i.acceptInvitationUrl, `https://env-a.localhost:8443/user_management/invite?invitation_token=${i.token}&client_id=client_01TWERK0SENVA0000000000AAA`);
+  assert.equal(i.acceptInvitationUrl, `${ORIGIN_A}/user_management/invite?invitation_token=${i.token}&client_id=${CLIENT_A}`);
   const three = await um.sendInvitation({ email: uniqueEmail('invitee3'), organizationId: o.id, roleSlug: 'admin', expiresInDays: 3 });
   assert.equal(three.roleSlug, 'admin');
   assert.ok(Math.abs(new Date(three.expiresAt) - new Date(three.createdAt) - 3 * 86400_000) < 5000);
@@ -115,7 +119,7 @@ test('I3 revoke, I4 accept: states, the Phase Two row removed, the Phase Two mem
   assert.equal(ms[0].status, 'active');
   assert.deepEqual(ms[0].role, { slug: 'admin' });
   assert.ok(!(await p2invitations(p2.id)).some((x) => x.email === u.email));
-  const p2roles = await kc('GET', `/realms/env-a/users/${await kcUserId('env-a', u.email)}/orgs/${p2.id}/roles`);
+  const p2roles = await kc('GET', `/realms/${REALM_A}/users/${await kcUserId(REALM_A, u.email)}/orgs/${p2.id}/roles`);
   assert.ok(p2roles.some((x) => x.name === 'admin'), 'the Phase Two membership holds the role');
   // accept for an email with no user: the user is made, unverified (WorkOS has one from invitation time)
   const c = await um.sendInvitation({ email: uniqueEmail('nouser'), organizationId: o.id });
@@ -245,7 +249,7 @@ test('I7 expiry: the state reads expired, the token is refused, the Phase Two ro
   assert.deepEqual((await um.listOrganizationMemberships({ userId: u.id, statuses: ['pending'] })).data, [], 'no pending membership any more');
   const p2 = await p2org(o.name);
   assert.ok((await p2invitations(p2.id)).some((x) => x.email === u.email), 'until the purge runs, Phase Two still shows it');
-  await kc('POST', '/admin/realms/env-a/workos/purge');
+  await kc('POST', `/admin/realms/${REALM_A}/workos/purge`);
   assert.ok(!(await p2invitations(p2.id)).some((x) => x.email === u.email), 'the purge removed the Phase Two row');
   // an expired invitation does not block a new one
   assert.equal((await um.sendInvitation({ email: u.email, organizationId: o.id })).state, 'pending');
@@ -258,7 +262,7 @@ test('I8 NS-10: an invitation made in Phase Two is adopted; a mirrored one accep
   const p2 = await p2org(o.name);
   // adoption
   const email = uniqueEmail('p2made');
-  await kc('POST', `/realms/env-a/orgs/${p2.id}/invitations`, { email, send: false, roles: ['admin'] }, { ok: [201] });
+  await kc('POST', `/realms/${REALM_A}/orgs/${p2.id}/invitations`, { email, send: false, roles: ['admin'] }, { ok: [201] });
   const adopted = (await um.listInvitations({ organizationId: o.id })).data.find((x) => x.email === email);
   assert.ok(adopted, 'it appears in listInvitations');
   assert.match(adopted.id, /^invitation_/);
@@ -272,7 +276,7 @@ test('I8 NS-10: an invitation made in Phase Two is adopted; a mirrored one accep
   const i = await um.sendInvitation({ email: u.email, organizationId: o.id, roleSlug: 'admin' });
   const row = (await p2invitations(p2.id)).find((x) => x.email === u.email);
   const token = await userToken(u.email);
-  const acc = await asUser(token, 'POST', `/realms/env-a/orgs/me/invitations/${row.id}`);
+  const acc = await asUser(token, 'POST', `/realms/${REALM_A}/orgs/me/invitations/${row.id}`);
   assert.equal(acc.status, 204);
   // Phase Two reports this from a nested transaction, so the listener settles it just after the request commits
   const settle = async (id, state) => { for (let n = 0; n < 40; n++) { const x = await um.getInvitation(id); if (x.state === state) return x; await sleep(250); } return um.getInvitation(id); };
@@ -290,7 +294,7 @@ test('I8 NS-10: an invitation made in Phase Two is adopted; a mirrored one accep
   const row2 = (await p2invitations(p2.id)).find((x) => x.email === v.email);
   sql(`update wos_invitation set expires_at = ${Date.now() - 1000} where id = '${j.id}'`);
   const since = new Date(Date.now() - 1000).toISOString();
-  assert.equal((await asUser(await userToken(v.email), 'POST', `/realms/env-a/orgs/me/invitations/${row2.id}`)).status, 204);
+  assert.equal((await asUser(await userToken(v.email), 'POST', `/realms/${REALM_A}/orgs/me/invitations/${row2.id}`)).status, 204);
   for (let n = 0; n < 40 && (await um.listOrganizationMemberships({ userId: v.id })).data.length; n++) await sleep(250);
   assert.equal((await um.getInvitation(j.id)).state, 'expired');
   assert.deepEqual((await um.listOrganizationMemberships({ userId: v.id, statuses: ['active', 'inactive', 'pending'] })).data, [], 'the membership Phase Two made was removed');
@@ -302,7 +306,7 @@ test('I8 NS-10: an invitation made in Phase Two is adopted; a mirrored one accep
   const x = await newUser(um, { firstName: 'P', lastName: 'Two' });
   const k = await um.sendInvitation({ email: x.email, organizationId: o.id });
   const row3 = (await p2invitations(p2.id)).find((y) => y.email === x.email);
-  assert.equal((await asUser(await userToken(x.email), 'DELETE', `/realms/env-a/orgs/me/invitations/${row3.id}`)).status, 204);
+  assert.equal((await asUser(await userToken(x.email), 'DELETE', `/realms/${REALM_A}/orgs/me/invitations/${row3.id}`)).status, 204);
   assert.equal((await settle(k.id, 'revoked')).state, 'revoked');
   save();
 });
@@ -375,7 +379,7 @@ test('I-N1..N9 invitation negative cases', async () => {
   assert.equal(rd.landed?.searchParams.get('error'), 'invitation_invalid');
   assert.equal(rd.landed.searchParams.get('code'), null);
   // N9 Phase Two's own acceptance paths are in no environment flow
-  for (const realm of ['env-a', 'env-b', 'env-c', 'env-d']) {
+  for (const realm of [...new Set([REALM_A, 'env-a', 'env-b', 'env-c', 'env-d'])]) {
     const actions = await kc('GET', `/admin/realms/${realm}/authentication/required-actions`);
     assert.ok(!actions.some((a) => /invitation/i.test(a.alias) && a.enabled), `${realm}: no invitation required action enabled`);
     for (const f of await kc('GET', `/admin/realms/${realm}/authentication/flows`)) {
@@ -404,8 +408,8 @@ test('S1–S4 deactivate and reactivate: status, sessions ended, not a member fo
   assert.deepEqual(d.roles, [{ slug: 'admin' }, { slug: 'member' }]);
   assert.equal((await um.deactivateOrganizationMembership(ma.id)).status, 'inactive', 'idempotent');
   assert.equal((await um.getOrganizationMembership(ma.id)).status, 'inactive');
-  const kcId = await kcUserId('env-a', u.email), p2 = (await kc('GET', `/realms/env-a/orgs?search=${encodeURIComponent(a.name)}`))[0];
-  assert.deepEqual((await kc('GET', `/realms/env-a/orgs/${p2.id}/members/${kcId}/attributes`))['workos.status'], ['inactive'], 'stored as the Phase Two member attribute');
+  const kcId = await kcUserId(REALM_A, u.email), p2 = (await kc('GET', `/realms/${REALM_A}/orgs?search=${encodeURIComponent(a.name)}`))[0];
+  assert.deepEqual((await kc('GET', `/realms/${REALM_A}/orgs/${p2.id}/members/${kcId}/attributes`))['workos.status'], ['inactive'], 'stored as the Phase Two member attribute');
   for (const organizationId of [a.id, undefined]) {
     const e = await fails(() => um.authenticateWithRefreshToken({ clientId: env.clientId, refreshToken: sa.refreshToken, organizationId }), 400, 'invalid_grant');
     assert.equal(e.rawData.error_description, 'Session has already ended.');

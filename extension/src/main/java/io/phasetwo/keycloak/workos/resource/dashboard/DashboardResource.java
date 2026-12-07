@@ -95,6 +95,12 @@ public class DashboardResource {
     return new DashboardEvents(call);
   }
 
+  @Path("migration")
+  public DashboardMigration migration() {
+    permissions.requireMigration();
+    return new DashboardMigration(call);
+  }
+
   @Path("webhooks")
   public DashboardWebhooks webhooks() {
     permissions.requireViewEvents();

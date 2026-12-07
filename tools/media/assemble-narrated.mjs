@@ -1,5 +1,5 @@
 // Joins the recorded walkthrough and the narration into an MP4.
-//   node tools/media/assemble-narrated.mjs local/media/narration
+//   node tools/media/assemble-narrated.mjs local/media/narration [name]   (default: walkthrough)
 // Finds the frame where each sentence starts from the marker that record-narrated.mjs draws in the
 // bottom 6px (the recording does not keep wall-clock time), places each sentence's audio there,
 // crops the marker off and writes <dir>/walkthrough.mp4.
@@ -8,7 +8,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const DIR = process.argv[2] ?? 'local/media/narration';
-const VIDEO = join(DIR, 'walkthrough.webm');
+const NAME = process.argv[3] ?? 'walkthrough';
+const VIDEO = join(DIR, `${NAME}.webm`);
 const { cues } = JSON.parse(readFileSync(join(DIR, 'cues.json')));
 const timing = JSON.parse(readFileSync(join(DIR, 'timing.json')));
 const { width: W, height: H } = { width: 1280, height: 800 };
@@ -55,7 +56,7 @@ const start = Math.max(0, placed[0].video - 0.3);
 const inputs = placed.flatMap((p) => ['-i', p.file]);
 const mix = placed.map((p, k) => `[${k + 1}:a]adelay=${Math.round((p.video - start) * 1000)}:all=1[a${k}]`).join(';')
   + ';' + placed.map((_, k) => `[a${k}]`).join('') + `amix=inputs=${placed.length}:normalize=0,aresample=48000[aout]`;
-const out = join(DIR, 'walkthrough.mp4');
+const out = join(DIR, `${NAME}.mp4`);
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(start), '-i', VIDEO, ...inputs,
   '-filter_complex', `[0:v]crop=${W}:${H - 2 * MH}:0:0,fps=25,format=yuv420p[vout];${mix}`,
   '-map', '[vout]', '-map', '[aout]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '22',

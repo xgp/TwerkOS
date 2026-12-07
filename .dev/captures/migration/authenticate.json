@@ -1,0 +1,115 @@
+{
+  "captured_at": "2026-12-06",
+  "create_user_with_password": {
+    "status": 201
+  },
+  "correct_password_no_org": {
+    "status": 200,
+    "body": {
+      "authentication_method": "Password",
+      "user": {
+        "id": "user_01M96NNHWVAAA406MJ8KJEEM49"
+      }
+    }
+  },
+  "wrong_password": {
+    "status": 400,
+    "body": {
+      "code": "invalid_credentials",
+      "message": "Invalid credentials for 'mig-auth-jx6s18@example.net'."
+    }
+  },
+  "unknown_email": {
+    "status": 400,
+    "body": {
+      "code": "invalid_credentials",
+      "message": "Invalid credentials for 'mig-nobody-jx6s18@example.net'."
+    }
+  },
+  "wrong_client_secret": {
+    "status": 400,
+    "body": {
+      "error": "invalid_client",
+      "error_description": "Invalid client secret."
+    }
+  },
+  "no_client_secret_bearer_instead": {
+    "status": 400,
+    "body": {
+      "error": "invalid_client",
+      "error_description": "Invalid client secret."
+    }
+  },
+  "unverified_email": {
+    "status": 403,
+    "body": {
+      "code": "email_verification_required",
+      "message": "Email ownership must be verified before authentication.",
+      "email": "mig-unv-jx6s18@example.net",
+      "pending_authentication_token": "<redacted>",
+      "email_verification_id": "email_verification_01M96NNKXR32FK2A5F76175ZS1"
+    }
+  },
+  "unverified_email_wrong_password": {
+    "status": 400,
+    "body": {
+      "code": "invalid_credentials",
+      "message": "Invalid credentials for 'mig-unv-jx6s18@example.net'."
+    }
+  },
+  "two_organizations": {
+    "status": 403,
+    "body": {
+      "code": "organization_selection_required",
+      "message": "The user must choose an organization to finish their authentication.",
+      "pending_authentication_token": "<redacted>",
+      "organizations": [
+        {
+          "id": "org_01M96NNMN1Q7T6Z08704ZRWE2W",
+          "name": "Mig auth jx6s18 1"
+        },
+        {
+          "id": "org_01M96NNN23TCG5M1935FV8R0B8",
+          "name": "Mig auth jx6s18 2"
+        }
+      ],
+      "user": {
+        "id": "user_01M96NNMFD8G93Y481V56TXVHE"
+      }
+    }
+  },
+  "two_organizations_wrong_password": {
+    "status": 400,
+    "body": {
+      "code": "invalid_credentials",
+      "message": "Invalid credentials for 'mig-two-jx6s18@example.net'."
+    }
+  },
+  "enroll_totp": {
+    "status": 201,
+    "verified_note": "factor enrolled through the API, not verified with a code"
+  },
+  "totp_enrolled_unverified": {
+    "status": 200,
+    "body": {
+      "authentication_method": "Password",
+      "user": {
+        "id": "user_01M96NNP5DXHV2ZNPN97G6FP7G"
+      }
+    }
+  },
+  "totp_wrong_password": {
+    "status": 400,
+    "body": {
+      "code": "invalid_credentials",
+      "message": "Invalid credentials for 'mig-mfa-jx6s18@example.net'."
+    }
+  },
+  "no_password_set": {
+    "status": 400,
+    "body": {
+      "code": "invalid_credentials",
+      "message": "Invalid credentials for 'mig-nopw-jx6s18@example.net'."
+    }
+  }
+}

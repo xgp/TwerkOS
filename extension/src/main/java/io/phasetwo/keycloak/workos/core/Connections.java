@@ -121,7 +121,8 @@ public final class Connections {
   }
 
   static boolean saml(IdentityProviderModel idp) {
-    return "saml".equals(idp.getProviderId());
+    return "saml".equals(idp.getProviderId())
+        || io.phasetwo.keycloak.workos.WorkOS.SAML_PROVIDER_ID.equals(idp.getProviderId());
   }
 
   /** SAML: an SSO URL and a certificate; OIDC: an issuer (or endpoints) and a client ID. */
@@ -592,13 +593,18 @@ public final class Connections {
    * factory, as Keycloak's "Import from URL" does. Null when it cannot be read or parsed.
    */
   private Map<String, String> imported(IdentityProviderModel idp, String url) {
+    return imported(ctx, idp.getProviderId(), url);
+  }
+
+  /** As {@link #imported(IdentityProviderModel, String)}, for a provider ID (migration import). */
+  public static Map<String, String> imported(Ctx ctx, String providerId, String url) {
     try {
       var factory =
           (org.keycloak.broker.provider.IdentityProviderFactory<?>)
               ctx.session
                   .getKeycloakSessionFactory()
                   .getProviderFactory(
-                      org.keycloak.broker.provider.IdentityProvider.class, idp.getProviderId());
+                      org.keycloak.broker.provider.IdentityProvider.class, providerId);
       if (factory == null) return null;
       var get = new org.apache.http.client.methods.HttpGet(url.trim());
       get.setConfig(
