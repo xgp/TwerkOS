@@ -1,0 +1,70 @@
+{
+  "_comment": "The migration video's script, by scene, for an admin of a WorkOS environment. Spoken by narrate.mjs (with the voice below) and shown as captions by record-migration.mjs.",
+  "elevenlabs": { "voice": "Sarah - Mature, Reassuring, Confident", "voice_id": "EXAVITQu4vr4xnSDxMaL", "words": { "IdP": "I-D-P", "SCIM": "skim" } },
+  "scenes": [
+    { "id": "title", "sentences": [
+      "If your app runs on WorkOS, this one's for you.",
+      "TwerkOS serves the WorkOS API from Keycloak, and its Migration section moves a WorkOS environment over with every ID intact.",
+      "Here's how it works, and what's left for everyone involved."
+    ]},
+    { "id": "trial", "sentences": [
+      "You can try it without committing to anything.",
+      "All it needs is a WorkOS API key, and it only ever reads with it: it lists your objects and follows the Events API.",
+      "Nothing is written to WorkOS. Leave out the client ID, and even the password check, the one call that isn't a read, stays off.",
+      "Nothing reaches your customers either: no emails, no invitations, and imported webhooks stay disabled until cutover.",
+      "If you don't like what you see, delete the environment. WorkOS never changes."
+    ]},
+    { "id": "source", "sentences": [
+      "Start on WorkOS source.",
+      "Paste the key. TwerkOS checks it against WorkOS, stores it encrypted, and shows only the last four characters.",
+      "Tick this box, and your apps keep their existing WorkOS API key.",
+      "Then two optional uploads: the password hash export from WorkOS support, and a file with each SSO connection's identity provider details."
+    ]},
+    { "id": "import", "sentences": [
+      "On Data sync, start the import.",
+      "Organizations, users, memberships, roles, domains, invitations, SSO connections and webhook endpoints come across, each with its WorkOS ID.",
+      "So the organization, user and connection IDs stored in your database stay valid.",
+      "Each step saves its place, so a failure resumes where it stopped, and a re-run skips what hasn't changed."
+    ]},
+    { "id": "live", "sentences": [
+      "When the import finishes, the live sync takes over.",
+      "It follows the WorkOS Events API, so a change made on WorkOS, like this user being renamed, shows up here within seconds.",
+      "That lets both run side by side for as long as you need."
+    ]},
+    { "id": "carried", "sentences": [
+      "A few things WorkOS doesn't release, so they start fresh:",
+      "sessions, so users sign in again; MFA factors, so they enrol again; and SSO client secrets, SCIM tokens, audit logs and event history.",
+      "Passwords are covered. Exported hashes work as they are, and for anyone without one, the first sign-in checks the password with WorkOS once, then keeps it."
+    ]},
+    { "id": "apps", "sentences": [
+      "Applications lists everything that calls WorkOS today: apps, webhook receivers and Events API consumers, each with the one or two settings it must change.",
+      "Usually that's just the API hostname. Client IDs, stored IDs and webhook secrets stay the same."
+    ]},
+    { "id": "sso", "sentences": [
+      "SSO connections is where your customers come in.",
+      "A connection whose URL already moves with your domain needs nothing.",
+      "Any other needs one URL added by the customer's IdP admin, next to the one they have. The entity ID and certificate don't change.",
+      "TwerkOS writes the message for their IT contact, and marks the connection verified when a sign-in arrives on the new URL."
+    ]},
+    { "id": "directories", "sentences": [
+      "Directory Sync isn't built yet, so directories stay on WorkOS for now, and this page lists them."
+    ]},
+    { "id": "cutover", "sentences": [
+      "Cutover is a checklist built from the live state.",
+      "Freeze configuration on WorkOS, get the DNS records ready, and start. Webhooks switch on, and you move DNS.",
+      "The sync keeps following WorkOS for a tail, a day by default, and rolling back is moving DNS back.",
+      "Then finish, and the WorkOS key is deleted."
+    ]},
+    { "id": "people", "sentences": [
+      "So who does what?",
+      "You, the admin: a key, two uploads, and a cutover date.",
+      "Your developers: point the SDK at the new API host, or nothing at all if your custom domain moves, and reset any Events API cursor.",
+      "Your customer organizations: most do nothing. Those on WorkOS-hosted SSO URLs add one URL.",
+      "And your end users sign in once more, and set up MFA again if they used it."
+    ]},
+    { "id": "end", "sentences": [
+      "Try it with a key. It's read-only, and it shows you exactly what your migration would look like.",
+      "The guide is in the docs: Migrating from WorkOS."
+    ]}
+  ]
+}

@@ -1,5 +1,6 @@
 // Speaks narration.json, one audio file per sentence, with the voice in voice.json.
-//   node tools/media/narrate.mjs <output dir>
+//   node tools/media/narrate.mjs <output dir> [script.json]     (default: narration.json)
+// A script may name its own ElevenLabs voice ("elevenlabs": { voice, voice_id }), over voice.json's.
 // Writes <dir>/<scene>-<n>.<mp3|aiff> and <dir>/timing.json ({ scene: [seconds of each sentence] }).
 // ElevenLabs needs ELEVENLABS_API_KEY (in the environment or local/.env); `say` is macOS's own.
 import { execFileSync } from 'node:child_process';
@@ -9,10 +10,11 @@ import { join } from 'node:path';
 const here = (f) => new URL(f, import.meta.url);
 const OUT = process.argv[2] ?? 'local/media/narration';
 mkdirSync(OUT, { recursive: true });
-const { scenes } = JSON.parse(readFileSync(here('narration.json')));
+const script = JSON.parse(readFileSync(process.argv[3] ?? here('narration.json')));
+const { scenes } = script;
 const config = JSON.parse(readFileSync(here('voice.json')));
 const engine = config.engine;
-const voice = config[engine];
+const voice = { ...config[engine], ...(script[engine] ?? {}) };
 
 /** The text as the voice should read it: each word of `words`, whole and in any case. */
 const spoken = (text) =>
@@ -42,13 +44,17 @@ const seconds = (file) =>
 
 const all = scenes.flatMap((s) => s.sentences.map((text, i) => ({ scene: s.id, i, text: spoken(text) })));
 const ext = engine === 'elevenlabs' ? 'mp3' : 'aiff';
-const timing = { _ext: ext };
+// ONLY=scene-n,… speaks just those sentences again and keeps the other files and timings.
+const only = process.env.ONLY?.split(',');
+const timingFile = join(OUT, 'timing.json');
+const timing = only && existsSync(timingFile) ? JSON.parse(readFileSync(timingFile)) : { _ext: ext };
 for (const [k, { scene, i, text }] of all.entries()) {
   const file = join(OUT, `${scene}-${i}.${ext}`);
+  if (only && !only.includes(`${scene}-${i}`)) continue;
   if (engine === 'elevenlabs') await eleven(text, all[k - 1]?.text, all[k + 1]?.text, file);
   else execFileSync('say', ['-v', voice.voice, '-o', file, text]);
   (timing[scene] ??= [])[i] = seconds(file);
 }
-writeFileSync(join(OUT, 'timing.json'), JSON.stringify(timing, null, 2));
+writeFileSync(timingFile, JSON.stringify(timing, null, 2));
 const total = all.reduce((a, { scene, i }) => a + timing[scene][i], 0);
 console.log(`${all.length} sentences, ${total.toFixed(1)} s of speech (${engine}, ${voice.voice})`);
