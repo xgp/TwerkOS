@@ -49,7 +49,7 @@ cursor and a caption into each page.
 
 ## The narrated walkthrough
 
-A three-minute walkthrough with a voice, for posting (it is not kept in the repository). The script
+A three-minute walkthrough with a voice, posted on YouTube ([the walkthrough](YOUTUBE_URL_WALKTHROUGH)); the video is not kept in the repository. The script
 is `narration.json`, one entry per scene; the voice is set in `voice.json`: ElevenLabs (the key as
 `ELEVENLABS_API_KEY` in `local/.env`) or macOS's `say`, each with its own respellings in `words`.
 
@@ -80,7 +80,8 @@ crops it off.
 About four and a half minutes, for an admin of a WorkOS environment: the Migration section, run for
 real against the development stack. The rehearsal's WorkOS emulator (`@workos/emulate`, seeded by
 `stack/scripts/migration-rehearsal/seed.mjs`) stands in for WorkOS, and the video says so. The script
-is `migration-narration.json`; it names its own ElevenLabs voice.
+is `migration-narration.json`; it names its own ElevenLabs voice. It is posted on YouTube
+([the migration video](YOUTUBE_URL_MIGRATION)), and its status-page frame is `docs/images/admin-migration.png`.
 
 The stack must use the emulator as the migration's WorkOS API
 (`TWERKOS_MIGRATION_BASE_URL=http://host.docker.internal:4100 bin/poc up && bin/poc setup`). Then:

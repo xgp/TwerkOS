@@ -17,6 +17,9 @@ OpenID Connect app and WorkOS's AuthKit example, in about ten minutes.
 
 *A one-minute tour of the quickstart's demo, at 1.5× speed. [Full-quality video (MP4)](docs/images/demo.mp4).*
 
+**Narrated videos:** [a three-minute walkthrough of TwerkOS](YOUTUBE_URL_WALKTHROUGH) ·
+[migrating from WorkOS, in four and a half minutes](YOUTUBE_URL_MIGRATION)
+
 ---
 
 ## What is built, and how
@@ -71,6 +74,16 @@ others need one URL added by their IdP admin, with a prepared message. Apps keep
 stored IDs and, optionally, their API key. Sessions, MFA factors, OIDC client secrets and Directory
 Sync do not move. The guide is [docs/migrating-from-workos.md](docs/migrating-from-workos.md).
 
+**Try it before you decide.** A WorkOS API key is all it needs, and TwerkOS only reads with it: it
+lists objects and follows the Events API, and writes nothing to WorkOS. Imports send no email,
+invitation or webhook, and imported webhook endpoints stay disabled until cutover. Run the import into
+a spare environment, see what came across and what each app and SSO connection would have to change,
+then delete the environment ([Try it first](docs/migrating-from-workos.md#try-it-first)).
+
+[![The Migration section's status page after an import: 118 records mirrored, the live sync following WorkOS](docs/images/admin-migration.png)](YOUTUBE_URL_MIGRATION)
+
+*The migration video: the Migration section run against WorkOS's emulator, narrated. [Watch on YouTube](YOUTUBE_URL_MIGRATION).*
+
 ## Documentation
 
 | Read | For |
@@ -95,7 +108,7 @@ Sync do not move. The guide is [docs/migrating-from-workos.md](docs/migrating-fr
 | `demo/` | The quickstart's demo template and its OpenID Connect app ([docs/quickstart.md](docs/quickstart.md)) |
 | `apps/` | Scripts to fetch the upstream example app and WorkOS's custom-UI example, each with only its SDK pins changed; the org-switch harness app; the outbound-request observer |
 | `conformance/` | Acceptance suites through the unchanged SDKs (`node:test`, Playwright driving Google Chrome; `sdk-latest/` for the latest Node set, `python/` for the Python SDK), evidence, report |
-| `tools/` | The webhook sample builder; the scripts behind the docs' screenshots and the demo video (`tools/media/`) |
+| `tools/` | The webhook sample builder; the scripts behind the docs' screenshots, the demo video and the narrated walkthrough and migration videos (`tools/media/`) |
 | `.dev/` | Contributor material: decisions, specifications, plans, the development stack's guide, captures |
 | `bin/poc` | One entry point |
 

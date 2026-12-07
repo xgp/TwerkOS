@@ -10,6 +10,27 @@ You do it from the admin UI's **Migration** section (team members who can manage
 environment), or with the same calls under `/admin/realms/{realm}/workos/migration`
 ([extension/README.md](../extension/README.md)).
 
+[![The Migration section's status page after an import](images/admin-migration.png)](YOUTUBE_URL_MIGRATION)
+
+*A narrated tour of the Migration section, four and a half minutes. [Watch on YouTube](YOUTUBE_URL_MIGRATION).*
+
+## Try it first
+
+You can see what a migration would do before you commit to anything, without changing WorkOS:
+
+1. Create a spare environment for the trial.
+2. On *WorkOS source*, enter the API key and **leave the client ID empty**. TwerkOS then only reads
+   from WorkOS: lists, objects and the Events API. The client ID turns on the password fallback, whose
+   check (`POST /user_management/authenticate`) is the one call that is not a read; it changes
+   nothing on WorkOS either.
+3. On *Data sync*, run the import. Imports and the sync send no email, invitation or webhook, and
+   imported webhook endpoints stay disabled until cutover, so your customers and receivers see nothing.
+4. Look at what came across and what could not (*Data sync*), what each application and SSO
+   connection would have to change (*Applications*, *SSO connections*), and what stands between you
+   and cutover (*Cutover*). Changes you make on WorkOS meanwhile arrive through the live sync.
+5. Do not start cutover. To end the trial, delete the environment's realm in Keycloak's admin console;
+   its migration data, the stored key with it, is deleted.
+
 ## Before you start
 
 - **A WorkOS API key** of the environment (`sk_live_…`). It is stored encrypted, shown only by its
