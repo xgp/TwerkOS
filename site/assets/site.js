@@ -18,3 +18,19 @@ if (window.matchMedia('(max-width: 900px)').matches) document.querySelector('.si
   }, { rootMargin: '120px 0px', threshold: 0.25 });
   clips.forEach((v) => seen.observe(v));
 })();
+
+// "Copy" on the landing page's prompt.
+document.querySelectorAll('[data-copy]').forEach((box) => {
+  const button = box.querySelector('.copy');
+  const text = box.querySelector('.prompt-text').textContent.trim();
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = 'Copied';
+    } catch {
+      getSelection().selectAllChildren(box.querySelector('.prompt-text'));
+      button.textContent = 'Selected';
+    }
+    setTimeout(() => { button.textContent = 'Copy'; }, 2000);
+  });
+});

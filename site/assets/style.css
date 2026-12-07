@@ -68,6 +68,12 @@ img, video { max-width: 100%; }
 .btn:hover { transform: translateY(-1px); box-shadow: var(--shadow); color: var(--ink); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 @media (prefers-color-scheme: dark) { .btn.primary { color: #120b24; } }
+.prompt { margin: 26px 0 0; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; background: var(--accent-soft); font-size: 13px; font-weight: 600; color: var(--accent-ink); }
+.prompt .copy { flex: none; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); background: var(--surface); color: var(--accent-ink); border-radius: 8px; padding: 5px 14px; font: 600 13px var(--sans); cursor: pointer; }
+.prompt .copy:hover { background: var(--accent); color: #fff; }
+.prompt-text { display: block; padding: 12px 14px; background: none; border: 0; border-radius: 0; font-size: 14px; line-height: 1.55; color: var(--ink); overflow-wrap: anywhere; user-select: all; }
+.prompt + .cta { margin-top: 20px; }
 .videos { font-size: 15px; color: var(--muted); margin: 0; }
 
 .steps { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 56px; counter-reset: s; }
