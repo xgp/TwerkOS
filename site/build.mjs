@@ -13,7 +13,7 @@ const DOCS = join(ROOT, 'docs');
 const OUT = join(SITE, 'dist');
 const REPO = 'https://github.com/xgp/TwerkOS';
 /** Where GitHub Pages serves the site (for absolute links such as the social preview image). */
-const SITE_URL = process.env.SITE_URL ?? 'https://xgp.github.io/TwerkOS/';
+const SITE_URL = process.env.SITE_URL ?? 'https://twerk.dev/';
 
 /** The docs in the sidebar, by group. A docs/*.md not listed here is still built, under "More". */
 const GROUPS = [

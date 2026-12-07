@@ -1,6 +1,6 @@
 # The website
 
-The TwerkOS website, served by GitHub Pages: a landing page (`index.body.html`) and every
+The TwerkOS website, served by GitHub Pages at [twerk.dev](https://twerk.dev/): a landing page (`index.body.html`) and every
 `docs/*.md`, rendered in the same style by `build.mjs` (with [marked](https://marked.js.org)).
 Links between docs are kept; links to other files of the repository point at GitHub.
 `.github/workflows/pages.yml` builds and publishes it on every push to `main` that changes `site/`
@@ -22,3 +22,8 @@ npm run serve        # builds site/dist and serves it on http://localhost:8099
 | `assets/og.png` | The social preview: the landing page's first screen at 1200×630 |
 
 A new page in `docs/` is built automatically; add it to `GROUPS` to place it in the sidebar.
+
+The domain is set in the repository's Settings → Pages (custom domain `twerk.dev`, HTTPS enforced)
+and verified on the owner's account. Its DNS has GitHub Pages' A and AAAA records on `twerk.dev`, a
+`www` CNAME to `xgp.github.io`, and the verification TXT record. `SITE_URL` in `build.mjs` must
+match the domain: the social preview image's address is built from it.
