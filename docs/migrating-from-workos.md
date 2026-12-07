@@ -18,7 +18,8 @@ environment), or with the same calls under `/admin/realms/{realm}/workos/migrati
 
 You can see what a migration would do before you commit to anything, without changing WorkOS:
 
-1. Create a spare environment for the trial.
+1. Create a spare environment for the trial: on your laptop, [the quickstart's prompt](quickstart.md#copy-this-prompt)
+   sets one up in a few minutes.
 2. On *WorkOS source*, enter the API key and **leave the client ID empty**. TwerkOS then only reads
    from WorkOS: lists, objects and the Events API. The client ID turns on the password fallback, whose
    check (`POST /user_management/authenticate`) is the one call that is not a read; it changes
