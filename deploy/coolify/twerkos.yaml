@@ -1,0 +1,61 @@
+# documentation: https://twerk.dev/docs/deploy.html
+# slogan: TwerkOS is a self-hosted, open-source stand-in for WorkOS, built on Keycloak.
+# category: auth
+# tags: twerkos,workos,authkit,keycloak,identity,authentication,sso,saml,oidc,oauth2,organizations
+# logo: svgs/twerkos.svg
+# port: 8080
+
+# Coolify fills in the SERVICE_* variables: SERVICE_URL_TWERKOS is the https URL of the domain it
+# gives the twerkos service, and the user and passwords are generated once. The admin UI is at
+# <that URL>/realms/master/twerkos/ (docs/deploy.md in the TwerkOS repository).
+services:
+  twerkos:
+    # pin a timestamp tag; to upgrade, change it and redeploy
+    image: quay.io/garth/twerkos:20261207150014
+    command: ["start", "--optimized"]
+    environment:
+      - SERVICE_URL_TWERKOS_8080
+      # the admin hostname: the TwerkOS admin UI and Keycloak's admin console
+      - KC_HOSTNAME=${SERVICE_URL_TWERKOS}
+      # TLS ends at Coolify's proxy, which sends X-Forwarded-* headers
+      - KC_HTTP_ENABLED=true
+      - KC_PROXY_HEADERS=xforwarded
+      - KC_DB_URL=jdbc:postgresql://postgres:5432/${POSTGRES_DB:-twerkos}
+      - KC_DB_USERNAME=${SERVICE_USER_POSTGRES}
+      - KC_DB_PASSWORD=${SERVICE_PASSWORD_POSTGRES}
+      - KC_DB_POOL_MAX_SIZE=${KC_DB_POOL_MAX_SIZE:-20}
+      # the first admin, for the first start only; replace it with a permanent admin afterwards
+      - KC_BOOTSTRAP_ADMIN_USERNAME=${KC_BOOTSTRAP_ADMIN_USERNAME:-admin}
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=${SERVICE_PASSWORD_ADMIN}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB:-twerkos}
+      - POSTGRES_USER=${SERVICE_USER_POSTGRES}
+      - POSTGRES_PASSWORD=${SERVICE_PASSWORD_POSTGRES}
+    volumes:
+      - twerkos-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}
+      interval: 5s
+      timeout: 20s
+      retries: 10
+
+volumes:
+  twerkos-postgres-data:

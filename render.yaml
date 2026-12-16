@@ -1,0 +1,65 @@
+# Render Blueprint for TwerkOS: the image and a Render Postgres database (docs/deploy.md).
+# Render reads this file from the repository root; the Deploy to Render button uses it.
+#
+# The start command derives two settings that a Blueprint cannot interpolate:
+#   KC_DB_URL    JDBC URL, from the database's host (and port) in DATABASE_URL
+#   KC_HOSTNAME  the admin URL, https://<service>.onrender.com, unless KC_HOSTNAME is set (a custom
+#                domain for the admin UI)
+services:
+  - type: web
+    name: twerkos
+    runtime: image
+    image:
+      # pin a timestamp tag; to upgrade, change it (or the image URL in the dashboard)
+      url: quay.io/garth/twerkos:20261207150014
+    # 1 CPU, 2 GB: Keycloak needs about 1 GB; the 512 MB plans are too small
+    plan: 1c-2g
+    region: oregon
+    # Render's Docker command replaces the image's entrypoint, so it calls kc.sh itself
+    dockerCommand: >-
+      /bin/bash -c 'hp=${DATABASE_URL#*@}; hp=${hp%%/*};
+      export KC_DB_URL="jdbc:postgresql://$hp/$KC_DB_URL_DATABASE";
+      export KC_HOSTNAME="${KC_HOSTNAME:-https://$RENDER_EXTERNAL_HOSTNAME}";
+      exec /opt/keycloak/bin/kc.sh start --optimized'
+    # the public port; Keycloak's health endpoints are on 9000, which Render does not check
+    healthCheckPath: /realms/master
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: KC_HTTP_ENABLED
+        value: "true"
+      - key: KC_PROXY_HEADERS
+        value: xforwarded
+      - key: DATABASE_URL
+        fromDatabase:
+          name: twerkos-db
+          property: connectionString
+      - key: KC_DB_URL_DATABASE
+        fromDatabase:
+          name: twerkos-db
+          property: database
+      - key: KC_DB_USERNAME
+        fromDatabase:
+          name: twerkos-db
+          property: user
+      - key: KC_DB_PASSWORD
+        fromDatabase:
+          name: twerkos-db
+          property: password
+      - key: KC_DB_POOL_MAX_SIZE
+        value: "20"
+      # the first admin, for the first start only; replace it with a permanent admin afterwards
+      - key: KC_BOOTSTRAP_ADMIN_USERNAME
+        value: admin
+      - key: KC_BOOTSTRAP_ADMIN_PASSWORD
+        generateValue: true
+
+databases:
+  - name: twerkos-db
+    databaseName: twerkos
+    user: twerkos
+    plan: 0.1c-256mb
+    region: oregon
+    postgresMajorVersion: "17"
+    diskSizeGB: 1
+    ipAllowList: [] # private network only
