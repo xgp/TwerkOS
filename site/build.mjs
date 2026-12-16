@@ -1,6 +1,6 @@
 // Builds the TwerkOS website into site/dist for GitHub Pages: the landing page (index.body.html),
 // every docs/*.md rendered in the same style (links between docs kept, links to other files of the
-// repository pointed at GitHub), the pages in site/pages/ (comparisons and the pricing calculator),
+// repository pointed at GitHub), the pages in site/pages/ (comparisons),
 // and sitemap.xml, robots.txt, llms.txt and llms-full.txt.
 //   cd site && npm install && npm run build      # npm run serve: http://localhost:8099
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -25,7 +25,7 @@ const GROUPS = [
 ];
 
 /** The pages in site/pages/, in the order of the footer, the "Compare" links and llms.txt. A page not listed is still built, last. */
-const PAGE_ORDER = ['workos-alternative', 'twerkos-vs-workos', 'keycloak-vs-workos', 'workos-pricing'];
+const PAGE_ORDER = ['workos-alternative', 'twerkos-vs-workos', 'keycloak-vs-workos'];
 
 /** llms.txt's one-line description of each doc. A doc not listed gets the first sentence of its first paragraph. */
 const DOC_ABOUT = {

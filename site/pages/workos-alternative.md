@@ -85,4 +85,3 @@ You can try the import first against a spare environment. It needs only an API k
 - [Migrating from WorkOS](docs/migrating-from-workos.md): the full guide.
 - [Hosting it in production](docs/production.md): stateless nodes and one Postgres database.
 - [TwerkOS vs WorkOS](twerkos-vs-workos.md): a side-by-side table, including where WorkOS is the better choice.
-- [WorkOS pricing calculator](workos-pricing.html): your yearly WorkOS cost next to a self-hosting estimate.

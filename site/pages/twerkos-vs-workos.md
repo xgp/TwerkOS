@@ -11,7 +11,7 @@ WorkOS is a managed service that covers more products and comes with support pla
 |---|---|---|
 | What it is | A managed identity service with its own API and SDKs | A Keycloak server with an extension that answers WorkOS's API |
 | Hosting | Run by WorkOS. Nothing to operate | Run by you: a container image and a Postgres database, on any infrastructure ([production guide](docs/production.md)) |
-| Pricing model | Usage-based: first 1 million monthly active users free, then per million; SSO and Directory Sync per connection; add-ons such as a custom domain and Audit Logs ([estimate yours](workos-pricing.html)) | No license fee (Apache 2.0). You pay for servers, the database and the time to run them |
+| Pricing model | Usage-based: first 1 million monthly active users free, then per million; SSO and Directory Sync per connection; add-ons such as a custom domain and Audit Logs | No license fee (Apache 2.0). You pay for servers, the database and the time to run them |
 | Data location | WorkOS's infrastructure | Your database, in the region you choose, with your own signing keys |
 | SDKs | All WorkOS SDKs | Tested unchanged: `@workos-inc/node` 12.4.0 (and 12.3.0), `@workos-inc/authkit-nextjs` 4.6.3, `workos` for Python 10.9.0. Other SDKs call the same API but are not tested |
 | Products covered | AuthKit, SSO, Directory Sync, Audit Logs, Radar, Fine-Grained Authorization, Vault, feature flags and more | AuthKit sign-in, User Management, Organizations, roles and permissions, invitations, SSO, Admin Portal links for SSO and domain verification, Events and webhooks ([supported operations](docs/supported-operations.md)) |
@@ -43,4 +43,4 @@ WorkOS details are from [workos.com/pricing](https://workos.com/pricing), checke
 
 The migration from WorkOS keeps every `org_`, `user_`, `om_` and `conn_` ID, keeps users' passwords, and runs a live sync from WorkOS until you move DNS. Before the sync's tail ends (a day by default), rolling back is moving DNS back. Writes made on TwerkOS in that time are not copied to WorkOS. You can [try the import first](docs/migrating-from-workos.md#try-it-first) with an API key, without changing anything on WorkOS.
 
-See also: [An open source WorkOS alternative](workos-alternative.md), [Keycloak vs WorkOS](keycloak-vs-workos.md), [WorkOS pricing calculator](workos-pricing.html).
+See also: [An open source WorkOS alternative](workos-alternative.md), [Keycloak vs WorkOS](keycloak-vs-workos.md).
