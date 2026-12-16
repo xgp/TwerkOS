@@ -9,8 +9,10 @@
 # the demo template mounted (docs/quickstart.md).
 
 # ---------------------------------------------------------------------------------------- build
-FROM --platform=$BUILDPLATFORM node:24.12.0-bookworm-slim AS node
-FROM --platform=$BUILDPLATFORM maven:3.9.11-eclipse-temurin-21 AS build
+# Docker Hub's official images, pulled from Google's mirror of Docker Hub (the same digests): CI
+# runners share IP addresses, and Docker Hub refuses their anonymous pulls with 429.
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:24.12.0-bookworm-slim AS node
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/maven:3.9.11-eclipse-temurin-21 AS build
 # The build runs once, on the builder's own platform: its output (JARs) is the same for every
 # platform, and only the image stage below is built per platform (amd64, arm64).
 # Node for the admin UI and the sign-in theme (Keycloakify packages the theme with Maven)
@@ -34,7 +36,7 @@ RUN --mount=type=cache,target=/root/.m2 --mount=type=cache,target=/root/.local/s
 # keycloak-bcrypt (Apache-2.0, third party) verifies the bcrypt password hashes a WorkOS migration
 # imports (.dev/decisions.md D-69). Pinned by version and SHA-256, and its build provenance checked with
 # `gh attestation verify` against the release's own sigstore bundle (no GitHub login needed).
-FROM --platform=$BUILDPLATFORM maven:3.9.11-eclipse-temurin-21 AS bcrypt
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/maven:3.9.11-eclipse-temurin-21 AS bcrypt
 ARG BUILDARCH
 ARG GH_VERSION=2.103.3
 ARG KEYCLOAK_BCRYPT_VERSION=1.8.0
