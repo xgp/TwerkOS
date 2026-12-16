@@ -8,7 +8,7 @@ running more than one instance.
 | Platform | Start | Roughly, per month |
 |---|---|---|
 | Render | [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/xgp/TwerkOS) | $31 |
-| Railway | [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template/[TEMPLATE_CODE]?utm_medium=integration&utm_source=button&utm_campaign=twerkos) | $10 to $15, by usage |
+| Railway | [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/t8WBvx) | $10 to $15, by usage |
 | Fly.io | `fly launch` with [`deploy/fly/fly.toml`](../deploy/fly/fly.toml) | $17 |
 | Coolify | [`deploy/coolify/twerkos.yaml`](../deploy/coolify/twerkos.yaml) on your own server | Your server's cost |
 
@@ -62,7 +62,7 @@ workspace plan ($0). The 512 MB web plans are too small for Keycloak.
 
 ## Railway
 
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template/[TEMPLATE_CODE]?utm_medium=integration&utm_source=button&utm_campaign=twerkos)
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/t8WBvx)
 
 The template has two services: **Postgres** (Railway's database) and **TwerkOS** (the image, with a
 generated domain on port 8080 and the health check path `/realms/master`). TwerkOS's variables are

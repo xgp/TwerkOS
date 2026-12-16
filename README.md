@@ -26,7 +26,7 @@ OpenID Connect app and WorkOS's AuthKit example, in about ten minutes. The docs 
 Run it on a cloud platform with its own Postgres ([docs/deploy.md](docs/deploy.md)):
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/xgp/TwerkOS)
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template/[TEMPLATE_CODE]?utm_medium=integration&utm_source=button&utm_campaign=twerkos)
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/t8WBvx)
 
 On Fly.io, `fly launch` with [deploy/fly/fly.toml](deploy/fly/fly.toml); on Coolify,
 [deploy/coolify/twerkos.yaml](deploy/coolify/twerkos.yaml). Each environment needs a hostname of its
