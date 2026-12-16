@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{title}}</title>
   <meta name="description" content="{{description}}">
+  <link rel="canonical" href="{{canonical}}">
+  <meta property="og:url" content="{{canonical}}">
   <meta property="og:title" content="{{title}}">
   <meta property="og:description" content="{{description}}">
   <meta property="og:image" content="{{siteUrl}}assets/og.png">
@@ -30,6 +32,13 @@
   </main>
   <footer class="foot">
     <div class="foot-inner">
+      <nav class="foot-links" aria-label="Compare">
+        <a href="{{root}}workos-alternative.html">WorkOS alternative</a>
+        <a href="{{root}}twerkos-vs-workos.html">TwerkOS vs WorkOS</a>
+        <a href="{{root}}keycloak-vs-workos.html">Keycloak vs WorkOS</a>
+        <a href="{{root}}workos-pricing.html">WorkOS pricing calculator</a>
+        <a href="{{root}}llms.txt">llms.txt</a>
+      </nav>
       <div>TwerkOS is open source under the Apache License 2.0. Built on <a href="https://www.keycloak.org" rel="noopener">Keycloak</a> and <a href="https://phasetwo.io" rel="noopener">Phase Two</a>'s extensions.</div>
       <div class="muted">TwerkOS is not affiliated with or endorsed by WorkOS, Inc. WorkOS is a trademark of its owner.</div>
     </div>
