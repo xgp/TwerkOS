@@ -21,6 +21,17 @@ OpenID Connect app and WorkOS's AuthKit example, in about ten minutes. The docs 
 **Narrated videos:** [a three-minute walkthrough of TwerkOS](https://youtu.be/geaFM2q8nUs) ·
 [migrating from WorkOS, in four and a half minutes](https://youtu.be/PWrVoE1HgZk)
 
+## Deploy
+
+Run it on a cloud platform with its own Postgres ([docs/deploy.md](docs/deploy.md)):
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/xgp/TwerkOS)
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/t8WBvx)
+
+On Fly.io, `fly launch` with [deploy/fly/fly.toml](deploy/fly/fly.toml); on Coolify,
+[deploy/coolify/twerkos.yaml](deploy/coolify/twerkos.yaml). Each environment needs a hostname of its
+own, so add a custom domain before you create the first one.
+
 ---
 
 ## What is built, and how
@@ -90,6 +101,7 @@ then delete the environment ([Try it first](docs/migrating-from-workos.md#try-it
 | Read | For |
 |---|---|
 | [docs/quickstart.md](docs/quickstart.md) | Try it locally, by hand or with a coding agent |
+| [docs/deploy.md](docs/deploy.md) | Deploy to Render, Railway, Fly.io or Coolify |
 | [docs/production.md](docs/production.md) | Host it in production: stateless Keycloak nodes, one database, scaling |
 | [docs/docker.md](docs/docker.md) | The image, its settings and the first start (`quay.io/garth/twerkos`) |
 | [docs/templates.md](docs/templates.md) | Environment templates: environments, users and team members from a JSON file |
@@ -106,6 +118,7 @@ then delete the environment ([Try it first](docs/migrating-from-workos.md#try-it
 |---|---|
 | `extension/` | The Keycloak provider JAR (Java 21, Keycloak 26.8.2, keycloak-orgs 0.200). Built to the Phase Two extension standards (`extension/README.md`, `extension/CLAUDE.md`). Routing filter, `workos` realm resource and operator API, JPA store, token issuer, hosted bridge, headless grants; management writes, roles, invitations, portal links, event log, webhook outbox, Keycloak event listener, purge job |
 | `stack/` | Docker Compose for development: Postgres, Keycloak (Phase Two's image), Caddy (TLS), Mailpit. `setup/` builds the environments |
+| `deploy/`, `render.yaml` | Cloud deployments: Fly.io, Coolify and Railway files, and Render's Blueprint at the root ([docs/deploy.md](docs/deploy.md)) |
 | `Dockerfile`, `docker/` | The image, built from source on `quay.io/phasetwo/phasetwo-keycloak`, and a production Compose file with Postgres ([docs/docker.md](docs/docker.md)) |
 | `demo/` | The quickstart's demo template and its OpenID Connect app ([docs/quickstart.md](docs/quickstart.md)) |
 | `apps/` | Scripts to fetch the upstream example app and WorkOS's custom-UI example, each with only its SDK pins changed; the org-switch harness app; the outbound-request observer |

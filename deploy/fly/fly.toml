@@ -1,0 +1,51 @@
+# Fly.io configuration for TwerkOS (docs/deploy.md). `fly launch --copy-config --name <app>` replaces
+# the app name and region. The database and the secrets are set with `fly secrets set`:
+#   KC_DB_URL, KC_DB_USERNAME, KC_DB_PASSWORD  Postgres (Fly Managed Postgres, direct connection)
+#   KC_HOSTNAME                                 the admin URL, https://<app>.fly.dev
+#   KC_BOOTSTRAP_ADMIN_PASSWORD                 the first admin's password
+app = "twerkos"
+primary_region = "iad"
+
+[build]
+  # pin a timestamp tag; to upgrade, change it and run `fly deploy`
+  image = "quay.io/garth/twerkos:20261207150014"
+
+[env]
+  # TLS ends at Fly's proxy, which sends X-Forwarded-* headers
+  KC_HTTP_ENABLED = "true"
+  KC_PROXY_HEADERS = "xforwarded"
+  # the first admin, for the first start only; replace it with a permanent admin afterwards
+  KC_BOOTSTRAP_ADMIN_USERNAME = "admin"
+  # Managed Postgres' Developer plan allows few connections
+  KC_DB_POOL_MAX_SIZE = "10"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Keycloak takes a while to start: keep one Machine running
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  # routing: the public port answers once Keycloak serves the master realm
+  [[http_service.checks]]
+    grace_period = "120s"
+    interval = "15s"
+    method = "GET"
+    timeout = "5s"
+    path = "/realms/master"
+
+# readiness on the management port (9000), which is not public
+[checks.ready]
+  type = "http"
+  port = 9000
+  method = "GET"
+  path = "/health/ready"
+  grace_period = "120s"
+  interval = "30s"
+  timeout = "5s"
+
+# Keycloak needs about 1 GB; 2 GB leaves room for sign-in peaks
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "2gb"

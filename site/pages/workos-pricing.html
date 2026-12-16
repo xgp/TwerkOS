@@ -1,0 +1,74 @@
+---
+title: WorkOS pricing calculator · TwerkOS
+description: Work out your yearly WorkOS cost from its public list prices (monthly active users, SSO and Directory Sync connections, custom domain, Audit Logs, Radar, support), next to your own estimate of self-hosting TwerkOS.
+link: WorkOS pricing calculator
+---
+<article class="prose">
+  <h1>WorkOS pricing calculator</h1>
+  <p class="lede">Enter your usage to see the yearly cost at WorkOS's public list prices. Next to it, put in your own costs for running TwerkOS yourself.</p>
+  <p>WorkOS bills production environments only; staging is free. Enterprise contracts and annual pre-pay plans may differ from list prices, so treat the result as a list-price estimate, not a quote.</p>
+</article>
+
+<p class="checked">Prices checked 16 December 2026 from <a href="https://workos.com/pricing" rel="noopener">workos.com/pricing</a>.</p>
+
+<form id="calc" class="calc" autocomplete="off">
+  <section class="panel" aria-labelledby="workos-h">
+    <h2 id="workos-h">WorkOS, at list prices</h2>
+    <p class="note">Your production usage, per month.</p>
+    <div class="fields">
+      <label class="field">Monthly active users <input id="mau" type="number" inputmode="numeric" min="0" step="1000" value="50000">
+        <small>First 1 million free, then $2,500 a month for each additional million or part of one.</small></label>
+      <label class="field">SSO connections <input id="sso" type="number" inputmode="numeric" min="0" step="1" value="10">
+        <small>$125 each for 1 to 15, $100 for 16 to 30, $80 for 31 to 50, $65 for 51 to 100. Custom above 100.</small></label>
+      <label class="field">Directory Sync connections <input id="dsync" type="number" inputmode="numeric" min="0" step="1" value="0">
+        <small>Same tiers as SSO.</small></label>
+      <label class="field">Custom domain <select id="customDomain"><option value="">No</option><option value="1">Yes</option></select>
+        <small>$99 a month.</small></label>
+      <label class="field">Audit Logs SIEM streams <input id="logStreams" type="number" inputmode="numeric" min="0" step="1" value="0">
+        <small>$125 a month per SIEM connection.</small></label>
+      <label class="field">Audit Logs events retained (millions) <input id="auditMillions" type="number" inputmode="decimal" min="0" step="1" value="0">
+        <small>$99 a month per million events, counted per started million.</small></label>
+      <label class="field">Radar checks per month <input id="radarChecks" type="number" inputmode="numeric" min="0" step="1000" value="0">
+        <small>First 1,000 free, then $100 a month per 50,000 or part of it.</small></label>
+      <label class="field">Support plan <select id="support"><option value="standard">Standard (free)</option><option value="scale">Scale ($1,000 a month)</option><option value="enterprise">Enterprise (custom)</option></select></label>
+    </div>
+    <table class="lines"><tbody id="workos-lines"></tbody></table>
+    <p class="flag" id="workos-flag" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="self-h">
+    <h2 id="self-h">Self-hosting TwerkOS, your estimate</h2>
+    <p class="note">TwerkOS has no license fee. These defaults are placeholders, not measurements: replace each with your own prices, in US dollars a month.</p>
+    <div class="fields">
+      <label class="field">Nodes <input id="nodes" type="number" inputmode="numeric" min="1" step="1" value="2">
+        <small>The production guide suggests starting with two, behind a load balancer.</small></label>
+      <label class="field">Cost per node, a month <input id="nodeCost" type="number" inputmode="decimal" min="0" step="10" value="50">
+        <small>A VM or container. Size it for your peak sign-in rate.</small></label>
+      <label class="field">Managed Postgres, a month <input id="dbCost" type="number" inputmode="decimal" min="0" step="10" value="100">
+        <small>With backups and point-in-time recovery.</small></label>
+      <label class="field">Load balancer and TLS, a month <input id="lbCost" type="number" inputmode="decimal" min="0" step="10" value="20"></label>
+      <label class="field">Monitoring, logs and other, a month <input id="otherCost" type="number" inputmode="decimal" min="0" step="10" value="30"></label>
+      <label class="field">Staff hours a month <input id="hours" type="number" inputmode="decimal" min="0" step="1" value="8">
+        <small>Upgrades, backups, on-call. Often the largest cost.</small></label>
+      <label class="field">Cost per staff hour <input id="rate" type="number" inputmode="decimal" min="0" step="10" value="100"></label>
+    </div>
+    <table class="lines"><tbody id="self-lines"></tbody></table>
+    <p class="flag">This is an estimate from your inputs, rounded to the nearest $100. It leaves out the time to migrate, and anything TwerkOS does not provide.</p>
+  </section>
+</form>
+
+<article class="prose">
+  <p id="compare" aria-live="polite"></p>
+
+  <h2 id="how-it-is-calculated">How it is calculated</h2>
+  <ul>
+    <li><strong>Yearly</strong> is each monthly price times 12.</li>
+    <li><strong>Monthly active users:</strong> a user who signs up, signs in or updates their profile in a calendar month. The first 1,000,000 are free. Each additional million costs $2,500 a month; a part of a million is counted as a whole one.</li>
+    <li><strong>SSO and Directory Sync connections</strong> are priced in steps: connections 1 to 15 at $125 each a month, 16 to 30 at $100, 31 to 50 at $80, 51 to 100 at $65. Above 100 the price is custom, so the calculator counts the first 100 and says so. The steps follow WorkOS's own example, where 25 SSO connections cost $2,875 a month (<a href="https://workos.com/blog/estimate-sso-scim-costs" rel="noopener">WorkOS: estimating SSO and SCIM costs</a>).</li>
+    <li><strong>Custom domain</strong> $99 a month. <strong>Audit Logs</strong> $125 a month per SIEM log stream, and $99 a month per million retained events. <strong>Radar</strong> first 1,000 checks free, then $100 a month per 50,000. <strong>Support</strong> Standard free, Scale $1,000 a month, Enterprise custom.</li>
+    <li><strong>Parts TwerkOS covers</strong> are AuthKit users, SSO connections and the custom domain (in TwerkOS, an environment's hostname). TwerkOS does not implement Directory Sync, Audit Logs or Radar; see <a href="docs/not-implemented.html">what is not implemented</a>.</li>
+  </ul>
+  <p>Not in the calculator: WorkOS products without a public per-unit price on the pricing page, WorkOS's Annual Credits plan discounts, taxes, and the cost of moving. Check <a href="https://workos.com/pricing" rel="noopener">workos.com/pricing</a> before you rely on a number.</p>
+  <p>Hosting TwerkOS is described in <a href="docs/production.html">Hosting it in production</a>. To see what a move would involve, <a href="docs/migrating-from-workos.html#try-it-first">try the import first</a>.</p>
+</article>
+<script src="assets/pricing.js" defer></script>

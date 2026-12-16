@@ -55,6 +55,36 @@ img, video { max-width: 100%; }
 .foot { border-top: 1px solid var(--line); margin-top: 40px; padding: 32px 0 48px; font-size: 14px; }
 .foot-inner { display: grid; gap: 6px; }
 .muted { color: var(--muted); }
+.foot-links { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 8px; }
+.foot-links a { color: var(--text); }
+
+/* ---------------------------------------------------------------- pages (site/pages/): comparisons and the calculator */
+.page { padding-top: 8px; }
+.page .prose { margin: 0 auto; }
+.related { max-width: 800px; margin: 24px auto 0; padding-top: 20px; border-top: 1px solid var(--line); font-size: 15px; }
+.related ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.prose .lede { font-size: 19px; }
+.prose .cta { margin: 20px 0 8px; }
+
+.calc { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 1100px; margin: 8px auto 0; }
+.calc > * { min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; }
+.panel h2 { font-size: 20px; margin: 0 0 4px; }
+.panel .note { font-size: 14px; color: var(--muted); margin: 0 0 14px; }
+.fields { display: grid; gap: 12px; margin: 0 0 18px; }
+.field { display: grid; grid-template-columns: 1fr 9.5em; gap: 4px 12px; align-items: center; font-size: 15px; }
+.field small { grid-column: 1 / -1; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.field input, .field select { width: 100%; font: 15px var(--sans); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; text-align: right; }
+.field select { text-align: left; }
+.field input:focus, .field select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lines { width: 100%; border-collapse: collapse; font-size: 15px; }
+.lines td { padding: 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.lines td:last-child { text-align: right; white-space: nowrap; padding-left: 12px; font-variant-numeric: tabular-nums; }
+.lines tr.sub td { color: var(--muted); font-size: 14px; }
+.lines tr.total td { border-bottom: 0; padding-top: 12px; font-weight: 700; color: var(--ink); font-size: 18px; }
+.flag { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-ink); font-size: 14px; }
+.flag:empty { display: none; }
+.checked { max-width: 1100px; margin: 0 auto 8px; font-size: 14px; color: var(--muted); }
 
 /* ---------------------------------------------------------------- landing */
 .eyebrow { margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
@@ -163,6 +193,7 @@ img, video { max-width: 100%; }
   .flip .copy { order: 0; }
   .steps, .cards4 { grid-template-columns: 1fr 1fr; }
   .docs { grid-template-columns: 1fr; gap: 0; }
+  .calc { grid-template-columns: 1fr; }
   .sidebar { position: static; max-height: none; padding: 16px 0; border-bottom: 1px solid var(--line); }
   .sidebar summary { display: list-item; cursor: pointer; font-weight: 600; color: var(--ink); }
   .sidebar details[open] summary { margin-bottom: 14px; }
@@ -175,5 +206,7 @@ img, video { max-width: 100%; }
   .steps, .cards4 { grid-template-columns: 1fr; }
   .feature, .sovereign, .people { padding: 56px 0; }
   .prose h1 { font-size: 32px; }
+  .field { grid-template-columns: 1fr 7.5em; }
+  .panel { padding: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .btn, .shot { transition: none; } }
