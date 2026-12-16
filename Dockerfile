@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=mirror.gcr.io/docker/dockerfile:1
 # TwerkOS in one image: Phase Two's Keycloak (keycloak-orgs, idp-wizard, the Admin Portal, ...) plus the
 # TwerkOS extension, admin UI and sign-in theme, built from this repository.
 #
