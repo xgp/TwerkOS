@@ -640,20 +640,25 @@ public final class Directory {
     };
   }
 
-  // ---------- directories ----------
+  // ---------- directories (core/Directories) ----------
 
   /** {@code WOS_ID_MAP} kind of a directory's {@code external_key} (the public id). */
   public static final String DIRECTORY_KEY_KIND = "directory_key";
 
-  /**
-   * The organization ID of this environment's directory whose {@code external_key} (the segment of
-   * {@code /scim/v2.0/{external_key}}) is {@code key}, or null (Directory Sync plan §5.2).
-   */
-  public String orgIdForDirectoryKey(String key) {
-    return internalId(DIRECTORY_KEY_KIND, key);
-  }
-
   // ---------- id map ----------
+
+  /** Makes {@code publicId} the only row of this kind for {@code internal}. */
+  void reindex(String kind, String internal, String publicId) {
+    ctx.em
+        .createQuery(
+            "delete from WosIdMapEntity e where e.realmId = :r and e.kind = :k and e.internalId = :i and e.publicId <> :p")
+        .setParameter("r", ctx.realm.getId())
+        .setParameter("k", kind)
+        .setParameter("i", internal)
+        .setParameter("p", publicId)
+        .executeUpdate();
+    indexId(kind, internal, publicId);
+  }
 
   String idFor(String kind, String internal, String prefix) {
     String existing = publicIdFor(kind, internal);

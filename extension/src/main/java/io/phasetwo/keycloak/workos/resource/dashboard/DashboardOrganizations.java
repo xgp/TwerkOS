@@ -1,6 +1,7 @@
 package io.phasetwo.keycloak.workos.resource.dashboard;
 
 import io.phasetwo.keycloak.workos.core.Connections;
+import io.phasetwo.keycloak.workos.core.Directories;
 import io.phasetwo.keycloak.workos.core.Directory;
 import io.phasetwo.keycloak.workos.core.Invitations;
 import io.phasetwo.keycloak.workos.core.Keyset;
@@ -13,6 +14,7 @@ import io.phasetwo.keycloak.workos.core.UserViews;
 import io.phasetwo.keycloak.workos.core.Users;
 import io.phasetwo.keycloak.workos.util.DomainNames;
 import io.phasetwo.keycloak.workos.util.Json;
+import io.phasetwo.keycloak.workos.util.WorkOSException;
 import io.phasetwo.service.model.OrganizationModel;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -139,6 +141,22 @@ public class DashboardOrganizations {
   public Response get(@PathParam("id") String id) {
     perms.requireViewUsers();
     return call.read(() -> detail(org(id)));
+  }
+
+  /**
+   * The organization's directory (Directory Sync plan §8.2), filled with TwerkOS's keys when a
+   * configuration made elsewhere has none yet; 404 without one. The SSO connections area (D-5).
+   */
+  @GET
+  @Path("{id}/directory")
+  public Response directory(@PathParam("id") String id) {
+    perms.requireViewIdentityProviders();
+    return call.read(
+        () -> {
+          Map<String, Object> d = new Directories(call.ctx).view(org(id));
+          if (d == null) throw WorkOSException.notFound("Directory", id);
+          return d;
+        });
   }
 
   /** Edit details: name and external ID. */

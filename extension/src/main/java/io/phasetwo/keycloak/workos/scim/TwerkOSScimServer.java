@@ -9,7 +9,7 @@ import fi.metatavu.keycloak.scim.server.organization.OrganizationScimConfig;
 import fi.metatavu.keycloak.scim.server.organization.OrganizationScimContext;
 import fi.metatavu.keycloak.scim.server.organization.OrganizationScimServer;
 import io.phasetwo.keycloak.workos.core.Ctx;
-import io.phasetwo.keycloak.workos.core.Directory;
+import io.phasetwo.keycloak.workos.core.Directories;
 import io.phasetwo.service.model.OrganizationProvider;
 import io.phasetwo.service.scim.PhasetwoOrganizationScimContext;
 import jakarta.ws.rs.core.Response;
@@ -21,9 +21,10 @@ import org.keycloak.models.RealmModel;
  * Directory Sync's organization SCIM server (plan §5.1). keycloak-scim-server 1.10.0.2: every SCIM
  * endpoint is a public method of {@link OrganizationScimServer}, called by {@code ScimResources}.
  *
- * <p>{@link #getScimContext} resolves WorkOS's URL segment; every other method is still Phase
- * Two's (keycloak-orgs 0.211). Later phases replace them one by one: the token check, the user
- * methods (ids, PATCH, directory users) and the group methods (D-1).
+ * <p>{@link #getScimContext} resolves WorkOS's URL segment, and each authenticated request and
+ * successful write is recorded on the directory ({@code core/Directories}); otherwise every method
+ * is still Phase Two's (keycloak-orgs 0.211). Later phases replace them one by one: the token check,
+ * the user methods (ids, PATCH, directory users) and the group methods (D-1).
  */
 public class TwerkOSScimServer extends OrganizationScimServer {
 
@@ -59,20 +60,38 @@ public class TwerkOSScimServer extends OrganizationScimServer {
     if (realm == null || segment == null) return segment;
     if (session.getProvider(OrganizationProvider.class).getOrganizationById(realm, segment) != null)
       return segment;
-    String orgId = new Directory(new Ctx(session)).orgIdForDirectoryKey(segment);
+    String orgId = new Directories(new Ctx(session)).orgIdForKey(segment);
     return orgId != null ? orgId : segment;
   }
 
+  /**
+   * Phase Two's check; then the request is recorded on the directory, which fills its keys on the
+   * first authenticated request (plan §5.5).
+   */
   @Override
   public void verifyPermissions(OrganizationScimContext ctx) {
     phasetwo.verifyPermissions(ctx);
+    seen(ctx, null);
+  }
+
+  /**
+   * Records a request on the organization's directory; a successful write ({@code response} 2xx)
+   * links it. Returns the response.
+   */
+  private Response seen(OrganizationScimContext ctx, Response response) {
+    boolean write = response != null;
+    if (write && response.getStatus() / 100 != 2) return response;
+    KeycloakSession session = ctx.getSession();
+    String agent = session.getContext().getRequestHeaders().getHeaderString("User-Agent");
+    new Directories(new Ctx(session, ctx.getRealm())).seen(ctx.getOrganizationId(), agent, write);
+    return response;
   }
 
   // users
 
   @Override
   public Response createUser(OrganizationScimContext ctx, User request) {
-    return phasetwo.createUser(ctx, request);
+    return seen(ctx, phasetwo.createUser(ctx, request));
   }
 
   @Override
@@ -88,24 +107,24 @@ public class TwerkOSScimServer extends OrganizationScimServer {
 
   @Override
   public Response updateUser(OrganizationScimContext ctx, String id, User request) {
-    return phasetwo.updateUser(ctx, id, request);
+    return seen(ctx, phasetwo.updateUser(ctx, id, request));
   }
 
   @Override
   public Response patchUser(OrganizationScimContext ctx, String id, PatchRequest request) {
-    return phasetwo.patchUser(ctx, id, request);
+    return seen(ctx, phasetwo.patchUser(ctx, id, request));
   }
 
   @Override
   public Response deleteUser(OrganizationScimContext ctx, String id) {
-    return phasetwo.deleteUser(ctx, id);
+    return seen(ctx, phasetwo.deleteUser(ctx, id));
   }
 
   // groups (Phase Two: the organization's roles)
 
   @Override
   public Response createGroup(OrganizationScimContext ctx, Group request) {
-    return phasetwo.createGroup(ctx, request);
+    return seen(ctx, phasetwo.createGroup(ctx, request));
   }
 
   @Override
@@ -125,18 +144,18 @@ public class TwerkOSScimServer extends OrganizationScimServer {
 
   @Override
   public Response updateGroup(OrganizationScimContext ctx, String id, Group request) {
-    return phasetwo.updateGroup(ctx, id, request);
+    return seen(ctx, phasetwo.updateGroup(ctx, id, request));
   }
 
   @Override
   public Response patchGroup(
       OrganizationScimContext ctx, String id, PatchRequest request, AttributeSelection selection) {
-    return phasetwo.patchGroup(ctx, id, request, selection);
+    return seen(ctx, phasetwo.patchGroup(ctx, id, request, selection));
   }
 
   @Override
   public Response deleteGroup(OrganizationScimContext ctx, String id) {
-    return phasetwo.deleteGroup(ctx, id);
+    return seen(ctx, phasetwo.deleteGroup(ctx, id));
   }
 
   // metadata

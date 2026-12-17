@@ -86,6 +86,12 @@ public final class Cleanup {
             "WosPortalLinkEntity",
             "WosDirectoryUserEntity")) del(e, "e.orgId = :o", "o", orgId);
     del("WosIdMapEntity", "e.kind = 'membership' and e.internalId like :p", "p", orgId + ":%");
+    // the directory's id and external_key (core/Directories)
+    del(
+        "WosIdMapEntity",
+        "e.kind in ('directory', 'directory_key') and e.internalId = :o",
+        "o",
+        orgId);
   }
 
   /** A membership that ended: its ID-map row. Sessions are handled by the caller (D-24 or deactivation). */

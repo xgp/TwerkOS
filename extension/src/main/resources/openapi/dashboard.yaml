@@ -512,6 +512,25 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OrganizationDetail"
+  /dashboard/organizations/{id}/directory:
+    parameters:
+      - $ref: "#/components/parameters/OrgId"
+    get:
+      operationId: getOrganizationDirectory
+      summary: The organization's directory (Directory Sync), with its SCIM URLs
+      description: >-
+        view_users and view_identity_providers. A SCIM configuration made elsewhere (idp-wizard, the
+        Phase Two console) gets its directory id, external_key, name, type and state on this first
+        read. 404 when the organization has no SCIM configuration.
+      responses:
+        "200":
+          description: The directory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardDirectory"
+        "404":
+          description: The organization has no directory
   /dashboard/organizations/{id}/members:
     parameters:
       - $ref: "#/components/parameters/OrgId"
@@ -3992,6 +4011,27 @@ components:
         connection_type: { type: string }
         name: { type: string }
         state: { type: string, enum: [active, inactive] }
+    DashboardDirectory:
+      type: object
+      description: >-
+        The WorkOS directory object (fields in WorkOS's order) plus the admin UI's fields: the last
+        SCIM request (written at most every five minutes), Phase Two's enabled switch, and the
+        directory's SCIM base URLs (WorkOS's, then Phase Two's).
+      required: [object, id, organization_id, name, external_key, type, state, created_at, updated_at, last_request_at, enabled, scim_url, phasetwo_scim_url]
+      properties:
+        object: { type: string, const: directory }
+        id: { type: string }
+        organization_id: { type: string }
+        name: { type: string }
+        external_key: { type: string }
+        type: { type: string, enum: ["generic scim v2.0", "okta scim v2.0", "azure scim v2.0"] }
+        state: { type: string, enum: [unlinked, validating, linked] }
+        created_at: { type: string }
+        updated_at: { type: string }
+        last_request_at: { type: [string, "null"] }
+        enabled: { type: boolean }
+        scim_url: { type: string }
+        phasetwo_scim_url: { type: string }
     Organization:
       type: object
       required: [object, id, name, created_at, updated_at, domains, metadata, external_id, user_count, connections]

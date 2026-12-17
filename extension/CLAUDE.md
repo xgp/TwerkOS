@@ -58,7 +58,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   list), `DeveloperSettings` (email toggles, SMTP, Admin Portal settings, Domains), `Team` (the admin
   UI's team members), `Activity` (the Activity Log), `Environments` (environment creation), and the P2
   services `Impersonation`, `EmailLog`, `Analytics`, `Search`, and `Templates` (environment
-  templates applied at start)),
+  templates applied at start), `Directories` (Directory Sync's directories: the `workos.directory.*`
+  keys on the organization's SCIM component, filled on first sight, the `directory` and
+  `directory_key` id-map kinds, states, D-87)),
   plus `Keyset` (cursor pagination), `Background` (after-commit jobs), `Emails`, `Reconcile`,
   `Cleanup`, `Purge`.
 - `core/migration/` — migration from WorkOS (`.dev/migration-implementation-plan.md`, D-69 onward):
@@ -90,7 +92,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   named in the images, D-83), `TwerkOSScimServerProvider` (extends Phase Two's provider and wraps its
   server), `TwerkOSScimServer` (Metatavu's `OrganizationScimServer`: resolves the URL segment, an
   organization ID or a directory's `external_key`, and builds the context on the URL the request
-  came in on; every other method still Phase Two's) and `WorkOSScimResource` (WorkOS's
+  came in on; records each authenticated request and successful write on the directory through
+  `core/Directories`; every other method still Phase Two's) and `WorkOSScimResource` (WorkOS's
   `/scim/v2.0/{segment}/…`, mounted by `WorkOSRoot#scim`, calling Metatavu's `ScimResources`; D-84).
 - `events/` — `WorkOSEventListenerFactory` (id `ext-event-workos`) and `WorkOSEventListener`.
 - `model/jpa/` — `WorkOSEntityProviderFactory` (id `workos-entity-provider`), `WorkOSEntityProvider`;
@@ -152,7 +155,8 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
 
 - Unit: `KeysetTest`, `IdsTest`, `JsonTest`, `DomainNamesTest`, `RolesOrderTest`,
   `PasswordPoliciesTest`, `PasswordPolicyProvidersTest`, `RedirectRulesTest`, `AssetsTest`,
-  `JwtTemplateTest`, `core/migration/MigrationUnitTest`.
+  `JwtTemplateTest`, `core/migration/MigrationUnitTest`, `core/DirectoriesUnitTest` (directory
+  state, type, key and request-time rules).
 - Migration container tests (`migration/`): `BcryptImportTest` (keycloak-bcrypt, Phase 0.1),
   `FoundationsTest`, `ImportTest`, `SyncTest`, `FallbackTest`, `SamlLegacyAcsTest`,
   `TrackerCutoverTest`, on `support/WorkOSStub` (a WorkOS API stand-in following the live behaviour of
@@ -176,7 +180,10 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `dashboard.yaml` refuses a Support Viewer), `DashboardP2Test` (step 11). Directory Sync (`scim/`): `ScimRealmSetupTest` (the SCIM flag and `scim-managed` role of D-82), `ScimProviderOrderTest`
   (`twerkos` chosen by order and by the SPI option, which a second server of its own checks; SCIM
   answers as Phase Two's), `ScimRoutingTest` (WorkOS's and Phase Two's SCIM URLs: create, PATCH,
-  groups, delete, locations, 404s, isolation), `DirectoryCleanupTest` (`WOS_DIRECTORY_USER` removed
+  groups, delete, locations, 404s, isolation), `DirectoriesTest` (keys filled on the first
+  authenticated request or the admin UI's read, `external_key` routing, `linked`, Okta's type,
+  disabled, a configuration made again, isolation; read through
+  `GET /dashboard/organizations/{id}/directory`), `DirectoryCleanupTest` (`WOS_DIRECTORY_USER` removed
   with its user, organization and environment, D-86). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
   the login theme (`../login-theme/dist_keycloak`), and selects the stack's email providers. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).

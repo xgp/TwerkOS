@@ -21,6 +21,14 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P2.2a (D-87): `core/Directories` owns the directory keys. `seen(orgId, userAgent, write)` is
+  called from `TwerkOSScimServer.verifyPermissions` (after Phase Two's check) and after every
+  2xx write; it returns true on the request that linked the directory, where P2.9 emits
+  `dsync.activated`. `hasCredential` already counts `workos.directory.token` values, so P2.3's
+  first generated token should set `validating` on an `unlinked` directory itself. Keycloak's
+  admin component endpoint hides TwerkOS's keys: tests read a directory through
+  `GET /dashboard/organizations/{id}/directory` (`DirectoriesTest` has the helpers). Always copy a
+  component (`new ComponentModel(cached)`) before changing it.
 - P2.1: `mvn install` takes about 18 minutes; run it in the background with a `timeout` well above
   the 10-minute default (the first P2.1 run was killed at the limit). The database matrix runs
   without the profile as `mvn test -Dinclude.integration=true -Dtest='PostgresCompatibilityTest,
@@ -43,10 +51,8 @@ Short facts a later run needs and the code does not say (newest first). Move any
 - P1.4: WorkOS's SCIM URL goes `/scim/v2.0/{segment}` → `/realms/{realm}/workos/scim/v2.0/…` →
   `WorkOSRoot#scim` → `scim/WorkOSScimResource` → Metatavu's `ScimResources` (D-84). Never rewrite
   a WorkOS path to a realm path whose remainder is not a suffix of the original path: RESTEasy
-  Reactive answers 500. The `external_key` lookup (`Directory.orgIdForDirectoryKey`, `WOS_ID_MAP`
-  kind `directory_key`) is in place but untested: P2.2 writes the rows and must add a
-  `ScimRoutingTest` case through an `external_key`. An unknown segment answers Keycloak's plain 404
-  (Phase Two's `NotFoundException`), not a SCIM error body; P2.5 or P6 may want SCIM's format.
+  Reactive answers 500. An unknown segment answers Keycloak's plain 404 (Phase Two's
+  `NotFoundException`), not a SCIM error body; P2.5 or P6 may want SCIM's format.
 - P1.3 changed `stack/docker-compose.yml` (the SCIM SPI option) and was not checked on the stack:
   the next `bin/poc up` should show `Organization SCIM server provider: twerkos` in the Keycloak log
   (with the option, only `twerkos` is loaded for the SPI). `TwerkOSScimServer` overrides every
@@ -106,9 +112,21 @@ Short facts a later run needs and the code does not say (newest first). Move any
   — e12ac55: `jpa-changelog-workos-20261217.xml`, `externalId` unique by the write (D-86);
   `DirectoryCleanupTest` 3/3 (fails when the cleanup query is broken, checked); database matrix
   (Postgres, MySQL, MariaDB) 6/0; full suite (`mvn install`) 159/0. Rows arrive with P2.7.
-- [ ] **P2.2** Directories on the component (§5.5): `workos.directory.*` keys, ids, `external_key`
+- [~] **P2.2** Directories on the component (§5.5): `workos.directory.*` keys, ids, `external_key`
   in `WOS_ID_MAP` kind `directory_key`, states `unlinked`/`validating`/`linked`, created by the
   dashboard API or filled on first read after idp-wizard. Check: unit and container tests.
+  Split in two: the dashboard route needs `dashboard.yaml`, D-5 permissions and the directory JSON.
+  - [~] **P2.2a** `core/Directories`: keys filled on the first authenticated SCIM request (id,
+    `external_key`, name, type with the Okta `User-Agent` rule, state, times), `WOS_ID_MAP` kinds
+    `directory` and `directory_key` checked against the component on lookup, `linked` on the first
+    successful write, `last_request_at` throttled. Check: `DirectoriesTest` (container) and
+    `DirectoriesUnitTest`.
+  - [ ] **P2.2b** Creation in TwerkOS: `POST /dashboard/organizations/{id}/directory` (name, type;
+    `manage_identity_providers`, D-5) making the component with Phase Two's keys of §5.5 and
+    TwerkOS's (`unlinked`, no token), 409 when the organization has one; `GET
+    /dashboard/directories/{id}` through `Directories.orgIdForId`. The read
+    `GET /dashboard/organizations/{id}/directory` and `Directories.json`/`view` came with P2.2a.
+    Check: a dashboard container test, `DashboardContractTest`, `SupportViewerWritesTest`.
 - [ ] **P2.3** Tokens (§5.5): at most two, Argon2id hash, suffix, source, revoke;
   `verifyPermissions` (TwerkOS tokens, then Phase Two's). Check: `DirectoryTokensTest`,
   `ScimAuthTest` (wrong, revoked, disabled, other environment, other organization).

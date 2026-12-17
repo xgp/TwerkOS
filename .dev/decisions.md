@@ -1546,3 +1546,37 @@ Rows go with their user and their organization (`core/Cleanup`) and with the rea
 deletes every listed entity). `DirectoryCleanupTest` checks each path by the listener's warning in
 the server log, because the listener swallows a failed cleanup; the rows themselves arrive with the
 first write (P2.7), which adds them to its cases.
+
+## D-87 A directory's keys are filled after authentication; its state is stored, its request time throttled
+
+Directory Sync P2.2a (plan §5.5). A SCIM configuration made outside TwerkOS (idp-wizard, the Phase
+Two console, the orgs API) has no `workos.directory.*` keys. `core/Directories` fills them on the
+first SCIM request that passes Phase Two's authentication (`TwerkOSScimServer.verifyPermissions`),
+and on the admin UI's first read: id `directory_…`, a 16-character `external_key`, the organization's
+name, type `generic scim v2.0`, state `validating` when the configuration has a credential (a shared
+secret, a JWKS URI, a Basic password, Keycloak mode, or a TwerkOS token) and `unlinked` otherwise,
+and `created_at`/`updated_at`. An unauthenticated request writes nothing, so a caller without the
+token cannot make the component change.
+
+- **Linking.** The first SCIM write that answers 2xx (users or groups) sets `linked` and bumps
+  `updated_at`, as WorkOS did in Phase 0.2. While a directory is not linked, a request whose
+  `User-Agent` starts with `Okta SCIM Client` turns `generic scim v2.0` into `okta scim v2.0` (D-6);
+  another type, or a linked directory, keeps its type.
+- **Disabled.** `ENABLED=false` is not written into `workos.directory.state`; the state the API shows
+  is `unlinked` while it is false, and the stored state again once it is true.
+- **`last_request_at`** is written at most every five minutes. Every component write invalidates the
+  realm's cache cluster-wide and rewrites the component's configuration rows, so writing it on every
+  request would do both on every SCIM call of an initial sync. The admin UI shows the time to the
+  nearest five minutes.
+- **Lost updates.** Keycloak rewrites a component's whole configuration on update. A SCIM request
+  that writes the component in the same moment as an admin edit through Phase Two's API can undo
+  that edit. The writes are rare (the fill, the link, the type, the throttled time), so the window is
+  small; it is accepted. A table of TwerkOS's own would remove it, if it is ever seen.
+- **Index.** The id and the key are in `WOS_ID_MAP` (kinds `directory` and `directory_key`, internal
+  id the organization ID). A lookup holds only while the component still carries that id or key, and
+  a fill replaces the organization's older rows, so a configuration removed and made again answers
+  only on its new key. Organization removal deletes the rows (`core/Cleanup`).
+- **Reading the keys.** Keycloak's admin component endpoint drops configuration keys its provider
+  does not declare (`StripSecretsUtils`), so TwerkOS's keys are not visible there. The admin UI reads
+  them through `GET /dashboard/organizations/{id}/directory`, added in P2.2a ahead of the rest of
+  P5.1's routes.

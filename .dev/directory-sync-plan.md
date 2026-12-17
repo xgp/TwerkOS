@@ -403,8 +403,8 @@ the same component, which Phase Two's update keeps (§4.2):
 | `workos.directory.external_key` | The URL segment for `/scim/v2.0/{external_key}`, as on WorkOS (Phase 0.1). New directories: 16 random alphanumeric characters, as WorkOS mints them. Migrated: WorkOS's |
 | `workos.directory.name` | Display name |
 | `workos.directory.type` | `generic scim v2.0`, `okta scim v2.0`, `azure scim v2.0`, … (D-6) |
-| `workos.directory.state` | As observed on WorkOS (Phase 0.2): `unlinked` when created; `validating` once a token exists; `linked` on the first SCIM write, with `dsync.activated` (a `GET` does not activate it); `unlinked` again when `ENABLED` is false |
-| `workos.directory.created_at`, `workos.directory.updated_at`, `workos.directory.last_request_at` | ISO 8601 |
+| `workos.directory.state` | As observed on WorkOS (Phase 0.2): `unlinked` when created; `validating` once a token exists; `linked` on the first SCIM write, with `dsync.activated` (a `GET` does not activate it). Shown as `unlinked` while `ENABLED` is false, without changing the stored state (D-87) |
+| `workos.directory.created_at`, `workos.directory.updated_at`, `workos.directory.last_request_at` | ISO 8601; `last_request_at` written at most every five minutes (D-87) |
 | `workos.directory.token` (multivalued, at most 2) | `{id, hash, suffix, created_at, source}` as JSON: `id` `directory_token_…`, `hash` Argon2id PHC, `suffix` last 4 characters, `source` `generated`, `entered` or `workos` (§7.3) |
 | `workos.directory.custom_attributes` | Per-directory mapping overrides (JSON) |
 | `workos.directory.workos_scim_url`, `workos.directory.workos_check_until` | Migrated directories only: WorkOS's SCIM URL for the token check, and when the check stops (D-4) |
@@ -418,7 +418,11 @@ shows these four switches on the directory's settings tab.
 
 - **A directory created elsewhere** (idp-wizard, the Phase Two console or the orgs API) has a
   component without `workos.directory.id`. TwerkOS fills its keys the first time it reads it: on a
-  SCIM request, a directory list or the admin UI. Its `created_at` is that moment. A secret set
+  SCIM request that passed authentication, a directory list or the admin UI (`core/Directories`,
+  D-87). Its name is the organization's, its type `generic scim v2.0` until Okta's `User-Agent`
+  says otherwise, and its `created_at` is that moment. Keycloak's admin component endpoint does not
+  show TwerkOS's keys (it drops undeclared ones); the admin UI reads them through
+  `GET /dashboard/organizations/{id}/directory`. A secret set
   there stays valid as Phase Two's `SCIM_EXTERNAL_SHARED_SECRET`; the admin UI lists it as a token
   with an unknown suffix.
 - **Listing** walks the realm's components with provider `Organization SCIM`, in memory with
