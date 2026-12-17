@@ -359,6 +359,7 @@ Two's API and portal carry it along.
 | User | `workos.id`, `workos.external_id`, `workos.metadata.<key>`, `workos.name`, `workos.updated_at`, `workos.last_sign_in_at` | `workos.name` is new: WorkOS's `name` is its own field |
 | Identity provider config | `workos.connection_type` | The WorkOS type. A value ending in `OAuth` marks a social provider set up as OIDC (Apple) |
 | Realm (environment) | `_providerConfig.workos.<key>`: `hostname`, `default-role`, `multiple-roles`, `domain-uniqueness`, `dns-resolver`, `invitation-url`, `default-client-id`, `webhooks.allow-http`, `webhooks.retry-seconds`, `access-token-seconds`, `session-max-seconds`, `password-reset-url` | Environment settings. `hostname` is set by `PUT /admin/realms/{realm}/workos/environment`, the rest through `PUT /admin/realms/{realm}/workos/config` (`extension/README.md`) |
+| Realm (environment) | `_providerConfig.orgs.config.scimEnabled=true`, realm role `scim-managed` | Directory Sync: keycloak-orgs' SCIM API is on, and the role marks the users SCIM provisions. Set when the environment is bound, and at start for environments bound before. `scim-managed` is not an environment role and cannot be used as a role slug |
 
 Organization-role *mappings* are Phase Two's own: a membership holds a WorkOS role by holding the
 same-named Phase Two organization role.

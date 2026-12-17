@@ -163,7 +163,7 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `DashboardAuthorizationTest`, `DashboardAuthenticationTest`, `DashboardApplicationsTest`,
   `DashboardBrandingTest`, `EnvironmentNameTest`, `DashboardDeveloperTest` (with `support/SmtpStub`, an
   in-test SMTP server), `DashboardTeamTest`, `SupportViewerWritesTest` (every write route of
-  `dashboard.yaml` refuses a Support Viewer), `DashboardP2Test` (step 11). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
+  `dashboard.yaml` refuses a Support Viewer), `DashboardP2Test` (step 11). Directory Sync (`scim/`): `ScimRealmSetupTest` (the SCIM flag and `scim-managed` role of D-82). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
   the login theme (`../login-theme/dist_keycloak`), and selects the stack's email providers. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.

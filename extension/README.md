@@ -58,7 +58,7 @@ answers on no other host. Applications (client IDs) and API keys belong to one e
 | Method | Path | Description | Success |
 |---|---|---|---|
 | GET | `environment` | The environment: `{id, name, type, realm, hostname, origin}`; 404 when the realm is not an environment | 200 |
-| PUT | `environment` | Bind the realm: `{"hostname", "origin", "name"?}`. Gives it an `environment_…` ID (once) and a name (`name` renames it; without one, a new environment is named after the realm display name or realm name), enables the event listener, creates the default role and the admin UI's team role grants. Safe to repeat | 204 |
+| PUT | `environment` | Bind the realm: `{"hostname", "origin", "name"?}`. Gives it an `environment_…` ID (once) and a name (`name` renames it; without one, a new environment is named after the realm display name or realm name), enables the event listener, creates the default role and the admin UI's team role grants, and turns on keycloak-orgs' SCIM flag (`_providerConfig.orgs.config.scimEnabled`) with the realm role `scim-managed` for Directory Sync (D-82; the start-up back-fill does the same for environments bound before). Safe to repeat | 204 |
 | GET | `config` | The settings that are set: `{"config": {...}}` | 200 |
 | PUT | `config` | Set settings. A null value removes a key; absent keys are left alone; an unknown key is refused | 204 |
 | DELETE | `config` | Remove every setting | 204 |

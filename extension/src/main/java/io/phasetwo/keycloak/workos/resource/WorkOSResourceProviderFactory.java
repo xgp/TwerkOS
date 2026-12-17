@@ -135,6 +135,9 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
                           new TeamRoles(new Ctx(session, realm)).sync();
                           // the SSO domain gate (D-67) of environments bound before it existed
                           new Flows(new Ctx(session, realm)).ensureSsoDomainGate();
+                          // Directory Sync's realm setup of environments bound before it existed
+                          if (env.ensureScim())
+                            log.infof("Turned on SCIM for environment %s", realm.getName());
                         }
                       }));
     } catch (Throwable e) {

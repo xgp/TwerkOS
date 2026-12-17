@@ -1450,3 +1450,18 @@ every JAR of that build (`lib/quarkus/quarkus-application.dat`) before `kc.sh bu
 by an empty zip under the same name, which provides nothing and keeps the launcher starting. The
 swap goes when a base image ships both versions. Found running `bin/poc up` in P1.1; the stack's
 server then starts with 0.211 and no errors.
+
+## D-82 Every environment has keycloak-orgs' SCIM flag on and the realm role `scim-managed`
+
+Directory Sync plan §5.5. `Environment.ensureScim` sets `_providerConfig.orgs.config.scimEnabled`
+to `true` and creates the realm role `scim-managed`; binding calls it, and so does the start-up
+back-fill for environments bound before Directory Sync. Without the flag keycloak-orgs' org SCIM
+API (and idp-wizard's SCIM wizards on it) answers 404 for every organization; keycloak-scim-server
+grants the role to the users it creates and reads it to decide which users SCIM sees, but never
+creates it. The flag is on whether or not any organization has a directory: a directory still needs
+its own component and token, so the flag alone exposes nothing.
+
+The role is not an environment role (it lacks the `Roles` mark), so the roles API and the admin UI
+never list it. One departure follows: the slug `scim-managed` is taken in every environment, and
+creating an environment or organization role with that slug is refused as a duplicate, where WorkOS
+would accept it. Turning the flag off by hand is undone at the next bind or start.
