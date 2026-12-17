@@ -6,6 +6,7 @@ import io.phasetwo.keycloak.workos.model.jpa.entity.WosAuthCodeEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosAuthFactorEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosAuthRequestEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosChallengeEntity;
+import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosEmailLogEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosEventEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosIdMapEntity;
@@ -63,7 +64,8 @@ public class WorkOSEntityProvider implements JpaEntityProvider {
         WosPortalLinkEntity.class,
         WosSsoTokenEntity.class,
         WosEmailLogEntity.class,
-        WosImpersonationEntity.class);
+        WosImpersonationEntity.class,
+        WosDirectoryUserEntity.class);
   }
 
   @Override

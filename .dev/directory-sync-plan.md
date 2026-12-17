@@ -286,7 +286,7 @@ IdP ──HTTPS──▶ https://{env host}/scim/v2.0/{external_key}/Users …  
 | `CUSTOM_ATTRIBUTES` | Computed from `RAW` and the environment's mappings (JSON) |
 | `CREATED_AT`, `UPDATED_AT` | |
 
-Unique on (`DIRECTORY_ID`, `USER_ID`), (`DIRECTORY_ID`, `SCIM_ID`) and (`DIRECTORY_ID`, `IDP_ID`); index on (`REALM_ID`,
+Unique on (`DIRECTORY_ID`, `USER_ID`) and (`DIRECTORY_ID`, `SCIM_ID`); (`DIRECTORY_ID`, `IDP_ID`) is unique by the write, with a plain index (D-86); index on (`REALM_ID`,
 `DIRECTORY_ID`, `ID`) for keyset paging. A user attribute could not hold this: one user can be in
 directories of several organizations.
 

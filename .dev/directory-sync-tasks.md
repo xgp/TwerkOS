@@ -90,7 +90,9 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 ## Phase 2: directories and users (§11 Phase 2)
 
-- [ ] **P2.1** Schema: `WOS_DIRECTORY_USER` (§5.3) and the changelog file; entity listed in
+- [~] **P2.1** (approach: `WosDirectoryUserEntity` after `WosMigrationConnectionEntity`'s
+  pattern, a new dated changelog, `Cleanup` on realm/org/user removal, test `DirectoryCleanupTest`
+  writing rows through a test-only path) Schema: `WOS_DIRECTORY_USER` (§5.3) and the changelog file; entity listed in
   `WorkOSEntityProvider`; cleanup on realm, organization and user removal. Check: the database
   matrix's create check and `DirectoryCleanupTest`.
 - [ ] **P2.2** Directories on the component (§5.5): `workos.directory.*` keys, ids, `external_key`

@@ -25,7 +25,7 @@ public final class Cleanup {
     return q.executeUpdate();
   }
 
-  /** Everything of a user: sessions and their refresh tokens, pending steps, codes, resets, factors, challenges, hosted state, ID-map rows. */
+  /** Everything of a user: sessions and their refresh tokens, pending steps, codes, resets, factors, challenges, hosted state, directory users, ID-map rows. */
   public void userRemoved(String userId) {
     List<String> sessions =
         ctx.em
@@ -49,11 +49,12 @@ public final class Cleanup {
             "WosAuthFactorEntity",
             "WosChallengeEntity",
             "WosAuthRequestEntity",
-            "WosAuthCodeEntity")) del(e, "e.userId = :u", "u", userId);
+            "WosAuthCodeEntity",
+            "WosDirectoryUserEntity")) del(e, "e.userId = :u", "u", userId);
     del("WosIdMapEntity", "e.kind = 'membership' and e.internalId like :p", "p", "%:" + userId);
   }
 
-  /** Everything of an organization: its shadow, domain and role rows, portal links, ID-map rows; its invitations are revoked and its sessions ended. */
+  /** Everything of an organization: its shadow, domain and role rows, portal links, directory users, ID-map rows; its invitations are revoked and its sessions ended. */
   public void organizationRemoved(String orgId) {
     Sessions sessions = new Sessions(ctx);
     for (WosSessionEntity s :
@@ -78,8 +79,12 @@ public final class Cleanup {
       i.setP2InvitationId(null);
     }
     for (String e :
-        List.of("WosOrgEntity", "WosOrgDomainEntity", "WosOrgRoleEntity", "WosPortalLinkEntity"))
-      del(e, "e.orgId = :o", "o", orgId);
+        List.of(
+            "WosOrgEntity",
+            "WosOrgDomainEntity",
+            "WosOrgRoleEntity",
+            "WosPortalLinkEntity",
+            "WosDirectoryUserEntity")) del(e, "e.orgId = :o", "o", orgId);
     del("WosIdMapEntity", "e.kind = 'membership' and e.internalId like :p", "p", orgId + ":%");
   }
 

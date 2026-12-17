@@ -1527,3 +1527,22 @@ neither undoes the other. Two operator requests that change settings at the same
 race; that is the ordinary last-write-wins of one JSON column and was already so. Other entities
 that the timers and requests both update should get the same annotation when they meet the same
 race; none is known.
+
+## D-86 `WOS_DIRECTORY_USER`: `externalId` is unique in the directory by the write, not by an index
+
+Directory Sync P2.1 (plan §5.3). The plan asked for three unique keys on the table. Two are unique
+indexes: (`DIRECTORY_ID`, `USER_ID`) and (`DIRECTORY_ID`, `SCIM_ID`), both never null. The third,
+(`DIRECTORY_ID`, `IDP_ID`), is a plain index: `IDP_ID` (SCIM `externalId`) is nullable, WorkOS
+allows a user without one, and Oracle and SQL Server, which Keycloak supports, treat two rows
+(`dir`, `NULL`) as duplicates of a unique index. The SCIM create and update check it instead
+(P2.7), which they must do anyway to answer WorkOS's 409 before Metatavu is called.
+
+The table has no `DELETED` column yet. D-3's `delete` leaves nothing for a later `active: true`
+to reactivate by SCIM id (plan §5.3.3), so P2.7 decides whether a deleted directory user is a row
+removed or a row kept in a fourth state; the row's `ID` is its primary key, so a new
+`directory_user_…` id is a new row either way.
+
+Rows go with their user and their organization (`core/Cleanup`) and with the realm (the listener
+deletes every listed entity). `DirectoryCleanupTest` checks each path by the listener's warning in
+the server log, because the listener swallows a failed cleanup; the rows themselves arrive with the
+first write (P2.7), which adds them to its cases.
