@@ -41,7 +41,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
     `DashboardError`, `DashboardCall` for error mapping, rollback and admin events; one class per
     area: `DashboardOrganizations`, `DashboardInvitations`, `DashboardUsers`, `DashboardApplications`,
     `DashboardApiKeys`, `DashboardBranding`, `DashboardEvents`, `DashboardWebhooks`,
-    `DashboardConnections`, `DashboardEmails`, `DashboardAdminPortal`, `DashboardTeam` (the master
+    `DashboardConnections`, `DashboardDirectories` (Directory Sync's `directories/{id}`; creation is
+    `organizations/{id}/directory` in `DashboardOrganizations`), `DashboardEmails`, `DashboardAdminPortal`, `DashboardTeam` (the master
     realm's `team/…`), `DashboardAuthorization`
     and `DashboardAuthentication`, which extends it (mounted with `@Path("")`: roles, permissions,
     settings, providers)). Every route is in
@@ -59,8 +60,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   UI's team members), `Activity` (the Activity Log), `Environments` (environment creation), and the P2
   services `Impersonation`, `EmailLog`, `Analytics`, `Search`, and `Templates` (environment
   templates applied at start), `Directories` (Directory Sync's directories: the `workos.directory.*`
-  keys on the organization's SCIM component, filled on first sight, the `directory` and
-  `directory_key` id-map kinds, states, D-87)),
+  keys on the organization's SCIM component, made in TwerkOS or filled on first sight, the
+  `directory` and `directory_key` id-map kinds, states, D-87, D-88)),
   plus `Keyset` (cursor pagination), `Background` (after-commit jobs), `Emails`, `Reconcile`,
   `Cleanup`, `Purge`.
 - `core/migration/` — migration from WorkOS (`.dev/migration-implementation-plan.md`, D-69 onward):
@@ -92,7 +93,7 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   named in the images, D-83), `TwerkOSScimServerProvider` (extends Phase Two's provider and wraps its
   server), `TwerkOSScimServer` (Metatavu's `OrganizationScimServer`: resolves the URL segment, an
   organization ID or a directory's `external_key`, and builds the context on the URL the request
-  came in on; records each authenticated request and successful write on the directory through
+  came in on, or 401 for a directory with no credential yet, D-88; records each authenticated request and successful write on the directory through
   `core/Directories`; every other method still Phase Two's) and `WorkOSScimResource` (WorkOS's
   `/scim/v2.0/{segment}/…`, mounted by `WorkOSRoot#scim`, calling Metatavu's `ScimResources`; D-84).
 - `events/` — `WorkOSEventListenerFactory` (id `ext-event-workos`) and `WorkOSEventListener`.
@@ -177,7 +178,8 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `DashboardAuthorizationTest`, `DashboardAuthenticationTest`, `DashboardApplicationsTest`,
   `DashboardBrandingTest`, `EnvironmentNameTest`, `DashboardDeveloperTest` (with `support/SmtpStub`, an
   in-test SMTP server), `DashboardTeamTest`, `SupportViewerWritesTest` (every write route of
-  `dashboard.yaml` refuses a Support Viewer), `DashboardP2Test` (step 11). Directory Sync (`scim/`): `ScimRealmSetupTest` (the SCIM flag and `scim-managed` role of D-82), `ScimProviderOrderTest`
+  `dashboard.yaml` refuses a Support Viewer), `DashboardP2Test` (step 11), `DashboardDirectoriesTest` (a directory made in TwerkOS: Phase Two's
+settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions, isolation). Directory Sync (`scim/`): `ScimRealmSetupTest` (the SCIM flag and `scim-managed` role of D-82), `ScimProviderOrderTest`
   (`twerkos` chosen by order and by the SPI option, which a second server of its own checks; SCIM
   answers as Phase Two's), `ScimRoutingTest` (WorkOS's and Phase Two's SCIM URLs: create, PATCH,
   groups, delete, locations, 404s, isolation), `DirectoriesTest` (keys filled on the first

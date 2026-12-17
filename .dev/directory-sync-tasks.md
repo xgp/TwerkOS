@@ -124,7 +124,9 @@ Short facts a later run needs and the code does not say (newest first). Move any
     — 048c69f: D-87; `DirectoriesTest` 5/5 (fails with the fill removed, checked),
     `DirectoriesUnitTest` 5/5, `DashboardContractTest` 1/1 (new read route
     `GET /dashboard/organizations/{id}/directory`); full suite (`mvn install`) 169/0.
-  - [ ] **P2.2b** Creation in TwerkOS: `POST /dashboard/organizations/{id}/directory` (name, type;
+  - [~] **P2.2b** (approach: `Directories.create` makes the component with keycloak-orgs's
+    component API and fills TwerkOS's keys; routes in `DashboardOrganizations` and a new
+    `DashboardDirectories`) Creation in TwerkOS: `POST /dashboard/organizations/{id}/directory` (name, type;
     `manage_identity_providers`, D-5) making the component with Phase Two's keys of §5.5 and
     TwerkOS's (`unlinked`, no token), 409 when the organization has one; `GET
     /dashboard/directories/{id}` through `Directories.orgIdForId`. The read

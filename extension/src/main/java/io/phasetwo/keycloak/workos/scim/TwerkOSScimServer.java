@@ -12,6 +12,8 @@ import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.Directories;
 import io.phasetwo.service.model.OrganizationProvider;
 import io.phasetwo.service.scim.PhasetwoOrganizationScimContext;
+import jakarta.ws.rs.InternalServerErrorException;
+import jakarta.ws.rs.NotAuthorizedException;
 import jakarta.ws.rs.core.Response;
 import java.net.URI;
 import org.keycloak.models.KeycloakSession;
@@ -41,7 +43,17 @@ public class TwerkOSScimServer extends OrganizationScimServer {
    */
   @Override
   public OrganizationScimContext getScimContext(KeycloakSession session, String segment) {
-    OrganizationScimContext ctx = phasetwo.getScimContext(session, resolve(session, segment));
+    String orgId = resolve(session, segment);
+    OrganizationScimContext ctx;
+    try {
+      ctx = phasetwo.getScimContext(session, orgId);
+    } catch (InternalServerErrorException e) {
+      // keycloak-scim-server 1.10.0.2: EXTERNAL without a secret or JWKS fails validateConfig; a
+      // directory made in TwerkOS has none until its first token, and WorkOS answers 401 (D-88)
+      if (new Directories(new Ctx(session)).withoutCredential(orgId))
+        throw new NotAuthorizedException("This directory has no token yet", "Bearer");
+      throw e;
+    }
     // keycloak-orgs 0.211: Phase Two's server returns its own context, whose base URI is the
     // organization ID path; the same context on another base URI
     if (!(session.getAttribute(WorkOSScimResource.BASE_ATTRIBUTE) instanceof String base)

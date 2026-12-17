@@ -159,6 +159,40 @@ public class DashboardOrganizations {
         });
   }
 
+  /**
+   * Sets up a directory in TwerkOS (Directory Sync plan §5.5, §8.2): name (the organization's when
+   * blank) and type (D-6); state {@code unlinked} until a token is generated. 409 when the
+   * organization already has one. The SSO connections area (D-5).
+   */
+  @POST
+  @Path("{id}/directory")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response createDirectory(@PathParam("id") String id, String raw) {
+    perms.requireManageIdentityProviders();
+    return call.write(
+        OperationType.CREATE,
+        201,
+        () -> {
+          OrganizationModel o = org(id);
+          Map<String, Object> b = call.body(raw);
+          Object name = b.get("name");
+          Object type = b.get("type");
+          List<DashboardError.FieldError> errs = new ArrayList<>();
+          if (name != null && !(name instanceof String))
+            errs.add(new DashboardError.FieldError("name", "invalid", "Enter a name"));
+          if (type != null && !Directories.TYPES.contains(type))
+            errs.add(
+                new DashboardError.FieldError(
+                    "type", "invalid", "Choose one of " + String.join(", ", Directories.TYPES)));
+          if (!errs.isEmpty()) throw DashboardError.invalid(errs);
+          Directories dirs = new Directories(call.ctx);
+          if (dirs.create(o, (String) name, (String) type) == null)
+            throw DashboardError.conflict(
+                "directory_exists", "This organization already has a directory");
+          return dirs.view(o);
+        });
+  }
+
   /** Edit details: name and external ID. */
   @PUT
   @Path("{id}")

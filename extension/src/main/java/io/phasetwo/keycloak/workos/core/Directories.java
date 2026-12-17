@@ -4,6 +4,7 @@ import io.phasetwo.keycloak.workos.util.Ids;
 import io.phasetwo.keycloak.workos.util.Json;
 import io.phasetwo.service.model.OrganizationModel;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import lombok.extern.jbosslog.JBossLog;
 import org.keycloak.component.ComponentModel;
@@ -44,6 +45,14 @@ public final class Directories {
   static final String P2_SHARED_SECRET = "SCIM_EXTERNAL_SHARED_SECRET";
   static final String P2_JWKS_URI = "SCIM_EXTERNAL_JWKS_URI";
   static final String P2_BASIC_PASSWORD = "SCIM_BASIC_AUTH_PASSWORD";
+  static final String P2_EMAIL_AS_USERNAME = "SCIM_EMAIL_AS_USERNAME";
+  static final String P2_LINK_IDP = "SCIM_LINK_IDP";
+  static final String P2_MANAGE_ALL_USERS = "SCIM_MANAGE_ALL_USERS";
+  static final String P2_ADOPT_FEDERATED_USERS = "SCIM_ADOPT_FEDERATED_USERS";
+  static final String P2_ORGANIZATION_ID = "ORGANIZATION_ID";
+
+  /** keycloak-orgs 0.211: {@code DefaultScimConfigurationProvider}'s component provider type. */
+  static final String PROVIDER_TYPE = "org.keycloak.storage.UserStorageProvider";
 
   public static final String ID_KIND = "directory";
   public static final String KEY_KIND = Directory.DIRECTORY_KEY_KIND;
@@ -51,6 +60,9 @@ public final class Directories {
   public static final String GENERIC = "generic scim v2.0";
   public static final String OKTA = "okta scim v2.0";
   public static final String AZURE = "azure scim v2.0";
+
+  /** The types a directory made in TwerkOS can be given (D-6). */
+  public static final List<String> TYPES = List.of(GENERIC, OKTA, AZURE);
 
   public static final String UNLINKED = "unlinked";
   public static final String VALIDATING = "validating";
@@ -111,6 +123,41 @@ public final class Directories {
           c.get(ID), orgId, ctx.realm.getName(), changed ? "filled" : ch);
     }
     return ch == Change.LINKED;
+  }
+
+  /**
+   * Makes the organization's directory in TwerkOS (plan §5.5): the SCIM component as keycloak-orgs
+   * 0.211's {@code DefaultScimConfigurationProvider} makes it, with Phase Two's settings for a
+   * WorkOS directory and TwerkOS's keys, state {@code unlinked} and no token. Null when the
+   * organization already has a SCIM configuration (the caller answers 409). {@code name} blank
+   * means the organization's name; {@code type} is one of {@link #TYPES}.
+   */
+  public ComponentModel create(OrganizationModel o, String name, String type) {
+    String orgId = o.getId();
+    if (ctx.realm.getComponent(orgId) != null) return null;
+    ComponentModel c = new ComponentModel();
+    // keycloak-orgs 0.211: the component's id is the organization's, its parent the realm
+    c.setId(orgId);
+    c.setParentId(ctx.realm.getId());
+    c.setName(PROVIDER_ID);
+    c.setProviderId(PROVIDER_ID);
+    c.setProviderType(PROVIDER_TYPE);
+    c.put(P2_ORGANIZATION_ID, orgId);
+    c.put(P2_ENABLED, "true");
+    // TwerkOS checks its own tokens before Phase Two's shared secret (P2.3)
+    c.put(P2_AUTH_MODE, "EXTERNAL");
+    c.put(P2_EMAIL_AS_USERNAME, "true");
+    c.put(P2_LINK_IDP, String.valueOf(!new Connections(ctx).ofOrganization(o).isEmpty()));
+    c.put(P2_MANAGE_ALL_USERS, "false");
+    c.put(P2_ADOPT_FEDERATED_USERS, "true");
+    if (name != null && !name.isBlank()) c.put(NAME, name.trim());
+    c.put(TYPE, type != null ? type : GENERIC);
+    c.put(STATE, UNLINKED);
+    fill(c, orgId, ctx.now());
+    ctx.realm.addComponentModel(c);
+    log.debugf(
+        "Directory %s made for organization %s in %s", c.get(ID), orgId, ctx.realm.getName());
+    return c;
   }
 
   /** The organization's directory with its keys filled (written if they were missing), or null. */
@@ -220,9 +267,15 @@ public final class Directories {
     }
   }
 
+  /** Whether the organization has a directory that nothing can authenticate to yet (D-88). */
+  public boolean withoutCredential(String orgId) {
+    ComponentModel c = component(orgId);
+    return c != null && !hasCredential(c);
+  }
+
   /** Whether the directory can be authenticated to: a TwerkOS token, or one of Phase Two's. */
   static boolean hasCredential(ComponentModel c) {
-    if (!c.getConfig().getOrDefault(TOKEN, java.util.List.of()).isEmpty()) return true;
+    if (!c.getConfig().getOrDefault(TOKEN, List.of()).isEmpty()) return true;
     if ("KEYCLOAK".equals(c.get(P2_AUTH_MODE))) return true;
     return "EXTERNAL".equals(c.get(P2_AUTH_MODE))
         && (notBlank(c.get(P2_SHARED_SECRET))

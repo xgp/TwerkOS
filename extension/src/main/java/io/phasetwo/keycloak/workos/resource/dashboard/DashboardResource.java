@@ -113,6 +113,12 @@ public class DashboardResource {
     return new DashboardConnections(call);
   }
 
+  @Path("directories")
+  public DashboardDirectories directories() {
+    permissions.requireViewIdentityProviders();
+    return new DashboardDirectories(call);
+  }
+
   @Path("emails")
   public DashboardEmails emails() {
     permissions.requireViewRealm();

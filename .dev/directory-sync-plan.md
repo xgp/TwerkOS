@@ -414,7 +414,9 @@ Phase Two's keys are set by TwerkOS when it creates a directory: `ENABLED=true`,
 email), `SCIM_LINK_IDP=true` when the organization has an SSO connection, `SCIM_MANAGE_ALL_USERS=
 false`, `SCIM_ADOPT_FEDERATED_USERS=true` (a user who signed in by SSO before provisioning is taken
 over instead of a 409, which is what WorkOS's Directory Provisioning does by email). The admin UI
-shows these four switches on the directory's settings tab.
+shows these four switches on the directory's settings tab. Phase Two's own validation refuses
+`EXTERNAL` without a secret or JWKS (a 500); until its first token such a directory answers 401, as
+WorkOS does, and the token check of P2.3 builds the context itself (D-88).
 
 - **A directory created elsewhere** (idp-wizard, the Phase Two console or the orgs API) has a
   component without `workos.directory.id`. TwerkOS fills its keys the first time it reads it: on a

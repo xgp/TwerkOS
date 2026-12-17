@@ -531,6 +531,33 @@ paths:
                 $ref: "#/components/schemas/DashboardDirectory"
         "404":
           description: The organization has no directory
+    post:
+      operationId: createOrganizationDirectory
+      summary: Set up a directory in TwerkOS
+      description: >-
+        manage_identity_providers. Makes the organization's SCIM configuration with Phase Two's
+        settings for a WorkOS directory (enabled, external authentication, email as username, link
+        to the organization's SSO connection when it has one, adopt users who signed in by SSO) and
+        the directory's keys. State unlinked until a token is generated. 409 when the organization
+        already has a SCIM configuration.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, description: "The organization's name when absent or blank" }
+                type: { type: string, enum: ["generic scim v2.0", "okta scim v2.0", "azure scim v2.0"], default: "generic scim v2.0" }
+      responses:
+        "201":
+          description: The directory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardDirectory"
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
   /dashboard/organizations/{id}/members:
     parameters:
       - $ref: "#/components/parameters/OrgId"
@@ -2083,6 +2110,25 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/WizardProvider"
+  /dashboard/directories/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: The directory's directory_… id
+        schema: { type: string }
+    get:
+      operationId: getDirectory
+      summary: A directory by its id (Directory Sync)
+      description: view_identity_providers. The same object as GET /dashboard/organizations/{id}/directory.
+      responses:
+        "200":
+          description: The directory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardDirectory"
+        "404": { $ref: "#/components/responses/NotFound" }
   /dashboard/connections/{id}:
     parameters:
       - name: id

@@ -1580,3 +1580,22 @@ token cannot make the component change.
   does not declare (`StripSecretsUtils`), so TwerkOS's keys are not visible there. The admin UI reads
   them through `GET /dashboard/organizations/{id}/directory`, added in P2.2a ahead of the rest of
   P5.1's routes.
+
+## D-88 A directory made in TwerkOS answers 401 until its first token
+
+Directory Sync P2.2b (plan §5.5). `POST /dashboard/organizations/{id}/directory` makes the SCIM
+component as keycloak-orgs 0.211's `DefaultScimConfigurationProvider` does (id the organization ID,
+provider `Organization SCIM`, `ORGANIZATION_ID`), with Phase Two's settings of §5.5 and TwerkOS's
+keys: state `unlinked`, no token. The name is the organization's when none is given; the type is one
+of `generic scim v2.0`, `okta scim v2.0`, `azure scim v2.0` (D-6), `generic` by default. 409
+`directory_exists` when the organization already has a SCIM configuration, whoever made it.
+
+- **No credential.** `SCIM_AUTHENTICATION_MODE=EXTERNAL` with no shared secret and no JWKS fails
+  keycloak-scim-server 1.10.0.2's `OrganizationScimConfig.validateConfig`, which Phase Two's
+  `getScimContext` turns into a 500. WorkOS answers 401 to every request to a directory without a
+  token. `TwerkOSScimServer.getScimContext` answers 401 when that failure comes from a directory
+  with no credential (`Directories.withoutCredential`); any other invalid configuration is still
+  Phase Two's 500. P2.3 must build the context itself for a directory that has TwerkOS tokens but no
+  Phase Two secret, since the same validation fails there.
+- **Permissions.** Creating needs `manage_identity_providers`, reading by id
+  `view_identity_providers` (D-5); the dashboard's own mount still needs `view-realm`.
