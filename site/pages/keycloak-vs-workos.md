@@ -15,7 +15,7 @@ Keycloak is open source identity and access management software that you run you
 | How your app talks to it | Standard protocols (OpenID Connect, OAuth 2.0, SAML) and Keycloak's admin REST API | WorkOS's REST API and SDKs |
 | Main concepts | Realms, clients, users, identity providers, authentication flows | Environments, organizations, memberships, roles, SSO connections, Admin Portal |
 | Hosting | You run it | WorkOS runs it |
-| License and price | Apache 2.0, a CNCF project, no per-user pricing | Usage-based ([estimate it](workos-pricing.html)) |
+| License and price | Apache 2.0, a CNCF project, no per-user pricing | Usage-based |
 | Extending it | Service-provider interfaces (SPIs) for any part of it, and themes | Dashboard settings, JWT templates and Actions |
 
 Keycloak has run in production since 2014, has a public security process and regular releases, and is OpenID certified. Choosing plain Keycloak means writing your app against standard protocols and Keycloak's own model. If your app already uses the WorkOS SDKs, that is a rewrite of its sign-in and organization code.
