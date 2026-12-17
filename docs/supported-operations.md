@@ -24,6 +24,9 @@ Any other path under a WorkOS API root (`/user_management`, `/sso`, `/organizati
 That covers Directory Sync, Audit Logs, Widgets, Fine-Grained Authorization (resources, role
 assignments, `check`, groups), Vault, Radar, feature flags, and Admin Portal intents other than `sso`
 and `domain_verification`. 501 is not in the SDKs' retry lists, so the caller sees one clear failure.
+`/scim` is different: `/scim/v2.0/{organization ID}/…` on the environment's hostname is the
+organization's SCIM endpoint (keycloak-orgs' SCIM server, the same one as at
+`/realms/{realm}/scim/v2/organizations/{organization ID}/`), and other `/scim` paths answer 404.
 
 Auth column: **key** = environment API key as `Authorization: Bearer`; **public** = no key;
 **key or public** = `client_id` plus PKCE without a key, or with the key as `client_secret`.

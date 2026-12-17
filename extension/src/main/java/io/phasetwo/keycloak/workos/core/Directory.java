@@ -640,6 +640,19 @@ public final class Directory {
     };
   }
 
+  // ---------- directories ----------
+
+  /** {@code WOS_ID_MAP} kind of a directory's {@code external_key} (the public id). */
+  public static final String DIRECTORY_KEY_KIND = "directory_key";
+
+  /**
+   * The organization ID of this environment's directory whose {@code external_key} (the segment of
+   * {@code /scim/v2.0/{external_key}}) is {@code key}, or null (Directory Sync plan §5.2).
+   */
+  public String orgIdForDirectoryKey(String key) {
+    return internalId(DIRECTORY_KEY_KIND, key);
+  }
+
   // ---------- id map ----------
 
   String idFor(String kind, String internal, String prefix) {

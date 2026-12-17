@@ -1483,3 +1483,28 @@ TwerkOS provider extends Phase Two's provider class, not its factory. The conver
 operators: an option naming `phasetwo` removes `twerkos` silently, so the factory logs which
 provider serves organization SCIM only when it is loaded (`Organization SCIM server provider:
 twerkos`), and warns if another provider outranks it.
+
+## D-84 WorkOS's SCIM URL is served under `/workos`, not rewritten to Phase Two's SCIM path
+
+Directory Sync plan §5.2. The plan had `WorkOSRootPathFilter` rewrite `/scim/v2.0/{segment}/…` to
+`/realms/{realm}/scim/v2/organizations/{segment}/…`. Found in P1.4: every such request answered 500
+(`StringIndexOutOfBoundsException` in RESTEasy Reactive's `saveUriMatchState`). At each sub-resource
+locator RESTEasy Reactive records the matched URI by cutting the **original** request path (Vert.x's,
+which a pre-matching filter does not change) by the length of the **rewritten** path's remainder.
+That only works when the remainder is a suffix of the original path. The `/workos` rewrite meets it
+by luck of construction: after the `workos` realm resource, the remainder is the original path.
+
+So the filter gives `/scim/v2.0/{segment}/…` the same `/realms/{realm}/workos` prefix as every
+other WorkOS root, and `WorkOSRoot#scim` (`@Path("scim/v2.0/{segment}")`) returns
+`scim/WorkOSScimResource`, which mirrors the organization endpoints of Metatavu's `ScimResources`
+and calls them with the segment as the organization ID. Both URLs therefore run the same
+`ScimResources` → `TwerkOSScimServer` code. The resource copies `ScimResources`' paths, parameters
+and defaults (keycloak-scim-server 1.10.0.2), so a version bump re-reads them.
+
+The resource marks the request with the session attribute `workos.scim-base` (no client can set it,
+unlike a header), and `TwerkOSScimServer.getScimContext` then builds Phase Two's context on
+`{base}/scim/v2.0/{segment}/`, so Metatavu's `meta.location` and `Location` name WorkOS's URL. The
+segment is an organization ID or, from P2.2, a directory's `external_key` (`WOS_ID_MAP` kind
+`directory_key`, checked against the realm). The locator refuses a host the environment does not
+serve with 404. Only `v2.0` is routed: `/scim/v2/…`, `/scim/v2.0/` without a segment and dot
+segments are left alone by the filter (Keycloak's 404; Vert.x answers 400 for `..`).

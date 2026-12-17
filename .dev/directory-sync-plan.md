@@ -216,7 +216,8 @@ Summarised from the research notes; the details are in §6 and §7.
 ```
 IdP ──HTTPS──▶ https://{env host}/scim/v2.0/{external_key}/Users …            (WorkOS URL)
                https://{env host}/realms/{realm}/scim/v2/organizations/{orgId}/Users …   (Phase Two URL)
-                    │  WorkOSRootPathFilter rewrites the first to the second, keeping the segment
+                    │  WorkOSRootPathFilter rewrites the first to /realms/{realm}/workos/scim/v2.0/…,
+                    │  whose WorkOSScimResource calls ScimResources' methods with the segment (D-84)
                     ▼
         keycloak-scim-server ScimResources (JAX-RS, parsing, filters, paging)
                     │  session.getProvider(OrganizationScimServerProvider)  → "twerkos" (order 200)
@@ -254,14 +255,18 @@ IdP ──HTTPS──▶ https://{env host}/scim/v2.0/{external_key}/Users …  
 ### 5.2 Routing
 
 - Add `scim` to `WORKOS_ROOTS`. For `/scim/v2.0/{external_key}/{rest}` on an environment hostname,
-  `WorkOSRootPathFilter` rewrites to `/realms/{realm}/scim/v2/organizations/{external_key}/{rest}` and keeps
-  the original path in `workos.original-path`, as it does for `/sso/…`. The filter stays on the
-  event loop with no lookup: the key is resolved later, in the session.
+  `WorkOSRootPathFilter` rewrites to `/realms/{realm}/workos/scim/v2.0/{external_key}/{rest}`, as
+  for every WorkOS root, and `WorkOSRoot#scim` hands it to `scim/WorkOSScimResource`, which calls
+  the organization endpoints of Metatavu's `ScimResources` with the key as the organization ID.
+  (A rewrite straight to `/realms/{realm}/scim/v2/organizations/…` answers 500 in RESTEasy
+  Reactive: D-84, found in P1.4.) The filter stays on the event loop with no lookup: the key is
+  resolved later, in the session.
 - `getScimContext(session, segment)`: if the segment is an organization ID with a SCIM component, use it;
   otherwise look it up (`WOS_ID_MAP` kind `directory_key`, the `external_key` → organization ID). Unknown keys
   answer SCIM 404.
 - The context's base URI is the URL the request came in on, so `meta.location` and the `Location`
-  header name the WorkOS-style URL to an IdP that uses it.
+  header name the WorkOS-style URL to an IdP that uses it (`WorkOSScimResource` sets the session
+  attribute `workos.scim-base`; `getScimContext` rebuilds Phase Two's context on it).
 - `/scim/v2/…` (without `.0`) is not routed: WorkOS uses `v2.0` only.
 
 ### 5.3 Directory users

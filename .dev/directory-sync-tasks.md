@@ -21,6 +21,13 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P1.4: WorkOS's SCIM URL goes `/scim/v2.0/{segment}` → `/realms/{realm}/workos/scim/v2.0/…` →
+  `WorkOSRoot#scim` → `scim/WorkOSScimResource` → Metatavu's `ScimResources` (D-84). Never rewrite
+  a WorkOS path to a realm path whose remainder is not a suffix of the original path: RESTEasy
+  Reactive answers 500. The `external_key` lookup (`Directory.orgIdForDirectoryKey`, `WOS_ID_MAP`
+  kind `directory_key`) is in place but untested: P2.2 writes the rows and must add a
+  `ScimRoutingTest` case through an `external_key`. An unknown segment answers Keycloak's plain 404
+  (Phase Two's `NotFoundException`), not a SCIM error body; P2.5 or P6 may want SCIM's format.
 - P1.3 changed `stack/docker-compose.yml` (the SCIM SPI option) and was not checked on the stack:
   the next `bin/poc up` should show `Organization SCIM server provider: twerkos` in the Keycloak log
   (with the option, only `twerkos` is loaded for the SPI). `TwerkOSScimServer` overrides every
@@ -30,8 +37,6 @@ Short facts a later run needs and the code does not say (newest first). Move any
   database does not survive a restart). The first run that restarts the stack on a new jar should
   look for `Turned on SCIM for environment …` in the stack's Keycloak log for environments bound
   before P1.2, and check one with `GET /realms/{realm}/orgs/config`.
-- The full suite was run with `mvn test` (not `mvn install`) in P1.2 because the stack was up and
-  `install` repackages the jar it mounts.
 - `extension/target/` can hold classes from another branch: the first suite run of P1.1 picked
   up `dsync-spike`'s compiled `SpikeScimServerProvider` and its service file from `target/classes`
   (no source on this branch) and loaded them into the test server. Before a suite run that has to
@@ -63,8 +68,11 @@ Short facts a later run needs and the code does not say (newest first). Move any
   option in the images. Check: `ScimProviderOrderTest`.
   — 1653b97: `ScimProviderOrderTest` 3/3 (order alone; the option on a second server; SCIM as
   Phase Two's), `ScimRealmSetupTest` 3/3. The option loads only the named factory (D-83).
-- [ ] **P1.4** Routing (§5.2): `scim` in `WORKOS_ROOTS`, `/scim/v2.0/{segment}/…` rewritten to the
+- [x] **P1.4** Routing (§5.2): `scim` in `WORKOS_ROOTS`, `/scim/v2.0/{segment}/…` rewritten to the
   Phase Two path on an environment hostname. Check: a SCIM create and delete through both URLs.
+  — COMMIT: served under `/workos` by `WorkOSScimResource` instead (D-84: the direct rewrite
+  answers 500 in RESTEasy Reactive); `ScimRoutingTest` 3/3, `ScimProviderOrderTest` 3/3,
+  `ScimRealmSetupTest` 3/3; full suite (`mvn install`) 156/0.
 - [ ] **P1.5** Phase 1 gate: full extension suite, `progress.md` "Directory Sync" section with the
   Phase 1 entry.
 
@@ -163,6 +171,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-17 P1.4 COMMIT: WorkOS's SCIM URL through WorkOSRoot#scim and WorkOSScimResource (D-84); ScimRoutingTest 3/3; full suite 156/0.
 - 2026-12-17 P1.3 1653b97: twerkos SCIM provider delegating to Phase Two's server, named in the images (D-83); ScimProviderOrderTest 3/3, ScimRealmSetupTest 3/3.
 - 2026-12-17 P1.2 0dee73c: SCIM flag and scim-managed role on bind and in the back-fill (D-82); ScimRealmSetupTest 3/3; full suite 150/0.
 - 2026-12-17 P1.1 fe78bef: keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2 in pom, deps[] and both Dockerfiles; full suite 147/0; stack serves the new jars.

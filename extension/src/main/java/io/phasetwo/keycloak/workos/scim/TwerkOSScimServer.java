@@ -5,18 +5,25 @@ import fi.metatavu.keycloak.scim.server.filter.ScimFilter;
 import fi.metatavu.keycloak.scim.server.model.Group;
 import fi.metatavu.keycloak.scim.server.model.PatchRequest;
 import fi.metatavu.keycloak.scim.server.model.User;
+import fi.metatavu.keycloak.scim.server.organization.OrganizationScimConfig;
 import fi.metatavu.keycloak.scim.server.organization.OrganizationScimContext;
 import fi.metatavu.keycloak.scim.server.organization.OrganizationScimServer;
+import io.phasetwo.keycloak.workos.core.Ctx;
+import io.phasetwo.keycloak.workos.core.Directory;
+import io.phasetwo.service.model.OrganizationProvider;
+import io.phasetwo.service.scim.PhasetwoOrganizationScimContext;
 import jakarta.ws.rs.core.Response;
+import java.net.URI;
 import org.keycloak.models.KeycloakSession;
+import org.keycloak.models.RealmModel;
 
 /**
  * Directory Sync's organization SCIM server (plan §5.1). keycloak-scim-server 1.10.0.2: every SCIM
  * endpoint is a public method of {@link OrganizationScimServer}, called by {@code ScimResources}.
  *
- * <p>For now every method is Phase Two's (keycloak-orgs 0.211), so a TwerkOS server answers SCIM
- * exactly as Phase Two's does. Later phases replace them one by one: the segment lookup and the
- * token check, the user methods (ids, PATCH, directory users) and the group methods (D-1).
+ * <p>{@link #getScimContext} resolves WorkOS's URL segment; every other method is still Phase
+ * Two's (keycloak-orgs 0.211). Later phases replace them one by one: the token check, the user
+ * methods (ids, PATCH, directory users) and the group methods (D-1).
  */
 public class TwerkOSScimServer extends OrganizationScimServer {
 
@@ -26,9 +33,34 @@ public class TwerkOSScimServer extends OrganizationScimServer {
     this.phasetwo = phasetwo;
   }
 
+  /**
+   * The segment is an organization ID (Phase Two's URL, or WorkOS's URL with one) or a directory's
+   * {@code external_key} (plan §5.2); an unknown segment is left to Phase Two's 404. On WorkOS's
+   * URL the context's base URI is that URL, so Metatavu's locations name it.
+   */
   @Override
   public OrganizationScimContext getScimContext(KeycloakSession session, String segment) {
-    return phasetwo.getScimContext(session, segment);
+    OrganizationScimContext ctx = phasetwo.getScimContext(session, resolve(session, segment));
+    // keycloak-orgs 0.211: Phase Two's server returns its own context, whose base URI is the
+    // organization ID path; the same context on another base URI
+    if (!(session.getAttribute(WorkOSScimResource.BASE_ATTRIBUTE) instanceof String base)
+        || !(ctx instanceof PhasetwoOrganizationScimContext p2)) return ctx;
+    URI baseUri = session.getContext().getUri().getBaseUri().resolve(base);
+    return new PhasetwoOrganizationScimContext(
+        baseUri,
+        session,
+        p2.getRealm(),
+        (OrganizationScimConfig) p2.getConfig(),
+        p2.getOrganization());
+  }
+
+  static String resolve(KeycloakSession session, String segment) {
+    RealmModel realm = session.getContext().getRealm();
+    if (realm == null || segment == null) return segment;
+    if (session.getProvider(OrganizationProvider.class).getOrganizationById(realm, segment) != null)
+      return segment;
+    String orgId = new Directory(new Ctx(session)).orgIdForDirectoryKey(segment);
+    return orgId != null ? orgId : segment;
   }
 
   @Override

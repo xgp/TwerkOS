@@ -37,6 +37,11 @@ also name it: `spi-organization-scim-server-provider--provider=twerkos`. With th
 loads only the named provider of the SPI, so naming any other provider turns Directory Sync off. At
 start the server logs `Organization SCIM server provider: twerkos`.
 
+An organization's SCIM endpoint answers on two URLs: Phase Two's
+`/realms/{realm}/scim/v2/organizations/{organizationId}/`, and WorkOS's `/scim/v2.0/{segment}/` on
+the environment's hostname, where the segment is the organization ID or the directory's
+`external_key`. Both run the same server; responses name the URL the request came in on.
+
 ## Build, format, test
 
 ```

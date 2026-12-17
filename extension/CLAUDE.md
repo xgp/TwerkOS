@@ -27,7 +27,7 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
 
 - `WorkOS` — constants: provider ids, `_providerConfig.workos.*` keys.
 - `routing/` — `WorkOSRootPathFilter` (pre-matching JAX-RS filter: environment hostname + WorkOS root
-  path → `/realms/{realm}/workos/...`), `HostRealmResolver` (host → realm map, reloaded off the
+  path → `/realms/{realm}/workos/...`; under `/scim` only `/scim/v2.0/{segment}/…`), `HostRealmResolver` (host → realm map, reloaded off the
   event loop).
 - `resource/` — REST.
   - `WorkOSResourceProviderFactory` (id `workos`, realm resource; owns the executor and the timers),
@@ -88,8 +88,10 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
 - `scim/` — Directory Sync's SCIM server (`.dev/directory-sync-plan.md` §5):
   `TwerkOSScimServerProviderFactory` (id `twerkos`, order 200, SPI `organizationScimServerProvider`,
   named in the images, D-83), `TwerkOSScimServerProvider` (extends Phase Two's provider and wraps its
-  server) and `TwerkOSScimServer` (Metatavu's `OrganizationScimServer`; every method still Phase
-  Two's).
+  server), `TwerkOSScimServer` (Metatavu's `OrganizationScimServer`: resolves the URL segment, an
+  organization ID or a directory's `external_key`, and builds the context on the URL the request
+  came in on; every other method still Phase Two's) and `WorkOSScimResource` (WorkOS's
+  `/scim/v2.0/{segment}/…`, mounted by `WorkOSRoot#scim`, calling Metatavu's `ScimResources`; D-84).
 - `events/` — `WorkOSEventListenerFactory` (id `ext-event-workos`) and `WorkOSEventListener`.
 - `model/jpa/` — `WorkOSEntityProviderFactory` (id `workos-entity-provider`), `WorkOSEntityProvider`;
   `model/jpa/entity/` — the `Wos*Entity` classes.
@@ -118,7 +120,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `AuthenticationProcessor.getClientData`, `AuthenticationManagementResource.copyFlow`,
   `ExecuteActionsActionToken` with `LoginActionsService.actionTokenProcessor` (team invitations),
   `RealmManager.importRealm` (environment creation)), plus Phase Two's
-  `PhasetwoOrganizationScimServerProvider` (`scim/TwerkOSScimServerProvider`), plus the migration's copy of
+  `PhasetwoOrganizationScimServerProvider` (`scim/TwerkOSScimServerProvider`) and context
+  (`scim/TwerkOSScimServer`), plus Metatavu's `ScimResources`, whose organization endpoints
+  `scim/WorkOSScimResource` mirrors (`// keycloak-scim-server 1.10.0.2:`), plus the migration's copy of
   `SAMLEndpoint.Binding.handleSamlResponse` (`broker/WorkOSSamlEndpoint`, D-72) and its reliance on
   `UserCredentialManager.isValid` asking every password validator and on `SAMLDecryptionKeysLocator`
   trying passive encryption keys (D-77, D-78). Each
@@ -171,7 +175,8 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   in-test SMTP server), `DashboardTeamTest`, `SupportViewerWritesTest` (every write route of
   `dashboard.yaml` refuses a Support Viewer), `DashboardP2Test` (step 11). Directory Sync (`scim/`): `ScimRealmSetupTest` (the SCIM flag and `scim-managed` role of D-82), `ScimProviderOrderTest`
   (`twerkos` chosen by order and by the SPI option, which a second server of its own checks; SCIM
-  answers as Phase Two's). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
+  answers as Phase Two's), `ScimRoutingTest` (WorkOS's and Phase Two's SCIM URLs: create, PATCH,
+  groups, delete, locations, 404s, isolation). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
   the login theme (`../login-theme/dist_keycloak`), and selects the stack's email providers. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.
