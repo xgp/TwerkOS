@@ -52,7 +52,7 @@ support@workos.com. **Gone** means WorkOS does not release it at all.
 | SAML IdP entity ID, SSO URL, metadata URL | Dashboard or support (not in the API: `GET /connections/{id}` returns only id, org, type, name, state, domains, timestamps) | n/a | | Often the customer's IdP admin can give the metadata URL again |
 | SAML SP signing and encryption **private** keys | **Gone** ("WorkOS holds the corresponding private key, which is never exposed") | n/a | | Matters only if the IdP checks signed AuthnRequests or encrypts assertions |
 | OIDC client secret | **Gone** (write-only) | n/a | | The IdP admin issues a new secret, or the customer still has it |
-| Directory Sync (SCIM) connections, directory users and groups | API for data; bearer token **gone** | **Not supported** (501) | | keycloak-orgs has a SCIM server, but it is not wired to the WorkOS API |
+| Directory Sync (SCIM) connections, directory users and groups | API for data; bearer token **gone** | **Not supported** (501) | | keycloak-orgs has a SCIM server, but it is not wired to the WorkOS API. Planned in `directory-sync-plan.md`; the token can be kept (see Directories (SCIM) below) |
 | MFA factors (TOTP) | **Gone** (secrets never exported) | TOTP supported | | Users re-enroll |
 | Sessions, refresh tokens | **Gone** | n/a | | Every user signs in again (refresh tokens are looked up by hash, `Sessions.java:148-150`) |
 | Branding (logo, colors) | Dashboard | Supported (`Branding.java`) | | Re-upload |
@@ -131,7 +131,7 @@ From the WorkOS IdP setup guides:
 | SAML SP entity ID | `https://auth.workos.com/{external_key}`, or a per-connection override | Not documented |
 | OIDC redirect URI | Shown in the dashboard; the format is not documented | Not documented |
 | OIDC IdP-initiated logout | `https://auth.workos.com/sso/oidc/idp-logout/{external_key}` | |
-| SCIM base | `https://api.workos.com/scim/v2.0/...` | `https://<custom domain>/scim/v2.0/...`. Existing directories stay on `api.workos.com` |
+| SCIM base | `https://api.workos.com/scim/v2.0/<segment>` | `https://<custom domain>/scim/v2.0/<segment>`. Directories created before the custom domain stay on `api.workos.com`. The segment is probably `external_key` (unconfirmed; `directory-sync-plan.md` Phase 0.1) |
 
 The docs do not say whether existing connections move to the custom domain automatically. For
 each connection, the ACS URL in the WorkOS dashboard is the source of truth.
@@ -228,11 +228,22 @@ secret has to be issued again by the IdP admin unless the customer kept it.
 
 ### Directories (SCIM)
 
-Both the URL and the bearer token change, because the token cannot be exported. So every
-directory needs the IdP admin, whatever we build. TwerkOS also has no Directory Sync API (501).
-The work is in TwerkOS, not in the migration: expose keycloak-orgs' SCIM server behind
-`/scim/v2.0/{directory}` and implement `/directories`, `/directory_users` and `/directory_groups`,
-with `dsync.*` events. Until then, directory customers cannot migrate.
+*Revised 17 Dec 2026 by [`directory-sync-plan.md`](directory-sync-plan.md) §7, which has the
+details.* The first version of this section said both the URL and the token must change. Three
+findings change that:
+
+- The SCIM resource ids WorkOS gives the IdP are the Directory Sync ids (`directory_user_…`,
+  `directory_group_…`), which the REST API exposes. A server that keeps them answers the IdP's
+  existing `PUT`, `PATCH` and `DELETE` requests, so the IdP does not re-provision.
+- The token cannot be exported, but it need not change. TwerkOS can store it when someone enters
+  it, or check the token the IdP presents against WorkOS's SCIM endpoint on first use and keep its
+  hash. WorkOS's own `scim-bridge` keeps the IdP's token the same way ("change the URL and keep the
+  credential").
+- The URL moves with DNS only for directories on a custom API domain created before the directory.
+  Those can migrate with no IdP change. Directories on `api.workos.com` need the base URL changed,
+  and nothing else.
+
+TwerkOS still has no Directory Sync API (501) until that plan is built.
 
 ## Bulk migration and sync
 

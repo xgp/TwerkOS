@@ -478,9 +478,10 @@ last is answered, "Verified on new URL" before DNS moves is operator-asserted on
 
 **Separate plans** (each needs its own analysis):
 
-- **P9 Directory Sync:** `/directories`, `/directory_users`, `/directory_groups`, `dsync.*`
-  events, and keycloak-orgs' SCIM server at `/scim/v2.0/{directory}` with per-directory tokens.
-  Then the Directories page gains "issue token" and tracking like SSO connections.
+- **P9 Directory Sync:** planned in [`directory-sync-plan.md`](directory-sync-plan.md): `/directories`,
+  `/directory_users`, `/directory_groups`, `dsync.*` events, and keycloak-orgs' SCIM server at
+  `/scim/v2.0/{key}` with per-directory tokens. Its §7 adds a `directories` import step, a `dsync`
+  sync family, ways to keep the IdP's token, and a directory tracker on the Directories page.
 - **WorkOS Connect** paths on the AuthKit host, for generic OIDC and MCP clients.
 - **AuthKit page redirects** (`/sign-in`, `/sign-up`) on the AuthKit host.
 

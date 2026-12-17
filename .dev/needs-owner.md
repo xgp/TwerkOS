@@ -3,7 +3,7 @@
 Only things the agent could not do itself. Each item says what is needed and what it unblocks.
 Everything else is built and recorded in `progress.md`.
 
-**Open now:** §8, a real Apple sign-in (skipped for now by the owner). §11 and §12, two admin UI
+**Open now:** §19, Directory Sync: the plan's decisions (D-1 above all) and a SCIM directory in the WorkOS development environment. §8, a real Apple sign-in (skipped for now by the owner). §11 and §12, two admin UI
 P2 items that need a decision (IdP Attributes, Test SSO). §9, the admin UI questions
 from step 0, were decided on 2026-12-01 and are kept as a record. Optional: §5, removing what
 the captures left in the WorkOS Demo environment. Everything else below is done and kept as a record
@@ -355,3 +355,41 @@ brackets hold, and the migration guide does not depend on any answer.
   that `bin/poc setup` seeds, or an example app bound to env-m, or are correct for a migrated
   environment (progress.md, "Conformance suites against the migrated environment"). The browser
   suites that drive the example apps were not run against env-m.
+
+## 19. Directory Sync: open (2026-12-17)
+
+For [`directory-sync-plan.md`](directory-sync-plan.md). Nothing is built yet.
+
+**Decisions.** The plan's §3 lists seven, each with a default the implementer uses unless the owner
+answers otherwise. The one that most changes the design is **D-1**: whether SCIM groups come from
+organization roles, as keycloak-orgs PR 544 built them, or from TwerkOS's own directory groups with
+a group-to-role mapping. The default is the latter. TwerkOS uses organization roles as WorkOS roles,
+so PR 544's mapping would turn every IdP group into a WorkOS role, and it would let the IdP rename,
+delete or fill roles such as `admin`.
+
+**Things only the owner can do** (Phase 0):
+
+- **A SCIM directory in the WorkOS development environment** (dashboard → an organization →
+  Directory Sync → Generic SCIM v2.0). Then record:
+  - the endpoint URL;
+  - the directory's `external_key` from `GET /directories/{id}`;
+  - the bearer token, kept in `local/`, not in the repo.
+
+  With these, the agent can check three things:
+  - 0.1: what the URL segment is;
+  - 0.2: what WorkOS returns for provisioned users and groups;
+  - 0.3: whether `GET /Users?count=1` checks a token without side effects.
+
+  If the WorkOS account has a custom Authentication API domain, a second directory made on it shows
+  which URL those directories get. [Without this, migrated directories assume the segment is
+  `external_key`, and the token check stays off.]
+- **Okta and Entra ID provisioning runs** against a deployed TwerkOS environment (the tenants of §1–2):
+  - Okta's "SCIM 2.0 Test App (OAuth Bearer Token)";
+  - an Entra ID non-gallery app with the default attribute mapping;
+  - in both, push users and a group, then deprovision.
+
+  The same deployment serves the Microsoft Entra SCIM Validator, which needs a public URL. [Without
+  these runs, SCIM conformance rests on recorded request sequences and the scim-bridge rules.]
+- **A base image with keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2** (Phase 0.9). The current
+  `phasetwo-keycloak:26.8.2` has 0.200 and 1.7.0.1. [If no image is released, the Dockerfiles
+  replace the two jars.]
