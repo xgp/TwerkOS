@@ -169,10 +169,15 @@ Short facts a later run needs and the code does not say (newest first). Move any
   — eb3a4c0: D-90 (lenient where the IdPs need it: `eq` filters create, bare `manager`, read-only
   keys skipped); `ScimPatchTest` 12/12 on the captured Okta and Entra requests (fails when
   `"False"` is not read as a boolean, checked). Unit only; nothing calls it until P2.7.
-- [~] **P2.5** Ids and `meta` (§5.3.1): mint `scim_user_…`/`directory_user_…`, translate both ways,
+- [x] **P2.5** Ids and `meta` (§5.3.1): mint `scim_user_…`/`directory_user_…`, translate both ways,
   rebuild `meta` and `Location`. Check: container test that no SCIM response carries a Keycloak id.
-  Approach: `core/DirectoryUsers` mints the row on create and on first sight of a user without one
-  (D-91); `scim/ScimIds` rewrites user responses and translates `/Users/{id}`; `ScimIdsTest`.
+  — b7ca297: D-91 (rows on create and on first sight; Keycloak IDs still accepted inbound);
+  `ScimIdsTest` 3/3 (fails with the rewrite removed, checked); `ScimRoutingTest`,
+  `ScimProviderOrderTest`, `DirectoryCleanupTest` 9/0 (moved to the Keycloak ID by username);
+  `ScimAuthTest`, `DirectoriesTest`, `DashboardDirectoriesTest`, `DirectoryTokensTest`,
+  `ScimRealmSetupTest`, `ScimPatchTest`, `DirectoriesUnitTest`, `DashboardContractTest` 38/0 with
+  `ScimIdsTest`. Full suite not run (no shared code touched). Group members still Keycloak IDs
+  (P3.2).
 - [ ] **P2.6** Directory user fields from `RAW` (§5.3.2): email, names, `idp_id`, `custom_attributes`
   (environment and per-directory mappings), deprecated fields empty. Check:
   `DirectoryUserFieldsTest`.
@@ -253,6 +258,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-17 P2.5 b7ca297: SCIM user ids and meta from WOS_DIRECTORY_USER rows (D-91); ScimIdsTest 3/3, related SCIM and directory tests green.
 - 2026-12-17 P2.4 eb3a4c0: scim/ScimPatch, RFC 7644 PATCH on RAW with Okta's and Entra ID's formats (D-90); ScimPatchTest 12/12.
 - 2026-12-17 P2.3 cf1ba56: directory tokens (D-89), checked before Phase Two's credential; DirectoryTokensTest 2/2, ScimAuthTest 4/4, related SCIM and dashboard tests 27/0.
 - 2026-12-17 P2.2b ca77eca: directories made through the dashboard, read by id; 401 before the first token (D-88); DashboardDirectoriesTest 3/3, SCIM and dashboard checks green.
