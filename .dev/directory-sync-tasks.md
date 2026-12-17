@@ -21,6 +21,11 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P1.3 changed `stack/docker-compose.yml` (the SCIM SPI option) and was not checked on the stack:
+  the next `bin/poc up` should show `Organization SCIM server provider: twerkos` in the Keycloak log
+  (with the option, only `twerkos` is loaded for the SPI). `TwerkOSScimServer` overrides every
+  public `ScimServer` method; P1.4 onward replaces them there (the spike's id and segment code is
+  on `dsync-spike`).
 - The start-up back-fill of P1.2 is covered in tests only through re-binding (the test server's
   database does not survive a restart). The first run that restarts the stack on a new jar should
   look for `Turned on SCIM for environment …` in the stack's Keycloak log for environments bound
@@ -53,9 +58,11 @@ Short facts a later run needs and the code does not say (newest first). Move any
   on a new environment and on a back-filled one.
   — 0dee73c: `Environment.ensureScim` from `bind` and the back-fill (D-82); `ScimRealmSetupTest` 3/3
   (plain realm untouched, new environment, back-filled by re-bind); full suite (`mvn test`) 150/0.
-- [ ] **P1.3** `scim/` package: `TwerkOSScimServerProviderFactory` (id `twerkos`, order 200) and a
+- [x] **P1.3** `scim/` package: `TwerkOSScimServerProviderFactory` (id `twerkos`, order 200) and a
   provider that delegates everything to Phase Two's server (§5.1, no behaviour change); the SPI
   option in the images. Check: `ScimProviderOrderTest`.
+  — 1653b97: `ScimProviderOrderTest` 3/3 (order alone; the option on a second server; SCIM as
+  Phase Two's), `ScimRealmSetupTest` 3/3. The option loads only the named factory (D-83).
 - [ ] **P1.4** Routing (§5.2): `scim` in `WORKOS_ROOTS`, `/scim/v2.0/{segment}/…` rewritten to the
   Phase Two path on an environment hostname. Check: a SCIM create and delete through both URLs.
 - [ ] **P1.5** Phase 1 gate: full extension suite, `progress.md` "Directory Sync" section with the
@@ -156,5 +163,6 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-17 P1.3 1653b97: twerkos SCIM provider delegating to Phase Two's server, named in the images (D-83); ScimProviderOrderTest 3/3, ScimRealmSetupTest 3/3.
 - 2026-12-17 P1.2 0dee73c: SCIM flag and scim-managed role on bind and in the back-fill (D-82); ScimRealmSetupTest 3/3; full suite 150/0.
 - 2026-12-17 P1.1 fe78bef: keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2 in pom, deps[] and both Dockerfiles; full suite 147/0; stack serves the new jars.
