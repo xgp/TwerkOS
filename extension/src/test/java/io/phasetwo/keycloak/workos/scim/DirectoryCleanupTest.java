@@ -18,8 +18,9 @@ import org.junit.jupiter.api.Test;
  *
  * <p>The listener catches and logs a failed cleanup, so a query on an unmapped entity or a wrong
  * field would not fail the deletion: each case checks the server log for the listener's warning.
- * No request writes directory users yet; the first task that does (P2.7) adds the rows to these
- * cases and asserts that they are gone.
+ * Each case's SCIM create writes a directory user row (P2.5), so the cleanup query runs on a real
+ * row; asserting that the row is gone needs a reader of directory users, which P2.7 or the WorkOS
+ * API (P4) adds.
  */
 class DirectoryCleanupTest extends AbstractTestBase {
   static final String SECRET = "a-shared-secret-for-the-cleanup-test-0123456789";
@@ -78,7 +79,8 @@ class DirectoryCleanupTest extends AbstractTestBase {
                     true))
             .post();
     assertThat(created.asString(), created.statusCode(), is(201));
-    return created.path("id");
+    // the response names the SCIM id (plan §5.3.1); the Keycloak user ID by username
+    return keycloak.realm(env.realm()).users().searchByUsername(email, true).get(0).getId();
   }
 
   private String scimOrganization(String realm) {

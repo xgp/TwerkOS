@@ -1,5 +1,6 @@
 package io.phasetwo.keycloak.workos.scim;
 
+import fi.metatavu.keycloak.scim.server.ScimErrors;
 import fi.metatavu.keycloak.scim.server.attributes.AttributeSelection;
 import fi.metatavu.keycloak.scim.server.filter.ScimFilter;
 import fi.metatavu.keycloak.scim.server.model.Group;
@@ -29,9 +30,10 @@ import org.keycloak.models.RealmModel;
  *
  * <p>{@link #getScimContext} resolves WorkOS's URL segment, {@link #verifyPermissions} checks
  * TwerkOS's directory tokens before Phase Two's credential, and each authenticated request and
- * successful write is recorded on the directory ({@code core/Directories}); otherwise every method
- * is still Phase Two's (keycloak-orgs 0.211). Later phases replace them one by one: the user methods
- * (ids, PATCH, directory users) and the group methods (D-1).
+ * successful write is recorded on the directory ({@code core/Directories}), and the user methods
+ * translate ids ({@link ScimIds}: {@code scim_user_…} out, the Keycloak user ID in, D-91);
+ * otherwise every method is still Phase Two's (keycloak-orgs 0.211). Later phases replace them one
+ * by one: PATCH and directory users (P2.7) and the group methods (D-1).
  */
 public class TwerkOSScimServer extends OrganizationScimServer {
 
@@ -145,37 +147,50 @@ public class TwerkOSScimServer extends OrganizationScimServer {
     return response;
   }
 
-  // users
+  // users: the IdP sees scim_user_… ids only (plan §5.3.1, ScimIds)
 
   @Override
   public Response createUser(OrganizationScimContext ctx, User request) {
-    return seen(ctx, phasetwo.createUser(ctx, request));
+    return seen(ctx, ScimIds.created(ctx, request, phasetwo.createUser(ctx, request)));
   }
 
   @Override
   public Response listUsers(
       OrganizationScimContext ctx, ScimFilter filter, Integer first, Integer max) {
-    return phasetwo.listUsers(ctx, filter, first, max);
+    return ScimIds.outbound(ctx, phasetwo.listUsers(ctx, filter, first, max));
   }
 
   @Override
   public Response findUser(OrganizationScimContext ctx, String id) {
-    return phasetwo.findUser(ctx, id);
+    String userId = ScimIds.inbound(ctx, id);
+    if (userId == null) return notFound();
+    return ScimIds.outbound(ctx, phasetwo.findUser(ctx, userId));
   }
 
   @Override
   public Response updateUser(OrganizationScimContext ctx, String id, User request) {
-    return seen(ctx, phasetwo.updateUser(ctx, id, request));
+    String userId = ScimIds.inbound(ctx, id);
+    if (userId == null) return notFound();
+    return seen(ctx, ScimIds.outbound(ctx, phasetwo.updateUser(ctx, userId, request)));
   }
 
   @Override
   public Response patchUser(OrganizationScimContext ctx, String id, PatchRequest request) {
-    return seen(ctx, phasetwo.patchUser(ctx, id, request));
+    String userId = ScimIds.inbound(ctx, id);
+    if (userId == null) return notFound();
+    return seen(ctx, ScimIds.outbound(ctx, phasetwo.patchUser(ctx, userId, request)));
   }
 
   @Override
   public Response deleteUser(OrganizationScimContext ctx, String id) {
-    return seen(ctx, phasetwo.deleteUser(ctx, id));
+    String userId = ScimIds.inbound(ctx, id);
+    if (userId == null) return notFound();
+    return seen(ctx, phasetwo.deleteUser(ctx, userId));
+  }
+
+  /** Metatavu's answer for a user it cannot find, for a SCIM id no directory user has. */
+  private static Response notFound() {
+    return ScimErrors.notFound("User not found");
   }
 
   // groups (Phase Two: the organization's roles)

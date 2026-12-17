@@ -32,7 +32,8 @@ class ScimRoutingTest extends AbstractTestBase {
     String id = created.path("id");
     assertThat(created.path("meta.location"), startsWith(base));
     assertThat(created.header("Location"), startsWith(base));
-    orgs(env.realm(), orgId + "/members/" + id).get().then().statusCode(204);
+    String userId = userId(env, "routed@example.com");
+    orgs(env.realm(), orgId + "/members/" + userId).get().then().statusCode(204);
 
     // the same user through both URLs
     workosScim(env, orgId, "Users/" + id).get().then().statusCode(200);
@@ -80,7 +81,7 @@ class ScimRoutingTest extends AbstractTestBase {
     workosScim(env, orgId, "Groups/" + groupId).delete().then().statusCode(204);
 
     workosScim(env, orgId, "Users/" + id).delete().then().statusCode(204);
-    orgs(env.realm(), orgId + "/members/" + id).get().then().statusCode(404);
+    orgs(env.realm(), orgId + "/members/" + userId).get().then().statusCode(404);
   }
 
   @Test
@@ -107,8 +108,15 @@ class ScimRoutingTest extends AbstractTestBase {
             .path("meta.location"),
         startsWith(phasetwoBase));
 
+    String userId = userId(env, "phasetwo@example.com");
+    orgs(env.realm(), orgId + "/members/" + userId).get().then().statusCode(204);
     phasetwoScim(env.realm(), orgId, "Users/" + id).delete().then().statusCode(204);
-    orgs(env.realm(), orgId + "/members/" + id).get().then().statusCode(404);
+    orgs(env.realm(), orgId + "/members/" + userId).get().then().statusCode(404);
+  }
+
+  /** The Keycloak user ID: SCIM responses name the directory user's SCIM id (plan §5.3.1). */
+  private String userId(Env env, String username) {
+    return keycloak.realm(env.realm()).users().searchByUsername(username, true).get(0).getId();
   }
 
   @Test

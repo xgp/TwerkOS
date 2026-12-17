@@ -1,0 +1,108 @@
+package io.phasetwo.keycloak.workos.scim;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
+import fi.metatavu.keycloak.scim.server.model.Meta;
+import fi.metatavu.keycloak.scim.server.model.User;
+import fi.metatavu.keycloak.scim.server.model.UsersList;
+import fi.metatavu.keycloak.scim.server.organization.OrganizationScimContext;
+import io.phasetwo.keycloak.workos.core.Ctx;
+import io.phasetwo.keycloak.workos.core.DirectoryUsers;
+import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
+import io.phasetwo.keycloak.workos.util.Json;
+import jakarta.ws.rs.core.Response;
+import java.net.URI;
+import java.util.Date;
+
+/**
+ * SCIM user ids (Directory Sync plan §5.3.1). The IdP sees only {@code scim_user_…} ids: every user
+ * in a response gets its directory user's SCIM id and a {@code meta} rebuilt from the row, and an
+ * incoming {@code /Users/{id}} is translated back to the Keycloak user ID before Phase Two's code
+ * runs. keycloak-scim-server 1.10.0.2: the entities of Metatavu's user responses are its {@link
+ * User} and {@link UsersList} objects, not yet serialised, so they are rewritten in place.
+ */
+final class ScimIds {
+  private ScimIds() {}
+
+  /**
+   * The Keycloak user ID for an incoming id: a {@code scim_user_…} id of this directory, or null
+   * when it names none. Any other id is passed on as it is: a client that provisioned through
+   * Phase Two's URL before TwerkOS stored Keycloak IDs, and Metatavu scopes them to the
+   * organization itself (D-91).
+   */
+  static String inbound(OrganizationScimContext ctx, String id) {
+    if (id == null || !id.startsWith(DirectoryUsers.SCIM_PREFIX + "_")) return id;
+    WosDirectoryUserEntity e = users(ctx).byScimId(ctx.getOrganizationId(), id);
+    return e == null ? null : e.getUserId();
+  }
+
+  /** A create: the response's user gets a directory user made from the request (D-91). */
+  static Response created(OrganizationScimContext ctx, User request, Response r) {
+    if (r.getStatus() / 100 != 2 || !(r.getEntity() instanceof User u) || u.getId() == null)
+      return r;
+    Object externalId = request == null ? null : request.getAdditionalProperty("externalId");
+    users(ctx)
+        .ensure(
+            ctx.getOrganizationId(),
+            u.getId(),
+            request == null ? null : Json.write(request),
+            externalId instanceof String s ? s : null);
+    return outbound(ctx, r);
+  }
+
+  /** Every user in a response named by its SCIM id, with {@code meta} and the location rebuilt. */
+  static Response outbound(OrganizationScimContext ctx, Response r) {
+    Object entity = r.getEntity();
+    if (entity instanceof User u) {
+      URI location = rewrite(ctx, u);
+      Response.ResponseBuilder b = Response.fromResponse(r).entity(u);
+      // keycloak-scim-server 1.10.0.2: the create's Location doubles "v2/"
+      if (r.getLocation() != null && location != null) b.location(location);
+      return b.build();
+    }
+    if (entity instanceof UsersList list && list.getResources() != null) {
+      list.getResources().forEach(u -> rewrite(ctx, u));
+      return Response.fromResponse(r).entity(list).build();
+    }
+    return r;
+  }
+
+  /** Rewrites one user; returns its location, or null when it has no id. */
+  private static URI rewrite(OrganizationScimContext ctx, User u) {
+    if (u == null || u.getId() == null) return null;
+    WosDirectoryUserEntity e = users(ctx).ensure(ctx.getOrganizationId(), u.getId(), null, null);
+    if (e == null) return null;
+    u.setId(e.getScimId());
+    URI location = ctx.getServerBaseUri().resolve("Users/" + e.getScimId());
+    IsoMeta meta = new IsoMeta();
+    meta.setResourceType("User");
+    meta.setCreated(e.getCreatedAt() == null ? null : new Date(e.getCreatedAt()));
+    meta.setLastModified(e.getUpdatedAt() == null ? null : new Date(e.getUpdatedAt()));
+    meta.setLocation(location);
+    u.setMeta(meta);
+    return location;
+  }
+
+  private static DirectoryUsers users(OrganizationScimContext ctx) {
+    return new DirectoryUsers(new Ctx(ctx.getSession(), ctx.getRealm()));
+  }
+
+  /**
+   * Metatavu's {@link Meta} with its times written as WorkOS writes them, ISO 8601 with
+   * milliseconds in UTC ({@code 2026-12-17T17:19:38.681Z}), not epoch numbers.
+   */
+  static final class IsoMeta extends Meta {
+    static final String ISO = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'";
+
+    @Override
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = ISO, timezone = "UTC")
+    public Date getCreated() {
+      return super.getCreated();
+    }
+
+    @Override
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = ISO, timezone = "UTC")
+    public Date getLastModified() {
+      return super.getLastModified();
+    }
+  }
+}

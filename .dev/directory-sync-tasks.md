@@ -21,6 +21,14 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P2.5 (D-91): rows exist now. `core/DirectoryUsers.ensure(orgId, userId, raw, idpId)` makes one on
+  every SCIM create (`RAW` = the request, `IDP_ID` = its `externalId`, no uniqueness check yet) and
+  on first sight in any user response. `scim/ScimIds` wraps the user methods: `inbound` (null means
+  answer 404), `created`, `outbound`. P2.7 builds on these: it writes `RAW`/`UPDATED_AT` on PUT and
+  PATCH (the `meta.lastModified` comes from `UPDATED_AT`), refuses a duplicate `externalId`, and
+  decides deletion. Tests read the Keycloak user ID by username
+  (`users().searchByUsername(email, true)`); SCIM responses no longer carry it. Groups still name
+  members by Keycloak ID until P3.2.
 - P2.4 (D-90): `scim/ScimPatch` is pure and unwired. P2.7 uses `ScimPatch.apply(raw, body)` for
   `RAW` on PATCH (convert Metatavu's `PatchRequest` with `Json.MAPPER.convertValue`; its `op` is a
   plain String, so `Add`/`Replace` reach TwerkOS), `ScimPatch.replacement(body)` for POST/PUT,
@@ -161,8 +169,10 @@ Short facts a later run needs and the code does not say (newest first). Move any
   — eb3a4c0: D-90 (lenient where the IdPs need it: `eq` filters create, bare `manager`, read-only
   keys skipped); `ScimPatchTest` 12/12 on the captured Okta and Entra requests (fails when
   `"False"` is not read as a boolean, checked). Unit only; nothing calls it until P2.7.
-- [ ] **P2.5** Ids and `meta` (§5.3.1): mint `scim_user_…`/`directory_user_…`, translate both ways,
+- [~] **P2.5** Ids and `meta` (§5.3.1): mint `scim_user_…`/`directory_user_…`, translate both ways,
   rebuild `meta` and `Location`. Check: container test that no SCIM response carries a Keycloak id.
+  Approach: `core/DirectoryUsers` mints the row on create and on first sight of a user without one
+  (D-91); `scim/ScimIds` rewrites user responses and translates `/Users/{id}`; `ScimIdsTest`.
 - [ ] **P2.6** Directory user fields from `RAW` (§5.3.2): email, names, `idp_id`, `custom_attributes`
   (environment and per-directory mappings), deprecated fields empty. Check:
   `DirectoryUserFieldsTest`.

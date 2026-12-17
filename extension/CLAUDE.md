@@ -61,7 +61,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   services `Impersonation`, `EmailLog`, `Analytics`, `Search`, and `Templates` (environment
   templates applied at start), `Directories` (Directory Sync's directories: the `workos.directory.*`
   keys on the organization's SCIM component, made in TwerkOS or filled on first sight, the
-  `directory` and `directory_key` id-map kinds, states, bearer tokens, D-87 to D-89)),
+  `directory` and `directory_key` id-map kinds, states, bearer tokens, D-87 to D-89),
+  `DirectoryUsers` (the rows of `WOS_DIRECTORY_USER`, made on a SCIM create or on first sight, D-91)),
   plus `Keyset` (cursor pagination), `Background` (after-commit jobs), `Emails`, `Reconcile`,
   `Cleanup`, `Purge`.
 - `core/migration/` — migration from WorkOS (`.dev/migration-implementation-plan.md`, D-69 onward):
@@ -97,7 +98,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   before Phase Two's credential and builds Phase Two's context itself for a directory with tokens
   only, D-89; records each authenticated request and successful write on the directory through
   `core/Directories`; every other method still Phase Two's), `WorkOSScimResource` (WorkOS's
-  `/scim/v2.0/{segment}/…`, mounted by `WorkOSRoot#scim`, calling Metatavu's `ScimResources`; D-84)
+  `/scim/v2.0/{segment}/…`, mounted by `WorkOSRoot#scim`, calling Metatavu's `ScimResources`; D-84),
+  `ScimIds` (every user response names the directory user's `scim_user_…` id, with `meta` rebuilt
+  from the row, and `/Users/{id}` is translated back; D-91)
   and `ScimPatch` (RFC 7644 PATCH on a resource's JSON, `RAW`, with Okta's and Entra ID's formats,
   D-90; not yet called: P2.7 wires it).
 - `events/` — `WorkOSEventListenerFactory` (id `ext-event-workos`) and `WorkOSEventListener`.
@@ -195,7 +198,9 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   disabled, a configuration made again, isolation; read through
   `GET /dashboard/organizations/{id}/directory`), `DirectoryCleanupTest` (`WOS_DIRECTORY_USER` removed
   with its user, organization and environment, D-86), `ScimAuthTest` (tokens then Phase Two's
-  secret on both URLs: wrong, missing, revoked, disabled, other organization, other environment). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
+  secret on both URLs: wrong, missing, revoked, disabled, other organization, other environment),
+  `ScimIdsTest` (no user response carries a Keycloak ID; `meta` and `Location`; a SCIM id only in its
+  own directory; a user without a row, and a Keycloak ID still accepted, D-91). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
   the login theme (`../login-theme/dist_keycloak`), and selects the stack's email providers. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.

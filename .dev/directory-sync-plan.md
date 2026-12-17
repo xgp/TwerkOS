@@ -297,7 +297,9 @@ directories of several organizations.
   `SCIM_ID`, and `meta.location` follows. Incoming `/Users/{id}` and group `members[].value` are
   translated from `SCIM_ID` back to the Keycloak user ID before Phase Two's code runs.
 - Both are minted on create (`Ids.id("scim_user")`, `Ids.id("directory_user")`), so new
-  directories behave like WorkOS. Imported directories keep WorkOS's `directory_user_…` ids and
+  directories behave like WorkOS, and on first sight of a user SCIM shows that no row describes
+  (provisioned through Phase Two's URL before TwerkOS). An incoming id that is not `scim_user_…` is
+  passed on as a Keycloak ID, so IdPs provisioned before TwerkOS keep working (D-91, P2.5). Imported directories keep WorkOS's `directory_user_…` ids and
   learn the `scim_user_…` ids (§7.3).
 - **Phase 0.5 (done):** the entities of create, find, list and PATCH are Metatavu's `User` and
   `UsersList` objects, not serialised JSON, so TwerkOS rewrites them before they are written. The

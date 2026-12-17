@@ -1661,3 +1661,32 @@ strict and the IdPs are not, it follows the IdPs (Phase 0.8, `captures/dsync/`):
   `invalidValue`, `noTarget`, `mutability`); P2.7 answers it through Metatavu's `ScimErrors` with
   400. The PatchOp `schemas` value is not required. Which operations are passed on to Metatavu is
   P2.7's split.
+
+## D-91 SCIM user ids: rows made on create and on first sight, Keycloak IDs still accepted
+
+Directory Sync P2.5 (plan §5.3.1). `scim/ScimIds` rewrites every user Metatavu returns (create,
+find, list, PUT, PATCH) to its directory user's `scim_user_…` id, and rebuilds `meta` from the row:
+`resourceType`, `created`/`lastModified` as ISO 8601 with milliseconds in UTC (as WorkOS writes them,
+`captures/dsync/workos-generic-scim.json`), and `location` on the URL the request came in on
+(`{base}Users/{scim id}`). The create's `Location` header is set to the same URL: Metatavu's doubles
+`v2/`. WorkOS's `meta` has no `location`; TwerkOS keeps one, as RFC 7644 §3.1 recommends and the
+plan's §5.3.1 says.
+
+- **When a row is made.** `core/DirectoryUsers.ensure` makes the row (`directory_user_…`,
+  `scim_user_…`, state `active`) on a successful create, with `RAW` the request and `IDP_ID` its
+  `externalId`, and **on first sight** of any user SCIM shows that no row describes: one provisioned
+  through Phase Two's URL before TwerkOS, or a member made with `scim-managed` otherwise. SCIM sees
+  such a user, so the directory provisions it; minting on sight keeps the rule "no SCIM response
+  carries a Keycloak id" without a migration. Its `RAW` is null until the IdP's next `PUT` or `PATCH`
+  (P2.7 writes `RAW` on updates).
+- **Incoming ids.** A `scim_user_…` id is looked up in the request's directory (realm and
+  organization); one it does not hold answers Metatavu's SCIM 404 ("User not found"), the same answer
+  as for any unknown user, so another directory's ids are neither reachable nor revealed. **Any other
+  id is passed on as it is**: an IdP that provisioned through Phase Two's URL before TwerkOS holds
+  Keycloak IDs, and Metatavu scopes them to the organization and to `scim-managed` itself; its
+  responses then name the SCIM id, which such an IdP stores on its next read. WorkOS would answer
+  404; keeping the old ids working is the smaller break for existing Phase Two directories.
+- **Groups** are not translated yet: Phase Two's group responses (organization roles until P3.2)
+  still name members by Keycloak ID. P3.2 replaces the group methods (D-1) and names members by
+  `scim_user_…` id.
+- A list makes one lookup per user on the page (200 at most); P2.7 or P4 may batch it.

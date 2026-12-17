@@ -88,7 +88,7 @@ class ScimProviderOrderTest extends AbstractTestBase {
         .then()
         .statusCode(201);
 
-    // a user: Keycloak's id, the scim-managed role, a member of the organization
+    // a user: a Keycloak account with the scim-managed role, a member of the organization
     Response created =
         scim(realm, orgId, "Users", SECRET)
             .body(
@@ -105,17 +105,25 @@ class ScimProviderOrderTest extends AbstractTestBase {
                     true))
             .post();
     assertThat(created.asString(), created.statusCode(), is(201));
+    // the IdP's id is the directory user's SCIM id (plan §5.3.1), not Keycloak's
     String id = created.path("id");
-    assertThat(id, not(startsWith("directory_user_")));
+    assertThat(id, startsWith("scim_user_"));
+    String userId =
+        keycloak
+            .realm(realm)
+            .users()
+            .searchByUsername("order.user@example.com", true)
+            .get(0)
+            .getId();
     assertThat(
-        keycloak.realm(realm).users().get(id).toRepresentation().getEmail(),
+        keycloak.realm(realm).users().get(userId).toRepresentation().getEmail(),
         is("order.user@example.com"));
     assertThat(
-        keycloak.realm(realm).users().get(id).roles().realmLevel().listEffective().stream()
+        keycloak.realm(realm).users().get(userId).roles().realmLevel().listEffective().stream()
             .map(r -> r.getName())
             .toList(),
         hasItem("scim-managed"));
-    orgs(realm, orgId + "/members/" + id).get().then().statusCode(204);
+    orgs(realm, orgId + "/members/" + userId).get().then().statusCode(204);
 
     scim(realm, orgId, "Users/" + id, SECRET).get().then().statusCode(200);
     assertThat(
@@ -145,8 +153,8 @@ class ScimProviderOrderTest extends AbstractTestBase {
 
     // delete: the membership goes, the account stays
     scim(realm, orgId, "Users/" + id, SECRET).delete().then().statusCode(204);
-    orgs(realm, orgId + "/members/" + id).get().then().statusCode(404);
-    assertThat(keycloak.realm(realm).users().get(id).toRepresentation().getId(), is(id));
+    orgs(realm, orgId + "/members/" + userId).get().then().statusCode(404);
+    assertThat(keycloak.realm(realm).users().get(userId).toRepresentation().getId(), is(userId));
   }
 
   private String createOrganization(String realm) {
