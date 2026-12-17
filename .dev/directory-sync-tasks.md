@@ -178,9 +178,12 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `ScimRealmSetupTest`, `ScimPatchTest`, `DirectoriesUnitTest`, `DashboardContractTest` 38/0 with
   `ScimIdsTest`. Full suite not run (no shared code touched). Group members still Keycloak IDs
   (P3.2).
-- [ ] **P2.6** Directory user fields from `RAW` (§5.3.2): email, names, `idp_id`, `custom_attributes`
+- [~] **P2.6** Directory user fields from `RAW` (§5.3.2): email, names, `idp_id`, `custom_attributes`
   (environment and per-directory mappings), deprecated fields empty. Check:
   `DirectoryUserFieldsTest`.
+  Approach: pure `core/DirectoryUserFields` (fields and mappings) on `ScimPatch.read` (a path's
+  value); the setting `dsync-custom-attributes`; `CUSTOM_ATTRIBUTES` written by
+  `DirectoryUsers.ensure`.
 - [ ] **P2.7** Writes (§5.3.3): create, PUT, PATCH split, `active` (D-3 delete/keep, sessions,
   no realm-wide disable), DELETE, reactivation with a new `directory_user_…` id, the azure GUID
   rule, `externalId eq` and `userName eq` filters answered before Metatavu. Check:

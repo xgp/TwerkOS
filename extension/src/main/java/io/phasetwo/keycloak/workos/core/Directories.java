@@ -40,6 +40,12 @@ public final class Directories {
   public static final String LAST_REQUEST_AT = "workos.directory.last_request_at";
 
   /**
+   * The directory's custom attribute mapping overrides, JSON {@code [{name, path}]} over the
+   * environment's {@code dsync-custom-attributes} ({@link DirectoryUserFields#merge}).
+   */
+  public static final String CUSTOM_ATTRIBUTES = "workos.directory.custom_attributes";
+
+  /**
    * TwerkOS's bearer tokens, one JSON value each: {@code id}, {@code hash} (Argon2id PHC), {@code
    * suffix}, {@code created_at}, {@code source}.
    */

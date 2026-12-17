@@ -157,6 +157,13 @@ public final class WorkOS {
   public static final String CONFIG_PORTAL_SUCCESS_DOMAIN =
       CONFIG_PREFIX + ".portal.success-url.domain-verification";
 
+  /**
+   * Directory Sync's custom attribute mappings, JSON {@code [{name, path}]}: each directory user's
+   * {@code custom_attributes} (Directory Sync plan §5.3.2, D-92).
+   */
+  public static final String CONFIG_DSYNC_CUSTOM_ATTRIBUTES =
+      CONFIG_PREFIX + ".dsync-custom-attributes";
+
   /** Admin Portal support email: the reply-to of portal invitations (team settings, §10). */
   public static final String CONFIG_PORTAL_SUPPORT_EMAIL = CONFIG_PREFIX + ".portal.support-email";
 
@@ -195,5 +202,6 @@ public final class WorkOS {
           "portal.success-url.sso",
           "portal.success-url.domain-verification",
           "portal.support-email",
-          "issuer-mode");
+          "issuer-mode",
+          "dsync-custom-attributes");
 }

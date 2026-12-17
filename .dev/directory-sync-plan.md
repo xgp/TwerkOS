@@ -340,11 +340,14 @@ directories of several organizations.
 - **`raw_attributes`** is returned as `{}`, as WorkOS does (Phase 0.2).
 - A PATCH that changes nothing WorkOS maps still emits `dsync.user.updated`, with
   `previous_attributes: {}` (Phase 0.2).
-- **`custom_attributes`**: WorkOS's predefined names (`department_name`, `employee_number`,
-  `manager_id`, `cost_center_name`, …) from the enterprise extension, plus environment-defined
-  attributes mapped from a SCIM path. Mappings are an environment setting
+- **`custom_attributes`** come only from mappings (D-92): WorkOS answered `{}` for users sent with
+  the enterprise extension when nothing was mapped. Mappings are an environment setting
   (`_providerConfig.workos.dsync-custom-attributes`, JSON `[{name, path}]`) with per-directory
-  overrides on the component (§5.6). An unmapped attribute is `null`, as in WorkOS.
+  overrides on the component (§5.6). WorkOS's predefined names (`department_name`,
+  `employee_number`, `manager_id`, `cost_center_name`, …) may leave out the path and read the
+  enterprise extension; any other name gives a SCIM path. A mapped attribute the user lacks is
+  `null`. `core/DirectoryUserFields` computes them, and the other fields, when the IdP writes the
+  user.
 - `role` and `roles` come from §5.4.
 
 #### 5.3.3 Writes

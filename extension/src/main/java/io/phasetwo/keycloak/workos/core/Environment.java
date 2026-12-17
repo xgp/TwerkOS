@@ -232,6 +232,7 @@ public final class Environment {
     String mode = config.get("issuer-mode");
     if (mode != null && !"client_id".equals(mode) && !WorkOS.ISSUER_MODE_LEGACY.equals(mode))
       throw new IllegalArgumentException("issuer-mode must be client_id or legacy");
+    DirectoryUserFields.parse(config.get("dsync-custom-attributes"), false);
     config.forEach(
         (k, v) -> {
           if (v == null) ctx.realm.removeAttribute(WorkOS.CONFIG_PREFIX + "." + k);

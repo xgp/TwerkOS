@@ -12,6 +12,7 @@ import static org.hamcrest.Matchers.startsWith;
 import io.phasetwo.keycloak.workos.AbstractTestBase;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -174,6 +175,56 @@ class ScimIdsTest extends AbstractTestBase {
     Response byKeycloakId = workosScim(env, orgId, "Users/" + userId).get();
     assertThat(byKeycloakId.statusCode(), is(200));
     assertThat(byKeycloakId.path("id"), is(id));
+  }
+
+  /**
+   * The environment's custom attribute mappings (P2.6, D-92): a setting that does not parse is
+   * refused, and a create with mappings set computes the row's {@code custom_attributes} without
+   * failing the SCIM request. The stored values are read through the WorkOS API (P4) and the events
+   * (P2.9); {@code DirectoryUserFieldsTest} covers the rules.
+   */
+  @Test
+  void customAttributeMappingsAreCheckedAndUsedOnCreate() {
+    Env env = createEnvironment();
+    String orgId = scimOrganization(env.realm());
+    for (String bad :
+        List.of(
+            "{}",
+            "[{\"name\":\"favourite_colour\"}]",
+            "[{\"name\":\"a\",\"path\":\"emails[type eq]\"}]")) {
+      admin(env.realm(), "config")
+          .body(Map.of("config", Map.of("dsync-custom-attributes", bad)))
+          .put()
+          .then()
+          .statusCode(400);
+    }
+    String mappings =
+        "[{\"name\":\"department_name\"},{\"name\":\"manager_id\"},"
+            + "{\"name\":\"work_phone\",\"path\":\"phoneNumbers[type eq \\\"work\\\"].value\"}]";
+    admin(env.realm(), "config")
+        .body(Map.of("config", Map.of("dsync-custom-attributes", mappings)))
+        .put()
+        .then()
+        .statusCode(204);
+    admin(env.realm(), "config")
+        .get()
+        .then()
+        .statusCode(200)
+        .body("config.dsync-custom-attributes", is(mappings));
+
+    Map<String, Object> body = new LinkedHashMap<>(user("custom@example.com"));
+    body.put(
+        "schemas",
+        List.of(
+            "urn:ietf:params:scim:schemas:core:2.0:User",
+            "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"));
+    body.put(
+        "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User",
+        Map.of("department", "R&D", "manager", Map.of("value", "mgr-1")));
+    body.put("phoneNumbers", List.of(Map.of("type", "work", "value", "+1 555 0100")));
+    Response created = workosScim(env, orgId, "Users").body(body).post();
+    assertThat(created.asString(), created.statusCode(), is(201));
+    assertThat(created.path("id"), startsWith("scim_user_"));
   }
 
   private static Map<String, Object> user(String email) {

@@ -62,7 +62,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   templates applied at start), `Directories` (Directory Sync's directories: the `workos.directory.*`
   keys on the organization's SCIM component, made in TwerkOS or filled on first sight, the
   `directory` and `directory_key` id-map kinds, states, bearer tokens, D-87 to D-89),
-  `DirectoryUsers` (the rows of `WOS_DIRECTORY_USER`, made on a SCIM create or on first sight, D-91)),
+  `DirectoryUsers` (the rows of `WOS_DIRECTORY_USER`, made on a SCIM create or on first sight, D-91;
+  their custom attribute mappings), `DirectoryUserFields` (pure: a directory user's WorkOS fields
+  and `custom_attributes` from `RAW`, the `dsync-custom-attributes` mappings, D-92)),
   plus `Keyset` (cursor pagination), `Background` (after-commit jobs), `Emails`, `Reconcile`,
   `Cleanup`, `Purge`.
 - `core/migration/` — migration from WorkOS (`.dev/migration-implementation-plan.md`, D-69 onward):
@@ -102,7 +104,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `ScimIds` (every user response names the directory user's `scim_user_…` id, with `meta` rebuilt
   from the row, and `/Users/{id}` is translated back; D-91)
   and `ScimPatch` (RFC 7644 PATCH on a resource's JSON, `RAW`, with Okta's and Entra ID's formats,
-  D-90; not yet called: P2.7 wires it).
+  D-90; not yet called for writes: P2.7 wires it; `ScimPatch.read` reads a path for custom
+  attribute mappings).
 - `events/` — `WorkOSEventListenerFactory` (id `ext-event-workos`) and `WorkOSEventListener`.
 - `model/jpa/` — `WorkOSEntityProviderFactory` (id `workos-entity-provider`), `WorkOSEntityProvider`;
   `model/jpa/entity/` — the `Wos*Entity` classes.
@@ -166,7 +169,8 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `PasswordPoliciesTest`, `PasswordPolicyProvidersTest`, `RedirectRulesTest`, `AssetsTest`,
   `JwtTemplateTest`, `core/migration/MigrationUnitTest`, `core/DirectoriesUnitTest` (directory
   state, type, key and request-time rules), `scim/ScimPatchTest` (PATCH on `RAW`, fixtures read
-  from `../.dev/captures/dsync/`).
+  from `../.dev/captures/dsync/`), `core/DirectoryUserFieldsTest` (`RAW` → fields and
+  `custom_attributes`, against WorkOS's captured answers; mappings and overrides).
 - Migration container tests (`migration/`): `BcryptImportTest` (keycloak-bcrypt, Phase 0.1),
   `FoundationsTest`, `ImportTest`, `SyncTest`, `FallbackTest`, `SamlLegacyAcsTest`,
   `TrackerCutoverTest`, on `support/WorkOSStub` (a WorkOS API stand-in following the live behaviour of
@@ -200,7 +204,8 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   with its user, organization and environment, D-86), `ScimAuthTest` (tokens then Phase Two's
   secret on both URLs: wrong, missing, revoked, disabled, other organization, other environment),
   `ScimIdsTest` (no user response carries a Keycloak ID; `meta` and `Location`; a SCIM id only in its
-  own directory; a user without a row, and a Keycloak ID still accepted, D-91). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
+  own directory; a user without a row, and a Keycloak ID still accepted, D-91; the
+  `dsync-custom-attributes` setting checked and used on create, D-92). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
   the login theme (`../login-theme/dist_keycloak`), and selects the stack's email providers. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.

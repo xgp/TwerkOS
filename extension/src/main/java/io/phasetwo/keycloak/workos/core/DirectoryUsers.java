@@ -1,7 +1,11 @@
 package io.phasetwo.keycloak.workos.core;
 
+import io.phasetwo.keycloak.workos.WorkOS;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import io.phasetwo.keycloak.workos.util.Ids;
+import io.phasetwo.keycloak.workos.util.Json;
+import java.util.List;
+import java.util.Map;
 import lombok.extern.jbosslog.JBossLog;
 import org.keycloak.component.ComponentModel;
 
@@ -77,6 +81,10 @@ public final class DirectoryUsers {
     e.setIdpId(idpId);
     e.setState(ACTIVE);
     e.setRaw(raw);
+    if (raw != null) {
+      e.setCustomAttributes(
+          Json.write(DirectoryUserFields.customAttributes(Json.read(raw), mappings(c))));
+    }
     e.setCreatedAt(now);
     e.setUpdatedAt(now);
     ctx.em.persist(e);
@@ -85,5 +93,46 @@ public final class DirectoryUsers {
         "Directory user %s (%s) for user %s in directory %s of %s",
         e.getId(), e.getScimId(), userId, e.getDirectoryId(), ctx.realm.getName());
     return e;
+  }
+
+  /**
+   * The custom attribute mappings for a directory: the environment's {@code
+   * dsync-custom-attributes} with the directory's overrides (plan §5.3.2, D-92). A stored setting
+   * that no longer parses counts as none, with a warning, so that SCIM keeps working.
+   */
+  public List<DirectoryUserFields.Mapping> mappings(ComponentModel directory) {
+    List<DirectoryUserFields.Mapping> env = List.of();
+    try {
+      env =
+          DirectoryUserFields.parse(
+              ctx.realm.getAttribute(WorkOS.CONFIG_DSYNC_CUSTOM_ATTRIBUTES), false);
+    } catch (IllegalArgumentException ex) {
+      log.warnf("Ignoring dsync-custom-attributes of %s: %s", ctx.realm.getName(), ex.getMessage());
+    }
+    if (directory == null) return env;
+    try {
+      return DirectoryUserFields.merge(
+          env, DirectoryUserFields.parse(directory.get(Directories.CUSTOM_ATTRIBUTES), true));
+    } catch (IllegalArgumentException ex) {
+      log.warnf(
+          "Ignoring the custom attribute overrides of directory %s: %s",
+          directory.get(Directories.ID), ex.getMessage());
+      return env;
+    }
+  }
+
+  /**
+   * The directory user's fields from {@code idp_id} to {@code custom_attributes}, in WorkOS's order
+   * ({@link DirectoryUserFields#fields}), read from {@code RAW} and the stored {@code
+   * CUSTOM_ATTRIBUTES}.
+   */
+  public static Map<String, Object> fields(WosDirectoryUserEntity e) {
+    Map<String, Object> raw = e.getRaw() == null ? Map.of() : Json.read(e.getRaw());
+    Map<String, Object> custom =
+        e.getCustomAttributes() == null ? Map.of() : Json.read(e.getCustomAttributes());
+    Map<String, Object> out = DirectoryUserFields.fields(raw, custom);
+    // the column is the write's answer to the IdP's externalId (D-86)
+    if (out.get("idp_id") == null) out.put("idp_id", e.getIdpId());
+    return out;
   }
 }

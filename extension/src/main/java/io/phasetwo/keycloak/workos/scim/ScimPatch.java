@@ -153,6 +153,60 @@ public final class ScimPatch {
     return v instanceof Boolean b ? b : null;
   }
 
+  /**
+   * The value at an RFC 7644 attribute path in the resource, or null when it has none: {@code
+   * title}, {@code name.givenName}, {@code emails[type eq "work"].value} (the first match), the
+   * enterprise extension by URN path ({@code urn:…:enterprise:2.0:User:manager.value}, or with a
+   * dot after the URN). A sub-attribute of a multi-valued attribute without a filter is the primary
+   * value's, else the first's. Used for custom attribute mappings (plan §5.3.2).
+   *
+   * @throws Invalid for a path that does not parse
+   */
+  @SuppressWarnings("unchecked")
+  public static Object read(Map<String, Object> resource, String path) {
+    if (resource == null || path == null || path.isBlank()) return null;
+    String text = path.trim();
+    for (String s : SCHEMAS) {
+      // "urn:…:User.department", as some mapping screens write it
+      if (text.length() > s.length()
+          && text.regionMatches(true, 0, s, 0, s.length())
+          && text.charAt(s.length()) == '.') {
+        text = text.substring(0, s.length()) + ":" + text.substring(s.length() + 1);
+      }
+    }
+    Path p = Path.parse(text);
+    Map<String, Object> container = resource;
+    if (p.schema != null) {
+      if (!(get(resource, p.schema) instanceof Map<?, ?> ext)) return null;
+      container = (Map<String, Object>) ext;
+      if (p.attr == null) return container;
+    }
+    Object v = get(container, p.attr);
+    if (p.filter != null) {
+      if (!(v instanceof List<?> list)) return null;
+      v = null;
+      for (Object el : list) {
+        if (el instanceof Map<?, ?> m && p.filter.test((Map<String, Object>) m)) {
+          v = el;
+          break;
+        }
+      }
+    } else if (p.sub != null && v instanceof List<?> list) {
+      Object chosen = null;
+      for (Object el : list) {
+        if (!(el instanceof Map<?, ?> m)) continue;
+        if (chosen == null) chosen = el;
+        if (Boolean.TRUE.equals(bool(get(m, "primary")))) {
+          chosen = el;
+          break;
+        }
+      }
+      v = chosen;
+    }
+    if (p.sub == null) return v;
+    return v instanceof Map<?, ?> m ? get(m, p.sub) : null;
+  }
+
   /** {@code "True"}/{@code "False"} (Entra ID) as booleans; anything else unchanged. */
   public static Object bool(Object v) {
     if (v instanceof String s) {

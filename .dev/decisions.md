@@ -1690,3 +1690,39 @@ plan's §5.3.1 says.
   still name members by Keycloak ID. P3.2 replaces the group methods (D-1) and names members by
   `scim_user_…` id.
 - A list makes one lookup per user on the page (200 at most); P2.7 or P4 may batch it.
+
+## D-92 Directory user fields from `RAW`; custom attributes only through mappings
+
+Directory Sync P2.6 (plan §5.3.2). `core/DirectoryUserFields` reads a directory user's WorkOS
+fields from `RAW` as WorkOS answered them for the same requests (`captures/dsync/`): `email` the
+primary `emails` value, else the first, else `userName` when it is an email address (Entra ID's
+default mapping sends no `emails`); `first_name`/`last_name` from `name`; `name` from `displayName`,
+else `name.formatted`, never built from the parts; `idp_id` from `externalId`; `job_title`,
+`username` null and `emails` `[]`. `DirectoryUserFieldsTest` checks them against the captured Okta,
+Entra ID and generic responses.
+
+- **No custom attribute without a mapping.** The plan read "WorkOS's predefined names … from the
+  enterprise extension" as always filled. The captures say otherwise: a generic directory's user
+  sent with `department`, `employeeNumber` and `manager` in the enterprise extension, and Entra ID's
+  `department` PATCH, both gave `custom_attributes: {}` and `previous_attributes: {}`. WorkOS fills a
+  custom attribute only once the environment maps it. So `custom_attributes` is `{}` until the
+  setting `dsync-custom-attributes` (JSON `[{name, path}]`) names something; then every mapped name
+  is a key, `null` when the user has no value.
+- **Predefined names.** `department_name`, `division_name`, `cost_center_name`, `employee_number`,
+  `manager_id` (the enterprise extension's `department`, `division`, `costCenter`,
+  `employeeNumber`, `manager.value`), `job_title` (`title`), `employment_type` (`userType`) and
+  `username` (`userName`) may leave out the path. The list and the paths are TwerkOS's reading of
+  WorkOS's documentation, not observed (WorkOS's mappings are dashboard-only); any other name needs
+  a path. Checking the predefined list against WorkOS's dashboard belongs with P6.4.
+- **Paths** are RFC 7644 attribute paths read by `ScimPatch.read`: sub-attributes, value filters
+  (the first match), URN-prefixed paths, and a dot after the URN as some mapping screens write it.
+  A sub-attribute of a multi-valued attribute without a filter reads the primary value. The setting
+  is checked when it is written (400 for JSON that is not such a list, a blank or repeated name, an
+  unknown name without a path, a path that does not parse).
+- **Per-directory overrides** (`workos.directory.custom_attributes` on the component, written by the
+  admin UI in Phase 5) replace a name's path, add names, and remove one with an explicit
+  `"path": null`. A stored setting that no longer parses is ignored with a warning, so SCIM keeps
+  working.
+- **When.** `CUSTOM_ATTRIBUTES` is computed when the IdP writes the user (the create now; P2.7 on
+  `PUT` and `PATCH`), not on read, so events and the REST API agree on one value. A mapping change
+  shows on a user's next write; WorkOS's behaviour here was not observed.
