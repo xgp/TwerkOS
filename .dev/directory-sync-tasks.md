@@ -21,6 +21,12 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- The start-up back-fill of P1.2 is covered in tests only through re-binding (the test server's
+  database does not survive a restart). The first run that restarts the stack on a new jar should
+  look for `Turned on SCIM for environment …` in the stack's Keycloak log for environments bound
+  before P1.2, and check one with `GET /realms/{realm}/orgs/config`.
+- The full suite was run with `mvn test` (not `mvn install`) in P1.2 because the stack was up and
+  `install` repackages the jar it mounts.
 - `extension/target/` can hold classes from another branch: the first suite run of P1.1 picked
   up `dsync-spike`'s compiled `SpikeScimServerProvider` and its service file from `target/classes`
   (no source on this branch) and loaded them into the test server. Before a suite run that has to
@@ -42,10 +48,11 @@ Short facts a later run needs and the code does not say (newest first). Move any
   before any Directory Sync code; `bin/poc up` serves the new jars (`docker exec … ls providers`).
   — fe78bef: `mvn install` 147 tests, 0 failures; `bin/poc up` serves orgs 0.211 and scim-server
   1.10.0.2 (old jars emptied, D-81) and starts with no errors. No image ships 0.211 (Phase 0.9).
-- [~] **P1.2** (approach: `Environment.ensureScim()`, called from `bind` and from the
-  `backfillEnvironmentIds` loop for bound realms) Realm setup (§5.5): `_providerConfig.orgs.config.scimEnabled` and the `scim-managed`
+- [x] **P1.2** Realm setup (§5.5): `_providerConfig.orgs.config.scimEnabled` and the `scim-managed`
   role at environment creation and in the `PostMigrationEvent` back-fill. Check: a container test
   on a new environment and on a back-filled one.
+  — 0dee73c: `Environment.ensureScim` from `bind` and the back-fill (D-82); `ScimRealmSetupTest` 3/3
+  (plain realm untouched, new environment, back-filled by re-bind); full suite (`mvn test`) 150/0.
 - [ ] **P1.3** `scim/` package: `TwerkOSScimServerProviderFactory` (id `twerkos`, order 200) and a
   provider that delegates everything to Phase Two's server (§5.1, no behaviour change); the SPI
   option in the images. Check: `ScimProviderOrderTest`.
@@ -149,4 +156,5 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-17 P1.2 0dee73c: SCIM flag and scim-managed role on bind and in the back-fill (D-82); ScimRealmSetupTest 3/3; full suite 150/0.
 - 2026-12-17 P1.1 fe78bef: keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2 in pom, deps[] and both Dockerfiles; full suite 147/0; stack serves the new jars.
