@@ -71,10 +71,10 @@ an Entra ID tenant provision into a TwerkOS environment end to end, and one migr
 
 ## 3. Decisions for the owner
 
-Each has a default. The implementer uses the default unless the owner answers otherwise. D-1 is the
-one that most changes the design; it is the only one that touches keycloak-orgs PR 544.
+The owner decided D-1 to D-6 on 17 Dec 2026, each as the default below. D-7 is a fact, not a choice.
+D-1 is the one that most changes the design; it is the only one that touches keycloak-orgs PR 544.
 
-| # | Question | Default |
+| # | Question | Decided |
 |---|---|---|
 | D-1 | SCIM groups: serve them from keycloak-orgs 0.211's organization roles (PR 544), or from TwerkOS's own directory groups with group-to-role mappings? | **TwerkOS's own directory groups** (§5.4). TwerkOS uses Phase Two organization roles as WorkOS roles (`data-model.md` §6), so PR 544 would turn every IdP group into a WorkOS role that shows in tokens, in `GET /authorization/organizations/{id}/roles` and in `organization_membership.role`. It would also show WorkOS roles such as `admin` and `member` to the IdP as groups that the IdP can rename, delete or fill. WorkOS keeps the two apart and joins them with a mapping. PR 544 stays useful to Phase Two users without TwerkOS; TwerkOS overrides the six group methods, as PR 544 itself does |
 | D-2 | Are users a SCIM directory provisions always environment users (AuthKit users)? | **Yes.** Keycloak has no user that is not a user. TwerkOS behaves as WorkOS does with Directory Provisioning on: every directory user is also a user with a `directory_managed` membership. An environment that used Directory Sync without AuthKit sees these users in `GET /user_management/users`. They cannot sign in until they have a credential or an SSO connection. Listed in `supported-operations.md` under leaks |
@@ -627,7 +627,9 @@ per D-5; `SupportViewerWritesTest` covers the new write routes.
 - **Okta's SCIM 2.0 spec and CRUD test files** (developer.okta.com/standards/SCIM/SCIMFiles/), run
   in Runscope/BlazeMeter or ported to a `node:test` suite under `conformance/scim/`.
 - **Real IdPs:** the owner's Okta and Entra ID tenants (`needs-owner.md` §1–2) provision a
-  directory end to end, including group push and deprovision. Recorded in `progress.md`.
+  directory end to end, including group push and deprovision, against the local stack through the
+  owner's Cloudflare tunnel to `http://localhost:8080` (the environment's
+  hostname is set to it). The same URL serves the Entra SCIM Validator. Recorded in `progress.md`.
 - Metatavu's own test suite runs upstream; TwerkOS does not repeat it.
 
 ### 10.4 Acceptance (`../conformance`, unchanged SDKs)

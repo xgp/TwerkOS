@@ -3,7 +3,7 @@
 Only things the agent could not do itself. Each item says what is needed and what it unblocks.
 Everything else is built and recorded in `progress.md`.
 
-**Open now:** §19, Directory Sync: the plan's decisions (D-1 above all) and a SCIM directory in the WorkOS development environment. §8, a real Apple sign-in (skipped for now by the owner). §11 and §12, two admin UI
+**Open now:** §19, Directory Sync: a SCIM directory in the WorkOS development environment (in progress), and Okta and Entra ID runs after Phase 2. §8, a real Apple sign-in (skipped for now by the owner). §11 and §12, two admin UI
 P2 items that need a decision (IdP Attributes, Test SSO). §9, the admin UI questions
 from step 0, were decided on 2026-12-01 and are kept as a record. Optional: §5, removing what
 the captures left in the WorkOS Demo environment. Everything else below is done and kept as a record
@@ -360,10 +360,10 @@ brackets hold, and the migration guide does not depend on any answer.
 
 For [`directory-sync-plan.md`](directory-sync-plan.md). Nothing is built yet.
 
-**Decisions.** The plan's §3 lists seven, each with a default the implementer uses unless the owner
-answers otherwise. The one that most changes the design is **D-1**: whether SCIM groups come from
+**Decisions: decided (2026-12-17).** The owner took the default for D-1 to D-6 in the plan's §3.
+The one that most changes the design is **D-1**: whether SCIM groups come from
 organization roles, as keycloak-orgs PR 544 built them, or from TwerkOS's own directory groups with
-a group-to-role mapping. The default is the latter. TwerkOS uses organization roles as WorkOS roles,
+a group-to-role mapping. Decided: the latter. TwerkOS uses organization roles as WorkOS roles,
 so PR 544's mapping would turn every IdP group into a WorkOS role, and it would let the IdP rename,
 delete or fill roles such as `admin`.
 
@@ -388,7 +388,9 @@ delete or fill roles such as `admin`.
   - an Entra ID non-gallery app with the default attribute mapping;
   - in both, push users and a group, then deprovision.
 
-  The same deployment serves the Microsoft Entra SCIM Validator, which needs a public URL. [Without
+  The public URL is the owner's Cloudflare tunnel to `http://localhost:8080`
+  (the local stack), so the agent runs these in Chrome after Phase 2, with the owner signed in. The
+  same URL serves the Microsoft Entra SCIM Validator. [Without
   these runs, SCIM conformance rests on recorded request sequences and the scim-bridge rules.]
 - **A base image with keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2** (Phase 0.9). The current
   `phasetwo-keycloak:26.8.2` has 0.200 and 1.7.0.1. [If no image is released, the Dockerfiles
