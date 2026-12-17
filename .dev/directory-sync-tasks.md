@@ -21,14 +21,12 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
-- P2.2b (D-88): a directory made in TwerkOS is `EXTERNAL` with no Phase Two secret, which Phase
-  Two's `getScimContext` refuses (keycloak-scim-server's `validateConfig`, a 500);
-  `TwerkOSScimServer.getScimContext` turns that into 401 while the directory has no credential. P2.3
-  must build the context itself (`PhasetwoOrganizationScimContext` on the component's
-  `ComponentScimConfig`) when TwerkOS tokens exist, or every token request still fails validation;
-  and once it has tokens, `withoutCredential` is false, so the 500 would come back. Make the token
-  directory in `DashboardDirectoriesTest` (`POST /dashboard/organizations/{id}/directory`). The
-  dashboard mount needs `view-realm`: a team member for a test needs it besides the area's roles.
+- P2.3 (D-89): tokens live in `core/Directories` (`generateToken`, `addToken(orgId, value,
+  source)` for P7.3's `entered`/`workos`, `tokens`, `revokeToken`, `tokenMatches`). P2.9 emits
+  `dsync.token.created`/`revoked` from the dashboard routes in `DashboardDirectories` (WorkOS's
+  `data`: `id, object, created_at, directory_id, token_suffix, organization_id`, the capture). Tests
+  get a token with `POST /dashboard/directories/{id}/tokens` (`value`); `ScimAuthTest` has the
+  helpers. The dashboard mount needs `view-realm` besides the area's roles.
 - P2.2a (D-87): `core/Directories` owns the directory keys. `seen(orgId, userAgent, write)` is
   called from `TwerkOSScimServer.verifyPermissions` (after Phase Two's check) and after every
   2xx write; it returns true on the request that linked the directory, where P2.9 emits
@@ -142,13 +140,15 @@ Short facts a later run needs and the code does not say (newest first). Move any
     3/3 (the 401 case failed with 500 before the fix), `DirectoriesTest` 5/5, `ScimRoutingTest` 3/3,
     `DirectoriesUnitTest` 5/5, `DashboardContractTest` 1/1, `SupportViewerWritesTest` 1/1,
     `DashboardOrganizationsTest` 9/9. Full suite not run (no shared code touched).
-- [~] **P2.3** Tokens (§5.5): at most two, Argon2id hash, suffix, source, revoke;
+- [x] **P2.3** Tokens (§5.5): at most two, Argon2id hash, suffix, source, revoke;
   `verifyPermissions` (TwerkOS tokens, then Phase Two's). Check: `DirectoryTokensTest`,
   `ScimAuthTest` (wrong, revoked, disabled, other environment, other organization).
-  Approach: tokens in `core/Directories` (`se_` + 25 base62 as WorkOS mints, hashed with Phase
-  Two's `Argon2idEncoder`, checked with Metatavu's `ExternalSharedSecretVerifier`); the dashboard
-  routes `GET/POST /dashboard/directories/{id}/tokens`, `DELETE …/tokens/{tokenId}` (§8.2) so tests
-  can make them; `getScimContext` builds Phase Two's context itself when tokens exist (D-88).
+  — cf1ba56: D-89 (WorkOS's `se_` format and 3-character suffix; Phase Two's encoder, Metatavu's
+  verifier; Phase Two's context built for a directory with tokens only); dashboard token routes;
+  `DirectoryTokensTest` 2/2, `ScimAuthTest` 4/4; `DashboardDirectoriesTest`, `DirectoriesTest`,
+  `ScimRoutingTest`, `ScimProviderOrderTest`, `ScimRealmSetupTest`, `DirectoryCleanupTest`,
+  `DirectoriesUnitTest`, `DashboardContractTest`, `SupportViewerWritesTest` 27/0. Full suite not
+  run (no shared code touched).
 - [ ] **P2.4** `scim/ScimPatch` (§5.3.2) with the Okta and Entra formats of Phase 0.8
   (case-insensitive `op`, pathless object values, `"True"`/`"False"`, URN paths, value filters).
   Check: `ScimPatchTest` with fixtures from `captures/dsync/`.
@@ -234,6 +234,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-17 P2.3 cf1ba56: directory tokens (D-89), checked before Phase Two's credential; DirectoryTokensTest 2/2, ScimAuthTest 4/4, related SCIM and dashboard tests 27/0.
 - 2026-12-17 P2.2b ca77eca: directories made through the dashboard, read by id; 401 before the first token (D-88); DashboardDirectoriesTest 3/3, SCIM and dashboard checks green.
 
 - 2026-12-17 P2.2a 048c69f: P2.2 split; directory keys on the SCIM component, filled on first sight (D-87); DirectoriesTest 5/5, DirectoriesUnitTest 5/5; full suite 169/0.
