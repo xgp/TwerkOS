@@ -131,7 +131,7 @@ From the WorkOS IdP setup guides:
 | SAML SP entity ID | `https://auth.workos.com/{external_key}`, or a per-connection override | Not documented |
 | OIDC redirect URI | Shown in the dashboard; the format is not documented | Not documented |
 | OIDC IdP-initiated logout | `https://auth.workos.com/sso/oidc/idp-logout/{external_key}` | |
-| SCIM base | `https://api.workos.com/scim/v2.0/<segment>` | `https://<custom domain>/scim/v2.0/<segment>`. Directories created before the custom domain stay on `api.workos.com`. The segment is probably `external_key` (unconfirmed; `directory-sync-plan.md` Phase 0.1) |
+| SCIM base | `https://api.workos.com/scim/v2.0/<segment>` | `https://<custom domain>/scim/v2.0/<segment>`. Directories created before the custom domain stay on `api.workos.com`. The segment is the directory's `external_key` (confirmed 17 Dec 2026) |
 
 The docs do not say whether existing connections move to the custom domain automatically. For
 each connection, the ACS URL in the WorkOS dashboard is the source of truth.
@@ -232,16 +232,19 @@ secret has to be issued again by the IdP admin unless the customer kept it.
 details.* The first version of this section said both the URL and the token must change. Three
 findings change that:
 
-- The SCIM resource ids WorkOS gives the IdP are the Directory Sync ids (`directory_user_…`,
-  `directory_group_…`), which the REST API exposes. A server that keeps them answers the IdP's
-  existing `PUT`, `PATCH` and `DELETE` requests, so the IdP does not re-provision.
 - The token cannot be exported, but it need not change. TwerkOS can store it when someone enters
   it, or check the token the IdP presents against WorkOS's SCIM endpoint on first use and keep its
   hash. WorkOS's own `scim-bridge` keeps the IdP's token the same way ("change the URL and keep the
-  credential").
-- The URL moves with DNS only for directories on a custom API domain created before the directory.
-  Those can migrate with no IdP change. Directories on `api.workos.com` need the base URL changed,
-  and nothing else.
+  credential"). A WorkOS directory confirmed the check on 17 Dec 2026: 200 with the token, 401
+  without, and no change to the directory.
+- The IdP holds SCIM ids (`scim_user_…`, `scim_group_…`) that the REST API does not expose: it has
+  only `directory_user_…`/`directory_group_…`. But WorkOS's SCIM endpoint returns them, with the
+  full SCIM records, to anyone holding the token. With the token, TwerkOS maps them onto the
+  imported users and groups by `externalId`, so the IdP's existing `PUT`, `PATCH` and `DELETE`
+  requests find their users and nothing is re-provisioned.
+- The SCIM URL is `…/scim/v2.0/{external_key}`. It moves with DNS only for directories on a custom
+  API domain that existed before the directory was created. Those can migrate with no IdP change.
+  Directories on `api.workos.com` need the base URL changed, and nothing else.
 
 TwerkOS still has no Directory Sync API (501) until that plan is built.
 

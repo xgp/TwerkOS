@@ -3,7 +3,7 @@
 Only things the agent could not do itself. Each item says what is needed and what it unblocks.
 Everything else is built and recorded in `progress.md`.
 
-**Open now:** §19, Directory Sync: a SCIM directory in the WorkOS development environment (in progress), and Okta and Entra ID runs after Phase 2. §8, a real Apple sign-in (skipped for now by the owner). §11 and §12, two admin UI
+**Open now:** §19, Directory Sync: Okta and Entra ID runs after Phase 2. §8, a real Apple sign-in (skipped for now by the owner). §11 and §12, two admin UI
 P2 items that need a decision (IdP Attributes, Test SSO). §9, the admin UI questions
 from step 0, were decided on 2026-12-01 and are kept as a record. Optional: §5, removing what
 the captures left in the WorkOS Demo environment. Everything else below is done and kept as a record
@@ -369,20 +369,15 @@ delete or fill roles such as `admin`.
 
 **Things only the owner can do** (Phase 0):
 
-- **A SCIM directory in the WorkOS development environment** (dashboard → an organization →
-  Directory Sync → Generic SCIM v2.0). Then record:
-  - the endpoint URL;
-  - the directory's `external_key` from `GET /directories/{id}`;
-  - the bearer token, kept in `local/`, not in the repo.
+- **A SCIM directory in the WorkOS development environment: done (2026-12-17).** The owner signed
+  in to the dashboard in Chrome and the agent did the rest:
+  - created the organization "TwerkOS SCIM Test" and a Custom SCIM v2.0 directory in the Demo
+    environment;
+  - stored its bearer token in `local/workos-scim-test.token`, untracked;
+  - answered Phase 0.1–0.3 (plan §11; captures in `captures/dsync/`).
 
-  With these, the agent can check three things:
-  - 0.1: what the URL segment is;
-  - 0.2: what WorkOS returns for provisioned users and groups;
-  - 0.3: whether `GET /Users?count=1` checks a token without side effects.
-
-  If the WorkOS account has a custom Authentication API domain, a second directory made on it shows
-  which URL those directories get. [Without this, migrated directories assume the segment is
-  `external_key`, and the token check stays off.]
+  The directory is kept for the migration rehearsal. Its two test users were deprovisioned; one
+  group, "Engineering", remains.
 - **Okta and Entra ID provisioning runs** against a deployed TwerkOS environment (the tenants of §1–2):
   - Okta's "SCIM 2.0 Test App (OAuth Bearer Token)";
   - an Entra ID non-gallery app with the default attribute mapping;
