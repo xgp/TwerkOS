@@ -233,13 +233,20 @@ class TrackerCutoverTest extends AbstractMigrationTest {
         .put()
         .then()
         .statusCode(200);
-    await(
-        "ready",
-        Duration.ofSeconds(30),
-        () ->
-            admin(env.realm(), "migration", "cutover").get().jsonPath().getBoolean("ready")
-                ? true
-                : null);
+    // the last answer is kept so that a timeout says which item still blocks
+    String[] lastCutover = {null};
+    try {
+      await(
+          "ready",
+          Duration.ofSeconds(30),
+          () -> {
+            String body = admin(env.realm(), "migration", "cutover").get().asString();
+            lastCutover[0] = body;
+            return JsonPath.from(body).getBoolean("ready") ? true : null;
+          });
+    } catch (AssertionError e) {
+      throw new AssertionError(e.getMessage() + "; last cutover view: " + lastCutover[0], e);
+    }
     JsonPath started =
         admin(env.realm(), "migration", "cutover", "start")
             .post()

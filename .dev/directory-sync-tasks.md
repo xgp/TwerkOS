@@ -21,6 +21,15 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P1.5: the stack (`twerkos-keycloak-1`) still runs a server started before P1.3: none of P1.2 to
+  P1.4 has run there. `bin/poc up` needed approval in an unattended run. The first run that may
+  restart it should check the log for `Organization SCIM server provider: twerkos` and `Turned on
+  SCIM for environment …`, then create and delete a user through
+  `https://env-a.localhost:8443/scim/v2.0/{orgId}/Users` (an organization made with
+  `POST /realms/env-a/orgs`, SCIM on with an `EXTERNAL_SECRET`, then removed). `progress.md`'s
+  Phase 1 entry says it is not yet verified there; update it.
+- P1.5 (D-85): `WosMigrationEntity` is `@DynamicUpdate`. A new entity that both a timer and
+  requests update (directories' states, tokens' last use) needs the same, or its own lock.
 - P1.4: WorkOS's SCIM URL goes `/scim/v2.0/{segment}` → `/realms/{realm}/workos/scim/v2.0/…` →
   `WorkOSRoot#scim` → `scim/WorkOSScimResource` → Metatavu's `ScimResources` (D-84). Never rewrite
   a WorkOS path to a realm path whose remainder is not a suffix of the original path: RESTEasy
@@ -73,8 +82,11 @@ Short facts a later run needs and the code does not say (newest first). Move any
   — 0140701: served under `/workos` by `WorkOSScimResource` instead (D-84: the direct rewrite
   answers 500 in RESTEasy Reactive); `ScimRoutingTest` 3/3, `ScimProviderOrderTest` 3/3,
   `ScimRealmSetupTest` 3/3; full suite (`mvn install`) 156/0.
-- [ ] **P1.5** Phase 1 gate: full extension suite, `progress.md` "Directory Sync" section with the
+- [x] **P1.5** Phase 1 gate: full extension suite, `progress.md` "Directory Sync" section with the
   Phase 1 entry.
+  — COMMIT: full suite (`mvn install`) 156/0 after D-85 (the migration row's lost update, which
+  had failed `TrackerCutoverTest` in the first two runs); `progress.md` Phase 1 entry; plan §11
+  Phase 1 done. Stack check not run (`bin/poc up` needed approval).
 
 ## Phase 2: directories and users (§11 Phase 2)
 
@@ -171,6 +183,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-17 P1.5 COMMIT: Phase 1 gate; full suite 156/0 after D-85 (migration row lost update); stack not restarted (approval).
 - 2026-12-17 P1.4 0140701: WorkOS's SCIM URL through WorkOSRoot#scim and WorkOSScimResource (D-84); ScimRoutingTest 3/3; full suite 156/0.
 - 2026-12-17 P1.3 1653b97: twerkos SCIM provider delegating to Phase Two's server, named in the images (D-83); ScimProviderOrderTest 3/3, ScimRealmSetupTest 3/3.
 - 2026-12-17 P1.2 0dee73c: SCIM flag and scim-managed role on bind and in the back-fill (D-82); ScimRealmSetupTest 3/3; full suite 150/0.

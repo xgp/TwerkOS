@@ -762,6 +762,10 @@ Each phase ends with its tests green and a `progress.md` entry.
 
 ### Phase 1: foundations
 
+**Done 17 Dec 2026** (`progress.md`, Directory Sync). Routing went under `/workos` instead of a
+rewrite to Phase Two's path (D-84). Still to check on the stack after its next restart: see
+`progress.md`.
+
 - keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2 in `pom.xml`, the images and `deps[]`
   (branch `dsync-spike` has the `pom.xml` and `deps[]` lines). Jars Maven fetches on this host are
   written mode 660 (umask 0007), and the container cannot read them; `getDeps()` makes every

@@ -316,7 +316,7 @@ Also fixed on the way: the host map reloaded before the binding committed (D-74)
 | 8 Cutover | **Done** | `TrackerCutoverTest`: blockers prevent start; start enables webhook endpoints and sets the times; the sync runs during the tail and stops after it; finish waits for the tail, removes the key and staged secrets | |
 | Operator API (§8) | **Done**: the same class mounted at `/admin/realms/{realm}/workos/migration` | used by every container test | D-76 |
 
-Full suite (`mvn test`, 145 tests, with the database matrix): all pass after `TrackerCutoverTest` was updated for the SSO URL's port; no existing test changed. On 7 December the migration tests (now 25 with `SamlLegacyAcsTest`'s two new ones) pass; `TrackerCutoverTest` once timed out waiting 30 s for cutover readiness in a long run and passed on both reruns (intermittent, not investigated further).
+Full suite (`mvn test`, 145 tests, with the database matrix): all pass after `TrackerCutoverTest` was updated for the SSO URL's port; no existing test changed. On 7 December the migration tests (now 25 with `SamlLegacyAcsTest`'s two new ones) pass; `TrackerCutoverTest` once timed out waiting 30 s for cutover readiness in a long run and passed on both reruns. Explained on 17 December (D-85): the migration timer's update of the row put back the settings it had read before the cutover request committed; the row is now updated column by column.
 
 Also: `MigrationUnitTest` (7: hash formats, bcrypt cost, argon2id and PBKDF2 PHC decoding, the
 connection file's validation, CSV parsing, external keys); the database matrix runs a migration on
@@ -362,3 +362,32 @@ or the owner's IdPs.
 
 **Not exercised:** encrypted-assertion decryption with an imported key; signed logout requests; a
 429 from live WorkOS.
+
+# Directory Sync
+
+WorkOS Directory Sync (SCIM) on keycloak-orgs and keycloak-scim-server
+([directory-sync-plan.md](directory-sync-plan.md)), built on branch `directory-sync` from 17 December
+2026 by the implementing loop ([directory-sync-tasks.md](directory-sync-tasks.md)). Decisions D-81
+onward. Phase 0 (ground truth) is recorded in the plan's §11.
+
+## Phase 1: foundations
+
+| Task | Built | Tests (container) | Decisions |
+|---|---|---|---|
+| P1.1 | keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2 in `pom.xml`, `deps[]` and both Dockerfiles (pinned base, the two jars swapped in by SHA-256, the old ones emptied); `getDeps()` makes resolved jars readable; the `// keycloak-orgs 0.211:` sites re-read | the full suite on the bump alone: 147/0. `bin/poc up` served the new jars and started without errors | D-81 |
+| P1.2 | `Environment.ensureScim`: `_providerConfig.orgs.config.scimEnabled` and the realm role `scim-managed`, on bind and in the start-up back-fill | `ScimRealmSetupTest` (3): a plain realm untouched, a new environment, a back-filled one (by re-binding) | D-82 |
+| P1.3 | `scim/`: `TwerkOSScimServerProviderFactory` (id `twerkos`, order 200), a provider and server that hand every call to Phase Two's; the SPI option in `docker/keycloak.conf` and the stack | `ScimProviderOrderTest` (3): chosen by order alone; chosen by the option on a second server, which loads only the named factory; SCIM answers as Phase Two's | D-83 |
+| P1.4 | WorkOS's SCIM URL `/scim/v2.0/{segment}/…` on an environment hostname, served under `/workos` by `WorkOSRoot#scim` and `scim/WorkOSScimResource` (a direct rewrite to Phase Two's path answers 500 in RESTEasy Reactive); locations on the URL the request came in on; the `external_key` lookup in place for P2.2 | `ScimRoutingTest` (3): create, read, filter, PATCH, a group and delete through WorkOS's URL and Phase Two's; 404 for an unknown segment, another environment's organization, the wrong host, `v2`, `Bulk` and dot segments; 401 for a wrong token | D-84 |
+
+Gate (P1.5): the full extension suite (`mvn install`): **156 passed, 0 failed**, on the third run.
+The first two failed in `TrackerCutoverTest` alone, the migration's old intermittent failure: a
+lost update of the migration row by its timer, fixed by D-85. The test's wait now reports the
+cutover view when it times out, and no assertion changed.
+
+**Not yet verified on the stack.** P1.3's SPI option and P1.4's routing have run only in the
+container tests. The stack is still running a server started before P1.3. Restarting it (`bin/poc
+up`) needed approval this run did not have. The next restart should show `Organization SCIM server
+provider: twerkos` in the log, and a create and delete through `https://env-a.localhost:8443/scim/v2.0/{orgId}/Users`.
+
+**Left for later phases:** the `external_key` segment is untested until P2.2 writes the rows. An
+unknown segment answers Keycloak's plain 404, not a SCIM error body (P2.5 or P6).

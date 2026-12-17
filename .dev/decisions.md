@@ -1508,3 +1508,22 @@ segment is an organization ID or, from P2.2, a directory's `external_key` (`WOS_
 `directory_key`, checked against the realm). The locator refuses a host the environment does not
 serve with 404. Only `v2.0` is routed: `/scim/v2/…`, `/scim/v2.0/` without a segment and dot
 segments are left alone by the filter (Keycloak's 404; Vert.x answers 400 for `..`).
+
+## D-85 The migration row is updated column by column (`@DynamicUpdate`)
+
+Found at the Directory Sync Phase 1 gate (P1.5), in `TrackerCutoverTest`, which had failed now and
+then in long suite runs since 7 December ("timed out waiting for cutover readiness", recorded as
+intermittent in `progress.md`). With the wait reporting the cutover view, the cause showed: `PUT
+…/migration/cutover` answered 200, and a moment later the row had none of its settings
+(`freeze_acknowledged` false, `tail_seconds` back to its default). The migration timer had updated
+the same `WOS_MIGRATION` row in a transaction that read it before the request committed (the lease
+in `MigrationJobs.claim`/`release`, `lastPollAt` in `EventSync.poll`). Hibernate's default update
+writes every column, so the timer wrote back the `SETTINGS` it had read and the operator's settings
+were lost.
+
+`WosMigrationEntity` is now `@DynamicUpdate`: an update writes only the columns that transaction
+changed. The timer never writes `SETTINGS`, and requests never write the lease or poll columns, so
+neither undoes the other. Two operator requests that change settings at the same moment can still
+race; that is the ordinary last-write-wins of one JSON column and was already so. Other entities
+that the timers and requests both update should get the same annotation when they meet the same
+race; none is known.

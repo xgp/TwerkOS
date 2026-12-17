@@ -8,10 +8,18 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.DynamicUpdate;
 
-/** table WOS_MIGRATION: one migration per environment (the realm) (migration from WorkOS). */
+/**
+ * table WOS_MIGRATION: one migration per environment (the realm) (migration from WorkOS).
+ *
+ * <p>{@code @DynamicUpdate} (D-85): the migration timer updates this row (lease, last poll) while
+ * operator requests update it (settings, state). Each transaction writes only the columns it
+ * changed, so the timer's update does not put back the settings it read before a request committed.
+ */
 @Getter
 @Setter
+@DynamicUpdate
 @Entity
 @Table(name = "WOS_MIGRATION")
 public class WosMigrationEntity {
