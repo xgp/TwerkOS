@@ -1,0 +1,538 @@
+{
+  "source": "Microsoft Entra ID non-gallery enterprise app, provisioning on demand to a WorkOS directory of type 'azure scim v2.0' (bearer token), 2026-12-17. Requests copied from the WorkOS directory Logs tab; it shows writes only (no GETs) and no headers. The token, the directory's external_key and the tenant name are removed.",
+  "observations": [
+    "WorkOS recorded no client (User-Agent) for any Entra request, where Okta's showed 'Okta SCIM Client 1.0.0'.",
+    "WorkOS rejects an Entra create whose externalId is not a GUID (400 invalidValue). Entra's default mapping is externalId <- mailNickname, so every working WorkOS Entra directory has externalId <- objectId; idp_id is the Entra object ID.",
+    "WorkOS offers Entra directories two authentication methods, bearer token and OAuth client credentials (the default in the dashboard).",
+    "PATCH ops are capitalised ('Add', 'Replace') and active is the string 'True'/'False'.",
+    "Attribute changes are PATCH with one op per attribute, including the enterprise extension path for department.",
+    "A group is created with members [] and members are added one per PATCH.",
+    "A user without mail is sent with no emails; WorkOS still reports email = userName.",
+    "title and department changes emitted dsync.user.updated with previous_attributes {}: neither is a mapped attribute without custom attribute mapping.",
+    "Deactivation (active 'False') emitted dsync.user.deleted. Reactivation (active 'True', same SCIM id) emitted dsync.user.created with a new directory_user id."
+  ],
+  "requests": [
+    {
+      "step": "provision on demand with Entra's default mapping (externalId <- mailNickname)",
+      "status": 400,
+      "method": "POST",
+      "path": "/scim/v2.0/{external_key}/Users",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "externalId": "alice",
+        "userName": "alice@example.com",
+        "active": true,
+        "displayName": "Alice Smith",
+        "meta": {
+          "resourceType": "User"
+        },
+        "name": {
+          "formatted": "Alice Smith",
+          "familyName": "Smith",
+          "givenName": "Alice"
+        }
+      },
+      "response": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be a Microsoft Entra object ID (a GUID) for Azure SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "same, after remapping externalId <- objectId",
+      "status": 201,
+      "method": "POST",
+      "path": "/scim/v2.0/{external_key}/Users",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "externalId": "7e044acb-b0fb-4f2d-9e96-87170dbe1bb9",
+        "userName": "alice@example.com",
+        "active": true,
+        "displayName": "Alice Smith",
+        "meta": {
+          "resourceType": "User"
+        },
+        "name": {
+          "formatted": "Alice Smith",
+          "familyName": "Smith",
+          "givenName": "Alice"
+        }
+      }
+    },
+    {
+      "step": "set jobTitle and department in Entra, provision on demand",
+      "status": 200,
+      "method": "PATCH",
+      "path": "/scim/v2.0/{external_key}/Users/scim_user_01MA2J26D9EN2ZS7CAC2W3PBYZ",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "Add",
+            "path": "title",
+            "value": "SCIM Capture QA"
+          },
+          {
+            "op": "Add",
+            "path": "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:department",
+            "value": "Engineering"
+          }
+        ]
+      }
+    },
+    {
+      "step": "remove the user's app assignment, provision on demand",
+      "status": 200,
+      "method": "PATCH",
+      "path": "/scim/v2.0/{external_key}/Users/scim_user_01MA2J26D9EN2ZS7CAC2W3PBYZ",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "Replace",
+            "path": "active",
+            "value": "False"
+          }
+        ]
+      }
+    },
+    {
+      "step": "group on demand (scope: all users and groups): group first, with no members",
+      "status": 201,
+      "method": "POST",
+      "path": "/scim/v2.0/{external_key}/Groups",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "externalId": "a5fcec1c-9ee3-4851-9173-20c6778f7d46",
+        "displayName": "SCIM Capture Engineering",
+        "members": [],
+        "meta": {
+          "resourceType": "Group"
+        }
+      }
+    },
+    {
+      "step": "group on demand: Alice back in scope",
+      "status": 200,
+      "method": "PATCH",
+      "path": "/scim/v2.0/{external_key}/Users/scim_user_01MA2J26D9EN2ZS7CAC2W3PBYZ",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "Replace",
+            "path": "active",
+            "value": "True"
+          }
+        ]
+      }
+    },
+    {
+      "step": "group on demand: second member created",
+      "status": 201,
+      "method": "POST",
+      "path": "/scim/v2.0/{external_key}/Users",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "externalId": "509fcd58-f5b8-4488-84de-c2ee8a84c0b8",
+        "userName": "kc-wizard-test@{tenant}.onmicrosoft.com",
+        "active": true,
+        "displayName": "KC Wizard Test",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "kc-wizard-test@{tenant}.onmicrosoft.com"
+          }
+        ],
+        "meta": {
+          "resourceType": "User"
+        },
+        "name": {
+          "formatted": "KC Wizard Test",
+          "familyName": "Test",
+          "givenName": "KC Wizard"
+        }
+      }
+    },
+    {
+      "step": "group on demand: one member per PATCH",
+      "status": 204,
+      "method": "PATCH",
+      "path": "/scim/v2.0/{external_key}/Groups/scim_group_01MA2J97TMD2QMCJ0Z8KYK5BP2",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "Add",
+            "path": "members",
+            "value": [
+              {
+                "value": "scim_user_01MA2J26D9EN2ZS7CAC2W3PBYZ"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "step": "group on demand: one member per PATCH",
+      "status": 204,
+      "method": "PATCH",
+      "path": "/scim/v2.0/{external_key}/Groups/scim_group_01MA2J97TMD2QMCJ0Z8KYK5BP2",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "Add",
+            "path": "members",
+            "value": [
+              {
+                "value": "scim_user_01MA2J99FM317YRVJFBASB7G9M"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "events": [
+    {
+      "object": "event",
+      "id": "event_01MA2J280QSH4XRYB03FX0AMH6",
+      "event": "dsync.user.created",
+      "data": {
+        "id": "directory_user_01MA2J27SFRM0M99VSH1X848R8",
+        "name": "Alice Smith",
+        "role": {
+          "slug": "member"
+        },
+        "email": "alice@example.com",
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "state": "active",
+        "emails": [],
+        "idp_id": "7e044acb-b0fb-4f2d-9e96-87170dbe1bb9",
+        "object": "directory_user",
+        "username": null,
+        "job_title": null,
+        "last_name": "Smith",
+        "created_at": "2026-12-17T17:51:10.107Z",
+        "first_name": "Alice",
+        "updated_at": "2026-12-17T17:51:10.107Z",
+        "directory_id": "directory_01MA2H96D4HY1AF9QZZ5QQB5MR",
+        "raw_attributes": {},
+        "organization_id": "org_01MA2H86CXKEDPKKM995DSPHA6",
+        "custom_attributes": {}
+      },
+      "created_at": "2026-12-17T17:51:10.359Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2J287A09M6ERFCQ149BK7Q",
+      "event": "dsync.activated",
+      "data": {
+        "id": "directory_01MA2H96D4HY1AF9QZZ5QQB5MR",
+        "name": "TwerkOS SCIM Entra",
+        "type": "azure scim v2.0",
+        "state": "active",
+        "object": "directory",
+        "domains": [],
+        "created_at": "2026-12-17T17:37:29.496Z",
+        "updated_at": "2026-12-17T17:51:09.988Z",
+        "external_key": "{external_key}",
+        "organization_id": "org_01MA2H86CXKEDPKKM995DSPHA6"
+      },
+      "created_at": "2026-12-17T17:51:10.570Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2J5EPZPXW6VVX8EQAPZKFS",
+      "event": "dsync.user.updated",
+      "data": {
+        "id": "directory_user_01MA2J27SFRM0M99VSH1X848R8",
+        "name": "Alice Smith",
+        "role": {
+          "slug": "member"
+        },
+        "email": "alice@example.com",
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "state": "active",
+        "emails": [],
+        "idp_id": "7e044acb-b0fb-4f2d-9e96-87170dbe1bb9",
+        "object": "directory_user",
+        "username": null,
+        "job_title": null,
+        "last_name": "Smith",
+        "created_at": "2026-12-17T17:51:10.107Z",
+        "first_name": "Alice",
+        "updated_at": "2026-12-17T17:52:55.366Z",
+        "directory_id": "directory_01MA2H96D4HY1AF9QZZ5QQB5MR",
+        "raw_attributes": {},
+        "organization_id": "org_01MA2H86CXKEDPKKM995DSPHA6",
+        "custom_attributes": {},
+        "previous_attributes": {}
+      },
+      "created_at": "2026-12-17T17:52:55.519Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2J70JABS1VH80CQBHM1M5S",
+      "event": "dsync.user.deleted",
+      "data": {
+        "id": "directory_user_01MA2J27SFRM0M99VSH1X848R8",
+        "name": "Alice Smith",
+        "role": {
+          "slug": "member"
+        },
+        "email": "alice@example.com",
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "state": "active",
+        "emails": [],
+        "idp_id": "7e044acb-b0fb-4f2d-9e96-87170dbe1bb9",
+        "object": "directory_user",
+        "username": null,
+        "job_title": null,
+        "last_name": "Smith",
+        "created_at": "2026-12-17T17:51:10.107Z",
+        "first_name": "Alice",
+        "updated_at": "2026-12-17T17:53:46.375Z",
+        "directory_id": "directory_01MA2H96D4HY1AF9QZZ5QQB5MR",
+        "raw_attributes": {},
+        "organization_id": "org_01MA2H86CXKEDPKKM995DSPHA6",
+        "custom_attributes": {}
+      },
+      "created_at": "2026-12-17T17:53:46.570Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2J98S4WW995HA88RMC46GW",
+      "event": "dsync.group.created",
+      "data": {
+        "id": "directory_group_01MA2J9859SSG4NS7KBSFDC1Q8",
+        "name": "SCIM Capture Engineering",
+        "idp_id": "a5fcec1c-9ee3-4851-9173-20c6778f7d46",
+        "object": "directory_group",
+        "created_at": "2026-12-17T17:54:59.874Z",
+        "updated_at": "2026-12-17T17:54:59.874Z",
+        "directory_id": "directory_01MA2H96D4HY1AF9QZZ5QQB5MR",
+        "raw_attributes": {
+          "meta": {
+            "resourceType": "Group"
+          },
+          "schemas": [
+            "urn:ietf:params:scim:schemas:core:2.0:Group"
+          ],
+          "externalId": "a5fcec1c-9ee3-4851-9173-20c6778f7d46",
+          "displayName": "SCIM Capture Engineering"
+        },
+        "organization_id": "org_01MA2H86CXKEDPKKM995DSPHA6"
+      },
+      "created_at": "2026-12-17T17:55:00.516Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2J99HSX1YTWMT7XCNE4DN5",
+      "event": "dsync.user.created",
+      "data": {
+        "id": "directory_user_01MA2J99BK4W80WN2XNVZE90QQ",
+        "name": "Alice Smith",
+        "role": {
+          "slug": "member"
+        },
+        "email": "alice@example.com",
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "state": "active",
+        "emails": [],
+        "idp_id": "7e044acb-b0fb-4f2d-9e96-87170dbe1bb9",
+        "object": "directory_user",
+        "username": null,
+        "job_title": null,
+        "last_name": "Smith",
+        "created_at": "2026-12-17T17:55:01.090Z",
+        "first_name": "Alice",
+        "updated_at": "2026-12-17T17:55:01.090Z",
+        "directory_id": "directory_01MA2H96D4HY1AF9QZZ5QQB5MR",
+        "raw_attributes": {},
+        "organization_id": "org_01MA2H86CXKEDPKKM995DSPHA6",
+        "custom_attributes": {}
+      },
+      "created_at": "2026-12-17T17:55:01.305Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2J99VR3YJQKT76MB6WR5F5",
+      "event": "dsync.user.created",
+      "data": {
+        "id": "directory_user_01MA2J99K3B1RTH07CTB9FHAK8",
+        "name": "KC Wizard Test",
+        "role": {
+          "slug": "member"
+        },
+        "email": "kc-wizard-test@{tenant}.onmicrosoft.com",
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "state": "active",
+        "emails": [],
+        "idp_id": "509fcd58-f5b8-4488-84de-c2ee8a84c0b8",
+        "object": "directory_user",
+        "username": null,
+        "job_title": null,
+        "last_name": "Test",
+        "created_at": "2026-12-17T17:55:01.332Z",
+        "first_name": "KC Wizard",
+        "updated_at": "2026-12-17T17:55:01.332Z",
+        "directory_id": "directory_01MA2H96D4HY1AF9QZZ5QQB5MR",
+        "raw_attributes": {},
+        "organization_id": "org_01MA2H86CXKEDPKKM995DSPHA6",
+        "custom_attributes": {}
+      },
+      "created_at": "2026-12-17T17:55:01.624Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2J9B3TFNPWESQ1PA9PRJ92",
+      "event": "dsync.group.user_added",
+      "data": {
+        "user": {
+          "id": "directory_user_01MA2J99BK4W80WN2XNVZE90QQ",
+          "name": "Alice Smith",
+          "role": {
+            "slug": "member"
+          },
+          "email": "alice@example.com",
+          "roles": [
+            {
+              "slug": "member"
+            }
+          ],
+          "state": "active",
+          "emails": [],
+          "idp_id": "7e044acb-b0fb-4f2d-9e96-87170dbe1bb9",
+          "object": "directory_user",
+          "username": null,
+          "job_title": null,
+          "last_name": "Smith",
+          "created_at": "2026-12-17T17:55:01.090Z",
+          "first_name": "Alice",
+          "updated_at": "2026-12-17T17:55:01.090Z",
+          "directory_id": "directory_01MA2H96D4HY1AF9QZZ5QQB5MR",
+          "raw_attributes": {},
+          "organization_id": "org_01MA2H86CXKEDPKKM995DSPHA6",
+          "custom_attributes": {}
+        },
+        "group": {
+          "id": "directory_group_01MA2J9859SSG4NS7KBSFDC1Q8",
+          "name": "SCIM Capture Engineering",
+          "idp_id": "a5fcec1c-9ee3-4851-9173-20c6778f7d46",
+          "object": "directory_group",
+          "created_at": "2026-12-17T17:54:59.874Z",
+          "updated_at": "2026-12-17T17:54:59.874Z",
+          "directory_id": "directory_01MA2H96D4HY1AF9QZZ5QQB5MR",
+          "raw_attributes": {},
+          "organization_id": "org_01MA2H86CXKEDPKKM995DSPHA6"
+        },
+        "directory_id": "directory_01MA2H96D4HY1AF9QZZ5QQB5MR"
+      },
+      "created_at": "2026-12-17T17:55:02.906Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2J9B3TFNPWESQ1PA9PRJ93",
+      "event": "dsync.group.user_added",
+      "data": {
+        "user": {
+          "id": "directory_user_01MA2J99K3B1RTH07CTB9FHAK8",
+          "name": "KC Wizard Test",
+          "role": {
+            "slug": "member"
+          },
+          "email": "kc-wizard-test@{tenant}.onmicrosoft.com",
+          "roles": [
+            {
+              "slug": "member"
+            }
+          ],
+          "state": "active",
+          "emails": [],
+          "idp_id": "509fcd58-f5b8-4488-84de-c2ee8a84c0b8",
+          "object": "directory_user",
+          "username": null,
+          "job_title": null,
+          "last_name": "Test",
+          "created_at": "2026-12-17T17:55:01.332Z",
+          "first_name": "KC Wizard",
+          "updated_at": "2026-12-17T17:55:01.332Z",
+          "directory_id": "directory_01MA2H96D4HY1AF9QZZ5QQB5MR",
+          "raw_attributes": {},
+          "organization_id": "org_01MA2H86CXKEDPKKM995DSPHA6",
+          "custom_attributes": {}
+        },
+        "group": {
+          "id": "directory_group_01MA2J9859SSG4NS7KBSFDC1Q8",
+          "name": "SCIM Capture Engineering",
+          "idp_id": "a5fcec1c-9ee3-4851-9173-20c6778f7d46",
+          "object": "directory_group",
+          "created_at": "2026-12-17T17:54:59.874Z",
+          "updated_at": "2026-12-17T17:54:59.874Z",
+          "directory_id": "directory_01MA2H96D4HY1AF9QZZ5QQB5MR",
+          "raw_attributes": {},
+          "organization_id": "org_01MA2H86CXKEDPKKM995DSPHA6"
+        },
+        "directory_id": "directory_01MA2H96D4HY1AF9QZZ5QQB5MR"
+      },
+      "created_at": "2026-12-17T17:55:02.906Z",
+      "context": {}
+    }
+  ]
+}

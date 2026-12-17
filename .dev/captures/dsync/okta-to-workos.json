@@ -1,0 +1,386 @@
+{
+  "source": "Okta 'SCIM 2.0 Test App (OAuth Bearer Token)' provisioning to a WorkOS directory of type 'okta scim v2.0', 2026-12-17. Requests copied from the WorkOS directory Logs tab (it shows method, path, User-Agent and body; it does not show headers). The bearer token and the directory's external_key are removed.",
+  "observations": [
+    "User-Agent on every request: 'Okta SCIM Client 1.0.0'.",
+    "No GET appears in WorkOS's log, yet the PUT echoes id, meta and groups as WorkOS returned them, so Okta keeps the last response and sends it back with the change.",
+    "Profile changes are PUT (full replace), not PATCH; the PUT carries id, meta and groups, which a server must ignore.",
+    "Deactivation is PATCH with a pathless replace {active:false}. Unassigning sends no group member removal.",
+    "Groups have no externalId; WorkOS sets the group's idp_id to the displayName.",
+    "Group rename is PATCH with a pathless replace of {id, displayName}; Okta sent it twice.",
+    "WorkOS emitted dsync.group.user_added before dsync.group.created, as with the generic directory.",
+    "A title change emitted dsync.user.updated with previous_attributes {}: title is not a mapped attribute.",
+    "The second identical rename emitted no event; deactivation emitted dsync.user.deleted only."
+  ],
+  "requests": [
+    {
+      "step": "assign user (group assignment to the app)",
+      "status": 201,
+      "method": "POST",
+      "path": "/scim/v2.0/{external_key}/Users",
+      "userAgent": "Okta SCIM Client 1.0.0",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User"
+        ],
+        "userName": "kc-wizard-test@acme.test",
+        "name": {
+          "givenName": "KC Wizard",
+          "familyName": "Test"
+        },
+        "emails": [
+          {
+            "primary": true,
+            "value": "kc-wizard-test@acme.test",
+            "type": "work"
+          }
+        ],
+        "displayName": "KC Wizard Test",
+        "locale": "en-US",
+        "externalId": "00u19icxvnnwuc1GY698",
+        "groups": [],
+        "active": true
+      }
+    },
+    {
+      "step": "push group (Push Groups, by name)",
+      "status": 201,
+      "method": "POST",
+      "path": "/scim/v2.0/{external_key}/Groups",
+      "userAgent": "Okta SCIM Client 1.0.0",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "displayName": "SCIM Capture Engineering",
+        "members": [
+          {
+            "value": "scim_user_01MA2GY2PEQCB1KYSN8PCA2TGP",
+            "display": "kc-wizard-test@acme.test"
+          }
+        ]
+      }
+    },
+    {
+      "step": "push group membership, sent right after the POST",
+      "status": 204,
+      "method": "PATCH",
+      "path": "/scim/v2.0/{external_key}/Groups/scim_group_01MA2GZ6ERT536C59BBW1D7QT0",
+      "userAgent": "Okta SCIM Client 1.0.0",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "add",
+            "path": "members",
+            "value": [
+              {
+                "value": "scim_user_01MA2GY2PEQCB1KYSN8PCA2TGP",
+                "display": "kc-wizard-test@acme.test"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "step": "change title in Okta profile",
+      "status": 200,
+      "method": "PUT",
+      "path": "/scim/v2.0/{external_key}/Users/scim_user_01MA2GY2PEQCB1KYSN8PCA2TGP",
+      "userAgent": "Okta SCIM Client 1.0.0",
+      "body": {
+        "name": {
+          "givenName": "KC Wizard",
+          "familyName": "Test"
+        },
+        "active": true,
+        "emails": [
+          {
+            "type": "work",
+            "value": "kc-wizard-test@acme.test",
+            "primary": true
+          }
+        ],
+        "locale": "en-US",
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User"
+        ],
+        "userName": "kc-wizard-test@acme.test",
+        "externalId": "00u19icxvnnwuc1GY698",
+        "displayName": "KC Wizard Test",
+        "id": "scim_user_01MA2GY2PEQCB1KYSN8PCA2TGP",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-17T17:31:25.240Z",
+          "lastModified": "2026-12-17T17:31:25.426Z"
+        },
+        "title": "SCIM Capture QA",
+        "groups": [
+          {
+            "value": "scim_group_01MA2GZ6ERT536C59BBW1D7QT0",
+            "display": "SCIM Capture Engineering"
+          }
+        ]
+      }
+    },
+    {
+      "step": "rename group in Okta (sent twice, 20 s apart)",
+      "status": 204,
+      "method": "PATCH",
+      "path": "/scim/v2.0/{external_key}/Groups/scim_group_01MA2GZ6ERT536C59BBW1D7QT0",
+      "userAgent": "Okta SCIM Client 1.0.0",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "replace",
+            "value": {
+              "id": "scim_group_01MA2GZ6ERT536C59BBW1D7QT0",
+              "displayName": "SCIM Capture Platform"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "step": "remove user from the assigned group (unassign)",
+      "status": 200,
+      "method": "PATCH",
+      "path": "/scim/v2.0/{external_key}/Users/scim_user_01MA2GY2PEQCB1KYSN8PCA2TGP",
+      "userAgent": "Okta SCIM Client 1.0.0",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "replace",
+            "value": {
+              "active": false
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "events": [
+    {
+      "object": "event",
+      "id": "event_01MA2GY302XQPMZJHDSBZ65ERJ",
+      "event": "dsync.user.created",
+      "data": {
+        "id": "directory_user_01MA2GY2W133K8HR4ND60MCXJ1",
+        "name": "KC Wizard Test",
+        "role": {
+          "slug": "member"
+        },
+        "email": "kc-wizard-test@acme.test",
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "state": "active",
+        "emails": [],
+        "idp_id": "00u19icxvnnwuc1GY698",
+        "object": "directory_user",
+        "username": null,
+        "job_title": null,
+        "last_name": "Test",
+        "created_at": "2026-12-17T17:31:25.426Z",
+        "first_name": "KC Wizard",
+        "updated_at": "2026-12-17T17:31:25.426Z",
+        "directory_id": "directory_01MA2GK8WSFDMJHJ003TQJTJRF",
+        "raw_attributes": {},
+        "organization_id": "org_01MA2GJNADBQZ1GJZPVBC9XCN9",
+        "custom_attributes": {}
+      },
+      "created_at": "2026-12-17T17:31:25.570Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2GY32EN2CED8407N6D6JQS",
+      "event": "dsync.activated",
+      "data": {
+        "id": "directory_01MA2GK8WSFDMJHJ003TQJTJRF",
+        "name": "TwerkOS SCIM Okta",
+        "type": "okta scim v2.0",
+        "state": "active",
+        "object": "directory",
+        "domains": [],
+        "created_at": "2026-12-17T17:25:31.152Z",
+        "updated_at": "2026-12-17T17:31:25.342Z",
+        "external_key": "{external_key}",
+        "organization_id": "org_01MA2GJNADBQZ1GJZPVBC9XCN9"
+      },
+      "created_at": "2026-12-17T17:31:25.646Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2GZ6P6WC83QVFEVJ58WS5E",
+      "event": "dsync.group.user_added",
+      "data": {
+        "user": {
+          "id": "directory_user_01MA2GY2W133K8HR4ND60MCXJ1",
+          "name": "KC Wizard Test",
+          "role": {
+            "slug": "member"
+          },
+          "email": "kc-wizard-test@acme.test",
+          "roles": [
+            {
+              "slug": "member"
+            }
+          ],
+          "state": "active",
+          "emails": [],
+          "idp_id": "00u19icxvnnwuc1GY698",
+          "object": "directory_user",
+          "username": null,
+          "job_title": null,
+          "last_name": "Test",
+          "created_at": "2026-12-17T17:31:25.426Z",
+          "first_name": "KC Wizard",
+          "updated_at": "2026-12-17T17:31:25.426Z",
+          "directory_id": "directory_01MA2GK8WSFDMJHJ003TQJTJRF",
+          "raw_attributes": {},
+          "organization_id": "org_01MA2GJNADBQZ1GJZPVBC9XCN9",
+          "custom_attributes": {}
+        },
+        "group": {
+          "id": "directory_group_01MA2GZ6GMBKJRTS6YQ06YNVR4",
+          "name": "SCIM Capture Engineering",
+          "idp_id": "SCIM Capture Engineering",
+          "object": "directory_group",
+          "created_at": "2026-12-17T17:32:01.934Z",
+          "updated_at": "2026-12-17T17:32:01.934Z",
+          "directory_id": "directory_01MA2GK8WSFDMJHJ003TQJTJRF",
+          "raw_attributes": {},
+          "organization_id": "org_01MA2GJNADBQZ1GJZPVBC9XCN9"
+        },
+        "directory_id": "directory_01MA2GK8WSFDMJHJ003TQJTJRF"
+      },
+      "created_at": "2026-12-17T17:32:02.118Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2GZ78DM48Z8M5SA9W0R33Q",
+      "event": "dsync.group.created",
+      "data": {
+        "id": "directory_group_01MA2GZ6GMBKJRTS6YQ06YNVR4",
+        "name": "SCIM Capture Engineering",
+        "idp_id": "SCIM Capture Engineering",
+        "object": "directory_group",
+        "created_at": "2026-12-17T17:32:01.934Z",
+        "updated_at": "2026-12-17T17:32:01.934Z",
+        "directory_id": "directory_01MA2GK8WSFDMJHJ003TQJTJRF",
+        "raw_attributes": {
+          "schemas": [
+            "urn:ietf:params:scim:schemas:core:2.0:Group"
+          ],
+          "displayName": "SCIM Capture Engineering"
+        },
+        "organization_id": "org_01MA2GJNADBQZ1GJZPVBC9XCN9"
+      },
+      "created_at": "2026-12-17T17:32:02.701Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2H23RXE894Z95RVKPT8J5A",
+      "event": "dsync.user.updated",
+      "data": {
+        "id": "directory_user_01MA2GY2W133K8HR4ND60MCXJ1",
+        "name": "KC Wizard Test",
+        "role": {
+          "slug": "member"
+        },
+        "email": "kc-wizard-test@acme.test",
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "state": "active",
+        "emails": [],
+        "idp_id": "00u19icxvnnwuc1GY698",
+        "object": "directory_user",
+        "username": null,
+        "job_title": null,
+        "last_name": "Test",
+        "created_at": "2026-12-17T17:31:25.426Z",
+        "first_name": "KC Wizard",
+        "updated_at": "2026-12-17T17:33:37.247Z",
+        "directory_id": "directory_01MA2GK8WSFDMJHJ003TQJTJRF",
+        "raw_attributes": {},
+        "organization_id": "org_01MA2GJNADBQZ1GJZPVBC9XCN9",
+        "custom_attributes": {},
+        "previous_attributes": {}
+      },
+      "created_at": "2026-12-17T17:33:37.437Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2H2QVCAENCN71ZPXB9T7KT",
+      "event": "dsync.group.updated",
+      "data": {
+        "id": "directory_group_01MA2GZ6GMBKJRTS6YQ06YNVR4",
+        "name": "SCIM Capture Platform",
+        "idp_id": "SCIM Capture Engineering",
+        "object": "directory_group",
+        "created_at": "2026-12-17T17:32:01.934Z",
+        "updated_at": "2026-12-17T17:33:57.771Z",
+        "directory_id": "directory_01MA2GK8WSFDMJHJ003TQJTJRF",
+        "raw_attributes": {},
+        "organization_id": "org_01MA2GJNADBQZ1GJZPVBC9XCN9",
+        "previous_attributes": {
+          "name": "SCIM Capture Engineering"
+        }
+      },
+      "created_at": "2026-12-17T17:33:57.996Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2H35Z7ZFGH2G9W2D3GQM13",
+      "event": "dsync.user.deleted",
+      "data": {
+        "id": "directory_user_01MA2GY2W133K8HR4ND60MCXJ1",
+        "name": "KC Wizard Test",
+        "role": {
+          "slug": "member"
+        },
+        "email": "kc-wizard-test@acme.test",
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "state": "active",
+        "emails": [],
+        "idp_id": "00u19icxvnnwuc1GY698",
+        "object": "directory_user",
+        "username": null,
+        "job_title": null,
+        "last_name": "Test",
+        "created_at": "2026-12-17T17:31:25.426Z",
+        "first_name": "KC Wizard",
+        "updated_at": "2026-12-17T17:34:11.939Z",
+        "directory_id": "directory_01MA2GK8WSFDMJHJ003TQJTJRF",
+        "raw_attributes": {},
+        "organization_id": "org_01MA2GJNADBQZ1GJZPVBC9XCN9",
+        "custom_attributes": {}
+      },
+      "created_at": "2026-12-17T17:34:12.455Z",
+      "context": {}
+    }
+  ]
+}

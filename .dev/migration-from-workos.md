@@ -246,6 +246,11 @@ findings change that:
   API domain that existed before the directory was created. Those can migrate with no IdP change.
   Directories on `api.workos.com` need the base URL changed, and nothing else.
 
+One exception, found on a WorkOS Entra ID directory the same day: WorkOS preselects **OAuth client
+credentials** as the authentication method for new Entra directories. TwerkOS does not offer that
+method yet, so an Entra directory that kept it changes its Tenant URL and moves to a bearer token
+in Entra (plan §7.4, §12).
+
 TwerkOS still has no Directory Sync API (501) until that plan is built.
 
 ## Bulk migration and sync

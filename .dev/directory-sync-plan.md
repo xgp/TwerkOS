@@ -81,7 +81,7 @@ D-1 is the one that most changes the design; it is the only one that touches key
 | D-3 | What happens when the IdP sends `active: false`, or deletes a user? | **As WorkOS does by default for environments made after 19 Oct 2023:** the directory user is deleted (`dsync.user.deleted`), the membership is deactivated (`organization_membership.updated`, status `inactive`) and the user's sessions in that organization are revoked. The Keycloak user is not disabled (today a SCIM `active:false` disables it realm-wide). An environment setting `dsync-inactive-users` = `delete` (default) or `keep` (state `inactive`, `dsync.user.updated`) covers WorkOS's "custom management flow" |
 | D-4 | Does the SCIM endpoint accept the IdP's existing WorkOS token by checking it against WorkOS (§7.3)? | **Yes, for migrated directories only, until the migration is finished plus 14 days** (same window as O-9 of the migration plan). A token WorkOS accepts is stored as an Argon2id hash. Nothing is written to WorkOS: the check is one `GET /Users?count=1` on the directory's WorkOS SCIM URL |
 | D-5 | Who can manage directories in the admin UI? | **The SSO connections area** (`view_identity_providers` / `manage_identity_providers`), plus `manage_users` for deleting a directory, which removes memberships' `directory_managed` flags |
-| D-6 | Directory `type` for directories made in TwerkOS | **From the wizard the IT admin used** (`okta scim v2.0`, `azure scim v2.0`, otherwise `generic scim v2.0`), corrected from the IdP's `User-Agent` on the first request if Phase 0.8 shows that is reliable. The admin UI can change it |
+| D-6 | Directory `type` for directories made in TwerkOS | **From the wizard the IT admin used** (`okta scim v2.0`, `azure scim v2.0`, otherwise `generic scim v2.0`), corrected to `okta scim v2.0` when the first request carries Okta's `User-Agent` (`Okta SCIM Client 1.0.0`, Phase 0.8). Entra ID sent none that WorkOS recorded, so the wizard is the only source for `azure scim v2.0`. The admin UI can change it |
 | D-7 | How are the SCIM resource ids the IdP holds carried over? | **Read from WorkOS's own SCIM endpoint with the directory's token** (§7.3). Phase 0.2 showed they are `scim_user_…`/`scim_group_…`, which the REST API does not expose. This covers WorkOS's own "migrated" directories too. Without the token the ids cannot be read, and the IdP re-matches users on a full sync (§7.4) |
 
 ## 4. What the building blocks do
@@ -190,7 +190,18 @@ Summarised from the research notes; the details are in §6 and §7.
   on `api.workos.com`. **The segment is the directory's `external_key`** (Phase 0.1), which
   `GET /directories/{id}` returns.
 - **`idp_id` is the SCIM `externalId`.** Filters WorkOS supports: `userName eq`, `externalId eq`,
-  groups `displayName eq`.
+  groups `displayName eq`. Okta sends no `externalId` for groups; WorkOS then sets the group's
+  `idp_id` to its `displayName` (Phase 0.8).
+- **An `azure scim v2.0` directory refuses a user whose `externalId` is not a GUID**: 400,
+  `scimType` `invalidValue`, "externalId must be a Microsoft Entra object ID (a GUID) for Azure
+  SCIM v2.0 directories." Entra's default mapping sends `mailNickname`, so every working WorkOS
+  Entra directory has been remapped to `externalId` ← `objectId`, and `idp_id` is the Entra object
+  ID (Phase 0.8).
+- **Reactivation mints a new directory user.** `active: false` deletes the directory user
+  (`dsync.user.deleted`). A later `active: true` on the same SCIM id gives a new
+  `directory_user_…` id and `dsync.user.created` (Phase 0.8, Entra).
+- **Entra directories have two authentication methods** in the dashboard: bearer token, and OAuth
+  client credentials, which is the one preselected (§12).
 - **Directory Provisioning** creates AuthKit users and memberships with `directory_managed: true`,
   maps groups to roles (highest priority wins, or all with multiple roles), copies
   `custom_attributes` to the membership, deactivates memberships and revokes sessions on
@@ -282,6 +293,14 @@ directories of several organizations.
   `additionalProperties`, serialised). On `PATCH`, TwerkOS applies the operations to `RAW` itself
   (`scim/ScimPatch`, RFC 7644 §3.5.2 paths including value filters such as
   `emails[type eq "work"].value` and the enterprise extension's URN-prefixed paths).
+- **What the IdPs send** (Phase 0.8, `captures/dsync/okta-to-workos.json` and
+  `entra-to-workos.json`). Okta changes a profile with a full `PUT` that echoes `id`, `meta` and
+  `groups` from the last response; deactivates with a pathless `replace` of `{active: false}`;
+  renames a group with a pathless `replace` of `{id, displayName}`. Entra ID sends one operation per
+  attribute, capitalised (`Add`, `Replace`), with `active` as the string `"True"`/`"False"`, and the
+  enterprise extension by URN path. `ScimPatch` treats `op` case-insensitively, accepts pathless
+  operations whose value is an object, and reads `"True"`/`"False"` as booleans; read-only
+  attributes in a `PUT` (`id`, `meta`, `groups`) are ignored.
 - **What Metatavu sees.** TwerkOS passes on only the operations whose path Metatavu stores (§4.1),
   so Entra ID's default PATCHes no longer fail with 400. The rest live in `RAW` only. `active` is
   never passed on (D-3).
@@ -306,8 +325,9 @@ directories of several organizations.
 
 | SCIM request | TwerkOS | Phase Two / Metatavu |
 |---|---|---|
-| `POST /Users` | Mint the id, store `RAW` | Creates the Keycloak user (grants `scim-managed`), adds the membership, links the IdP when `SCIM_LINK_IDP` |
-| `POST` for someone already a member and directory user in state `inactive`/deleted | Reactivate the row and the membership | Not called (its create would answer 409) |
+| `POST /Users` | Mint the id, store `RAW`. For an `azure scim v2.0` directory, refuse a non-GUID `externalId` with WorkOS's 400 | Creates the Keycloak user (grants `scim-managed`), adds the membership, links the IdP when `SCIM_LINK_IDP` |
+| `POST` for someone already a member and directory user in state `inactive`/deleted | Reactivate the membership; a deleted row gets a new `directory_user_…` id, as WorkOS does | Not called (its create would answer 409) |
+| `active: true` (PUT or PATCH) on a deleted directory user | The SCIM id stays; a new `directory_user_…` id and `dsync.user.created` (WorkOS, Phase 0.8); the membership is reactivated | Not told |
 | `PUT`, `PATCH` | Update `RAW`, recompute fields; strip `active` and unstored paths | Updates the stored attributes |
 | `active: false` (PUT or PATCH) | D-3: delete the row or set it `inactive`; deactivate the membership; revoke the organization's sessions | Not told: the Keycloak user stays enabled |
 | `DELETE /Users/{id}` | As `active: false` with `delete` | Not called: the membership stays, inactive, as WorkOS keeps it |
@@ -468,7 +488,7 @@ Remove `directories`, `directory_users` and `directory_groups` from `not-impleme
 | Group-to-role mapping table | **No API.** Inferred: for each group, the role every one of its members holds when they are all in no other mapped group. The tracker lists inferred mappings for the operator to confirm |
 | The bearer token (`se_…`) | **Never exported.** Learned three ways (§7.3) |
 | The base URL | **Only on a custom API domain that moves with DNS.** `api.workos.com` cannot be redirected |
-| OAuth client-credentials setup | **No** (secret not exported, and out of scope) |
+| OAuth client-credentials setup | **No.** The client secret is not exported, and TwerkOS does not offer the method yet (§12). WorkOS preselects it for new Entra directories, so a migrated Entra directory that uses it changes authentication in Entra (Tenant URL, then bearer token) as well as the base URL |
 
 ### 7.2 Import and sync
 
@@ -537,6 +557,7 @@ and the customer must not delete the WorkOS directory before its tracker row say
 |---|---|---|---|
 | On a custom domain that moves to TwerkOS with DNS | Learned (§7.3, 1 or 3) | **None** | Zero: TwerkOS serves `/scim/v2.0/{external_key}` (Phase 0.1) and maps the SCIM ids with the token |
 | `api.workos.com` | Learned (1 or 3) | **Base URL only** | One field; no re-provisioning, because the SCIM ids are mapped and `externalId` is kept |
+| Any | Entra directory on OAuth client credentials | Base URL and authentication method (bearer token); the SCIM ids are mapped if the operator reads them with a bearer token generated for the WorkOS directory | Until TwerkOS offers OAuth client credentials (§12) |
 | `api.workos.com` or custom domain | Not learned in time | Base URL, a new token, and a full sync from the IdP | The SCIM ids cannot be read without the token. Okta and Entra match existing users by `userName`/`externalId` on a full sync; TwerkOS answers both filters (§5.3.3) |
 
 Directories set up before the customer added a custom API domain are on `api.workos.com` even if
@@ -660,6 +681,9 @@ per D-5; `SupportViewerWritesTest` covers the new write routes.
   result in `conformance/evidence/`. Needs the owner (§12).
 - **Okta's SCIM 2.0 spec and CRUD test files** (developer.okta.com/standards/SCIM/SCIMFiles/), run
   in Runscope/BlazeMeter or ported to a `node:test` suite under `conformance/scim/`.
+- **IdP fixtures** (Phase 0.8): `captures/dsync/okta-to-workos.json` and `entra-to-workos.json`
+  hold the requests Okta and Entra ID sent WorkOS, and what WorkOS answered and emitted. Replay
+  each as a case in `ScimProvisioningTest` and compare TwerkOS's events with WorkOS's.
 - **Real IdPs:** the owner's Okta and Entra ID tenants (`needs-owner.md` §1–2) provision a
   directory end to end, including group push and deprovision, against the local stack through the
   owner's Cloudflare tunnel to `http://localhost:8080` (the environment's
@@ -697,7 +721,7 @@ Each phase ends with its tests green and a `progress.md` entry.
 | 0.5 | Overriding the user and group methods and rewriting response entities covers every body Metatavu returns (ids, `meta.location`, list resources, `Location` header) | Same spike | §5.3.1 |
 | 0.6 | The admin events SCIM sends reach `ext-event-workos`, and their resource paths | Same spike | §5.7 |
 | 0.7 | WorkOS `scim-bridge` demo mode can act as an IdP against a TwerkOS directory | Run it locally | §10.3 |
-| 0.8 | Okta's and Entra ID's `User-Agent` on SCIM requests | The owner's tenants, or their documentation | D-6 |
+| 0.8 | **Done 17 Dec 2026.** What Okta and Entra ID send, and their `User-Agent` | An Okta SCIM 2.0 app and an Entra ID non-gallery app provisioning to WorkOS directories of type `okta scim v2.0` and `azure scim v2.0`; requests read from each directory's Logs tab. Okta: `User-Agent` `Okta SCIM Client 1.0.0`, `PUT` for changes, no group `externalId`. Entra: no `User-Agent` recorded, a GUID `externalId` required by WorkOS, capitalised ops and string booleans, one member per group PATCH, reactivation gives a new directory user id. Captures in `captures/dsync/okta-to-workos.json`, `entra-to-workos.json` | D-6, §4.4, §5.3, §7.4, §10.3 |
 | 0.9 | A base image with keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2; otherwise replace the two jars in `Dockerfile` and `stack/Dockerfile` | `docker run … ls /opt/keycloak/providers` on the newest `phasetwo-keycloak` tag | Phase 1 |
 
 ### Phase 1: foundations
@@ -784,6 +808,11 @@ Each phase ends with its tests green and a `progress.md` entry.
   `ComponentScimConfig` carry provider-defined keys explicitly.
 - idp-wizard: read the SCIM endpoint URL from the server instead of building it, so the wizard
   shows `/scim/v2.0/{external_key}`.
+
+- **OAuth client credentials is WorkOS's preselected method for Entra directories** (Phase 0.8).
+  Every Entra directory that kept it is outside zero-touch migration until TwerkOS offers it (§7.4).
+  The import step records each directory's method if the API shows it, and the tracker counts them;
+  if many directories use it, OAuth client credentials moves from later work into this plan.
 
 **Later work.** OAuth client-credentials SCIM authentication (Metatavu's `EXTERNAL_JWT` with the
 environment as issuer and a client per directory, or `KEYCLOAK` mode); Google Workspace and HRIS

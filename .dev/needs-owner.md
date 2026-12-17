@@ -378,9 +378,25 @@ delete or fill roles such as `admin`.
 
   The directory is kept for the migration rehearsal. Its two test users were deprovisioned; one
   group, "Engineering", remains.
+- **Okta and Entra ID provisioning runs against WorkOS: done (2026-12-17).** The owner signed in to
+  both consoles and pasted each directory's token into the IdP; the agent did the rest:
+  - WorkOS organizations "TwerkOS SCIM Okta" (directory type `okta scim v2.0`) and "TwerkOS SCIM
+    Entra" (`azure scim v2.0`, bearer token), tokens in `local/workos-scim-okta.token` and
+    `local/workos-scim-entra.token`, untracked;
+  - in Okta, the app "TwerkOS SCIM capture (WorkOS)", the group "SCIM Capture Platform" (renamed
+    during the run) and its push; the test user was unassigned and is deactivated in WorkOS;
+  - in Entra ID, the non-gallery app "TwerkOS SCIM capture (WorkOS)" with `externalId` remapped to
+    `objectId` (WorkOS requires a GUID), scope "all users and groups" with provisioning **off**
+    (only on-demand runs send anything), and the security group "SCIM Capture Engineering" (Alice
+    Smith, KC Wizard Test);
+  - answered Phase 0.8 (plan §11; captures in `captures/dsync/`).
+
+  All of it is test data and can be deleted after the TwerkOS runs below, which reuse the two apps
+  with a new Tenant URL and token.
 - **Okta and Entra ID provisioning runs** against a deployed TwerkOS environment (the tenants of §1–2):
   - Okta's "SCIM 2.0 Test App (OAuth Bearer Token)";
-  - an Entra ID non-gallery app with the default attribute mapping;
+  - an Entra ID non-gallery app, once with Entra's default attribute mapping (`externalId` ←
+    `mailNickname`) and once with WorkOS's (`objectId`);
   - in both, push users and a group, then deprovision.
 
   The public URL is the owner's Cloudflare tunnel to `http://localhost:8080`
