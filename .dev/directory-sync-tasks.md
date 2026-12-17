@@ -21,16 +21,19 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
-- P2.7a (D-93): `scim/ScimUsers` (made per request with Metatavu's user attributes) holds
-  `create`, `update`, `patch` and `listByExternalId`; every write goes through
-  `DirectoryUsers.write(orgId, userId, raw)`. `active` is already in `RAW` but changes nothing yet:
-  P2.7b reads it with `ScimPatch.active(raw)` after the write (PUT, PATCH, and a create with
-  `active: false`) and adds D-3 there; `DELETE` still goes to Phase Two (removes the membership).
-  `idpIdTaken` counts every row: P2.7b must decide whether a deleted or `inactive` row still holds
-  its `externalId` (a re-create by the IdP after deprovisioning should reactivate, not 409). The live
-  check of WorkOS's answer to a duplicate `externalId` was not made (approval); a run that may call
-  live WorkOS should create two users with one `externalId` in the generic test directory and
-  correct D-93 if WorkOS accepts it. No test reads `RAW` directly yet (no reader until P2.9/P4).
+- P2.7b (D-94): `WOS_DIRECTORY_USER.STATE` has two internal values besides `active`/`inactive`:
+  `deleted` (deactivated with `delete`; the WorkOS API must hide it, as `GET /directory_users` does
+  on WorkOS) and `removed` (SCIM `DELETE`; hidden everywhere). P4's lists and gets show only
+  `active` and `inactive` rows. P2.9 emits from the transitions in `ScimUsers` (`lifecycle`,
+  `delete`, `createAgain`): `dsync.user.deleted` when a row becomes `deleted` or `removed` (not
+  from `inactive`/`deleted` again), `dsync.user.created` when `DirectoryUsers.reactivate` or
+  `recreate` returns a new row, `dsync.user.updated` for `keep`. `Members.setStatus(org, user,
+  active)` already emits `organization_membership.updated`. The new `directory_user_…` id on
+  reactivation is untested until there is a reader (P2.9's events or P4). The probe
+  `stack/scripts/workos-live/probe-dsync-lifecycle.mjs` can be extended for more ground truth.
+- P2.7a (D-93): `scim/ScimUsers` (made per request with Metatavu's user attributes) holds the user
+  writes; every write goes through `DirectoryUsers.write(orgId, userId, raw)`. No test reads `RAW`
+  directly yet (no reader until P2.9/P4).
 - P2.6 (D-92): `DirectoryUsers.fields(entity)` gives `idp_id` … `custom_attributes` in WorkOS's
   order (`state` and `raw_attributes` go between `emails` and `custom_attributes`: P2.9/P4 insert
   them). No test reads the stored `CUSTOM_ATTRIBUTES` yet: `DsyncPayloadsTest` or
@@ -57,11 +60,9 @@ Short facts a later run needs and the code does not say (newest first). Move any
   the 10-minute default (the first P2.1 run was killed at the limit). The database matrix runs
   without the profile as `mvn test -Dinclude.integration=true -Dtest='PostgresCompatibilityTest,
   MySqlCompatibilityTest,MariaDbCompatibilityTest'` (about 6 minutes).
-- P2.1 (D-86): `WOS_DIRECTORY_USER` has no unique index on `IDP_ID`; the SCIM write refuses a
-  second user with the same `externalId` (P2.7a). P2.7b decides how a deleted directory user is kept (a removed row, or a fourth `STATE`) so that a later
-  `active: true` can find it by SCIM id, and adds rows to `DirectoryCleanupTest`. No
-  `WorkOSEntityProvider`-listed table needs extra realm cleanup: the listener deletes every listed
-  entity by `realmId`.
+- P2.1 (D-86): `WOS_DIRECTORY_USER` has no unique index on `IDP_ID`, and duplicates are allowed
+  (D-94). No `WorkOSEntityProvider`-listed table needs extra realm cleanup: the listener deletes
+  every listed entity by `realmId`.
 - P1.5: the stack (`twerkos-keycloak-1`) still runs a server started before P1.3: none of P1.2 to
   P1.4 has run there. `bin/poc up` needed approval in an unattended run. The first run that may
   restart it should check the log for `Organization SCIM server provider: twerkos` and `Turned on
@@ -189,7 +190,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   fallback removed, checked); `ScimIdsTest` 4/4 (setting refused/accepted, create with mappings);
   `ScimPatchTest`, `WorkOSAdminResourceTest`, `ScimRoutingTest`, `DirectoryCleanupTest`,
   `ScimAuthTest`, `DirectoriesTest`, `DirectoriesUnitTest`: 54/0 in all. Full suite not run.
-- [~] **P2.7** Writes (§5.3.3): create, PUT, PATCH split, `active` (D-3 delete/keep, sessions,
+- [x] **P2.7** Writes (§5.3.3): create, PUT, PATCH split, `active` (D-3 delete/keep, sessions,
   no realm-wide disable), DELETE, reactivation with a new `directory_user_…` id, the azure GUID
   rule, `externalId eq` and `userName eq` filters answered before Metatavu. Check:
   `ScimProvisioningTest` replaying `captures/dsync/okta-to-workos.json` and `entra-to-workos.json`;
@@ -208,14 +209,21 @@ Short facts a later run needs and the code does not say (newest first). Move any
     `DirectoryTokensTest`, `DirectoryCleanupTest`, `ScimPatchTest`, `DirectoryUserFieldsTest`,
     `DirectoriesUnitTest`, `ScimProviderOrderTest`, `ScimRealmSetupTest` with it: 51/0. Full suite
     not run (no shared code touched).
-  - [~] **P2.7b** D-3: `active:false` (PUT or PATCH) and `DELETE` delete the row or set it
+  - [x] **P2.7b** D-3: `active:false` (PUT or PATCH) and `DELETE` delete the row or set it
     `inactive` (`dsync-inactive-users`), deactivate the membership, revoke the organization's
     sessions; `active:true` or a create on a deleted directory user mints a new
     `directory_user_…` id; replay of `okta-to-workos.json` and `entra-to-workos.json`;
     `DirectoryCleanupTest`'s three cases with a directory user row.
-    Approach: live probe first (`probe-dsync-lifecycle.mjs`); rows kept with states `deleted`
-    (deactivated, SCIM still shows it) and `removed` (SCIM `DELETE`, 404 after); membership through
-    `Members.setStatus`.
+    — 0e58abf: D-94 from a live probe (duplicate `externalId` accepted, D-93's 409 withdrawn;
+    deactivated users still SCIM resources; `DELETE` then 404; create after it new ids);
+    `ScimProvisioningTest` 4/4 (Entra's `"False"`/`"True"` and Okta's pathless deactivation, DELETE,
+    create after DELETE, `keep`; 3 fail with `lifecycle` disabled, checked); with `ScimIdsTest`,
+    `ScimRoutingTest`, `ScimProviderOrderTest` (DELETE now keeps the membership), `ScimAuthTest`,
+    `DirectoriesTest`, `DashboardDirectoriesTest`, `DirectoryTokensTest`, `DirectoryCleanupTest`,
+    `ScimPatchTest`, `DirectoryUserFieldsTest`, `DirectoriesUnitTest`, `ScimRealmSetupTest`,
+    `DashboardOrganizationsTest`, `WorkOSApiTest`, `WorkOSAdminResourceTest`, `FoundationsTest`:
+    89/0. Not done: the new `directory_user_…` id is not observable until P2.9/P4 (no reader);
+    `DirectoryCleanupTest` row assertions moved to P4.1. Full suite not run.
 - [ ] **P2.8** Memberships: `workos.directory_managed`, `workos.directory_id`; `Directory.membershipJson`;
   422 `organization_membership_directory_managed` on delete; the listener's
   `organizations/{id}/members[/{uid}]` path (Phase 0.6). Check: container tests and the events.
@@ -237,7 +245,8 @@ Short facts a later run needs and the code does not say (newest first). Move any
 ## Phase 4: WorkOS API (§11 Phase 4)
 
 - [ ] **P4.1** `DirectoriesResource`: list (filters, paging), get, delete, `POST …/sync` 501,
-  field order (§6). Check: `DirectoryApiTest`.
+  field order (§6). Check: `DirectoryApiTest`; `DirectoryCleanupTest`'s three cases assert the
+  directory user is gone (moved from P2.7b, which had no reader).
 - [ ] **P4.2** Directory users and groups routes, current and deprecated. Check: `DirectoryApiTest`.
 - [ ] **P4.3** Flip the 501 checks (`WorkOSApiTest.unsupportedOperationsSaySo` and §10.4's list).
 - [ ] **P4.4** Acceptance: `conformance/tests/directory-sync.test.mjs` (Node 12.3.0 and 12.4.0),
@@ -288,6 +297,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-17 P2.7b 0e58abf: SCIM deactivation and DELETE act on the directory user and membership, externalId not unique (D-94, live probe); ScimProvisioningTest 4/4, related SCIM, directory and membership tests 89/0.
 - 2026-12-17 P2.7a 2a46c03: P2.7 split; SCIM user writes keep RAW, Metatavu sees only what it stores (D-93); ScimProvisioningTest 2/2, related SCIM and directory tests 51/0.
 - 2026-12-17 P2.6 829ac50: directory user fields and custom attributes from RAW (D-92); DirectoryUserFieldsTest 9/9, related SCIM and config tests 54/0.
 - 2026-12-17 P2.5 b7ca297: SCIM user ids and meta from WOS_DIRECTORY_USER rows (D-91); ScimIdsTest 3/3, related SCIM and directory tests green.
