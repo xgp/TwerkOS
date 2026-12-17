@@ -202,6 +202,8 @@ Stop the two apps with Ctrl-C, and delete the `twerkos-demo` folder.
 
 ## Next
 
+- Tutorials for your own app's SDK: [AuthKit Next.js](tutorial-nextjs.md), [Node.js](tutorial-node.md),
+  [Python](tutorial-python.md) and [Go](tutorial-go.md).
 - [docker.md](docker.md): run the same image in production, with Postgres and your own hostnames.
 - [templates.md](templates.md): write your own environment template.
 - [supported-operations.md](supported-operations.md): the WorkOS API operations TwerkOS answers.

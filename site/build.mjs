@@ -20,9 +20,18 @@ const SITE_URL = process.env.SITE_URL ?? 'https://twerk.dev/';
 const GROUPS = [
   ['Start', ['quickstart']],
   ['Migrate from WorkOS', ['migrating-from-workos', 'migration-connection-file']],
+  ['Tutorials', ['tutorial-nextjs', 'tutorial-node', 'tutorial-python', 'tutorial-go']],
   ['Run it', ['deploy', 'production', 'docker', 'templates']],
   ['Reference', ['supported-operations', 'not-implemented', 'admin-ui-differences', 'data-model']],
 ];
+
+/** A shorter sidebar label for docs whose title is long. */
+const NAV_TITLE = {
+  'tutorial-nextjs': 'AuthKit Next.js',
+  'tutorial-node': 'Node.js (Express)',
+  'tutorial-python': 'Python (Flask)',
+  'tutorial-go': 'Go (net/http)',
+};
 
 /** The pages in site/pages/, in the order of the footer, the "Compare" links and llms.txt. A page not listed is still built, last. */
 const PAGE_ORDER = ['workos-alternative', 'twerkos-vs-workos', 'keycloak-vs-workos'];
@@ -32,6 +41,10 @@ const DOC_ABOUT = {
   'quickstart': 'Run TwerkOS on a laptop in about ten minutes: one docker run, the admin UI, a plain OpenID Connect app and WorkOS\'s AuthKit example on the unchanged SDK.',
   'migrating-from-workos': 'Move one WorkOS environment into TwerkOS with every ID kept: what moves and what does not, the steps, passwords, apps, SSO connections and cutover.',
   'migration-connection-file': 'The file that gives each imported SSO connection its IdP details, which the WorkOS API does not return, and its JSON Schema.',
+  'tutorial-nextjs': 'Run WorkOS\'s AuthKit Next.js example against TwerkOS by changing its environment variables, in about ten minutes.',
+  'tutorial-node': 'An Express app on @workos-inc/node against TwerkOS: AuthKit sign-in and lists of organizations and users, with the SDK\'s apiHostname option.',
+  'tutorial-python': 'A Flask app on the workos Python SDK against TwerkOS, with WORKOS_BASE_URL as the only change.',
+  'tutorial-go': 'A net/http app on workos-go v11 against TwerkOS, with workos.WithBaseURL; checked by hand, not certified.',
   'deploy': 'Deploy TwerkOS to Render, Railway, Fly.io or Coolify with the platform\'s Postgres: the files, the costs, the hostname for each environment and the first sign-in.',
   'production': 'Host TwerkOS in production: stateless Keycloak nodes behind a load balancer, one Postgres database, health checks, upgrades and sizing.',
   'docker': 'The TwerkOS container image, its settings and the first start.',
@@ -105,7 +118,7 @@ function sidebar(docs, current) {
     .map(([label, names]) => `<div class="group"><div class="group-label">${escape(label)}</div><ul>${names
       .map((n) => docs.find((d) => d.name === n))
       .filter(Boolean)
-      .map((d) => `<li><a href="${d.name}.html"${d.name === current ? ' aria-current="page"' : ''}>${escape(d.title)}</a></li>`)
+      .map((d) => `<li><a href="${d.name}.html"${d.name === current ? ' aria-current="page"' : ''}>${escape(NAV_TITLE[d.name] ?? d.title)}</a></li>`)
       .join('')}</ul></div>`)
     .join('');
 }
