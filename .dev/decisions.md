@@ -1630,3 +1630,34 @@ its SCIM component, one JSON object each (`id` `directory_token_…`, `hash`, `s
 - **Routes.** `GET`/`POST /dashboard/directories/{id}/tokens` and `DELETE …/tokens/{tokenId}` came
   with P2.3, ahead of the rest of P5.1, so the tests can make tokens. `dsync.token.created` and
   `revoked` come with P2.9.
+
+## D-90 SCIM PATCH on `RAW`: lenient where Okta and Entra ID need it
+
+Directory Sync P2.4 (plan §5.3.2). `scim/ScimPatch` applies RFC 7644 §3.5.2 operations to the IdP's
+view of a resource held as JSON, as pure functions on a copy (all or nothing). Where the RFC is
+strict and the IdPs are not, it follows the IdPs (Phase 0.8, `captures/dsync/`):
+
+- **`op`** in any case; **pathless** `add`/`replace` apply each key of the object value as a path,
+  so Okta's `{active: false}` and `{id, displayName}` work; read-only keys there (`id`, `meta`,
+  `groups`) and `schemas` are skipped. A path naming a read-only attribute answers `mutability`.
+- **Booleans.** `active` and `primary` given as `"True"`/`"False"` are stored as booleans, in a PATCH
+  and in a `POST`/`PUT` body (`ScimPatch.replacement`, which also drops the read-only attributes Okta
+  echoes in its `PUT`).
+- **Value filters** (`eq ne co sw ew gt ge lt le pr`, `and`, `or`, `not`, parentheses). An `add` or
+  `replace` whose filter matches nothing **creates the element** when the filter is made of `eq`
+  tests joined by `and` (`emails[type eq "work"].value` on a user with no email, as Entra ID sends);
+  otherwise `noTarget`. A `remove` that matches nothing changes nothing, as does removing an absent
+  attribute (the IdPs retry).
+- **Complex attributes.** `replace` of a complex attribute keeps the sub-attributes it does not name
+  (§3.5.2.3); a multi-valued attribute without a filter is replaced whole. `add` to a multi-valued
+  attribute does not repeat a value (same `value`, and the same `type` when both have one) and keeps
+  one `primary`. `remove` with a value on a multi-valued path removes those values (Entra ID's
+  member removal).
+- **Enterprise extension.** By URN path or as one object under its URN; schema URNs and attribute
+  names match without regard to case, an existing key keeps its spelling; writing the extension adds
+  its URN to `schemas`; removing its last attribute removes it. Entra ID's `manager` sent as a bare
+  id is stored as `{value: id}`, the schema's form, so `manager_id` (P2.6) reads one place.
+- **Errors.** `ScimPatch.Invalid` carries the `scimType` (`invalidSyntax`, `invalidPath`,
+  `invalidValue`, `noTarget`, `mutability`); P2.7 answers it through Metatavu's `ScimErrors` with
+  400. The PatchOp `schemas` value is not required. Which operations are passed on to Metatavu is
+  P2.7's split.

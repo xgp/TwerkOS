@@ -96,8 +96,10 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   came in on, or 401 for a directory with no credential yet, D-88; checks TwerkOS's directory tokens
   before Phase Two's credential and builds Phase Two's context itself for a directory with tokens
   only, D-89; records each authenticated request and successful write on the directory through
-  `core/Directories`; every other method still Phase Two's) and `WorkOSScimResource` (WorkOS's
-  `/scim/v2.0/{segment}/…`, mounted by `WorkOSRoot#scim`, calling Metatavu's `ScimResources`; D-84).
+  `core/Directories`; every other method still Phase Two's), `WorkOSScimResource` (WorkOS's
+  `/scim/v2.0/{segment}/…`, mounted by `WorkOSRoot#scim`, calling Metatavu's `ScimResources`; D-84)
+  and `ScimPatch` (RFC 7644 PATCH on a resource's JSON, `RAW`, with Okta's and Entra ID's formats,
+  D-90; not yet called: P2.7 wires it).
 - `events/` — `WorkOSEventListenerFactory` (id `ext-event-workos`) and `WorkOSEventListener`.
 - `model/jpa/` — `WorkOSEntityProviderFactory` (id `workos-entity-provider`), `WorkOSEntityProvider`;
   `model/jpa/entity/` — the `Wos*Entity` classes.
@@ -160,7 +162,8 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
 - Unit: `KeysetTest`, `IdsTest`, `JsonTest`, `DomainNamesTest`, `RolesOrderTest`,
   `PasswordPoliciesTest`, `PasswordPolicyProvidersTest`, `RedirectRulesTest`, `AssetsTest`,
   `JwtTemplateTest`, `core/migration/MigrationUnitTest`, `core/DirectoriesUnitTest` (directory
-  state, type, key and request-time rules).
+  state, type, key and request-time rules), `scim/ScimPatchTest` (PATCH on `RAW`, fixtures read
+  from `../.dev/captures/dsync/`).
 - Migration container tests (`migration/`): `BcryptImportTest` (keycloak-bcrypt, Phase 0.1),
   `FoundationsTest`, `ImportTest`, `SyncTest`, `FallbackTest`, `SamlLegacyAcsTest`,
   `TrackerCutoverTest`, on `support/WorkOSStub` (a WorkOS API stand-in following the live behaviour of

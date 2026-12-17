@@ -323,7 +323,8 @@ directories of several organizations.
   attribute, capitalised (`Add`, `Replace`), with `active` as the string `"True"`/`"False"`, and the
   enterprise extension by URN path. `ScimPatch` treats `op` case-insensitively, accepts pathless
   operations whose value is an object, and reads `"True"`/`"False"` as booleans; read-only
-  attributes in a `PUT` (`id`, `meta`, `groups`) are ignored.
+  attributes in a `PUT` (`id`, `meta`, `groups`) are ignored. The lenient rules (an `eq` filter
+  that matches nothing creates the element, Entra ID's bare `manager` id) are D-90.
 - **What Metatavu sees.** TwerkOS passes on only the operations whose path Metatavu stores (§4.1),
   so Entra ID's default PATCHes no longer fail with 400. The rest live in `RAW` only. `active` is
   never passed on (D-3).
