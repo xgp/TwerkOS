@@ -21,6 +21,13 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P2.6 (D-92): `DirectoryUsers.fields(entity)` gives `idp_id` … `custom_attributes` in WorkOS's
+  order (`state` and `raw_attributes` go between `emails` and `custom_attributes`: P2.9/P4 insert
+  them). `CUSTOM_ATTRIBUTES` is written only by `ensure` on create; P2.7 recomputes it on PUT and
+  PATCH with `DirectoryUserFields.customAttributes(raw, users.mappings(component))`. No test reads the
+  stored value yet (no reader until P2.9/P4): `DsyncPayloadsTest` or `DirectoryApiTest` should
+  assert a mapped value end to end. `ScimIds.created` stores `Json.write(User)` as `RAW`, which may
+  carry nulls; P2.7 should store `ScimPatch.replacement(body)` instead.
 - P2.5 (D-91): rows exist now. `core/DirectoryUsers.ensure(orgId, userId, raw, idpId)` makes one on
   every SCIM create (`RAW` = the request, `IDP_ID` = its `externalId`, no uniqueness check yet) and
   on first sight in any user response. `scim/ScimIds` wraps the user methods: `inbound` (null means
@@ -178,12 +185,14 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `ScimRealmSetupTest`, `ScimPatchTest`, `DirectoriesUnitTest`, `DashboardContractTest` 38/0 with
   `ScimIdsTest`. Full suite not run (no shared code touched). Group members still Keycloak IDs
   (P3.2).
-- [~] **P2.6** Directory user fields from `RAW` (§5.3.2): email, names, `idp_id`, `custom_attributes`
+- [x] **P2.6** Directory user fields from `RAW` (§5.3.2): email, names, `idp_id`, `custom_attributes`
   (environment and per-directory mappings), deprecated fields empty. Check:
   `DirectoryUserFieldsTest`.
-  Approach: pure `core/DirectoryUserFields` (fields and mappings) on `ScimPatch.read` (a path's
-  value); the setting `dsync-custom-attributes`; `CUSTOM_ATTRIBUTES` written by
-  `DirectoryUsers.ensure`.
+  — 829ac50: D-92 (custom attributes only through mappings, as the captures show);
+  `DirectoryUserFieldsTest` 9/9 against WorkOS's captured answers (fails with the `userName`
+  fallback removed, checked); `ScimIdsTest` 4/4 (setting refused/accepted, create with mappings);
+  `ScimPatchTest`, `WorkOSAdminResourceTest`, `ScimRoutingTest`, `DirectoryCleanupTest`,
+  `ScimAuthTest`, `DirectoriesTest`, `DirectoriesUnitTest`: 54/0 in all. Full suite not run.
 - [ ] **P2.7** Writes (§5.3.3): create, PUT, PATCH split, `active` (D-3 delete/keep, sessions,
   no realm-wide disable), DELETE, reactivation with a new `directory_user_…` id, the azure GUID
   rule, `externalId eq` and `userName eq` filters answered before Metatavu. Check:
@@ -261,6 +270,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-17 P2.6 829ac50: directory user fields and custom attributes from RAW (D-92); DirectoryUserFieldsTest 9/9, related SCIM and config tests 54/0.
 - 2026-12-17 P2.5 b7ca297: SCIM user ids and meta from WOS_DIRECTORY_USER rows (D-91); ScimIdsTest 3/3, related SCIM and directory tests green.
 - 2026-12-17 P2.4 eb3a4c0: scim/ScimPatch, RFC 7644 PATCH on RAW with Okta's and Entra ID's formats (D-90); ScimPatchTest 12/12.
 - 2026-12-17 P2.3 cf1ba56: directory tokens (D-89), checked before Phase Two's credential; DirectoryTokensTest 2/2, ScimAuthTest 4/4, related SCIM and dashboard tests 27/0.
