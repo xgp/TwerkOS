@@ -116,11 +116,14 @@ Short facts a later run needs and the code does not say (newest first). Move any
   in `WOS_ID_MAP` kind `directory_key`, states `unlinked`/`validating`/`linked`, created by the
   dashboard API or filled on first read after idp-wizard. Check: unit and container tests.
   Split in two: the dashboard route needs `dashboard.yaml`, D-5 permissions and the directory JSON.
-  - [~] **P2.2a** `core/Directories`: keys filled on the first authenticated SCIM request (id,
+  - [x] **P2.2a** `core/Directories`: keys filled on the first authenticated SCIM request (id,
     `external_key`, name, type with the Okta `User-Agent` rule, state, times), `WOS_ID_MAP` kinds
     `directory` and `directory_key` checked against the component on lookup, `linked` on the first
     successful write, `last_request_at` throttled. Check: `DirectoriesTest` (container) and
     `DirectoriesUnitTest`.
+    — 048c69f: D-87; `DirectoriesTest` 5/5 (fails with the fill removed, checked),
+    `DirectoriesUnitTest` 5/5, `DashboardContractTest` 1/1 (new read route
+    `GET /dashboard/organizations/{id}/directory`); full suite (`mvn install`) 169/0.
   - [ ] **P2.2b** Creation in TwerkOS: `POST /dashboard/organizations/{id}/directory` (name, type;
     `manage_identity_providers`, D-5) making the component with Phase Two's keys of §5.5 and
     TwerkOS's (`unlinked`, no token), 409 when the organization has one; `GET
@@ -215,6 +218,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-17 P2.2a 048c69f: P2.2 split; directory keys on the SCIM component, filled on first sight (D-87); DirectoriesTest 5/5, DirectoriesUnitTest 5/5; full suite 169/0.
 - 2026-12-17 P2.1 e12ac55: WOS_DIRECTORY_USER and its cleanup (D-86); DirectoryCleanupTest 3/3; matrix 6/0; full suite 159/0.
 - 2026-12-17 P1.5 f44c4ca: Phase 1 gate; full suite 156/0 after D-85 (migration row lost update); stack not restarted (approval).
 - 2026-12-17 P1.4 0140701: WorkOS's SCIM URL through WorkOSRoot#scim and WorkOSScimResource (D-84); ScimRoutingTest 3/3; full suite 156/0.
