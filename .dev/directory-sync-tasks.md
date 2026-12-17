@@ -21,27 +21,24 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P2.7a (D-93): `scim/ScimUsers` (made per request with Metatavu's user attributes) holds
+  `create`, `update`, `patch` and `listByExternalId`; every write goes through
+  `DirectoryUsers.write(orgId, userId, raw)`. `active` is already in `RAW` but changes nothing yet:
+  P2.7b reads it with `ScimPatch.active(raw)` after the write (PUT, PATCH, and a create with
+  `active: false`) and adds D-3 there; `DELETE` still goes to Phase Two (removes the membership).
+  `idpIdTaken` counts every row: P2.7b must decide whether a deleted or `inactive` row still holds
+  its `externalId` (a re-create by the IdP after deprovisioning should reactivate, not 409). The live
+  check of WorkOS's answer to a duplicate `externalId` was not made (approval); a run that may call
+  live WorkOS should create two users with one `externalId` in the generic test directory and
+  correct D-93 if WorkOS accepts it. No test reads `RAW` directly yet (no reader until P2.9/P4).
 - P2.6 (D-92): `DirectoryUsers.fields(entity)` gives `idp_id` … `custom_attributes` in WorkOS's
   order (`state` and `raw_attributes` go between `emails` and `custom_attributes`: P2.9/P4 insert
-  them). `CUSTOM_ATTRIBUTES` is written only by `ensure` on create; P2.7 recomputes it on PUT and
-  PATCH with `DirectoryUserFields.customAttributes(raw, users.mappings(component))`. No test reads the
-  stored value yet (no reader until P2.9/P4): `DsyncPayloadsTest` or `DirectoryApiTest` should
-  assert a mapped value end to end. `ScimIds.created` stores `Json.write(User)` as `RAW`, which may
-  carry nulls; P2.7 should store `ScimPatch.replacement(body)` instead.
-- P2.5 (D-91): rows exist now. `core/DirectoryUsers.ensure(orgId, userId, raw, idpId)` makes one on
-  every SCIM create (`RAW` = the request, `IDP_ID` = its `externalId`, no uniqueness check yet) and
-  on first sight in any user response. `scim/ScimIds` wraps the user methods: `inbound` (null means
-  answer 404), `created`, `outbound`. P2.7 builds on these: it writes `RAW`/`UPDATED_AT` on PUT and
-  PATCH (the `meta.lastModified` comes from `UPDATED_AT`), refuses a duplicate `externalId`, and
-  decides deletion. Tests read the Keycloak user ID by username
-  (`users().searchByUsername(email, true)`); SCIM responses no longer carry it. Groups still name
-  members by Keycloak ID until P3.2.
-- P2.4 (D-90): `scim/ScimPatch` is pure and unwired. P2.7 uses `ScimPatch.apply(raw, body)` for
-  `RAW` on PATCH (convert Metatavu's `PatchRequest` with `Json.MAPPER.convertValue`; its `op` is a
-  plain String, so `Add`/`Replace` reach TwerkOS), `ScimPatch.replacement(body)` for POST/PUT,
-  `ScimPatch.active(raw)` for D-3, and answers `ScimPatch.Invalid` with Metatavu's
-  `ScimErrors.error(BAD_REQUEST, e.scimType(), e.getMessage())`. The split of what goes on to
-  Metatavu is still P2.7's.
+  them). No test reads the stored `CUSTOM_ATTRIBUTES` yet: `DsyncPayloadsTest` or
+  `DirectoryApiTest` should assert a mapped value end to end.
+- P2.5 (D-91): `scim/ScimIds` wraps the user methods: `inbound` (null means answer 404),
+  `created`, `outbound`; `meta.lastModified` comes from `UPDATED_AT`. Tests read the Keycloak user ID
+  by username (`users().searchByUsername(email, true)`); SCIM responses no longer carry it. Groups
+  still name members by Keycloak ID until P3.2.
 - P2.3 (D-89): tokens live in `core/Directories` (`generateToken`, `addToken(orgId, value,
   source)` for P7.3's `entered`/`workos`, `tokens`, `revokeToken`, `tokenMatches`). P2.9 emits
   `dsync.token.created`/`revoked` from the dashboard routes in `DashboardDirectories` (WorkOS's
@@ -60,9 +57,8 @@ Short facts a later run needs and the code does not say (newest first). Move any
   the 10-minute default (the first P2.1 run was killed at the limit). The database matrix runs
   without the profile as `mvn test -Dinclude.integration=true -Dtest='PostgresCompatibilityTest,
   MySqlCompatibilityTest,MariaDbCompatibilityTest'` (about 6 minutes).
-- P2.1 (D-86): `WOS_DIRECTORY_USER` has no unique index on `IDP_ID`; the SCIM write (P2.7) must
-  refuse a second user with the same `externalId` in a directory. Nothing writes rows yet: P2.7
-  decides how a deleted directory user is kept (a removed row, or a fourth `STATE`) so that a later
+- P2.1 (D-86): `WOS_DIRECTORY_USER` has no unique index on `IDP_ID`; the SCIM write refuses a
+  second user with the same `externalId` (P2.7a). P2.7b decides how a deleted directory user is kept (a removed row, or a fourth `STATE`) so that a later
   `active: true` can find it by SCIM id, and adds rows to `DirectoryCleanupTest`. No
   `WorkOSEntityProvider`-listed table needs extra realm cleanup: the listener deletes every listed
   entity by `realmId`.
@@ -199,13 +195,19 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `ScimProvisioningTest` replaying `captures/dsync/okta-to-workos.json` and `entra-to-workos.json`;
   `DirectoryCleanupTest`'s three cases create a directory user and assert its row is gone.
   Split in two: the writes of `RAW` and what Metatavu sees, then D-3 and reactivation.
-  - [~] **P2.7a** `RAW` on create, PUT and PATCH (`ScimPatch.replacement`/`apply`, nulls dropped),
+  - [x] **P2.7a** `RAW` on create, PUT and PATCH (`ScimPatch.replacement`/`apply`, nulls dropped),
     `IDP_ID`/`CUSTOM_ATTRIBUTES`/`UPDATED_AT` recomputed; the PATCH split (only paths Metatavu
     stores reach it, never `active`; a PATCH with none answers the user without calling it); PUT
     and create never change the Keycloak user's `enabled`; `externalId eq` answered from `IDP_ID`;
     a second user with the same `externalId` refused (409 `uniqueness`); the azure GUID rule.
     Check: `ScimProvisioningTest` (Entra ID's captured PATCHes accepted, `active:false` leaves the
     user enabled, filter, uniqueness, GUID), `ScimIdsTest`, `ScimRoutingTest`.
+    — 2a46c03: D-93 (409 `uniqueness` for a duplicate `externalId`, not checked live);
+    `ScimProvisioningTest` 2/2 (fails with the PATCH split removed: 400, checked), `ScimIdsTest`
+    4/4, `ScimRoutingTest` 3/3; `ScimAuthTest`, `DirectoriesTest`, `DashboardDirectoriesTest`,
+    `DirectoryTokensTest`, `DirectoryCleanupTest`, `ScimPatchTest`, `DirectoryUserFieldsTest`,
+    `DirectoriesUnitTest`, `ScimProviderOrderTest`, `ScimRealmSetupTest` with it: 51/0. Full suite
+    not run (no shared code touched).
   - [ ] **P2.7b** D-3: `active:false` (PUT or PATCH) and `DELETE` delete the row or set it
     `inactive` (`dsync-inactive-users`), deactivate the membership, revoke the organization's
     sessions; `active:true` or a create on a deleted directory user mints a new
@@ -283,6 +285,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-17 P2.7a 2a46c03: P2.7 split; SCIM user writes keep RAW, Metatavu sees only what it stores (D-93); ScimProvisioningTest 2/2, related SCIM and directory tests 51/0.
 - 2026-12-17 P2.6 829ac50: directory user fields and custom attributes from RAW (D-92); DirectoryUserFieldsTest 9/9, related SCIM and config tests 54/0.
 - 2026-12-17 P2.5 b7ca297: SCIM user ids and meta from WOS_DIRECTORY_USER rows (D-91); ScimIdsTest 3/3, related SCIM and directory tests green.
 - 2026-12-17 P2.4 eb3a4c0: scim/ScimPatch, RFC 7644 PATCH on RAW with Okta's and Entra ID's formats (D-90); ScimPatchTest 12/12.
