@@ -21,6 +21,12 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P2.4 (D-90): `scim/ScimPatch` is pure and unwired. P2.7 uses `ScimPatch.apply(raw, body)` for
+  `RAW` on PATCH (convert Metatavu's `PatchRequest` with `Json.MAPPER.convertValue`; its `op` is a
+  plain String, so `Add`/`Replace` reach TwerkOS), `ScimPatch.replacement(body)` for POST/PUT,
+  `ScimPatch.active(raw)` for D-3, and answers `ScimPatch.Invalid` with Metatavu's
+  `ScimErrors.error(BAD_REQUEST, e.scimType(), e.getMessage())`. The split of what goes on to
+  Metatavu is still P2.7's.
 - P2.3 (D-89): tokens live in `core/Directories` (`generateToken`, `addToken(orgId, value,
   source)` for P7.3's `entered`/`workos`, `tokens`, `revokeToken`, `tokenMatches`). P2.9 emits
   `dsync.token.created`/`revoked` from the dashboard routes in `DashboardDirectories` (WorkOS's
@@ -149,9 +155,12 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `ScimRoutingTest`, `ScimProviderOrderTest`, `ScimRealmSetupTest`, `DirectoryCleanupTest`,
   `DirectoriesUnitTest`, `DashboardContractTest`, `SupportViewerWritesTest` 27/0. Full suite not
   run (no shared code touched).
-- [ ] **P2.4** `scim/ScimPatch` (§5.3.2) with the Okta and Entra formats of Phase 0.8
+- [x] **P2.4** `scim/ScimPatch` (§5.3.2) with the Okta and Entra formats of Phase 0.8
   (case-insensitive `op`, pathless object values, `"True"`/`"False"`, URN paths, value filters).
   Check: `ScimPatchTest` with fixtures from `captures/dsync/`.
+  — eb3a4c0: D-90 (lenient where the IdPs need it: `eq` filters create, bare `manager`, read-only
+  keys skipped); `ScimPatchTest` 12/12 on the captured Okta and Entra requests (fails when
+  `"False"` is not read as a boolean, checked). Unit only; nothing calls it until P2.7.
 - [ ] **P2.5** Ids and `meta` (§5.3.1): mint `scim_user_…`/`directory_user_…`, translate both ways,
   rebuild `meta` and `Location`. Check: container test that no SCIM response carries a Keycloak id.
 - [ ] **P2.6** Directory user fields from `RAW` (§5.3.2): email, names, `idp_id`, `custom_attributes`
@@ -234,6 +243,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-17 P2.4 eb3a4c0: scim/ScimPatch, RFC 7644 PATCH on RAW with Okta's and Entra ID's formats (D-90); ScimPatchTest 12/12.
 - 2026-12-17 P2.3 cf1ba56: directory tokens (D-89), checked before Phase Two's credential; DirectoryTokensTest 2/2, ScimAuthTest 4/4, related SCIM and dashboard tests 27/0.
 - 2026-12-17 P2.2b ca77eca: directories made through the dashboard, read by id; 401 before the first token (D-88); DashboardDirectoriesTest 3/3, SCIM and dashboard checks green.
 
