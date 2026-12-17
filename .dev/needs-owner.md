@@ -399,7 +399,7 @@ delete or fill roles such as `admin`.
     `mailNickname`) and once with WorkOS's (`objectId`);
   - in both, push users and a group, then deprovision.
 
-  The public URL is the owner's Cloudflare tunnel to `http://localhost:8080`
+  The public URL is the owner's Cloudflare tunnel to `http://localhost:8080` (hostname in `local/vendor-idps.sh`, untracked)
   (the local stack), so the agent runs these in Chrome after Phase 2, with the owner signed in. The
   same URL serves the Microsoft Entra SCIM Validator. [Without
   these runs, SCIM conformance rests on recorded request sequences and the scim-bridge rules.]

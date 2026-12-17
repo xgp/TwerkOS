@@ -715,8 +715,8 @@ per D-5; `SupportViewerWritesTest` covers the new write routes.
   each as a case in `ScimProvisioningTest` and compare TwerkOS's events with WorkOS's.
 - **Real IdPs:** the owner's Okta and Entra ID tenants (`needs-owner.md` §1–2) provision a
   directory end to end, including group push and deprovision, against the local stack through the
-  owner's Cloudflare tunnel to `http://localhost:8080` (the environment's
-  hostname is set to it). The same URL serves the Entra SCIM Validator. Recorded in `progress.md`.
+  owner's Cloudflare tunnel to `http://localhost:8080`, whose hostname (in the untracked
+  `local/vendor-idps.sh`) becomes the environment's hostname. The same URL serves the Entra SCIM Validator. Recorded in `progress.md`.
 - Metatavu's own test suite runs upstream; TwerkOS does not repeat it.
 
 ### 10.4 Acceptance (`../conformance`, unchanged SDKs)
