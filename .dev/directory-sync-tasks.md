@@ -21,6 +21,16 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P2.1: `mvn install` takes about 18 minutes; run it in the background with a `timeout` well above
+  the 10-minute default (the first P2.1 run was killed at the limit). The database matrix runs
+  without the profile as `mvn test -Dinclude.integration=true -Dtest='PostgresCompatibilityTest,
+  MySqlCompatibilityTest,MariaDbCompatibilityTest'` (about 6 minutes).
+- P2.1 (D-86): `WOS_DIRECTORY_USER` has no unique index on `IDP_ID`; the SCIM write (P2.7) must
+  refuse a second user with the same `externalId` in a directory. Nothing writes rows yet: P2.7
+  decides how a deleted directory user is kept (a removed row, or a fourth `STATE`) so that a later
+  `active: true` can find it by SCIM id, and adds rows to `DirectoryCleanupTest`. No
+  `WorkOSEntityProvider`-listed table needs extra realm cleanup: the listener deletes every listed
+  entity by `realmId`.
 - P1.5: the stack (`twerkos-keycloak-1`) still runs a server started before P1.3: none of P1.2 to
   P1.4 has run there. `bin/poc up` needed approval in an unattended run. The first run that may
   restart it should check the log for `Organization SCIM server provider: twerkos` and `Turned on
@@ -90,11 +100,12 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 ## Phase 2: directories and users (§11 Phase 2)
 
-- [~] **P2.1** (approach: `WosDirectoryUserEntity` after `WosMigrationConnectionEntity`'s
-  pattern, a new dated changelog, `Cleanup` on realm/org/user removal, test `DirectoryCleanupTest`
-  writing rows through a test-only path) Schema: `WOS_DIRECTORY_USER` (§5.3) and the changelog file; entity listed in
+- [x] **P2.1** Schema: `WOS_DIRECTORY_USER` (§5.3) and the changelog file; entity listed in
   `WorkOSEntityProvider`; cleanup on realm, organization and user removal. Check: the database
   matrix's create check and `DirectoryCleanupTest`.
+  — e12ac55: `jpa-changelog-workos-20261217.xml`, `externalId` unique by the write (D-86);
+  `DirectoryCleanupTest` 3/3 (fails when the cleanup query is broken, checked); database matrix
+  (Postgres, MySQL, MariaDB) 6/0; full suite (`mvn install`) 159/0. Rows arrive with P2.7.
 - [ ] **P2.2** Directories on the component (§5.5): `workos.directory.*` keys, ids, `external_key`
   in `WOS_ID_MAP` kind `directory_key`, states `unlinked`/`validating`/`linked`, created by the
   dashboard API or filled on first read after idp-wizard. Check: unit and container tests.
@@ -112,7 +123,8 @@ Short facts a later run needs and the code does not say (newest first). Move any
 - [ ] **P2.7** Writes (§5.3.3): create, PUT, PATCH split, `active` (D-3 delete/keep, sessions,
   no realm-wide disable), DELETE, reactivation with a new `directory_user_…` id, the azure GUID
   rule, `externalId eq` and `userName eq` filters answered before Metatavu. Check:
-  `ScimProvisioningTest` replaying `captures/dsync/okta-to-workos.json` and `entra-to-workos.json`.
+  `ScimProvisioningTest` replaying `captures/dsync/okta-to-workos.json` and `entra-to-workos.json`;
+  `DirectoryCleanupTest`'s three cases create a directory user and assert its row is gone.
 - [ ] **P2.8** Memberships: `workos.directory_managed`, `workos.directory_id`; `Directory.membershipJson`;
   422 `organization_membership_directory_managed` on delete; the listener's
   `organizations/{id}/members[/{uid}]` path (Phase 0.6). Check: container tests and the events.
@@ -185,6 +197,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-17 P2.1 e12ac55: WOS_DIRECTORY_USER and its cleanup (D-86); DirectoryCleanupTest 3/3; matrix 6/0; full suite 159/0.
 - 2026-12-17 P1.5 f44c4ca: Phase 1 gate; full suite 156/0 after D-85 (migration row lost update); stack not restarted (approval).
 - 2026-12-17 P1.4 0140701: WorkOS's SCIM URL through WorkOSRoot#scim and WorkOSScimResource (D-84); ScimRoutingTest 3/3; full suite 156/0.
 - 2026-12-17 P1.3 1653b97: twerkos SCIM provider delegating to Phase Two's server, named in the images (D-83); ScimProviderOrderTest 3/3, ScimRealmSetupTest 3/3.
