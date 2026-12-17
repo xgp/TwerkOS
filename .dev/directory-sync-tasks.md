@@ -84,7 +84,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `ScimRealmSetupTest` 3/3; full suite (`mvn install`) 156/0.
 - [x] **P1.5** Phase 1 gate: full extension suite, `progress.md` "Directory Sync" section with the
   Phase 1 entry.
-  — COMMIT: full suite (`mvn install`) 156/0 after D-85 (the migration row's lost update, which
+  — f44c4ca: full suite (`mvn install`) 156/0 after D-85 (the migration row's lost update, which
   had failed `TrackerCutoverTest` in the first two runs); `progress.md` Phase 1 entry; plan §11
   Phase 1 done. Stack check not run (`bin/poc up` needed approval).
 
@@ -183,7 +183,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-17 P1.5 COMMIT: Phase 1 gate; full suite 156/0 after D-85 (migration row lost update); stack not restarted (approval).
+- 2026-12-17 P1.5 f44c4ca: Phase 1 gate; full suite 156/0 after D-85 (migration row lost update); stack not restarted (approval).
 - 2026-12-17 P1.4 0140701: WorkOS's SCIM URL through WorkOSRoot#scim and WorkOSScimResource (D-84); ScimRoutingTest 3/3; full suite 156/0.
 - 2026-12-17 P1.3 1653b97: twerkos SCIM provider delegating to Phase Two's server, named in the images (D-83); ScimProviderOrderTest 3/3, ScimRealmSetupTest 3/3.
 - 2026-12-17 P1.2 0dee73c: SCIM flag and scim-managed role on bind and in the back-fill (D-82); ScimRealmSetupTest 3/3; full suite 150/0.
