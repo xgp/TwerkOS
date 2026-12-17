@@ -48,6 +48,7 @@ public abstract class AbstractTestBase {
    */
   static final String[] deps = {
     "io.phasetwo.keycloak:keycloak-orgs",
+    "io.phasetwo.keycloak:keycloak-scim-server",
     "io.phasetwo.keycloak:keycloak-events",
     "dnsjava:dnsjava",
     "com.nulab-inc:zxcvbn",
