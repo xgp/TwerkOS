@@ -2129,6 +2129,72 @@ paths:
               schema:
                 $ref: "#/components/schemas/DashboardDirectory"
         "404": { $ref: "#/components/responses/NotFound" }
+  /dashboard/directories/{id}/tokens:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: The directory's directory_… id
+        schema: { type: string }
+    get:
+      operationId: listDirectoryTokens
+      summary: The directory's bearer tokens, oldest first (suffix only)
+      description: view_identity_providers. Never the value or its hash.
+      responses:
+        "200":
+          description: Tokens
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, data]
+                properties:
+                  object: { type: string, const: list }
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DirectoryToken"
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      operationId: createDirectoryToken
+      summary: Generate a bearer token; the response is the only place its value appears
+      description: >-
+        manage_identity_providers. Stored as an Argon2id hash. An unlinked directory becomes
+        validating. 409 directory_token_limit when the directory already has two, as WorkOS allows.
+      responses:
+        "201":
+          description: The token and its value
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, value]
+                properties:
+                  token:
+                    $ref: "#/components/schemas/DirectoryToken"
+                  value: { type: string, description: "se_ then 25 letters and digits, as WorkOS's" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /dashboard/directories/{id}/tokens/{tokenId}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: The directory's directory_… id
+        schema: { type: string }
+      - name: tokenId
+        in: path
+        required: true
+        description: The token's directory_token_… id
+        schema: { type: string }
+    delete:
+      operationId: revokeDirectoryToken
+      summary: Revoke a bearer token
+      description: manage_identity_providers. The IdP holding it is refused from the next request on.
+      responses:
+        "204":
+          description: Revoked
+        "404": { $ref: "#/components/responses/NotFound" }
   /dashboard/connections/{id}:
     parameters:
       - name: id
@@ -4078,6 +4144,20 @@ components:
         enabled: { type: boolean }
         scim_url: { type: string }
         phasetwo_scim_url: { type: string }
+    DirectoryToken:
+      type: object
+      description: >-
+        WorkOS's directory_token (as dsync.token.created carries it) plus where it came from:
+        generated here, entered by an operator, or learned from WorkOS on first use (migration).
+      required: [object, id, directory_id, organization_id, token_suffix, source, created_at]
+      properties:
+        object: { type: string, const: directory_token }
+        id: { type: string }
+        directory_id: { type: string }
+        organization_id: { type: string }
+        token_suffix: { type: string, description: The token's last three characters }
+        source: { type: string, enum: [generated, entered, workos] }
+        created_at: { type: string }
     Organization:
       type: object
       required: [object, id, name, created_at, updated_at, domains, metadata, external_id, user_count, connections]

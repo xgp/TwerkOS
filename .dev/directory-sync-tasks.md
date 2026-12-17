@@ -142,9 +142,13 @@ Short facts a later run needs and the code does not say (newest first). Move any
     3/3 (the 401 case failed with 500 before the fix), `DirectoriesTest` 5/5, `ScimRoutingTest` 3/3,
     `DirectoriesUnitTest` 5/5, `DashboardContractTest` 1/1, `SupportViewerWritesTest` 1/1,
     `DashboardOrganizationsTest` 9/9. Full suite not run (no shared code touched).
-- [ ] **P2.3** Tokens (§5.5): at most two, Argon2id hash, suffix, source, revoke;
+- [~] **P2.3** Tokens (§5.5): at most two, Argon2id hash, suffix, source, revoke;
   `verifyPermissions` (TwerkOS tokens, then Phase Two's). Check: `DirectoryTokensTest`,
   `ScimAuthTest` (wrong, revoked, disabled, other environment, other organization).
+  Approach: tokens in `core/Directories` (`se_` + 25 base62 as WorkOS mints, hashed with Phase
+  Two's `Argon2idEncoder`, checked with Metatavu's `ExternalSharedSecretVerifier`); the dashboard
+  routes `GET/POST /dashboard/directories/{id}/tokens`, `DELETE …/tokens/{tokenId}` (§8.2) so tests
+  can make them; `getScimContext` builds Phase Two's context itself when tokens exist (D-88).
 - [ ] **P2.4** `scim/ScimPatch` (§5.3.2) with the Okta and Entra formats of Phase 0.8
   (case-insensitive `op`, pathless object values, `"True"`/`"False"`, URN paths, value filters).
   Check: `ScimPatchTest` with fixtures from `captures/dsync/`.

@@ -10,10 +10,14 @@ import fi.metatavu.keycloak.scim.server.organization.OrganizationScimContext;
 import fi.metatavu.keycloak.scim.server.organization.OrganizationScimServer;
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.Directories;
+import io.phasetwo.service.model.OrganizationModel;
 import io.phasetwo.service.model.OrganizationProvider;
+import io.phasetwo.service.scim.ComponentScimConfig;
 import io.phasetwo.service.scim.PhasetwoOrganizationScimContext;
+import io.phasetwo.service.scim.spi.ScimConfigurationProvider;
 import jakarta.ws.rs.InternalServerErrorException;
 import jakarta.ws.rs.NotAuthorizedException;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
 import java.net.URI;
 import org.keycloak.models.KeycloakSession;
@@ -23,10 +27,11 @@ import org.keycloak.models.RealmModel;
  * Directory Sync's organization SCIM server (plan §5.1). keycloak-scim-server 1.10.0.2: every SCIM
  * endpoint is a public method of {@link OrganizationScimServer}, called by {@code ScimResources}.
  *
- * <p>{@link #getScimContext} resolves WorkOS's URL segment, and each authenticated request and
+ * <p>{@link #getScimContext} resolves WorkOS's URL segment, {@link #verifyPermissions} checks
+ * TwerkOS's directory tokens before Phase Two's credential, and each authenticated request and
  * successful write is recorded on the directory ({@code core/Directories}); otherwise every method
- * is still Phase Two's (keycloak-orgs 0.211). Later phases replace them one by one: the token check,
- * the user methods (ids, PATCH, directory users) and the group methods (D-1).
+ * is still Phase Two's (keycloak-orgs 0.211). Later phases replace them one by one: the user methods
+ * (ids, PATCH, directory users) and the group methods (D-1).
  */
 public class TwerkOSScimServer extends OrganizationScimServer {
 
@@ -48,11 +53,14 @@ public class TwerkOSScimServer extends OrganizationScimServer {
     try {
       ctx = phasetwo.getScimContext(session, orgId);
     } catch (InternalServerErrorException e) {
-      // keycloak-scim-server 1.10.0.2: EXTERNAL without a secret or JWKS fails validateConfig; a
-      // directory made in TwerkOS has none until its first token, and WorkOS answers 401 (D-88)
-      if (new Directories(new Ctx(session)).withoutCredential(orgId))
+      // keycloak-scim-server 1.10.0.2: EXTERNAL without a secret or JWKS fails validateConfig. A
+      // directory made in TwerkOS has none: with TwerkOS tokens the context is built here, and
+      // without any credential it answers 401, as WorkOS does (D-88)
+      Directories dirs = new Directories(new Ctx(session));
+      if (dirs.hasTokens(orgId)) ctx = context(session, orgId);
+      else if (dirs.withoutCredential(orgId))
         throw new NotAuthorizedException("This directory has no token yet", "Bearer");
-      throw e;
+      else throw e;
     }
     // keycloak-orgs 0.211: Phase Two's server returns its own context, whose base URI is the
     // organization ID path; the same context on another base URI
@@ -67,6 +75,28 @@ public class TwerkOSScimServer extends OrganizationScimServer {
         p2.getOrganization());
   }
 
+  /**
+   * keycloak-orgs 0.211: Phase Two's context as its private {@code createScimContext} makes it, for
+   * a directory whose configuration Phase Two's validation refuses (no secret of its own) and which
+   * TwerkOS's tokens authenticate. Phase Two's call has already checked the organization, the
+   * configuration and {@code ENABLED}, and set its session attribute.
+   */
+  private static OrganizationScimContext context(KeycloakSession session, String orgId) {
+    RealmModel realm = session.getContext().getRealm();
+    OrganizationModel o =
+        session.getProvider(OrganizationProvider.class).getOrganizationById(realm, orgId);
+    ComponentScimConfig config =
+        session.getProvider(ScimConfigurationProvider.class).getConfiguration(orgId);
+    URI baseUri =
+        session
+            .getContext()
+            .getUri()
+            .getBaseUri()
+            .resolve(
+                String.format("realms/%s/scim/v2/organizations/%s/", realm.getName(), o.getId()));
+    return new PhasetwoOrganizationScimContext(baseUri, session, realm, config, o);
+  }
+
   static String resolve(KeycloakSession session, String segment) {
     RealmModel realm = session.getContext().getRealm();
     if (realm == null || segment == null) return segment;
@@ -77,14 +107,30 @@ public class TwerkOSScimServer extends OrganizationScimServer {
   }
 
   /**
-   * Phase Two's check; then the request is recorded on the directory, which fills its keys on the
-   * first authenticated request (plan §5.5).
+   * TwerkOS's tokens, then Phase Two's own check (Metatavu's: shared secret, JWT or Basic) when the
+   * configuration has a credential of its own; then the request is recorded on the directory, which
+   * fills its keys on the first authenticated request (plan §5.5).
    */
   @Override
   public void verifyPermissions(OrganizationScimContext ctx) {
-    phasetwo.verifyPermissions(ctx);
+    KeycloakSession session = ctx.getSession();
+    Directories dirs = new Directories(new Ctx(session, ctx.getRealm()));
+    String orgId = ctx.getOrganizationId();
+    String auth =
+        session.getContext().getRequestHeaders().getHeaderString(HttpHeaders.AUTHORIZATION);
+    boolean token =
+        auth != null
+            && auth.regionMatches(true, 0, BEARER, 0, BEARER.length())
+            && dirs.tokenMatches(orgId, auth.substring(BEARER.length()).trim());
+    if (!token) {
+      if (!dirs.hasPhaseTwoCredential(orgId))
+        throw new NotAuthorizedException("Invalid bearer token", "Bearer");
+      phasetwo.verifyPermissions(ctx);
+    }
     seen(ctx, null);
   }
+
+  private static final String BEARER = "Bearer ";
 
   /**
    * Records a request on the organization's directory; a successful write ({@code response} 2xx)

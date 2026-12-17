@@ -42,6 +42,10 @@ An organization's SCIM endpoint answers on two URLs: Phase Two's
 the environment's hostname, where the segment is the organization ID or the directory's
 `external_key`. Both run the same server; responses name the URL the request came in on.
 
+Both URLs accept a directory's bearer tokens, generated in the admin UI (`se_…`, shown once, two at
+most, stored as Argon2id hashes), and, beside them, a secret set through Phase Two's own SCIM
+configuration. A directory with neither answers 401.
+
 ## Build, format, test
 
 ```

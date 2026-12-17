@@ -1599,3 +1599,34 @@ of `generic scim v2.0`, `okta scim v2.0`, `azure scim v2.0` (D-6), `generic` by 
   Phase Two secret, since the same validation fails there.
 - **Permissions.** Creating needs `manage_identity_providers`, reading by id
   `view_identity_providers` (D-5); the dashboard's own mount still needs `view-realm`.
+
+## D-89 Directory tokens: WorkOS's format and suffix, Phase Two's hash, checked before Phase Two's credential
+
+Directory Sync P2.3 (plan §5.5). A directory's bearer tokens are `workos.directory.token` values on
+its SCIM component, one JSON object each (`id` `directory_token_…`, `hash`, `suffix`, `created_at`,
+`source`), two at most.
+
+- **Format.** A generated token is `se_` and 25 base62 characters, as the WorkOS test directories'
+  tokens are. The suffix is the last **three** characters: WorkOS's `dsync.token.created` carries
+  `token_suffix` with three (`captures/dsync/workos-generic-scim.json`), not the four the plan first
+  said. The admin UI's token object has the fields of that event's `data` plus `source`.
+- **Hash.** Phase Two's `Argon2idEncoder` (keycloak-orgs 0.211), the same PHC string its own shared
+  secrets get, checked with Metatavu's `ExternalSharedSecretVerifier`, so a TwerkOS token and Phase
+  Two's secret are hashed and compared the same way. Its parameters are light (16 KiB, 2 passes):
+  every SCIM request checks up to two hashes, and a token has about 149 random bits, so the hash
+  protects against a leaked database, not a guessable secret.
+- **Order.** `verifyPermissions` checks a `Bearer` value (scheme case-insensitive) against the
+  tokens first; otherwise Phase Two's own check runs when the configuration has a credential of its
+  own (shared secret, JWKS or Basic), and 401 when it has none. A directory with tokens but no
+  Phase Two credential fails Phase Two's `validateConfig`, so `getScimContext` builds Phase Two's
+  context itself there (its `createScimContext` is private), after Phase Two's call has checked the
+  organization, the configuration and `ENABLED`. A disabled directory still answers Phase Two's 404
+  before any credential is checked.
+- **State.** The first token turns an `unlinked` directory `validating`, as on WorkOS (Phase 0.2).
+  Revoking the last one leaves the stored state alone; the directory then answers 401 again.
+- **Limit.** A third token answers 409 `directory_token_limit`. Two admins generating at the same
+  moment can each pass the check (Keycloak rewrites the component's whole configuration; D-87's lost
+  update), which at worst leaves three; it is accepted.
+- **Routes.** `GET`/`POST /dashboard/directories/{id}/tokens` and `DELETE …/tokens/{tokenId}` came
+  with P2.3, ahead of the rest of P5.1, so the tests can make tokens. `dsync.token.created` and
+  `revoked` come with P2.9.

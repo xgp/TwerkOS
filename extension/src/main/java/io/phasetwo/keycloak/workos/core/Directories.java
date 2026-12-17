@@ -1,9 +1,13 @@
 package io.phasetwo.keycloak.workos.core;
 
+import fi.metatavu.keycloak.scim.server.authentication.ExternalSharedSecretVerifier;
 import io.phasetwo.keycloak.workos.util.Ids;
 import io.phasetwo.keycloak.workos.util.Json;
 import io.phasetwo.service.model.OrganizationModel;
+import io.phasetwo.service.util.Argon2idEncoder;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.jbosslog.JBossLog;
@@ -35,8 +39,26 @@ public final class Directories {
   public static final String UPDATED_AT = "workos.directory.updated_at";
   public static final String LAST_REQUEST_AT = "workos.directory.last_request_at";
 
-  /** TwerkOS's own tokens (P2.3); here only to tell whether a directory has a credential. */
+  /**
+   * TwerkOS's bearer tokens, one JSON value each: {@code id}, {@code hash} (Argon2id PHC), {@code
+   * suffix}, {@code created_at}, {@code source}.
+   */
   public static final String TOKEN = "workos.directory.token";
+
+  /** WorkOS lets a directory have two tokens at most. */
+  public static final int TOKEN_LIMIT = 2;
+
+  /** WorkOS's bearer tokens: {@code se_} then 25 base62 characters (Phase 0.2). */
+  static final String TOKEN_PREFIX = "se_";
+
+  static final int TOKEN_LENGTH = 25;
+
+  /** WorkOS's {@code dsync.token.created} carries the token's last three characters (Phase 0.2). */
+  static final int SUFFIX_LENGTH = 3;
+
+  public static final String GENERATED = "generated";
+  public static final String ENTERED = "entered";
+  public static final String WORKOS = "workos";
 
   /** keycloak-orgs 0.211: {@code ComponentScimConfig}'s keys. */
   static final String P2_ENABLED = "ENABLED";
@@ -275,12 +297,150 @@ public final class Directories {
 
   /** Whether the directory can be authenticated to: a TwerkOS token, or one of Phase Two's. */
   static boolean hasCredential(ComponentModel c) {
-    if (!c.getConfig().getOrDefault(TOKEN, List.of()).isEmpty()) return true;
+    return hasTokens(c) || hasPhaseTwoCredential(c);
+  }
+
+  /** Whether the organization's directory has a TwerkOS token. */
+  public boolean hasTokens(String orgId) {
+    ComponentModel c = component(orgId);
+    return c != null && hasTokens(c);
+  }
+
+  static boolean hasTokens(ComponentModel c) {
+    return !c.getConfig().getOrDefault(TOKEN, List.of()).isEmpty();
+  }
+
+  /** Whether Phase Two's own check (Metatavu's) has something to check a request against. */
+  public boolean hasPhaseTwoCredential(String orgId) {
+    ComponentModel c = component(orgId);
+    return c != null && hasPhaseTwoCredential(c);
+  }
+
+  static boolean hasPhaseTwoCredential(ComponentModel c) {
     if ("KEYCLOAK".equals(c.get(P2_AUTH_MODE))) return true;
     return "EXTERNAL".equals(c.get(P2_AUTH_MODE))
         && (notBlank(c.get(P2_SHARED_SECRET))
             || notBlank(c.get(P2_JWKS_URI))
             || notBlank(c.get(P2_BASIC_PASSWORD)));
+  }
+
+  // tokens (plan §5.5)
+
+  /** A token just made: its JSON as the admin UI shows it, and the bearer value, shown only once. */
+  public record GeneratedToken(Map<String, Object> json, String value) {}
+
+  /** Thrown when a directory already has {@link #TOKEN_LIMIT} tokens. */
+  public static final class TokenLimitException extends RuntimeException {
+    TokenLimitException() {
+      super("A directory has two tokens at most: revoke one first");
+    }
+  }
+
+  /**
+   * Makes a bearer token for the organization's directory and stores only its Argon2id hash. A
+   * directory that was {@code unlinked} becomes {@code validating}, as on WorkOS (Phase 0.2). Null
+   * when the organization has no directory.
+   *
+   * @throws TokenLimitException when it already has {@link #TOKEN_LIMIT}
+   */
+  public GeneratedToken generateToken(String orgId) {
+    return addToken(orgId, TOKEN_PREFIX + Ids.base62(TOKEN_LENGTH), GENERATED);
+  }
+
+  /** Stores a bearer token learned elsewhere ({@code entered} or {@code workos}, plan §7.3). */
+  public GeneratedToken addToken(String orgId, String value, String source) {
+    ComponentModel cached = component(orgId);
+    if (cached == null) return null;
+    ComponentModel c = new ComponentModel(cached);
+    long now = ctx.now();
+    fill(c, orgId, now);
+    List<String> stored = new ArrayList<>(c.getConfig().getOrDefault(TOKEN, List.of()));
+    if (stored.size() >= TOKEN_LIMIT) throw new TokenLimitException();
+    String t = Json.iso(now);
+    Map<String, Object> token = new LinkedHashMap<>();
+    token.put("id", Ids.id("directory_token"));
+    // keycloak-orgs 0.211: the encoder Phase Two hashes its own SCIM secrets with
+    token.put("hash", Argon2idEncoder.encode(value));
+    token.put("suffix", value.substring(Math.max(0, value.length() - SUFFIX_LENGTH)));
+    token.put("created_at", t);
+    token.put("source", source);
+    stored.add(Json.write(token));
+    c.getConfig().put(TOKEN, stored);
+    if (UNLINKED.equals(c.get(STATE))) c.put(STATE, VALIDATING);
+    c.put(UPDATED_AT, t);
+    ctx.realm.updateComponent(c);
+    log.debugf(
+        "Token %s made for directory %s in %s (%s)",
+        token.get("id"), c.get(ID), ctx.realm.getName(), source);
+    return new GeneratedToken(tokenJson(c, token), value);
+  }
+
+  /** The directory's tokens as the admin UI shows them (no hash), oldest first. */
+  public List<Map<String, Object>> tokens(String orgId) {
+    ComponentModel c = ensure(orgId);
+    if (c == null) return null;
+    return storedTokens(c).stream().map(t -> tokenJson(c, t)).toList();
+  }
+
+  /** Removes one token by its {@code directory_token_…} id; false when there is none. */
+  public boolean revokeToken(String orgId, String tokenId) {
+    ComponentModel cached = component(orgId);
+    if (cached == null) return false;
+    List<String> stored = cached.getConfig().getOrDefault(TOKEN, List.of());
+    List<String> kept =
+        stored.stream().filter(s -> !tokenId.equals(Json.read(s).get("id"))).toList();
+    if (kept.size() == stored.size()) return false;
+    ComponentModel c = new ComponentModel(cached);
+    if (kept.isEmpty()) c.getConfig().remove(TOKEN);
+    else c.getConfig().put(TOKEN, new ArrayList<>(kept));
+    c.put(UPDATED_AT, Json.iso(ctx.now()));
+    ctx.realm.updateComponent(c);
+    log.debugf("Token %s of directory %s in %s revoked", tokenId, c.get(ID), ctx.realm.getName());
+    return true;
+  }
+
+  /**
+   * Whether the bearer value matches one of the directory's TwerkOS tokens. keycloak-scim-server
+   * 1.10.0.2: checked with Metatavu's own verifier for Phase Two's shared secret, so a token and
+   * that secret are compared the same way.
+   */
+  public boolean tokenMatches(String orgId, String value) {
+    ComponentModel c = component(orgId);
+    if (c == null || value == null || value.isEmpty()) return false;
+    for (Map<String, Object> t : storedTokens(c)) {
+      if (!(t.get("hash") instanceof String hash)) continue;
+      try {
+        if (new ExternalSharedSecretVerifier(ctx.session, hash).verify(value)) return true;
+      } catch (RuntimeException e) {
+        log.warnf("Token %s of directory %s has an unreadable hash", t.get("id"), c.get(ID));
+      }
+    }
+    return false;
+  }
+
+  private static List<Map<String, Object>> storedTokens(ComponentModel c) {
+    List<Map<String, Object>> out = new ArrayList<>();
+    for (String s : c.getConfig().getOrDefault(TOKEN, List.of())) {
+      try {
+        out.add(Json.read(s));
+      } catch (IllegalArgumentException e) {
+        log.warnf("Directory %s has a token that is not JSON", c.get(ID));
+      }
+    }
+    return out;
+  }
+
+  /** WorkOS's {@code directory_token} (as in {@code dsync.token.created}) plus its source. */
+  private Map<String, Object> tokenJson(ComponentModel c, Map<String, Object> t) {
+    OrganizationModel o = new Directory(ctx).orgs().getOrganizationById(ctx.realm, c.getId());
+    return Json.obj()
+        .with("object", "directory_token")
+        .with("id", t.get("id"))
+        .with("directory_id", c.get(ID))
+        .with("organization_id", o == null ? null : new Directory(ctx).orgId(o))
+        .with("token_suffix", t.get("suffix"))
+        .with("source", t.get("source"))
+        .with("created_at", t.get("created_at"));
   }
 
   /**

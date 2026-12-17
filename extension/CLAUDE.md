@@ -41,7 +41,7 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
     `DashboardError`, `DashboardCall` for error mapping, rollback and admin events; one class per
     area: `DashboardOrganizations`, `DashboardInvitations`, `DashboardUsers`, `DashboardApplications`,
     `DashboardApiKeys`, `DashboardBranding`, `DashboardEvents`, `DashboardWebhooks`,
-    `DashboardConnections`, `DashboardDirectories` (Directory Sync's `directories/{id}`; creation is
+    `DashboardConnections`, `DashboardDirectories` (Directory Sync's `directories/{id}` and its tokens; creation is
     `organizations/{id}/directory` in `DashboardOrganizations`), `DashboardEmails`, `DashboardAdminPortal`, `DashboardTeam` (the master
     realm's `team/…`), `DashboardAuthorization`
     and `DashboardAuthentication`, which extends it (mounted with `@Path("")`: roles, permissions,
@@ -61,7 +61,7 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   services `Impersonation`, `EmailLog`, `Analytics`, `Search`, and `Templates` (environment
   templates applied at start), `Directories` (Directory Sync's directories: the `workos.directory.*`
   keys on the organization's SCIM component, made in TwerkOS or filled on first sight, the
-  `directory` and `directory_key` id-map kinds, states, D-87, D-88)),
+  `directory` and `directory_key` id-map kinds, states, bearer tokens, D-87 to D-89)),
   plus `Keyset` (cursor pagination), `Background` (after-commit jobs), `Emails`, `Reconcile`,
   `Cleanup`, `Purge`.
 - `core/migration/` — migration from WorkOS (`.dev/migration-implementation-plan.md`, D-69 onward):
@@ -93,7 +93,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   named in the images, D-83), `TwerkOSScimServerProvider` (extends Phase Two's provider and wraps its
   server), `TwerkOSScimServer` (Metatavu's `OrganizationScimServer`: resolves the URL segment, an
   organization ID or a directory's `external_key`, and builds the context on the URL the request
-  came in on, or 401 for a directory with no credential yet, D-88; records each authenticated request and successful write on the directory through
+  came in on, or 401 for a directory with no credential yet, D-88; checks TwerkOS's directory tokens
+  before Phase Two's credential and builds Phase Two's context itself for a directory with tokens
+  only, D-89; records each authenticated request and successful write on the directory through
   `core/Directories`; every other method still Phase Two's) and `WorkOSScimResource` (WorkOS's
   `/scim/v2.0/{segment}/…`, mounted by `WorkOSRoot#scim`, calling Metatavu's `ScimResources`; D-84).
 - `events/` — `WorkOSEventListenerFactory` (id `ext-event-workos`) and `WorkOSEventListener`.
@@ -125,8 +127,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `ExecuteActionsActionToken` with `LoginActionsService.actionTokenProcessor` (team invitations),
   `RealmManager.importRealm` (environment creation)), plus Phase Two's
   `PhasetwoOrganizationScimServerProvider` (`scim/TwerkOSScimServerProvider`) and context
-  (`scim/TwerkOSScimServer`), plus Metatavu's `ScimResources`, whose organization endpoints
-  `scim/WorkOSScimResource` mirrors (`// keycloak-scim-server 1.10.0.2:`), plus the migration's copy of
+  (`scim/TwerkOSScimServer`) and `Argon2idEncoder` (`core/Directories`), plus Metatavu's
+  `ScimResources`, whose organization endpoints `scim/WorkOSScimResource` mirrors, and its
+  `ExternalSharedSecretVerifier` (`core/Directories`) (`// keycloak-scim-server 1.10.0.2:`), plus the migration's copy of
   `SAMLEndpoint.Binding.handleSamlResponse` (`broker/WorkOSSamlEndpoint`, D-72) and its reliance on
   `UserCredentialManager.isValid` asking every password validator and on `SAMLDecryptionKeysLocator`
   trying passive encryption keys (D-77, D-78). Each
@@ -179,14 +182,17 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `DashboardBrandingTest`, `EnvironmentNameTest`, `DashboardDeveloperTest` (with `support/SmtpStub`, an
   in-test SMTP server), `DashboardTeamTest`, `SupportViewerWritesTest` (every write route of
   `dashboard.yaml` refuses a Support Viewer), `DashboardP2Test` (step 11), `DashboardDirectoriesTest` (a directory made in TwerkOS: Phase Two's
-settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions, isolation). Directory Sync (`scim/`): `ScimRealmSetupTest` (the SCIM flag and `scim-managed` role of D-82), `ScimProviderOrderTest`
+settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions, isolation),
+  `DirectoryTokensTest` (generated once, WorkOS's format and suffix, `validating`, two at most,
+  revoked, permissions, isolation). Directory Sync (`scim/`): `ScimRealmSetupTest` (the SCIM flag and `scim-managed` role of D-82), `ScimProviderOrderTest`
   (`twerkos` chosen by order and by the SPI option, which a second server of its own checks; SCIM
   answers as Phase Two's), `ScimRoutingTest` (WorkOS's and Phase Two's SCIM URLs: create, PATCH,
   groups, delete, locations, 404s, isolation), `DirectoriesTest` (keys filled on the first
   authenticated request or the admin UI's read, `external_key` routing, `linked`, Okta's type,
   disabled, a configuration made again, isolation; read through
   `GET /dashboard/organizations/{id}/directory`), `DirectoryCleanupTest` (`WOS_DIRECTORY_USER` removed
-  with its user, organization and environment, D-86). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
+  with its user, organization and environment, D-86), `ScimAuthTest` (tokens then Phase Two's
+  secret on both URLs: wrong, missing, revoked, disabled, other organization, other environment). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
   the login theme (`../login-theme/dist_keycloak`), and selects the stack's email providers. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.

@@ -405,7 +405,7 @@ the same component, which Phase Two's update keeps (§4.2):
 | `workos.directory.type` | `generic scim v2.0`, `okta scim v2.0`, `azure scim v2.0`, … (D-6) |
 | `workos.directory.state` | As observed on WorkOS (Phase 0.2): `unlinked` when created; `validating` once a token exists; `linked` on the first SCIM write, with `dsync.activated` (a `GET` does not activate it). Shown as `unlinked` while `ENABLED` is false, without changing the stored state (D-87) |
 | `workos.directory.created_at`, `workos.directory.updated_at`, `workos.directory.last_request_at` | ISO 8601; `last_request_at` written at most every five minutes (D-87) |
-| `workos.directory.token` (multivalued, at most 2) | `{id, hash, suffix, created_at, source}` as JSON: `id` `directory_token_…`, `hash` Argon2id PHC, `suffix` last 4 characters, `source` `generated`, `entered` or `workos` (§7.3) |
+| `workos.directory.token` (multivalued, at most 2) | `{id, hash, suffix, created_at, source}` as JSON: `id` `directory_token_…`, `hash` Argon2id PHC (Phase Two's encoder), `suffix` last 3 characters as WorkOS's `token_suffix`, `source` `generated`, `entered` or `workos` (§7.3). A generated token is `se_` and 25 base62 characters, as WorkOS's (D-89) |
 | `workos.directory.custom_attributes` | Per-directory mapping overrides (JSON) |
 | `workos.directory.workos_scim_url`, `workos.directory.workos_check_until` | Migrated directories only: WorkOS's SCIM URL for the token check, and when the check stops (D-4) |
 
@@ -430,7 +430,7 @@ WorkOS does, and the token check of P2.3 builds the context itself (D-88).
 - **Listing** walks the realm's components with provider `Organization SCIM`, in memory with
   `Keyset.of` (as connections do). Filters `organization_id` and `search` (name).
 - **Tokens.** `verifyPermissions` checks the bearer against TwerkOS's token hashes, then Phase
-  Two's shared secret (Metatavu's own check), then, for migrated directories in their window, WorkOS
+  Two's credential (Metatavu's own check) when the configuration has one, else 401 (D-89), then, for migrated directories in their window, WorkOS
   (§7.3). Generating a token returns it once; revoking removes the hash. Both emit
   `dsync.token.created`/`dsync.token.revoked` on the Events API (not webhooks, as WorkOS).
 - **Delete** (`DELETE /directories/{id}`, admin UI): emit `dsync.deleted` (state `deleting`),
