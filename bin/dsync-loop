@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# The Directory Sync implementing loop: runs Claude Code headless, one task per run, until the task
+# list says done or blocked, or runs stop making progress.
+#
+#   bin/dsync-loop [max-runs]     default 40 runs
+#   bin/dsync-loop --check        preflight only: branch, files, tools, Docker
+#
+# Each run gets .dev/directory-sync-agent-prompt.md as its prompt, reads .dev/directory-sync-tasks.md,
+# does one task, validates it, commits it on branch directory-sync and ticks it. This script never
+# commits, pushes or switches branches itself.
+#
+# Environment:
+#   DSYNC_MODEL        model for the runs (default: the CLI's default)
+#   DSYNC_MAX_STALLS   consecutive runs without a new commit before stopping (default 2)
+#   DSYNC_PAUSE        seconds between runs (default 5)
+#   DSYNC_CLAUDE_ARGS  replaces the default permission arguments below (word-split), for example to
+#                      use your own settings file. The default allows edits and the commands the
+#                      work needs, and refuses pushes, branch switches, history rewrites and
+#                      removing Docker containers; anything else is refused, as headless runs
+#                      cannot ask.
+#
+# Logs: local/dsync-loop/<time>-<run>.jsonl (every message and tool call) and loop.log (one line per
+# run). local/ is git-ignored.
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+PROMPT="$ROOT/.dev/directory-sync-agent-prompt.md"
+TASKS="$ROOT/.dev/directory-sync-tasks.md"
+BRANCH=directory-sync
+LOGDIR="$ROOT/local/dsync-loop"
+MAX_STALLS=${DSYNC_MAX_STALLS:-2}
+PAUSE=${DSYNC_PAUSE:-5}
+
+ALLOWED=(
+  Read Edit Write Glob Grep TodoWrite
+  "Bash(git status:*)" "Bash(git log:*)" "Bash(git diff:*)" "Bash(git show:*)" "Bash(git add:*)"
+  "Bash(git commit:*)" "Bash(git restore:*)" "Bash(git stash:*)" "Bash(git rev-parse:*)"
+  "Bash(git branch --show-current)" "Bash(git ls-files:*)" "Bash(git grep:*)" "Bash(git blame:*)"
+  "Bash(mvn:*)" "Bash(java:*)" "Bash(javap:*)" "Bash(jar:*)" "Bash(unzip:*)"
+  "Bash(bin/poc:*)" "Bash(../bin/poc:*)" "Bash(./bin/poc:*)"
+  "Bash(node:*)" "Bash(npm:*)" "Bash(npx:*)" "Bash(pnpm:*)" "Bash(python3:*)" "Bash(pytest:*)"
+  "Bash(docker ps:*)" "Bash(docker logs:*)" "Bash(docker exec:*)" "Bash(docker compose ps:*)"
+  "Bash(docker compose logs:*)" "Bash(docker images:*)" "Bash(docker inspect:*)"
+  "Bash(curl:*)" "Bash(jq:*)" "Bash(ls:*)" "Bash(cat:*)" "Bash(head:*)" "Bash(tail:*)" "Bash(wc:*)"
+  "Bash(grep:*)" "Bash(rg:*)" "Bash(sed:*)" "Bash(awk:*)" "Bash(find:*)" "Bash(sort:*)" "Bash(diff:*)"
+  "Bash(mkdir:*)" "Bash(cp:*)" "Bash(mv:*)" "Bash(chmod:*)" "Bash(touch:*)" "Bash(cd:*)" "Bash(echo:*)"
+  "Bash(printf:*)" "Bash(test:*)" "Bash(date:*)" "Bash(sleep:*)" "Bash(stack/scripts/:*)"
+)
+DENIED=(
+  "Bash(git push:*)" "Bash(git switch:*)" "Bash(git checkout:*)" "Bash(git rebase:*)"
+  "Bash(git reset --hard:*)" "Bash(git filter-branch:*)" "Bash(git merge:*)" "Bash(git -c:*)"
+  "Bash(git config:*)" "Bash(gh:*)"
+  "Bash(docker rm:*)" "Bash(docker stop:*)" "Bash(docker kill:*)" "Bash(docker system:*)"
+  "Bash(docker container prune:*)" "Bash(docker volume rm:*)" "Bash(mvn clean:*)" "Bash(rm -rf:*)"
+)
+
+die() { echo "dsync-loop: $*" >&2; exit 1; }
+status_line() { sed -n 's/^Status: //p' "$TASKS" | head -1; }
+
+preflight() {
+  command -v claude >/dev/null || die "the claude CLI is not on PATH"
+  command -v python3 >/dev/null || die "python3 is needed to read the run logs"
+  [ -f "$PROMPT" ] || die "missing $PROMPT"
+  [ -f "$TASKS" ] || die "missing $TASKS"
+  [ "$(git -C "$ROOT" branch --show-current)" = "$BRANCH" ] || die "check out branch $BRANCH first"
+  [ ! -e "$ROOT/.git/MERGE_HEAD" ] && [ ! -d "$ROOT/.git/rebase-merge" ] || die "a merge or rebase is in progress"
+  docker info >/dev/null 2>&1 || die "Docker is not running (the container tests need it)"
+  [ -f "$ROOT/.env" ] || echo "dsync-loop: no .env: live WorkOS checks will be skipped" >&2
+  if [ -n "$(git -C "$ROOT" status --porcelain)" ]; then
+    echo "dsync-loop: the working tree has uncommitted changes; the first run will treat them as an unfinished task" >&2
+  fi
+}
+
+claude_args() {
+  if [ -n "${DSYNC_CLAUDE_ARGS:-}" ]; then
+    # shellcheck disable=SC2206
+    ARGS=($DSYNC_CLAUDE_ARGS)
+  else
+    ARGS=(--permission-mode acceptEdits --allowedTools "${ALLOWED[@]}" --disallowedTools "${DENIED[@]}")
+  fi
+  [ -n "${DSYNC_MODEL:-}" ] && ARGS+=(--model "$DSYNC_MODEL")
+  return 0
+}
+
+# the run's final reply, from the stream-json log
+final_reply() {
+  python3 - "$1" <<'EOF'
+import json, sys
+last = None
+for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+    try:
+        m = json.loads(line)
+    except ValueError:
+        continue
+    if m.get("type") == "result":
+        last = m
+if last is None:
+    print("(no result: the run ended without a final message)")
+else:
+    print((last.get("result") or "").strip()[-1500:])
+    print(f"[turns {last.get('num_turns')}, {round((last.get('duration_ms') or 0) / 60000, 1)} min, error={last.get('is_error')}]")
+EOF
+}
+
+preflight
+if [ "${1:-}" = "--check" ]; then
+  echo "dsync-loop: ready. Status: $(status_line). Next unticked task:"
+  grep -m1 -E '^- \[( |~)\] \*\*P' "$TASKS" || echo "(none)"
+  exit 0
+fi
+MAX=${1:-40}
+claude_args
+# commits are the xgp account's, whatever this machine's git configuration says
+export GIT_AUTHOR_NAME=xgp GIT_COMMITTER_NAME=xgp
+export GIT_AUTHOR_EMAIL=244253+xgp@users.noreply.github.com GIT_COMMITTER_EMAIL=244253+xgp@users.noreply.github.com
+mkdir -p "$LOGDIR"
+stop=0
+trap 'stop=1; echo; echo "dsync-loop: stopping after this run (Ctrl-C again to abort it)"; trap - INT' INT
+
+stalls=0
+for ((run = 1; run <= MAX; run++)); do
+  case "$(status_line)" in
+    done) echo "dsync-loop: the task list says done"; exit 0 ;;
+    blocked*) echo "dsync-loop: the task list says $(status_line)"; exit 2 ;;
+  esac
+  before=$(git -C "$ROOT" rev-parse HEAD)
+  log="$LOGDIR/$(date +%Y%m%d-%H%M%S)-$run.jsonl"
+  next=$(grep -m1 -E '^- \[( |~)\] \*\*P' "$TASKS" | sed -E 's/^- \[.\] \*\*([^*]+)\*\*.*/\1/' || true)
+  echo "=== run $run/$MAX ($(date '+%H:%M')), next unticked task: ${next:-?}; log $log"
+  set +e
+  (cd "$ROOT" && claude -p "$(cat "$PROMPT")" --output-format stream-json --verbose "${ARGS[@]}") >"$log" 2>&1
+  code=$?
+  set -e
+  final_reply "$log"
+  after=$(git -C "$ROOT" rev-parse HEAD)
+  commits=$(git -C "$ROOT" rev-list --count "$before..$after")
+  branch=$(git -C "$ROOT" branch --show-current)
+  dirty=$([ -n "$(git -C "$ROOT" status --porcelain)" ] && echo yes || echo no)
+  printf '%s run=%d task=%s exit=%d commits=%d dirty=%s status=%s\n' \
+    "$(date -u +%FT%TZ)" "$run" "${next:-?}" "$code" "$commits" "$dirty" "$(status_line)" >>"$LOGDIR/loop.log"
+  [ "$branch" = "$BRANCH" ] || die "the run left branch $BRANCH (now on $branch); stopping"
+  if [ "$commits" -eq 0 ]; then
+    stalls=$((stalls + 1))
+    echo "dsync-loop: no new commit ($stalls/$MAX_STALLS)"
+    [ "$stalls" -ge "$MAX_STALLS" ] && { echo "dsync-loop: stopping: $MAX_STALLS runs without progress; read $log"; exit 3; }
+  else
+    stalls=0
+    git -C "$ROOT" log --oneline "$before..$after" | sed 's/^/  /'
+  fi
+  [ "$stop" -eq 1 ] && { echo "dsync-loop: stopped by Ctrl-C"; exit 130; }
+  sleep "$PAUSE"
+done
+echo "dsync-loop: reached $MAX runs. Status: $(status_line)"

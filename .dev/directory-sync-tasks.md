@@ -1,0 +1,141 @@
+# Directory Sync: task list for the implementing loop
+
+Status: in progress
+
+The state of the work, shared between runs of the implementing agent
+([`directory-sync-agent-prompt.md`](directory-sync-agent-prompt.md), run by `bin/dsync-loop`). The
+plan is [`directory-sync-plan.md`](directory-sync-plan.md); section numbers (§) are the plan's.
+
+**How to use it.** Each run takes the first unticked task whose dependencies are ticked, does it,
+validates it, commits, and ticks it here with the commit and one line of evidence. A task too big
+for one run is split here into sub-tasks (`P2.3a`, `P2.3b`, …) and the first is done. A task that
+cannot be done without the owner is marked `[owner]`, its question goes to `needs-owner.md` §19, and
+the run moves on. The `Status:` line above becomes `done` when every task is ticked or `[owner]`,
+and `blocked: <reason>` when no task can be started.
+
+Marks: `[ ]` to do, `[x]` done, `[owner]` needs the owner, `[~]` started (a run stopped mid-task;
+the next run reads its notes and finishes it).
+
+## Notes for the next run
+
+Short facts a later run needs and the code does not say (newest first). Move anything lasting to
+`decisions.md` or the plan, and delete it here.
+
+- Branch `dsync-spike` has a working `twerkos` provider, its test (`ScimSpikeTest`) and the
+  `pom.xml`/`deps[]` lines for keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2. Copy from it;
+  do not merge it.
+- Jars Maven fetches on this host are mode 660 (umask 0007) and the test container cannot read
+  them: P1.1 fixes `getDeps()`. Until then, `chmod o+r` the jar.
+
+## Phase 1: foundations (§11 Phase 1)
+
+- [ ] **P1.1** keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2: `pom.xml`, `deps[]`,
+  `getDeps()` making resolved jars readable, `Dockerfile` and `stack/Dockerfile` (base image or
+  jar swap, Phase 0.9). Re-read every `// keycloak-orgs 0.200:` site and update the comments.
+  Check: the **full** extension suite (`mvn install` in `extension/`) green on the bump alone,
+  before any Directory Sync code; `bin/poc up` serves the new jars (`docker exec … ls providers`).
+- [ ] **P1.2** Realm setup (§5.5): `_providerConfig.orgs.config.scimEnabled` and the `scim-managed`
+  role at environment creation and in the `PostMigrationEvent` back-fill. Check: a container test
+  on a new environment and on a back-filled one.
+- [ ] **P1.3** `scim/` package: `TwerkOSScimServerProviderFactory` (id `twerkos`, order 200) and a
+  provider that delegates everything to Phase Two's server (§5.1, no behaviour change); the SPI
+  option in the images. Check: `ScimProviderOrderTest`.
+- [ ] **P1.4** Routing (§5.2): `scim` in `WORKOS_ROOTS`, `/scim/v2.0/{segment}/…` rewritten to the
+  Phase Two path on an environment hostname. Check: a SCIM create and delete through both URLs.
+- [ ] **P1.5** Phase 1 gate: full extension suite, `progress.md` "Directory Sync" section with the
+  Phase 1 entry.
+
+## Phase 2: directories and users (§11 Phase 2)
+
+- [ ] **P2.1** Schema: `WOS_DIRECTORY_USER` (§5.3) and the changelog file; entity listed in
+  `WorkOSEntityProvider`; cleanup on realm, organization and user removal. Check: the database
+  matrix's create check and `DirectoryCleanupTest`.
+- [ ] **P2.2** Directories on the component (§5.5): `workos.directory.*` keys, ids, `external_key`
+  in `WOS_ID_MAP` kind `directory_key`, states `unlinked`/`validating`/`linked`, created by the
+  dashboard API or filled on first read after idp-wizard. Check: unit and container tests.
+- [ ] **P2.3** Tokens (§5.5): at most two, Argon2id hash, suffix, source, revoke;
+  `verifyPermissions` (TwerkOS tokens, then Phase Two's). Check: `DirectoryTokensTest`,
+  `ScimAuthTest` (wrong, revoked, disabled, other environment, other organization).
+- [ ] **P2.4** `scim/ScimPatch` (§5.3.2) with the Okta and Entra formats of Phase 0.8
+  (case-insensitive `op`, pathless object values, `"True"`/`"False"`, URN paths, value filters).
+  Check: `ScimPatchTest` with fixtures from `captures/dsync/`.
+- [ ] **P2.5** Ids and `meta` (§5.3.1): mint `scim_user_…`/`directory_user_…`, translate both ways,
+  rebuild `meta` and `Location`. Check: container test that no SCIM response carries a Keycloak id.
+- [ ] **P2.6** Directory user fields from `RAW` (§5.3.2): email, names, `idp_id`, `custom_attributes`
+  (environment and per-directory mappings), deprecated fields empty. Check:
+  `DirectoryUserFieldsTest`.
+- [ ] **P2.7** Writes (§5.3.3): create, PUT, PATCH split, `active` (D-3 delete/keep, sessions,
+  no realm-wide disable), DELETE, reactivation with a new `directory_user_…` id, the azure GUID
+  rule, `externalId eq` and `userName eq` filters answered before Metatavu. Check:
+  `ScimProvisioningTest` replaying `captures/dsync/okta-to-workos.json` and `entra-to-workos.json`.
+- [ ] **P2.8** Memberships: `workos.directory_managed`, `workos.directory_id`; `Directory.membershipJson`;
+  422 `organization_membership_directory_managed` on delete; the listener's
+  `organizations/{id}/members[/{uid}]` path (Phase 0.6). Check: container tests and the events.
+- [ ] **P2.9** Events (§5.7): `core/Dsync`, `dsync.activated`, `dsync.user.*`, `dsync.token.*`,
+  `previous_attributes`, `Events.TYPES`, `conformance/lib/event-schemas.mjs`. Check:
+  `DsyncPayloadsTest`, `PreviousAttributesTest`.
+- [ ] **P2.10** Phase 2 gate: full extension suite; `progress.md` entry.
+
+## Phase 3: groups and roles (§11 Phase 3)
+
+- [ ] **P3.1** `WOS_DIRECTORY_GROUP` and `_MEMBER` (§5.4), changelog, cleanup.
+- [ ] **P3.2** The six group methods served from TwerkOS's groups (D-1): ids, members (one per
+  PATCH, pathless renames), filters, paging, 204 on PATCH. Check: `ScimGroupsTest`.
+- [ ] **P3.3** Role mappings and recomputation (§5.4): priority, multiple roles, default role.
+  Check: `RoleMappingTest` and token claims in `ScimGroupsTest`.
+- [ ] **P3.4** `dsync.group.*` events. Check: `DsyncPayloadsTest` cases.
+- [ ] **P3.5** Phase 3 gate: full extension suite; `progress.md` entry.
+
+## Phase 4: WorkOS API (§11 Phase 4)
+
+- [ ] **P4.1** `DirectoriesResource`: list (filters, paging), get, delete, `POST …/sync` 501,
+  field order (§6). Check: `DirectoryApiTest`.
+- [ ] **P4.2** Directory users and groups routes, current and deprecated. Check: `DirectoryApiTest`.
+- [ ] **P4.3** Flip the 501 checks (`WorkOSApiTest.unsupportedOperationsSaySo` and §10.4's list).
+- [ ] **P4.4** Acceptance: `conformance/tests/directory-sync.test.mjs` (Node 12.3.0 and 12.4.0),
+  the Python SDK cases, `bin/poc test directory-sync` and `bin/poc python` green against the stack.
+- [ ] **P4.5** `bin/poc emulator directory-sync` as a differential check (§10.4).
+- [ ] **P4.6** Phase 4 gate: full extension suite and `bin/poc test`; `progress.md` entry.
+
+## Phase 5: admin UI and Admin Portal (§11 Phase 5)
+
+- [ ] **P5.1** Dashboard API `DashboardDirectories` (§8.2) in `dashboard.yaml`, D-5 permissions.
+  Check: `DashboardContractTest`, `SupportViewerWritesTest`, a dashboard container test.
+- [ ] **P5.2** Organization → Features card; `directories/:directoryId` with its tabs (§8.1).
+- [ ] **P5.3** Environment settings page, membership badges, Users and Events filters (§8.1).
+- [ ] **P5.4** Admin Portal `dsync` (§8.3): `Portal.SUPPORTED`, setup links, launch to the
+  idp-wizard SCIM wizards.
+- [ ] **P5.5** Phase 5 gate: Playwright smoke of the directory page in `bin/poc test`; admin UI
+  unit tests; `progress.md` entry.
+
+## Phase 6: SCIM conformance (§11 Phase 6)
+
+- [ ] **P6.1** scim-bridge's `docs/workos-scim-requirements.md` rules as `ScimProvisioningTest`
+  cases.
+- [ ] **P6.2** Phase 0.7: scim-bridge demo mode as a client against a directory on the stack.
+- [ ] **P6.3** Okta's SCIM 2.0 test files ported to `conformance/scim/` (`node:test`).
+- [owner] **P6.4** Real Okta and Entra ID runs, and the Entra SCIM Validator, through the owner's
+  tunnel (`needs-owner.md` §19). Needs Chrome with the owner signed in; not for an unattended run.
+- [ ] **P6.5** Phase 6 gate; `progress.md` entry.
+
+## Phase 7: migration (§11 Phase 7)
+
+- [ ] **P7.1** Import step for directories, users and groups, ids kept (§7.2). Check: `ImportTest`.
+- [ ] **P7.2** The `dsync` `EventSync` family, stopping after `verified`. Check: `SyncTest`.
+- [ ] **P7.3** Token methods (§7.3) including the WorkOS check (D-4), and the SCIM id mapping
+  through WorkOS's SCIM endpoint; `WorkOSStub` gains a SCIM endpoint. Check: `ScimTokenCheckTest`.
+- [ ] **P7.4** Tracker, checklist and Migration → Directories page (§7.5, §8.1). Check:
+  `TrackerCutoverTest`, admin UI e2e.
+- [ ] **P7.5** Rehearsal additions (§11 Phase 7) in `stack/scripts/migration-rehearsal/`; a live
+  check script under `stack/scripts/workos-live/` against the WorkOS test directories.
+- [ ] **P7.6** Phase 7 gate; `progress.md` entry.
+
+## Phase 8: documentation (§11 Phase 8)
+
+- [ ] **P8.1** Every row of §9 not already done with its feature.
+- [ ] **P8.2** Final gate: full extension suite, `bin/poc test`, `bin/poc python`; `progress.md`
+  summary; plan §11 phases marked done; `Status: done`.
+
+## Log
+
+One line per run, newest first: date, task, commit, result.
