@@ -1,0 +1,534 @@
+{
+  "_note": "Captured 2026-12-17 from a WorkOS development environment (generic SCIM v2.0 directory, bearer token). Requests were sent with curl; see .dev/directory-sync-plan.md Phase 0. No token or environment ID is included.",
+  "scim_create_user_response": {
+    "userName": "ada@scim-test.example",
+    "emails": [
+      {
+        "primary": true,
+        "type": "work",
+        "value": "ada@scim-test.example"
+      }
+    ],
+    "name": {
+      "givenName": "Ada",
+      "familyName": "Lovelace",
+      "formatted": "Ada Lovelace"
+    },
+    "displayName": "Ada Lovelace",
+    "externalId": "ext-ada-1",
+    "title": "Engineer",
+    "active": true,
+    "schemas": [
+      "urn:ietf:params:scim:schemas:core:2.0:User",
+      "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+    ],
+    "phoneNumbers": [
+      {
+        "type": "work",
+        "value": "+1 555 0100"
+      }
+    ],
+    "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User": {
+      "department": "R&D",
+      "employeeNumber": "42",
+      "manager": {
+        "value": "mgr-1"
+      }
+    },
+    "id": "scim_user_01MA2G8GP4NQ65VF2C17QNPHKD",
+    "meta": {
+      "resourceType": "User",
+      "created": "2026-12-17T17:19:38.681Z",
+      "lastModified": "2026-12-17T17:19:38.681Z"
+    }
+  },
+  "scim_create_group_response": {
+    "externalId": "ext-grp-eng",
+    "displayName": "Engineering",
+    "schemas": [
+      "urn:ietf:params:scim:schemas:core:2.0:Group"
+    ],
+    "members": [
+      {
+        "value": "scim_user_01MA2G8GP4NQ65VF2C17QNPHKD",
+        "display": "ada@scim-test.example"
+      }
+    ],
+    "id": "scim_group_01MA2G8HC971KGJS3SPVGVBGC9",
+    "meta": {
+      "resourceType": "Group",
+      "created": "2026-12-17T17:19:39.391Z",
+      "lastModified": "2026-12-17T17:19:39.391Z"
+    }
+  },
+  "rest_directory": {
+    "object": "directory",
+    "id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+    "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2",
+    "name": "TwerkOS SCIM Test",
+    "external_key": "KktyegDgBthEtnd8",
+    "type": "generic scim v2.0",
+    "state": "linked",
+    "created_at": "2026-12-17T17:18:55.369Z",
+    "updated_at": "2026-12-17T17:19:38.739Z"
+  },
+  "rest_directory_users": {
+    "object": "list",
+    "data": [
+      {
+        "object": "directory_user",
+        "id": "directory_user_01MA2G8H2XCZ33A0DKM0SZ01EM",
+        "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+        "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2",
+        "idp_id": "ext-bob-2",
+        "email": "bob@scim-test.example",
+        "first_name": "Bob",
+        "last_name": "Babbage",
+        "name": null,
+        "job_title": null,
+        "username": null,
+        "emails": [],
+        "state": "active",
+        "raw_attributes": {},
+        "custom_attributes": {},
+        "created_at": "2026-12-17T17:19:39.086Z",
+        "updated_at": "2026-12-17T17:19:39.086Z",
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "role": {
+          "slug": "member"
+        }
+      },
+      {
+        "object": "directory_user",
+        "id": "directory_user_01MA2G8GTHPGYWMNY5S8XZKQJ7",
+        "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+        "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2",
+        "idp_id": "ext-ada-1",
+        "email": "ada@scim-test.example",
+        "first_name": "Ada",
+        "last_name": "Lovelace",
+        "name": "Ada Lovelace",
+        "job_title": null,
+        "username": null,
+        "emails": [],
+        "state": "active",
+        "raw_attributes": {},
+        "custom_attributes": {},
+        "created_at": "2026-12-17T17:19:38.818Z",
+        "updated_at": "2026-12-17T17:19:40.312Z",
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "role": {
+          "slug": "member"
+        }
+      }
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "rest_directory_groups": {
+    "object": "list",
+    "data": [
+      {
+        "object": "directory_group",
+        "id": "directory_group_01MA2G8HJ8A0ZX77EE9HH906SD",
+        "idp_id": "ext-grp-eng",
+        "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+        "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2",
+        "name": "Engineering",
+        "created_at": "2026-12-17T17:19:39.582Z",
+        "updated_at": "2026-12-17T17:19:39.582Z",
+        "raw_attributes": {}
+      }
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "rest_directory_users_deprecated": {
+    "object": "list",
+    "data": [
+      {
+        "object": "directory_user",
+        "id": "directory_user_01MA2G8H2XCZ33A0DKM0SZ01EM",
+        "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+        "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2",
+        "idp_id": "ext-bob-2",
+        "email": "bob@scim-test.example",
+        "first_name": "Bob",
+        "last_name": "Babbage",
+        "name": null,
+        "job_title": null,
+        "username": null,
+        "emails": [],
+        "state": "active",
+        "raw_attributes": {},
+        "custom_attributes": {},
+        "created_at": "2026-12-17T17:19:39.086Z",
+        "updated_at": "2026-12-17T17:19:39.086Z",
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "role": {
+          "slug": "member"
+        },
+        "groups": [
+          {
+            "object": "directory_group",
+            "id": "directory_group_01MA2G8HJ8A0ZX77EE9HH906SD",
+            "idp_id": "ext-grp-eng",
+            "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+            "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2",
+            "name": "Engineering",
+            "created_at": "2026-12-17T17:19:39.582Z",
+            "updated_at": "2026-12-17T17:19:39.582Z",
+            "raw_attributes": {}
+          }
+        ]
+      },
+      {
+        "object": "directory_user",
+        "id": "directory_user_01MA2G8GTHPGYWMNY5S8XZKQJ7",
+        "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+        "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2",
+        "idp_id": "ext-ada-1",
+        "email": "ada@scim-test.example",
+        "first_name": "Ada",
+        "last_name": "Lovelace",
+        "name": "Ada Lovelace",
+        "job_title": null,
+        "username": null,
+        "emails": [],
+        "state": "active",
+        "raw_attributes": {},
+        "custom_attributes": {},
+        "created_at": "2026-12-17T17:19:38.818Z",
+        "updated_at": "2026-12-17T17:19:40.312Z",
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "role": {
+          "slug": "member"
+        },
+        "groups": [
+          {
+            "object": "directory_group",
+            "id": "directory_group_01MA2G8HJ8A0ZX77EE9HH906SD",
+            "idp_id": "ext-grp-eng",
+            "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+            "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2",
+            "name": "Engineering",
+            "created_at": "2026-12-17T17:19:39.582Z",
+            "updated_at": "2026-12-17T17:19:39.582Z",
+            "raw_attributes": {}
+          }
+        ]
+      }
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    },
+    "listMetadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "rest_directory_groups_deprecated": {
+    "object": "list",
+    "data": [
+      {
+        "object": "directory_group",
+        "id": "directory_group_01MA2G8HJ8A0ZX77EE9HH906SD",
+        "idp_id": "ext-grp-eng",
+        "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+        "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2",
+        "name": "Engineering",
+        "created_at": "2026-12-17T17:19:39.582Z",
+        "updated_at": "2026-12-17T17:19:39.582Z",
+        "raw_attributes": {}
+      }
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    },
+    "listMetadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "events": [
+    {
+      "object": "event",
+      "id": "event_01MA2G7PATKFHX35RJ05N607VJ",
+      "event": "dsync.token.created",
+      "data": {
+        "id": "directory_token_01MA2G7P7Q6RW0TWQH70QHRGGS",
+        "object": "directory_token",
+        "created_at": "2026-12-17T17:19:11.598Z",
+        "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+        "token_suffix": "8sJ",
+        "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2"
+      },
+      "created_at": "2026-12-17T17:19:11.706Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2G8GXDQ2GSZ1QPKZC6J5DT",
+      "event": "dsync.activated",
+      "data": {
+        "id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+        "name": "TwerkOS SCIM Test",
+        "type": "generic scim v2.0",
+        "state": "active",
+        "object": "directory",
+        "domains": [],
+        "created_at": "2026-12-17T17:18:55.369Z",
+        "updated_at": "2026-12-17T17:19:38.739Z",
+        "external_key": "KktyegDgBthEtnd8",
+        "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2"
+      },
+      "created_at": "2026-12-17T17:19:38.925Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2G8H05MEMM5G1914KZT81Z",
+      "event": "dsync.user.created",
+      "data": {
+        "id": "directory_user_01MA2G8GTHPGYWMNY5S8XZKQJ7",
+        "name": "Ada Lovelace",
+        "role": {
+          "slug": "member"
+        },
+        "email": "ada@scim-test.example",
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "state": "active",
+        "emails": [],
+        "idp_id": "ext-ada-1",
+        "object": "directory_user",
+        "username": null,
+        "job_title": null,
+        "last_name": "Lovelace",
+        "created_at": "2026-12-17T17:19:38.818Z",
+        "first_name": "Ada",
+        "updated_at": "2026-12-17T17:19:38.818Z",
+        "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+        "raw_attributes": {},
+        "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2",
+        "custom_attributes": {}
+      },
+      "created_at": "2026-12-17T17:19:39.013Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2G8H869W0GVJ41GPES5BBJ",
+      "event": "dsync.user.created",
+      "data": {
+        "id": "directory_user_01MA2G8H2XCZ33A0DKM0SZ01EM",
+        "name": null,
+        "role": {
+          "slug": "member"
+        },
+        "email": "bob@scim-test.example",
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "state": "active",
+        "emails": [],
+        "idp_id": "ext-bob-2",
+        "object": "directory_user",
+        "username": null,
+        "job_title": null,
+        "last_name": "Babbage",
+        "created_at": "2026-12-17T17:19:39.086Z",
+        "first_name": "Bob",
+        "updated_at": "2026-12-17T17:19:39.086Z",
+        "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+        "raw_attributes": {},
+        "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2",
+        "custom_attributes": {}
+      },
+      "created_at": "2026-12-17T17:19:39.270Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2G8HS8S81R4MA0X3420E42",
+      "event": "dsync.group.user_added",
+      "data": {
+        "user": {
+          "id": "directory_user_01MA2G8GTHPGYWMNY5S8XZKQJ7",
+          "name": "Ada Lovelace",
+          "role": {
+            "slug": "member"
+          },
+          "email": "ada@scim-test.example",
+          "roles": [
+            {
+              "slug": "member"
+            }
+          ],
+          "state": "active",
+          "emails": [],
+          "idp_id": "ext-ada-1",
+          "object": "directory_user",
+          "username": null,
+          "job_title": null,
+          "last_name": "Lovelace",
+          "created_at": "2026-12-17T17:19:38.818Z",
+          "first_name": "Ada",
+          "updated_at": "2026-12-17T17:19:38.818Z",
+          "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+          "raw_attributes": {},
+          "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2",
+          "custom_attributes": {}
+        },
+        "group": {
+          "id": "directory_group_01MA2G8HJ8A0ZX77EE9HH906SD",
+          "name": "Engineering",
+          "idp_id": "ext-grp-eng",
+          "object": "directory_group",
+          "created_at": "2026-12-17T17:19:39.582Z",
+          "updated_at": "2026-12-17T17:19:39.582Z",
+          "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+          "raw_attributes": {},
+          "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2"
+        },
+        "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B"
+      },
+      "created_at": "2026-12-17T17:19:39.816Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2G8J028XQCR9AKKAGFDX90",
+      "event": "dsync.group.created",
+      "data": {
+        "id": "directory_group_01MA2G8HJ8A0ZX77EE9HH906SD",
+        "name": "Engineering",
+        "idp_id": "ext-grp-eng",
+        "object": "directory_group",
+        "created_at": "2026-12-17T17:19:39.582Z",
+        "updated_at": "2026-12-17T17:19:39.582Z",
+        "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+        "raw_attributes": {
+          "schemas": [
+            "urn:ietf:params:scim:schemas:core:2.0:Group"
+          ],
+          "externalId": "ext-grp-eng",
+          "displayName": "Engineering"
+        },
+        "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2"
+      },
+      "created_at": "2026-12-17T17:19:40.034Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2G8J6PEY7ZE0QD9CKYH6QG",
+      "event": "dsync.group.user_added",
+      "data": {
+        "user": {
+          "id": "directory_user_01MA2G8H2XCZ33A0DKM0SZ01EM",
+          "name": null,
+          "role": {
+            "slug": "member"
+          },
+          "email": "bob@scim-test.example",
+          "roles": [
+            {
+              "slug": "member"
+            }
+          ],
+          "state": "active",
+          "emails": [],
+          "idp_id": "ext-bob-2",
+          "object": "directory_user",
+          "username": null,
+          "job_title": null,
+          "last_name": "Babbage",
+          "created_at": "2026-12-17T17:19:39.086Z",
+          "first_name": "Bob",
+          "updated_at": "2026-12-17T17:19:39.086Z",
+          "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+          "raw_attributes": {},
+          "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2",
+          "custom_attributes": {}
+        },
+        "group": {
+          "id": "directory_group_01MA2G8HJ8A0ZX77EE9HH906SD",
+          "name": "Engineering",
+          "idp_id": "ext-grp-eng",
+          "object": "directory_group",
+          "created_at": "2026-12-17T17:19:39.582Z",
+          "updated_at": "2026-12-17T17:19:39.582Z",
+          "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+          "raw_attributes": {},
+          "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2"
+        },
+        "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B"
+      },
+      "created_at": "2026-12-17T17:19:40.246Z",
+      "context": {}
+    },
+    {
+      "object": "event",
+      "id": "event_01MA2G8JC09FNR83VCVHD8X9QA",
+      "event": "dsync.user.updated",
+      "data": {
+        "id": "directory_user_01MA2G8GTHPGYWMNY5S8XZKQJ7",
+        "name": "Ada Lovelace",
+        "role": {
+          "slug": "member"
+        },
+        "email": "ada@scim-test.example",
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "state": "active",
+        "emails": [],
+        "idp_id": "ext-ada-1",
+        "object": "directory_user",
+        "username": null,
+        "job_title": null,
+        "last_name": "Lovelace",
+        "created_at": "2026-12-17T17:19:38.818Z",
+        "first_name": "Ada",
+        "updated_at": "2026-12-17T17:19:40.312Z",
+        "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+        "raw_attributes": {},
+        "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2",
+        "custom_attributes": {},
+        "previous_attributes": {}
+      },
+      "created_at": "2026-12-17T17:19:40.416Z",
+      "context": {}
+    }
+  ]
+}

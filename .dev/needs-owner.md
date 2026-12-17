@@ -3,7 +3,7 @@
 Only things the agent could not do itself. Each item says what is needed and what it unblocks.
 Everything else is built and recorded in `progress.md`.
 
-**Open now:** §8, a real Apple sign-in (skipped for now by the owner). §11 and §12, two admin UI
+**Open now:** §19, Directory Sync: Okta and Entra ID runs after Phase 2. §8, a real Apple sign-in (skipped for now by the owner). §11 and §12, two admin UI
 P2 items that need a decision (IdP Attributes, Test SSO). §9, the admin UI questions
 from step 0, were decided on 2026-12-01 and are kept as a record. Optional: §5, removing what
 the captures left in the WorkOS Demo environment. Everything else below is done and kept as a record
@@ -355,3 +355,54 @@ brackets hold, and the migration guide does not depend on any answer.
   that `bin/poc setup` seeds, or an example app bound to env-m, or are correct for a migrated
   environment (progress.md, "Conformance suites against the migrated environment"). The browser
   suites that drive the example apps were not run against env-m.
+
+## 19. Directory Sync: open (2026-12-17)
+
+For [`directory-sync-plan.md`](directory-sync-plan.md). Nothing is built yet.
+
+**Decisions: decided (2026-12-17).** The owner took the default for D-1 to D-6 in the plan's §3.
+The one that most changes the design is **D-1**: whether SCIM groups come from
+organization roles, as keycloak-orgs PR 544 built them, or from TwerkOS's own directory groups with
+a group-to-role mapping. Decided: the latter. TwerkOS uses organization roles as WorkOS roles,
+so PR 544's mapping would turn every IdP group into a WorkOS role, and it would let the IdP rename,
+delete or fill roles such as `admin`.
+
+**Things only the owner can do** (Phase 0):
+
+- **A SCIM directory in the WorkOS development environment: done (2026-12-17).** The owner signed
+  in to the dashboard in Chrome and the agent did the rest:
+  - created the organization "TwerkOS SCIM Test" and a Custom SCIM v2.0 directory in the Demo
+    environment;
+  - stored its bearer token in `local/workos-scim-test.token`, untracked;
+  - answered Phase 0.1–0.3 (plan §11; captures in `captures/dsync/`).
+
+  The directory is kept for the migration rehearsal. Its two test users were deprovisioned; one
+  group, "Engineering", remains.
+- **Okta and Entra ID provisioning runs against WorkOS: done (2026-12-17).** The owner signed in to
+  both consoles and pasted each directory's token into the IdP; the agent did the rest:
+  - WorkOS organizations "TwerkOS SCIM Okta" (directory type `okta scim v2.0`) and "TwerkOS SCIM
+    Entra" (`azure scim v2.0`, bearer token), tokens in `local/workos-scim-okta.token` and
+    `local/workos-scim-entra.token`, untracked;
+  - in Okta, the app "TwerkOS SCIM capture (WorkOS)", the group "SCIM Capture Platform" (renamed
+    during the run) and its push; the test user was unassigned and is deactivated in WorkOS;
+  - in Entra ID, the non-gallery app "TwerkOS SCIM capture (WorkOS)" with `externalId` remapped to
+    `objectId` (WorkOS requires a GUID), scope "all users and groups" with provisioning **off**
+    (only on-demand runs send anything), and the security group "SCIM Capture Engineering" (Alice
+    Smith, KC Wizard Test);
+  - answered Phase 0.8 (plan §11; captures in `captures/dsync/`).
+
+  All of it is test data and can be deleted after the TwerkOS runs below, which reuse the two apps
+  with a new Tenant URL and token.
+- **Okta and Entra ID provisioning runs** against a deployed TwerkOS environment (the tenants of §1–2):
+  - Okta's "SCIM 2.0 Test App (OAuth Bearer Token)";
+  - an Entra ID non-gallery app, once with Entra's default attribute mapping (`externalId` ←
+    `mailNickname`) and once with WorkOS's (`objectId`);
+  - in both, push users and a group, then deprovision.
+
+  The public URL is the owner's Cloudflare tunnel to `http://localhost:8080` (hostname in `local/vendor-idps.sh`, untracked)
+  (the local stack), so the agent runs these in Chrome after Phase 2, with the owner signed in. The
+  same URL serves the Microsoft Entra SCIM Validator. [Without
+  these runs, SCIM conformance rests on recorded request sequences and the scim-bridge rules.]
+- **A base image with keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2** (Phase 0.9). The current
+  `phasetwo-keycloak:26.8.2` has 0.200 and 1.7.0.1. [If no image is released, the Dockerfiles
+  replace the two jars.]

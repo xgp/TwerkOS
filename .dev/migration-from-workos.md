@@ -52,7 +52,7 @@ support@workos.com. **Gone** means WorkOS does not release it at all.
 | SAML IdP entity ID, SSO URL, metadata URL | Dashboard or support (not in the API: `GET /connections/{id}` returns only id, org, type, name, state, domains, timestamps) | n/a | | Often the customer's IdP admin can give the metadata URL again |
 | SAML SP signing and encryption **private** keys | **Gone** ("WorkOS holds the corresponding private key, which is never exposed") | n/a | | Matters only if the IdP checks signed AuthnRequests or encrypts assertions |
 | OIDC client secret | **Gone** (write-only) | n/a | | The IdP admin issues a new secret, or the customer still has it |
-| Directory Sync (SCIM) connections, directory users and groups | API for data; bearer token **gone** | **Not supported** (501) | | keycloak-orgs has a SCIM server, but it is not wired to the WorkOS API |
+| Directory Sync (SCIM) connections, directory users and groups | API for data; bearer token **gone** | **Not supported** (501) | | keycloak-orgs has a SCIM server, but it is not wired to the WorkOS API. Planned in `directory-sync-plan.md`; the token can be kept (see Directories (SCIM) below) |
 | MFA factors (TOTP) | **Gone** (secrets never exported) | TOTP supported | | Users re-enroll |
 | Sessions, refresh tokens | **Gone** | n/a | | Every user signs in again (refresh tokens are looked up by hash, `Sessions.java:148-150`) |
 | Branding (logo, colors) | Dashboard | Supported (`Branding.java`) | | Re-upload |
@@ -131,7 +131,7 @@ From the WorkOS IdP setup guides:
 | SAML SP entity ID | `https://auth.workos.com/{external_key}`, or a per-connection override | Not documented |
 | OIDC redirect URI | Shown in the dashboard; the format is not documented | Not documented |
 | OIDC IdP-initiated logout | `https://auth.workos.com/sso/oidc/idp-logout/{external_key}` | |
-| SCIM base | `https://api.workos.com/scim/v2.0/...` | `https://<custom domain>/scim/v2.0/...`. Existing directories stay on `api.workos.com` |
+| SCIM base | `https://api.workos.com/scim/v2.0/<segment>` | `https://<custom domain>/scim/v2.0/<segment>`. Directories created before the custom domain stay on `api.workos.com`. The segment is the directory's `external_key` (confirmed 17 Dec 2026) |
 
 The docs do not say whether existing connections move to the custom domain automatically. For
 each connection, the ACS URL in the WorkOS dashboard is the source of truth.
@@ -228,11 +228,30 @@ secret has to be issued again by the IdP admin unless the customer kept it.
 
 ### Directories (SCIM)
 
-Both the URL and the bearer token change, because the token cannot be exported. So every
-directory needs the IdP admin, whatever we build. TwerkOS also has no Directory Sync API (501).
-The work is in TwerkOS, not in the migration: expose keycloak-orgs' SCIM server behind
-`/scim/v2.0/{directory}` and implement `/directories`, `/directory_users` and `/directory_groups`,
-with `dsync.*` events. Until then, directory customers cannot migrate.
+*Revised 17 Dec 2026 by [`directory-sync-plan.md`](directory-sync-plan.md) §7, which has the
+details.* The first version of this section said both the URL and the token must change. Three
+findings change that:
+
+- The token cannot be exported, but it need not change. TwerkOS can store it when someone enters
+  it, or check the token the IdP presents against WorkOS's SCIM endpoint on first use and keep its
+  hash. WorkOS's own `scim-bridge` keeps the IdP's token the same way ("change the URL and keep the
+  credential"). A WorkOS directory confirmed the check on 17 Dec 2026: 200 with the token, 401
+  without, and no change to the directory.
+- The IdP holds SCIM ids (`scim_user_…`, `scim_group_…`) that the REST API does not expose: it has
+  only `directory_user_…`/`directory_group_…`. But WorkOS's SCIM endpoint returns them, with the
+  full SCIM records, to anyone holding the token. With the token, TwerkOS maps them onto the
+  imported users and groups by `externalId`, so the IdP's existing `PUT`, `PATCH` and `DELETE`
+  requests find their users and nothing is re-provisioned.
+- The SCIM URL is `…/scim/v2.0/{external_key}`. It moves with DNS only for directories on a custom
+  API domain that existed before the directory was created. Those can migrate with no IdP change.
+  Directories on `api.workos.com` need the base URL changed, and nothing else.
+
+One exception, found on a WorkOS Entra ID directory the same day: WorkOS preselects **OAuth client
+credentials** as the authentication method for new Entra directories. TwerkOS does not offer that
+method yet, so an Entra directory that kept it changes its Tenant URL and moves to a bearer token
+in Entra (plan §7.4, §12).
+
+TwerkOS still has no Directory Sync API (501) until that plan is built.
 
 ## Bulk migration and sync
 

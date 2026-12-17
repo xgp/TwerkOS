@@ -18,6 +18,7 @@ documentation is in [`docs/`](../docs/) and the [README](../README.md).
 | [decisions.md](decisions.md) | Every design decision (D-01 onward), with the evidence |
 | [progress.md](progress.md) | Each checkpoint's state and the acceptance results |
 | [migration-from-workos.md](migration-from-workos.md), [migration-implementation-plan.md](migration-implementation-plan.md), [migration-agent-prompt.md](migration-agent-prompt.md) | Moving an existing WorkOS environment into TwerkOS: the analysis, the implementation plan (being built on branch `migration`; progress.md, D-69 onward) and the brief for the implementing agent |
+| [directory-sync-plan.md](directory-sync-plan.md) | Directory Sync on keycloak-orgs' SCIM server (keycloak-scim-server): the implementation plan, including migrating directories from WorkOS. Draft, not built |
 | [needs-owner.md](needs-owner.md) | Questions for the project owner, open and decided |
 | [admin-ui/](admin-ui/README.md) | The admin UI's implementation specification, build plan, step 0 validation and the Auth.it review |
 
