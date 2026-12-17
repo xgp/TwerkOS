@@ -70,7 +70,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   Phase Two's), `ScimRealmSetupTest` 3/3. The option loads only the named factory (D-83).
 - [x] **P1.4** Routing (§5.2): `scim` in `WORKOS_ROOTS`, `/scim/v2.0/{segment}/…` rewritten to the
   Phase Two path on an environment hostname. Check: a SCIM create and delete through both URLs.
-  — COMMIT: served under `/workos` by `WorkOSScimResource` instead (D-84: the direct rewrite
+  — 0140701: served under `/workos` by `WorkOSScimResource` instead (D-84: the direct rewrite
   answers 500 in RESTEasy Reactive); `ScimRoutingTest` 3/3, `ScimProviderOrderTest` 3/3,
   `ScimRealmSetupTest` 3/3; full suite (`mvn install`) 156/0.
 - [ ] **P1.5** Phase 1 gate: full extension suite, `progress.md` "Directory Sync" section with the
@@ -171,7 +171,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-17 P1.4 COMMIT: WorkOS's SCIM URL through WorkOSRoot#scim and WorkOSScimResource (D-84); ScimRoutingTest 3/3; full suite 156/0.
+- 2026-12-17 P1.4 0140701: WorkOS's SCIM URL through WorkOSRoot#scim and WorkOSScimResource (D-84); ScimRoutingTest 3/3; full suite 156/0.
 - 2026-12-17 P1.3 1653b97: twerkos SCIM provider delegating to Phase Two's server, named in the images (D-83); ScimProviderOrderTest 3/3, ScimRealmSetupTest 3/3.
 - 2026-12-17 P1.2 0dee73c: SCIM flag and scim-managed role on bind and in the back-fill (D-82); ScimRealmSetupTest 3/3; full suite 150/0.
 - 2026-12-17 P1.1 fe78bef: keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2 in pom, deps[] and both Dockerfiles; full suite 147/0; stack serves the new jars.
