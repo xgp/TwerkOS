@@ -220,8 +220,9 @@ IdP ──HTTPS──▶ https://{env host}/scim/v2.0/{external_key}/Users …  
         keycloak-scim-server ScimResources (JAX-RS, parsing, filters, paging)
                     │  session.getProvider(OrganizationScimServerProvider)  → "twerkos" (order 200)
                     ▼
-        TwerkOSScimServer extends Phase Two's OrganizationScimServer
-          ├─ getScimContext: {external_key} → organization (or an org ID on the Phase Two URL)
+        TwerkOSScimServer extends Metatavu's OrganizationScimServer, holding Phase Two's
+          ├─ getScimContext: {external_key} → organization (or an org ID on the Phase Two URL),
+          │                  then Phase Two's getScimContext
           ├─ verifyPermissions: TwerkOS tokens, then Phase Two's, then the WorkOS check (§7.3)
           ├─ Users: translate ids, split PATCH, delegate to Phase Two/Metatavu, record the directory user
           ├─ Groups: served from TwerkOS's directory groups (D-1)
@@ -230,10 +231,17 @@ IdP ──HTTPS──▶ https://{env host}/scim/v2.0/{external_key}/Users …  
 
 - A new `scim/` package in the extension: `TwerkOSScimServerProviderFactory` (id `twerkos`,
   `order()` 200, `@AutoService(OrganizationScimServerProviderFactory.class)`), the provider and the
-  server. The image also sets `KC_SPI_ORGANIZATION_SCIM_SERVER_PROVIDER_PROVIDER=twerkos` (the
-  exact option name is checked in Phase 0.4), so the choice does not rest on `order()` alone.
-- The server extends `PhasetwoOrganizationScimServerProvider`'s server so user creation,
-  membership and IdP linking stay Phase Two's code. Every override is marked `// keycloak-orgs
+  server. Phase 0.4 showed `order()` 200 alone wins over `phasetwo` (100) and `default` with no
+  configuration. The image also sets `KC_SPI_ORGANIZATION_SCIM_SERVER_PROVIDER__PROVIDER=twerkos`
+  (the SPI is `organizationScimServerProvider`; Phase 1's `ScimProviderOrderTest` checks the
+  option), so the choice does not rest on `order()` alone.
+- **Delegate to Phase Two; do not subclass its server.** Phase Two's provider returns an anonymous
+  `OrganizationScimServer` and keeps `createScimContext` private (keycloak-orgs 0.211). The TwerkOS
+  provider extends `PhasetwoOrganizationScimServerProvider`, takes Phase Two's server from
+  `super.getScimServer(session)`, and returns its own subclass of Metatavu's
+  `OrganizationScimServer`. That subclass inherits Metatavu's user code (creation, adoption,
+  membership, IdP linking), calls Phase Two's server for `getScimContext`, and replaces the group
+  methods (D-1). Phase 0.4–0.5 built exactly this (branch `dsync-spike`). Every override is marked `// keycloak-orgs
   0.211:` or `// keycloak-scim-server 1.10.0.2:` as the existing internal-API uses are.
 - **No fork of either project**, per the working rule to build in this repo first. §12 lists the
   upstream changes that would let TwerkOS remove code later.
@@ -284,8 +292,16 @@ directories of several organizations.
 - Both are minted on create (`Ids.id("scim_user")`, `Ids.id("directory_user")`), so new
   directories behave like WorkOS. Imported directories keep WorkOS's `directory_user_…` ids and
   learn the `scim_user_…` ids (§7.3).
-- Phase 0.5 checks that wrapping `Response` entities this way sees every user body Metatavu
-  returns (create, get, list, put, patch with `attributes`).
+- **Phase 0.5 (done):** the entities of create, find, list and PATCH are Metatavu's `User` and
+  `UsersList` objects, not serialised JSON, so TwerkOS rewrites them before they are written. The
+  spike rewrote `id`, `meta.location` and the `Location` header and translated `/Users/{id}` back;
+  a find, a list and a PATCH by the new id worked.
+- **Rebuild `meta`, do not patch it.** Metatavu's `meta.location` uses the organization ID path
+  and the realm's hostname; its `Location` header doubles `v2/`
+  (`…/organizations/{orgId}/v2/Users/{id}`); `meta.created` and `lastModified` are fixed epoch
+  numbers (`1742947200000`), not the row's times. TwerkOS writes `meta` from the row:
+  `location` on `https://{env host}/scim/v2.0/{external_key}/Users/{scim id}` (or the Phase Two
+  URL when the request came on it), ISO 8601 timestamps, `resourceType`.
 
 #### 5.3.2 Attributes and PATCH
 
@@ -339,7 +355,13 @@ the hard-coded `false`, and `custom_attributes` from the directory user.
 422 `organization_membership_directory_managed`.
 
 Lookup filters: `userName eq` goes to Metatavu. `externalId eq` is answered from `IDP_ID`, because
-Metatavu stores `externalId` only with a user-profile attribute.
+Metatavu stores `externalId` only with a user-profile attribute. It must never reach Metatavu: on
+1.10.0.2 it answers 500 (an uncaught `UnsupportedUserPath`, Phase 0.5), and Okta and Entra send it
+before every create.
+
+Phase 0.5 also confirmed on 1.10.0.2: `POST` drops `title` and `externalId` silently; `PATCH` of
+`title` answers 400 `invalidPath`; `PATCH` `active` `"False"` (a string) is accepted and disables
+the Keycloak user realm-wide, which D-3 replaces.
 
 ### 5.4 Directory groups (default for D-1)
 
@@ -429,13 +451,20 @@ cleaned up on realm, organization and user removal (`core/Cleanup`, `WorkOSEvent
   and `custom_attributes` differences, `null` for an attribute new in this snapshot.
 - Directory `state` in event payloads uses `active`/`inactive` where REST uses `linked`/`unlinked`
   (a WorkOS quirk the Node SDK maps).
-- The order of an initial sync is whatever the IdP sends; WorkOS's is `user.created` →
-  `group.created` → `group.user_added`, which Okta and Entra produce anyway.
+- The order of an initial sync is whatever the IdP sends. WorkOS emitted `group.user_added`
+  before `group.created` when a group was created with members (Phase 0.2 and 0.8); TwerkOS emits
+  `group.created` first, which no SDK test depends on.
 - `WorkOSEventListener` keeps emitting `user.created`/`updated` and
   `organization_membership.created`/`updated` for the same writes, as WorkOS with Directory
-  Provisioning does. It recognises SCIM writes (`authDetails.userId == "SCIM_CLIENT"`) only to skip
-  `ORGANIZATION_MEMBERSHIP` DELETE, which TwerkOS no longer sends (§5.3.3). Phase 0.6 checks the
-  resource paths, because the listener parses `orgs/{id}/…` and SCIM sends `organizations/{id}/…`.
+  Provisioning does. It recognises SCIM writes (`authDetails.userId == "SCIM_CLIENT"`, no
+  `clientId`) only to skip `ORGANIZATION_MEMBERSHIP` DELETE, which TwerkOS no longer sends (§5.3.3).
+- **Phase 0.6 (done):** a SCIM create sends `CREATE USER users/{id}` and `CREATE
+  ORGANIZATION_MEMBERSHIP organizations/{orgId}/members` (details `email`, `username`); a PATCH
+  sends `UPDATE USER users/{id}`. They reach `ext-event-workos`, which is on the environment's
+  listener list: it emitted `user.created` but **no `organization_membership.created`**, because it
+  parses `orgs/{id}/…`. Phase 2 teaches the listener the `organizations/{id}/members[/{uid}]` path.
+  `{orgId}` is the Phase Two organization ID (a UUID); the WorkOS `org_…` ID is its `workos.id`
+  attribute.
 - Add the names to `Events.TYPES` and their schemas to `conformance/lib/event-schemas.mjs`.
 
 ## 6. The WorkOS API
@@ -717,16 +746,19 @@ Each phase ends with its tests green and a `progress.md` entry.
 | 0.1 | **Done 17 Dec 2026.** The WorkOS SCIM URL segment | A generic SCIM directory in the WorkOS development environment: the endpoint `…/scim/v2.0/<segment>` has the directory's `external_key` as segment | §5.5, §7 |
 | 0.2 | **Done 17 Dec 2026.** What WorkOS returns for directory users, groups and events | Two users and a group provisioned with `curl`, a PATCH, an `active: "False"` and a DELETE; read back through the API and Events API. Findings: SCIM ids are `scim_user_…`/`scim_group_…`, not the API ids; field order differs from the spec; deprecated fields empty; `raw_attributes` `{}`; state `unlinked` → `validating` (token) → `linked` (first write); `active:false` and DELETE both give `dsync.user.deleted`. Captures in `captures/dsync/workos-generic-scim.json` | §4.4, §5.3, §5.5, §6, §7 |
 | 0.3 | **Done 17 Dec 2026.** Checking a token against WorkOS | `GET /Users?count=1`: 200 with the token, 401 with a wrong one; no state change. `ServiceProviderConfig` also needs the token. `GET /Users/{scim id}` works | §7.3 |
-| 0.4 | A `twerkos` `OrganizationScimServerProvider` with order 200 is chosen over `phasetwo` and Keycloak's `default`, and the SPI default-provider option name | Container spike with keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2 | §5.1 |
-| 0.5 | Overriding the user and group methods and rewriting response entities covers every body Metatavu returns (ids, `meta.location`, list resources, `Location` header) | Same spike | §5.3.1 |
-| 0.6 | The admin events SCIM sends reach `ext-event-workos`, and their resource paths | Same spike | §5.7 |
+| 0.4 | **Done 17 Dec 2026.** A `twerkos` `OrganizationScimServerProvider` with order 200 is chosen over `phasetwo` and `default` | Container spike (`ScimSpikeTest`, branch `dsync-spike`) on keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2: chosen with no configuration. A segment resolved from an organization attribute, and an overridden `verifyPermissions` with a fallback to the configured secret, both worked. Phase Two's server cannot be subclassed; delegate to it | §5.1 |
+| 0.5 | **Done 17 Dec 2026.** Overriding the user methods and rewriting response entities | Same spike: create, find, list and PATCH entities are objects and rewritable. Metatavu's `meta` is wrong (doubled `v2/` in `Location`, fixed timestamps), so TwerkOS rebuilds it; `externalId eq` answers 500 | §5.3.1, §5.3.3 |
+| 0.6 | **Done 17 Dec 2026.** The admin events SCIM sends, and what `ext-event-workos` makes of them | Same spike: `users/{id}` and `organizations/{orgId}/members`, user `SCIM_CLIENT`; the listener emits `user.created` but not `organization_membership.created` | §5.7 |
 | 0.7 | WorkOS `scim-bridge` demo mode can act as an IdP against a TwerkOS directory | Run it locally | §10.3 |
 | 0.8 | **Done 17 Dec 2026.** What Okta and Entra ID send, and their `User-Agent` | An Okta SCIM 2.0 app and an Entra ID non-gallery app provisioning to WorkOS directories of type `okta scim v2.0` and `azure scim v2.0`; requests read from each directory's Logs tab. Okta: `User-Agent` `Okta SCIM Client 1.0.0`, `PUT` for changes, no group `externalId`. Entra: no `User-Agent` recorded, a GUID `externalId` required by WorkOS, capitalised ops and string booleans, one member per group PATCH, reactivation gives a new directory user id. Captures in `captures/dsync/okta-to-workos.json`, `entra-to-workos.json` | D-6, §4.4, §5.3, §7.4, §10.3 |
 | 0.9 | A base image with keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2; otherwise replace the two jars in `Dockerfile` and `stack/Dockerfile` | `docker run … ls /opt/keycloak/providers` on the newest `phasetwo-keycloak` tag | Phase 1 |
 
 ### Phase 1: foundations
 
-- keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2 in `pom.xml`, the images and `deps[]`.
+- keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2 in `pom.xml`, the images and `deps[]`
+  (branch `dsync-spike` has the `pom.xml` and `deps[]` lines). Jars Maven fetches on this host are
+  written mode 660 (umask 0007), and the container cannot read them; `getDeps()` makes every
+  resolved jar world-readable, as it does for `target/test-providers`.
   Re-read every `// keycloak-orgs 0.200:` site and re-run the full suite on the bump alone, before
   any Directory Sync code (D-67's "as the image ships it" now means 0.211).
 - Realm setup: `scimEnabled` and `scim-managed` at creation and in the back-fill.
