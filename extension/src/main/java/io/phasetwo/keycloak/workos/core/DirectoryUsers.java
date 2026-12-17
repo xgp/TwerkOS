@@ -61,6 +61,48 @@ public final class DirectoryUsers {
   }
 
   /**
+   * The organization's directory users whose {@code IDP_ID} is exactly this SCIM {@code externalId}
+   * (RFC 7643: {@code caseExact}); at most one while the write refuses duplicates (D-86).
+   */
+  public List<WosDirectoryUserEntity> byIdpId(String orgId, String idpId) {
+    if (orgId == null || idpId == null) return List.of();
+    return ctx.em
+        .createQuery(
+            "select e from WosDirectoryUserEntity e where e.realmId = :r and e.orgId = :o"
+                + " and e.idpId = :i order by e.createdAt, e.id",
+            WosDirectoryUserEntity.class)
+        .setParameter("r", ctx.realm.getId())
+        .setParameter("o", orgId)
+        .setParameter("i", idpId)
+        .getResultList();
+  }
+
+  /**
+   * Whether another directory user of the organization than {@code userId}'s already has this
+   * {@code externalId} (D-86: the write keeps it unique per directory).
+   */
+  public boolean idpIdTaken(String orgId, String idpId, String userId) {
+    return byIdpId(orgId, idpId).stream().anyMatch(e -> !e.getUserId().equals(userId));
+  }
+
+  /**
+   * The IdP wrote the user (a PUT or PATCH, plan §5.3.2): {@code RAW} becomes its new view, and
+   * {@code IDP_ID}, {@code CUSTOM_ATTRIBUTES} and {@code UPDATED_AT} follow it. Makes the row when
+   * the user has none yet (D-91).
+   */
+  public WosDirectoryUserEntity write(String orgId, String userId, Map<String, Object> raw) {
+    WosDirectoryUserEntity e = ensure(orgId, userId, null, null);
+    if (e == null) return null;
+    ComponentModel c = new Directories(ctx).component(orgId);
+    e.setRaw(Json.write(raw));
+    e.setIdpId(raw.get("externalId") instanceof String s ? s : null);
+    e.setCustomAttributes(Json.write(DirectoryUserFields.customAttributes(raw, mappings(c))));
+    e.setUpdatedAt(Math.max(ctx.now(), e.getUpdatedAt() == null ? 0 : e.getUpdatedAt()));
+    ctx.em.flush();
+    return e;
+  }
+
+  /**
    * The organization's directory user for this Keycloak user, made with new ids when it has none
    * (D-91): on a create, and for a user SCIM shows that no row describes yet (provisioned through
    * Phase Two's URL before TwerkOS, or adopted). {@code raw} is the IdP's JSON, or null.

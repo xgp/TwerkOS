@@ -193,11 +193,24 @@ Short facts a later run needs and the code does not say (newest first). Move any
   fallback removed, checked); `ScimIdsTest` 4/4 (setting refused/accepted, create with mappings);
   `ScimPatchTest`, `WorkOSAdminResourceTest`, `ScimRoutingTest`, `DirectoryCleanupTest`,
   `ScimAuthTest`, `DirectoriesTest`, `DirectoriesUnitTest`: 54/0 in all. Full suite not run.
-- [ ] **P2.7** Writes (§5.3.3): create, PUT, PATCH split, `active` (D-3 delete/keep, sessions,
+- [~] **P2.7** Writes (§5.3.3): create, PUT, PATCH split, `active` (D-3 delete/keep, sessions,
   no realm-wide disable), DELETE, reactivation with a new `directory_user_…` id, the azure GUID
   rule, `externalId eq` and `userName eq` filters answered before Metatavu. Check:
   `ScimProvisioningTest` replaying `captures/dsync/okta-to-workos.json` and `entra-to-workos.json`;
   `DirectoryCleanupTest`'s three cases create a directory user and assert its row is gone.
+  Split in two: the writes of `RAW` and what Metatavu sees, then D-3 and reactivation.
+  - [~] **P2.7a** `RAW` on create, PUT and PATCH (`ScimPatch.replacement`/`apply`, nulls dropped),
+    `IDP_ID`/`CUSTOM_ATTRIBUTES`/`UPDATED_AT` recomputed; the PATCH split (only paths Metatavu
+    stores reach it, never `active`; a PATCH with none answers the user without calling it); PUT
+    and create never change the Keycloak user's `enabled`; `externalId eq` answered from `IDP_ID`;
+    a second user with the same `externalId` refused (409 `uniqueness`); the azure GUID rule.
+    Check: `ScimProvisioningTest` (Entra ID's captured PATCHes accepted, `active:false` leaves the
+    user enabled, filter, uniqueness, GUID), `ScimIdsTest`, `ScimRoutingTest`.
+  - [ ] **P2.7b** D-3: `active:false` (PUT or PATCH) and `DELETE` delete the row or set it
+    `inactive` (`dsync-inactive-users`), deactivate the membership, revoke the organization's
+    sessions; `active:true` or a create on a deleted directory user mints a new
+    `directory_user_…` id; replay of `okta-to-workos.json` and `entra-to-workos.json`;
+    `DirectoryCleanupTest`'s three cases with a directory user row.
 - [ ] **P2.8** Memberships: `workos.directory_managed`, `workos.directory_id`; `Directory.membershipJson`;
   422 `organization_membership_directory_managed` on delete; the listener's
   `organizations/{id}/members[/{uid}]` path (Phase 0.6). Check: container tests and the events.

@@ -367,6 +367,11 @@ the hard-coded `false`, and `custom_attributes` from the directory user.
 `DELETE /user_management/organization_memberships/{id}` on a directory-managed membership answers
 422 `organization_membership_directory_managed`.
 
+P2.7a (D-93): `scim/ScimUsers` does the `RAW`, PATCH-split and `externalId` rows above. A PATCH
+left with no operation Metatavu stores is not passed on; a PUT is passed on with the Keycloak user's
+own `enabled`, since Metatavu writes `enabled = active` on every PUT. A second directory user with
+the same `externalId` answers 409 `uniqueness`.
+
 Lookup filters: `userName eq` goes to Metatavu. `externalId eq` is answered from `IDP_ID`, because
 Metatavu stores `externalId` only with a user-profile attribute. It must never reach Metatavu: on
 1.10.0.2 it answers 500 (an uncaught `UnsupportedUserPath`, Phase 0.5), and Okta and Entra send it

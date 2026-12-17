@@ -31,9 +31,10 @@ import org.keycloak.models.RealmModel;
  * <p>{@link #getScimContext} resolves WorkOS's URL segment, {@link #verifyPermissions} checks
  * TwerkOS's directory tokens before Phase Two's credential, and each authenticated request and
  * successful write is recorded on the directory ({@code core/Directories}), and the user methods
- * translate ids ({@link ScimIds}: {@code scim_user_…} out, the Keycloak user ID in, D-91);
+ * translate ids ({@link ScimIds}: {@code scim_user_…} out, the Keycloak user ID in, D-91); the
+ * user writes keep the IdP's view and pass on only what Metatavu stores ({@link ScimUsers}, D-93);
  * otherwise every method is still Phase Two's (keycloak-orgs 0.211). Later phases replace them one
- * by one: PATCH and directory users (P2.7) and the group methods (D-1).
+ * by one: {@code active} and deletion (P2.7b) and the group methods (D-1).
  */
 public class TwerkOSScimServer extends OrganizationScimServer {
 
@@ -151,12 +152,14 @@ public class TwerkOSScimServer extends OrganizationScimServer {
 
   @Override
   public Response createUser(OrganizationScimContext ctx, User request) {
-    return seen(ctx, ScimIds.created(ctx, request, phasetwo.createUser(ctx, request)));
+    return seen(ctx, users(ctx).create(ctx, request));
   }
 
   @Override
   public Response listUsers(
       OrganizationScimContext ctx, ScimFilter filter, Integer first, Integer max) {
+    Response byExternalId = users(ctx).listByExternalId(ctx, filter, first, max);
+    if (byExternalId != null) return byExternalId;
     return ScimIds.outbound(ctx, phasetwo.listUsers(ctx, filter, first, max));
   }
 
@@ -171,14 +174,22 @@ public class TwerkOSScimServer extends OrganizationScimServer {
   public Response updateUser(OrganizationScimContext ctx, String id, User request) {
     String userId = ScimIds.inbound(ctx, id);
     if (userId == null) return notFound();
-    return seen(ctx, ScimIds.outbound(ctx, phasetwo.updateUser(ctx, userId, request)));
+    return seen(ctx, users(ctx).update(ctx, userId, request));
   }
 
   @Override
   public Response patchUser(OrganizationScimContext ctx, String id, PatchRequest request) {
     String userId = ScimIds.inbound(ctx, id);
     if (userId == null) return notFound();
-    return seen(ctx, ScimIds.outbound(ctx, phasetwo.patchUser(ctx, userId, request)));
+    return seen(ctx, users(ctx).patch(ctx, userId, request));
+  }
+
+  /**
+   * keycloak-scim-server 1.10.0.2: what Metatavu stores for this context, from its protected
+   * {@code metadataController}.
+   */
+  private ScimUsers users(OrganizationScimContext ctx) {
+    return new ScimUsers(phasetwo, metadataController.getUserAttributes(ctx));
   }
 
   @Override

@@ -8,10 +8,10 @@ import fi.metatavu.keycloak.scim.server.organization.OrganizationScimContext;
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.DirectoryUsers;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
-import io.phasetwo.keycloak.workos.util.Json;
 import jakarta.ws.rs.core.Response;
 import java.net.URI;
 import java.util.Date;
+import java.util.Map;
 
 /**
  * SCIM user ids (Directory Sync plan §5.3.1). The IdP sees only {@code scim_user_…} ids: every user
@@ -35,17 +35,14 @@ final class ScimIds {
     return e == null ? null : e.getUserId();
   }
 
-  /** A create: the response's user gets a directory user made from the request (D-91). */
-  static Response created(OrganizationScimContext ctx, User request, Response r) {
+  /**
+   * A create: the response's user gets a directory user whose {@code RAW} is the request (D-91); a
+   * row it already had (an adopted member seen before) takes the request as the IdP's write.
+   */
+  static Response created(OrganizationScimContext ctx, Map<String, Object> raw, Response r) {
     if (r.getStatus() / 100 != 2 || !(r.getEntity() instanceof User u) || u.getId() == null)
       return r;
-    Object externalId = request == null ? null : request.getAdditionalProperty("externalId");
-    users(ctx)
-        .ensure(
-            ctx.getOrganizationId(),
-            u.getId(),
-            request == null ? null : Json.write(request),
-            externalId instanceof String s ? s : null);
+    users(ctx).write(ctx.getOrganizationId(), u.getId(), raw);
     return outbound(ctx, r);
   }
 

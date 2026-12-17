@@ -1726,3 +1726,42 @@ Entra ID and generic responses.
 - **When.** `CUSTOM_ATTRIBUTES` is computed when the IdP writes the user (the create now; P2.7 on
   `PUT` and `PATCH`), not on read, so events and the REST API agree on one value. A mapping change
   shows on a user's next write; WorkOS's behaviour here was not observed.
+
+## D-93 SCIM user writes: `RAW` is TwerkOS's, Metatavu sees only what it stores
+
+Directory Sync P2.7a (plan §5.3.2, §5.3.3). `scim/ScimUsers` handles create, PUT and PATCH before
+Phase Two's server (Metatavu's user code) runs.
+
+- **`RAW`.** A create or PUT stores its body (`ScimPatch.replacement`: `id`, `meta`, `groups`
+  dropped, booleans read) with nulls removed: Metatavu's `User` serialises absent fields as nulls,
+  which are not the IdP's view. A PATCH is applied by `ScimPatch` to the stored `RAW`; a user with
+  none yet (first sight, D-91) starts from what SCIM shows of it, without `active`. `IDP_ID`,
+  `CUSTOM_ATTRIBUTES` and `UPDATED_AT` follow every successful write (`DirectoryUsers.write`), so
+  `meta.lastModified` moves with it.
+- **The PATCH split.** Metatavu refuses a whole PATCH with 400 when one path is not a user attribute
+  it knows (`title`, `displayName`, the enterprise extension: Entra ID's default PATCHes). TwerkOS
+  passes on only operations whose path is one of Metatavu's user attributes for the context
+  (`MetadataController.getUserAttributes`, the core URN prefix removed; `emails…` paths as Metatavu
+  reads them), never `active`, `id`, `meta`, `schemas` or `groups`. A pathless operation keeps the
+  keys Metatavu stores, with one level of nesting opened (`{"name": {"givenName": …}}` →
+  `name.givenName`, which Metatavu alone refuses). When nothing is left, Metatavu is not called and
+  the answer is the user as SCIM shows it. A PATCH `ScimPatch` cannot parse answers SCIM's 400 with
+  its `scimType`, before anything is written.
+- **`active` never reaches the Keycloak user** (D-3). A create is passed on without `active`
+  (enabled); a PUT is passed on with the Keycloak user's own `enabled`, because Metatavu writes
+  `enabled = active` (absent meaning true) on every PUT, which would also undo an operator's
+  disable. What `active: false` does to the directory user and the membership is P2.7b.
+- **`externalId eq "…"`** is answered from `IDP_ID` (exact match, RFC 7643 `caseExact`), with
+  Metatavu's `findUser` for each match (so its scope rules hold) and SCIM's paging; it goes to
+  Metatavu only when the user profile has an `externalId` attribute, which Metatavu then stores
+  and filters itself. Other filters still go to Metatavu.
+- **`externalId` unique per directory** (D-86): a create or write whose `externalId` another
+  directory user of the organization has answers 409, `scimType` `uniqueness` (Metatavu's
+  `ScimErrors.conflict`), before Phase Two creates anything. RFC 7644 §3.3's answer; **not checked
+  against WorkOS** (the live probe, two creates with one `externalId` on the generic test
+  directory, needed approval in an unattended run; a run with approval should make it). If WorkOS
+  accepts duplicates, this is a deliberate departure: the IdPs look users up by `externalId` and
+  two answers would make them pick at random.
+- **The azure GUID rule** applies to a create and to any write that sets a non-GUID `externalId`
+  on an `azure scim v2.0` directory: 400 `invalidValue` with WorkOS's detail (`entra-to-workos.json`).
+  A missing `externalId` is accepted; WorkOS's answer to one was not observed.

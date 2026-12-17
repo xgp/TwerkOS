@@ -102,10 +102,11 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `core/Directories`; every other method still Phase Two's), `WorkOSScimResource` (WorkOS's
   `/scim/v2.0/{segment}/…`, mounted by `WorkOSRoot#scim`, calling Metatavu's `ScimResources`; D-84),
   `ScimIds` (every user response names the directory user's `scim_user_…` id, with `meta` rebuilt
-  from the row, and `/Users/{id}` is translated back; D-91)
+  from the row, and `/Users/{id}` is translated back; D-91), `ScimUsers` (create, PUT and PATCH:
+  `RAW` kept, only what Metatavu stores passed on and never `active`, `externalId eq` answered from
+  `IDP_ID`, `externalId` unique per directory, the azure GUID rule; D-93)
   and `ScimPatch` (RFC 7644 PATCH on a resource's JSON, `RAW`, with Okta's and Entra ID's formats,
-  D-90; not yet called for writes: P2.7 wires it; `ScimPatch.read` reads a path for custom
-  attribute mappings).
+  D-90; `ScimPatch.read` reads a path for custom attribute mappings).
 - `events/` — `WorkOSEventListenerFactory` (id `ext-event-workos`) and `WorkOSEventListener`.
 - `model/jpa/` — `WorkOSEntityProviderFactory` (id `workos-entity-provider`), `WorkOSEntityProvider`;
   `model/jpa/entity/` — the `Wos*Entity` classes.
@@ -205,7 +206,10 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   secret on both URLs: wrong, missing, revoked, disabled, other organization, other environment),
   `ScimIdsTest` (no user response carries a Keycloak ID; `meta` and `Location`; a SCIM id only in its
   own directory; a user without a row, and a Keycloak ID still accepted, D-91; the
-  `dsync-custom-attributes` setting checked and used on create, D-92). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
+  `dsync-custom-attributes` setting checked and used on create, D-92), `ScimProvisioningTest`
+  (Entra ID's captured requests answered as WorkOS answered them: the GUID rule, PATCHes Metatavu
+  alone refuses, `"False"`; `externalId` filter and uniqueness; `active` never reaching the
+  Keycloak user; D-93). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
   the login theme (`../login-theme/dist_keycloak`), and selects the stack's email providers. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.
