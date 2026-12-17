@@ -31,6 +31,12 @@ Put the JAR in Keycloak's `providers/` directory beside the Phase Two extensions
 `kc.sh build`. Keycloak's own `organization` feature must be disabled; Phase Two organizations
 replace it.
 
+Directory Sync serves organization SCIM through the extension's provider `twerkos`, which wins over
+Phase Two's `phasetwo` and keycloak-scim-server's `default` by its order. The image and the stack
+also name it: `spi-organization-scim-server-provider--provider=twerkos`. With that option Keycloak
+loads only the named provider of the SPI, so naming any other provider turns Directory Sync off. At
+start the server logs `Organization SCIM server provider: twerkos`.
+
 ## Build, format, test
 
 ```

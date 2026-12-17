@@ -235,7 +235,8 @@ IdP ──HTTPS──▶ https://{env host}/scim/v2.0/{external_key}/Users …  
   server. Phase 0.4 showed `order()` 200 alone wins over `phasetwo` (100) and `default` with no
   configuration. The image also sets `KC_SPI_ORGANIZATION_SCIM_SERVER_PROVIDER__PROVIDER=twerkos`
   (the SPI is `organizationScimServerProvider`; Phase 1's `ScimProviderOrderTest` checks the
-  option), so the choice does not rest on `order()` alone.
+  option), so the choice does not rest on `order()` alone. With the option set, Keycloak loads only
+  the named factory of the SPI, so `phasetwo` and `default` are not started (D-83, found in P1.3).
 - **Delegate to Phase Two; do not subclass its server.** Phase Two's provider returns an anonymous
   `OrganizationScimServer` and keeps `createScimContext` private (keycloak-orgs 0.211). The TwerkOS
   provider extends `PhasetwoOrganizationScimServerProvider`, takes Phase Two's server from

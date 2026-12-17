@@ -65,6 +65,15 @@ public final class WorkOS {
   public static final String OIDC_PROVIDER_ID = "workos-oidc";
 
   /**
+   * Directory Sync's organization SCIM server (keycloak-scim-server SPI {@code
+   * organizationScimServerProvider}, scim/). Order 200, above Phase Two's {@code phasetwo} (100).
+   */
+  public static final String SCIM_PROVIDER_ID = "twerkos";
+
+  /** The SPI whose default provider must be {@link #SCIM_PROVIDER_ID}. */
+  public static final String SCIM_SPI = "organizationScimServerProvider";
+
+  /**
    * {@code staging} (default) or {@code production}. Drives the admin UI's staging and production
    * rules (redirect schemes, wildcards).
    */

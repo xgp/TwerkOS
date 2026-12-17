@@ -1465,3 +1465,21 @@ The role is not an environment role (it lacks the `Roles` mark), so the roles AP
 never list it. One departure follows: the slug `scim-managed` is taken in every environment, and
 creating an environment or organization role with that slug is refused as a duplicate, where WorkOS
 would accept it. Turning the flag off by hand is undone at the next bind or start.
+
+## D-83 Organization SCIM is served by the `twerkos` provider, named in the images
+
+Directory Sync plan §5.1. `scim/TwerkOSScimServerProviderFactory` (id `twerkos`, `order()` 200)
+registers for keycloak-scim-server's SPI `organizationScimServerProvider`. Its provider extends Phase
+Two's `PhasetwoOrganizationScimServerProvider` and wraps Phase Two's (anonymous) server in
+`TwerkOSScimServer`, a subclass of Metatavu's `OrganizationScimServer` that hands every method to
+Phase Two's for now; later tasks replace them one by one.
+
+With no configuration the order wins over `phasetwo` (100) and `default`. The packaged image
+(`docker/keycloak.conf`) and the stack (`docker-compose.yml`) also set
+`spi-organization-scim-server-provider--provider=twerkos`. Found in P1.3: when that option names a
+provider, Keycloak loads **only** that factory of the SPI (the server info lists one provider), so
+`phasetwo` and `default` are not started at all in the images. That is harmless, because the
+TwerkOS provider extends Phase Two's provider class, not its factory. The converse matters for
+operators: an option naming `phasetwo` removes `twerkos` silently, so the factory logs which
+provider serves organization SCIM only when it is loaded (`Organization SCIM server provider:
+twerkos`), and warns if another provider outranks it.
