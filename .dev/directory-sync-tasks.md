@@ -40,7 +40,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   jar swap, Phase 0.9). Re-read every `// keycloak-orgs 0.200:` site and update the comments.
   Check: the **full** extension suite (`mvn install` in `extension/`) green on the bump alone,
   before any Directory Sync code; `bin/poc up` serves the new jars (`docker exec … ls providers`).
-  — COMMIT: `mvn install` 147 tests, 0 failures; `bin/poc up` serves orgs 0.211 and scim-server
+  — fe78bef: `mvn install` 147 tests, 0 failures; `bin/poc up` serves orgs 0.211 and scim-server
   1.10.0.2 (old jars emptied, D-81) and starts with no errors. No image ships 0.211 (Phase 0.9).
 - [ ] **P1.2** Realm setup (§5.5): `_providerConfig.orgs.config.scimEnabled` and the `scim-managed`
   role at environment creation and in the `PostMigrationEvent` back-fill. Check: a container test
@@ -148,4 +148,4 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-17 P1.1 COMMIT: keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2 in pom, deps[] and both Dockerfiles; full suite 147/0; stack serves the new jars.
+- 2026-12-17 P1.1 fe78bef: keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2 in pom, deps[] and both Dockerfiles; full suite 147/0; stack serves the new jars.
