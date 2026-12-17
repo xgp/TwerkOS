@@ -21,6 +21,14 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P2.2b (D-88): a directory made in TwerkOS is `EXTERNAL` with no Phase Two secret, which Phase
+  Two's `getScimContext` refuses (keycloak-scim-server's `validateConfig`, a 500);
+  `TwerkOSScimServer.getScimContext` turns that into 401 while the directory has no credential. P2.3
+  must build the context itself (`PhasetwoOrganizationScimContext` on the component's
+  `ComponentScimConfig`) when TwerkOS tokens exist, or every token request still fails validation;
+  and once it has tokens, `withoutCredential` is false, so the 500 would come back. Make the token
+  directory in `DashboardDirectoriesTest` (`POST /dashboard/organizations/{id}/directory`). The
+  dashboard mount needs `view-realm`: a team member for a test needs it besides the area's roles.
 - P2.2a (D-87): `core/Directories` owns the directory keys. `seen(orgId, userAgent, write)` is
   called from `TwerkOSScimServer.verifyPermissions` (after Phase Two's check) and after every
   2xx write; it returns true on the request that linked the directory, where P2.9 emits
@@ -112,7 +120,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   — e12ac55: `jpa-changelog-workos-20261217.xml`, `externalId` unique by the write (D-86);
   `DirectoryCleanupTest` 3/3 (fails when the cleanup query is broken, checked); database matrix
   (Postgres, MySQL, MariaDB) 6/0; full suite (`mvn install`) 159/0. Rows arrive with P2.7.
-- [~] **P2.2** Directories on the component (§5.5): `workos.directory.*` keys, ids, `external_key`
+- [x] **P2.2** Directories on the component (§5.5): `workos.directory.*` keys, ids, `external_key`
   in `WOS_ID_MAP` kind `directory_key`, states `unlinked`/`validating`/`linked`, created by the
   dashboard API or filled on first read after idp-wizard. Check: unit and container tests.
   Split in two: the dashboard route needs `dashboard.yaml`, D-5 permissions and the directory JSON.
@@ -124,14 +132,16 @@ Short facts a later run needs and the code does not say (newest first). Move any
     — 048c69f: D-87; `DirectoriesTest` 5/5 (fails with the fill removed, checked),
     `DirectoriesUnitTest` 5/5, `DashboardContractTest` 1/1 (new read route
     `GET /dashboard/organizations/{id}/directory`); full suite (`mvn install`) 169/0.
-  - [~] **P2.2b** (approach: `Directories.create` makes the component with keycloak-orgs's
-    component API and fills TwerkOS's keys; routes in `DashboardOrganizations` and a new
-    `DashboardDirectories`) Creation in TwerkOS: `POST /dashboard/organizations/{id}/directory` (name, type;
+  - [x] **P2.2b** Creation in TwerkOS: `POST /dashboard/organizations/{id}/directory` (name, type;
     `manage_identity_providers`, D-5) making the component with Phase Two's keys of §5.5 and
     TwerkOS's (`unlinked`, no token), 409 when the organization has one; `GET
     /dashboard/directories/{id}` through `Directories.orgIdForId`. The read
     `GET /dashboard/organizations/{id}/directory` and `Directories.json`/`view` came with P2.2a.
     Check: a dashboard container test, `DashboardContractTest`, `SupportViewerWritesTest`.
+    — ca77eca: D-88 (401, not Phase Two's 500, before the first token); `DashboardDirectoriesTest`
+    3/3 (the 401 case failed with 500 before the fix), `DirectoriesTest` 5/5, `ScimRoutingTest` 3/3,
+    `DirectoriesUnitTest` 5/5, `DashboardContractTest` 1/1, `SupportViewerWritesTest` 1/1,
+    `DashboardOrganizationsTest` 9/9. Full suite not run (no shared code touched).
 - [ ] **P2.3** Tokens (§5.5): at most two, Argon2id hash, suffix, source, revoke;
   `verifyPermissions` (TwerkOS tokens, then Phase Two's). Check: `DirectoryTokensTest`,
   `ScimAuthTest` (wrong, revoked, disabled, other environment, other organization).
@@ -219,6 +229,8 @@ Short facts a later run needs and the code does not say (newest first). Move any
 ## Log
 
 One line per run, newest first: date, task, commit, result.
+
+- 2026-12-17 P2.2b ca77eca: directories made through the dashboard, read by id; 401 before the first token (D-88); DashboardDirectoriesTest 3/3, SCIM and dashboard checks green.
 
 - 2026-12-17 P2.2a 048c69f: P2.2 split; directory keys on the SCIM component, filled on first sight (D-87); DirectoriesTest 5/5, DirectoriesUnitTest 5/5; full suite 169/0.
 - 2026-12-17 P2.1 e12ac55: WOS_DIRECTORY_USER and its cleanup (D-86); DirectoryCleanupTest 3/3; matrix 6/0; full suite 159/0.
