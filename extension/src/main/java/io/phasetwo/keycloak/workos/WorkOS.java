@@ -164,6 +164,12 @@ public final class WorkOS {
   public static final String CONFIG_DSYNC_CUSTOM_ATTRIBUTES =
       CONFIG_PREFIX + ".dsync-custom-attributes";
 
+  /**
+   * Directory Sync: what an IdP's deactivation does to the directory user (D-3), {@code delete}
+   * (the default, as WorkOS) or {@code keep} (state {@code inactive}).
+   */
+  public static final String CONFIG_DSYNC_INACTIVE_USERS = CONFIG_PREFIX + ".dsync-inactive-users";
+
   /** Admin Portal support email: the reply-to of portal invitations (team settings, §10). */
   public static final String CONFIG_PORTAL_SUPPORT_EMAIL = CONFIG_PREFIX + ".portal.support-email";
 
@@ -203,5 +209,6 @@ public final class WorkOS {
           "portal.success-url.domain-verification",
           "portal.support-email",
           "issuer-mode",
-          "dsync-custom-attributes");
+          "dsync-custom-attributes",
+          "dsync-inactive-users");
 }

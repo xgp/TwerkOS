@@ -13,8 +13,11 @@ import fi.metatavu.keycloak.scim.server.organization.OrganizationScimServer;
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.Directories;
 import io.phasetwo.keycloak.workos.core.DirectoryUsers;
+import io.phasetwo.keycloak.workos.core.Members;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import io.phasetwo.keycloak.workos.util.Json;
+import io.phasetwo.service.model.OrganizationModel;
+import io.phasetwo.service.model.OrganizationProvider;
 import jakarta.ws.rs.core.Response;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -26,20 +29,19 @@ import org.keycloak.component.ComponentModel;
 import org.keycloak.models.UserModel;
 
 /**
- * SCIM user writes (Directory Sync plan §5.3.2, §5.3.3, D-93). {@code RAW} is the IdP's view of the
- * user: the body of a create or PUT, or the stored view with a PATCH applied by {@link ScimPatch}.
- * Phase Two's server (Metatavu's user code) sees only what it stores on the Keycloak user, and never
- * {@code active}: D-3 keeps the Keycloak user enabled (P2.7b deletes or deactivates the directory
- * user instead). {@code externalId}, which Metatavu does not store, is TwerkOS's: its filter is
- * answered from {@code IDP_ID}, it is unique per directory, and an {@code azure scim v2.0}
- * directory refuses one that is not a GUID, as WorkOS does.
+ * SCIM user writes (Directory Sync plan §5.3.2, §5.3.3, D-93, D-94). {@code RAW} is the IdP's view
+ * of the user: the body of a create or PUT, or the stored view with a PATCH applied by {@link
+ * ScimPatch}. Phase Two's server (Metatavu's user code) sees only what it stores on the Keycloak
+ * user, and never {@code active}: D-3 keeps the Keycloak user enabled and deletes or deactivates the
+ * directory user and its membership instead; {@code DELETE} does the same and hides the resource
+ * from SCIM. {@code externalId}, which Metatavu does not store, is TwerkOS's: its filter is answered
+ * from {@code IDP_ID}, and an {@code azure scim v2.0} directory refuses one that is not a GUID, as
+ * WorkOS does.
  */
 final class ScimUsers {
   /** WorkOS's answer to an Entra ID create without an object ID ({@code entra-to-workos.json}). */
   static final String AZURE_GUID_DETAIL =
       "externalId must be a Microsoft Entra object ID (a GUID) for Azure SCIM v2.0 directories.";
-
-  static final String DUPLICATE_DETAIL = "A user with this externalId already exists";
 
   private static final Pattern GUID =
       Pattern.compile(
@@ -66,24 +68,124 @@ final class ScimUsers {
 
   Response create(OrganizationScimContext ctx, User request) {
     Map<String, Object> raw = raw(request);
-    Response refused = refuse(ctx, raw, null);
+    Response refused = refuse(ctx, raw);
     if (refused != null) return refused;
-    // D-3: SCIM never disables the Keycloak user (P2.7b keeps an inactive directory user instead)
+    WosDirectoryUserEntity deleted = removedRow(ctx, request);
+    if (deleted != null) return createAgain(ctx, deleted, request, raw);
+    // D-3: SCIM never disables the Keycloak user; the directory user holds active
     request.setActive(null);
-    return ScimIds.created(ctx, raw, phasetwo.createUser(ctx, request));
+    Response r = phasetwo.createUser(ctx, request);
+    if (r.getStatus() / 100 != 2 || !(r.getEntity() instanceof User u) || u.getId() == null)
+      return r;
+    // the new user's directory user, whose RAW is the request (D-91); a row it already had (an
+    // adopted member seen before) takes the request as the IdP's write
+    users(ctx).write(ctx.getOrganizationId(), u.getId(), raw);
+    lifecycle(ctx, u.getId(), raw);
+    return ScimIds.outbound(ctx, r);
+  }
+
+  /**
+   * A create for a user whose SCIM resource the IdP deleted, who is still an (inactive) member: a
+   * new directory user with new ids and the membership active again, as on WorkOS, where the same
+   * create answers 201 with a new {@code scim_user_…} id (D-94). Metatavu's create would answer 409
+   * for the existing Keycloak user, so its update stores the attributes instead.
+   */
+  private Response createAgain(
+      OrganizationScimContext ctx,
+      WosDirectoryUserEntity row,
+      User request,
+      Map<String, Object> raw) {
+    String userId = row.getUserId();
+    UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), userId);
+    request.setActive(user.isEnabled());
+    request.setId(null);
+    Response r = phasetwo.updateUser(ctx, userId, request);
+    if (r.getStatus() / 100 != 2 || !(r.getEntity() instanceof User u)) return r;
+    users(ctx).recreate(row);
+    users(ctx).write(ctx.getOrganizationId(), userId, raw);
+    new Members(ctx(ctx)).setStatus(org(ctx), user, true);
+    lifecycle(ctx, userId, raw);
+    // the location is rebuilt by ScimIds
+    Response created =
+        Response.status(Response.Status.CREATED)
+            .location(ctx.getServerBaseUri().resolve("Users/" + userId))
+            .entity(u)
+            .build();
+    return ScimIds.outbound(ctx, created);
+  }
+
+  /**
+   * The directory user the IdP deleted ({@link DirectoryUsers#REMOVED}) for the user a create names
+   * by {@code userName} (Phase Two's {@code SCIM_EMAIL_AS_USERNAME}: the username or the email), or
+   * null.
+   */
+  private WosDirectoryUserEntity removedRow(OrganizationScimContext ctx, User request) {
+    String name = request.getUserName();
+    if (name == null || name.isBlank()) return null;
+    UserModel u = ctx.getSession().users().getUserByUsername(ctx.getRealm(), name);
+    if (u == null) u = ctx.getSession().users().getUserByEmail(ctx.getRealm(), name);
+    if (u == null) return null;
+    WosDirectoryUserEntity e = users(ctx).byUser(ctx.getOrganizationId(), u.getId());
+    return ScimIds.removed(e) ? e : null;
   }
 
   Response update(OrganizationScimContext ctx, String userId, User request) {
     Map<String, Object> raw = raw(request);
-    Response refused = refuse(ctx, raw, userId);
+    Response refused = refuse(ctx, raw);
     if (refused != null) return refused;
     // keycloak-scim-server 1.10.0.2: a PUT writes enabled = active (absent = true); the Keycloak
     // user keeps its own (D-3)
     UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), userId);
     request.setActive(user == null ? null : user.isEnabled());
     Response r = phasetwo.updateUser(ctx, userId, request);
-    if (r.getStatus() / 100 == 2) users(ctx).write(ctx.getOrganizationId(), userId, raw);
+    if (r.getStatus() / 100 == 2) {
+      users(ctx).write(ctx.getOrganizationId(), userId, raw);
+      lifecycle(ctx, userId, raw);
+    }
     return ScimIds.outbound(ctx, r);
+  }
+
+  /**
+   * {@code DELETE /Users/{id}}: as WorkOS, the SCIM resource is gone (404 after) and the directory
+   * user is deleted; the membership stays, inactive, with the user's sessions in the organization
+   * ended, and the Keycloak user is kept (plan §5.3.3, D-94). Phase Two's delete, which removes the
+   * membership, is not called.
+   */
+  Response delete(OrganizationScimContext ctx, String userId) {
+    // the user must be in the directory's scope (Metatavu's check), as for any other write
+    Response current = phasetwo.findUser(ctx, userId);
+    if (current.getStatus() != 200) return current;
+    DirectoryUsers users = users(ctx);
+    WosDirectoryUserEntity e = users.ensure(ctx.getOrganizationId(), userId, null, null);
+    if (e == null) return current;
+    users.remove(e);
+    UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), userId);
+    new Members(ctx(ctx)).setStatus(org(ctx), user, false);
+    return Response.noContent().build();
+  }
+
+  /**
+   * D-3: the directory user follows the IdP's {@code active} after a write. {@code false} on an
+   * active user deletes it (or, with {@code keep}, makes it inactive), deactivates the membership
+   * and ends the user's sessions in the organization; {@code true} on a deactivated one brings both
+   * back (a deleted one with a new {@code directory_user_…} id). The Keycloak user is never told.
+   */
+  private void lifecycle(OrganizationScimContext ctx, String userId, Map<String, Object> raw) {
+    Boolean active = ScimPatch.active(raw);
+    if (active == null) return;
+    DirectoryUsers users = users(ctx);
+    WosDirectoryUserEntity e = users.byUser(ctx.getOrganizationId(), userId);
+    if (e == null || ScimIds.removed(e)) return;
+    boolean changed = active ? users.reactivate(e) != null : users.deactivate(e);
+    if (!changed) return;
+    UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), userId);
+    new Members(ctx(ctx)).setStatus(org(ctx), user, active);
+  }
+
+  private static OrganizationModel org(OrganizationScimContext ctx) {
+    return ctx.getSession()
+        .getProvider(OrganizationProvider.class)
+        .getOrganizationById(ctx.getRealm(), ctx.getOrganizationId());
   }
 
   Response patch(OrganizationScimContext ctx, String userId, PatchRequest request) {
@@ -99,14 +201,17 @@ final class ScimUsers {
       return ScimErrors.error(Response.Status.BAD_REQUEST, e.scimType(), e.getMessage());
     }
     raw = withoutNulls(raw);
-    Response refused = refuse(ctx, raw, userId);
+    Response refused = refuse(ctx, raw);
     if (refused != null) return refused;
     PatchRequest forPhaseTwo = forPhaseTwo(request);
     Response r =
         forPhaseTwo.getOperations().isEmpty()
             ? current
             : phasetwo.patchUser(ctx, userId, forPhaseTwo);
-    if (r.getStatus() / 100 == 2) users(ctx).write(ctx.getOrganizationId(), userId, raw);
+    if (r.getStatus() / 100 == 2) {
+      users(ctx).write(ctx.getOrganizationId(), userId, raw);
+      lifecycle(ctx, userId, raw);
+    }
     return ScimIds.outbound(ctx, r);
   }
 
@@ -123,6 +228,7 @@ final class ScimUsers {
         || attributes.findByScimPath("externalId") != null) return null;
     List<User> found = new ArrayList<>();
     for (WosDirectoryUserEntity e : users(ctx).byIdpId(ctx.getOrganizationId(), cmp.value())) {
+      if (ScimIds.removed(e)) continue;
       Response r = phasetwo.findUser(ctx, e.getUserId());
       if (r.getStatus() == 200 && r.getEntity() instanceof User u) found.add(u);
     }
@@ -138,19 +244,16 @@ final class ScimUsers {
   }
 
   /**
-   * The checks WorkOS makes before a write: the azure GUID rule and, for TwerkOS, one directory user
-   * per {@code externalId} (D-86). Null when the write may go on.
+   * The check WorkOS makes before a write: the azure GUID rule. WorkOS does not keep {@code
+   * externalId} unique (D-94). Null when the write may go on.
    */
-  private Response refuse(OrganizationScimContext ctx, Map<String, Object> raw, String userId) {
+  private Response refuse(OrganizationScimContext ctx, Map<String, Object> raw) {
     if (!(raw.get("externalId") instanceof String externalId)) return null;
     ComponentModel c = new Directories(ctx(ctx)).component(ctx.getOrganizationId());
     if (c != null
         && Directories.AZURE.equals(c.get(Directories.TYPE))
         && !GUID.matcher(externalId).matches()) {
       return ScimErrors.invalidValue(AZURE_GUID_DETAIL);
-    }
-    if (users(ctx).idpIdTaken(ctx.getOrganizationId(), externalId, userId)) {
-      return ScimErrors.conflict(DUPLICATE_DETAIL);
     }
     return null;
   }

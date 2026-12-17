@@ -63,7 +63,7 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   keys on the organization's SCIM component, made in TwerkOS or filled on first sight, the
   `directory` and `directory_key` id-map kinds, states, bearer tokens, D-87 to D-89),
   `DirectoryUsers` (the rows of `WOS_DIRECTORY_USER`, made on a SCIM create or on first sight, D-91;
-  their custom attribute mappings), `DirectoryUserFields` (pure: a directory user's WorkOS fields
+  their custom attribute mappings; states and transitions, `dsync-inactive-users`, D-94), `DirectoryUserFields` (pure: a directory user's WorkOS fields
   and `custom_attributes` from `RAW`, the `dsync-custom-attributes` mappings, D-92)),
   plus `Keyset` (cursor pagination), `Background` (after-commit jobs), `Emails`, `Reconcile`,
   `Cleanup`, `Purge`.
@@ -102,9 +102,10 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `core/Directories`; every other method still Phase Two's), `WorkOSScimResource` (WorkOS's
   `/scim/v2.0/{segment}/…`, mounted by `WorkOSRoot#scim`, calling Metatavu's `ScimResources`; D-84),
   `ScimIds` (every user response names the directory user's `scim_user_…` id, with `meta` rebuilt
-  from the row, and `/Users/{id}` is translated back; D-91), `ScimUsers` (create, PUT and PATCH:
+  from the row, and `/Users/{id}` is translated back; D-91), `ScimUsers` (create, PUT, PATCH and DELETE:
   `RAW` kept, only what Metatavu stores passed on and never `active`, `externalId eq` answered from
-  `IDP_ID`, `externalId` unique per directory, the azure GUID rule; D-93)
+  `IDP_ID`, the azure GUID rule; `active` and `DELETE` act on the directory user's state and the
+  membership (`Members.setStatus`), never the Keycloak user; D-3, D-93, D-94)
   and `ScimPatch` (RFC 7644 PATCH on a resource's JSON, `RAW`, with Okta's and Entra ID's formats,
   D-90; `ScimPatch.read` reads a path for custom attribute mappings).
 - `events/` — `WorkOSEventListenerFactory` (id `ext-event-workos`) and `WorkOSEventListener`.
@@ -208,8 +209,9 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   own directory; a user without a row, and a Keycloak ID still accepted, D-91; the
   `dsync-custom-attributes` setting checked and used on create, D-92), `ScimProvisioningTest`
   (Entra ID's captured requests answered as WorkOS answered them: the GUID rule, PATCHes Metatavu
-  alone refuses, `"False"`; `externalId` filter and uniqueness; `active` never reaching the
-  Keycloak user; D-93). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
+  alone refuses, `"False"`/`"True"`; `externalId` filter, duplicates accepted; `active` never
+  reaching the Keycloak user; deactivation, reactivation, `DELETE` and a create after it, with the
+  membership's status; `dsync-inactive-users`; D-93, D-94). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
   the login theme (`../login-theme/dist_keycloak`), and selects the stack's email providers. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.

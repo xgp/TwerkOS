@@ -171,6 +171,16 @@ public final class Members {
     Object[] m = dir.requireMembership(id);
     OrganizationModel o = (OrganizationModel) m[0];
     UserModel u = (UserModel) m[1];
+    setStatus(o, u, active);
+    return dir.membershipJson(o, u);
+  }
+
+  /**
+   * As {@link #setStatus(String, boolean)} for a member: also Directory Sync's deactivation and
+   * reactivation (D-3). Nothing happens for someone who is not a member or already has the status.
+   */
+  public void setStatus(OrganizationModel o, UserModel u, boolean active) {
+    if (o == null || u == null || !o.hasMembership(u)) return;
     boolean isActive = "active".equals(dir.status(o, u));
     if (isActive != active) {
       OrganizationMemberModel mm = o.getMembershipDetails(u);
@@ -180,7 +190,6 @@ public final class Members {
       if (!active) new Cleanup(ctx).endSessions(u.getId(), o.getId());
       emit("organization_membership.updated", o, u);
     }
-    return dir.membershipJson(o, u);
   }
 
   public Map<String, Object> json(Item it) {

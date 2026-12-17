@@ -32,9 +32,10 @@ import org.keycloak.models.RealmModel;
  * TwerkOS's directory tokens before Phase Two's credential, and each authenticated request and
  * successful write is recorded on the directory ({@code core/Directories}), and the user methods
  * translate ids ({@link ScimIds}: {@code scim_user_…} out, the Keycloak user ID in, D-91); the
- * user writes keep the IdP's view and pass on only what Metatavu stores ({@link ScimUsers}, D-93);
- * otherwise every method is still Phase Two's (keycloak-orgs 0.211). Later phases replace them one
- * by one: {@code active} and deletion (P2.7b) and the group methods (D-1).
+ * user writes keep the IdP's view and pass on only what Metatavu stores, and {@code active} and
+ * {@code DELETE} act on the directory user and its membership, never on the Keycloak user ({@link
+ * ScimUsers}, D-3, D-93, D-94); otherwise every method is still Phase Two's (keycloak-orgs 0.211).
+ * The group methods are replaced in Phase 3 (D-1).
  */
 public class TwerkOSScimServer extends OrganizationScimServer {
 
@@ -196,7 +197,7 @@ public class TwerkOSScimServer extends OrganizationScimServer {
   public Response deleteUser(OrganizationScimContext ctx, String id) {
     String userId = ScimIds.inbound(ctx, id);
     if (userId == null) return notFound();
-    return seen(ctx, phasetwo.deleteUser(ctx, userId));
+    return seen(ctx, users(ctx).delete(ctx, userId));
   }
 
   /** Metatavu's answer for a user it cannot find, for a SCIM id no directory user has. */

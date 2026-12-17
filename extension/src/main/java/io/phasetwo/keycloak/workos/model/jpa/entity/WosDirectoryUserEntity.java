@@ -46,11 +46,11 @@ public class WosDirectoryUserEntity {
   @Column(name = "USER_ID", length = 36)
   protected String userId;
 
-  /** SCIM {@code externalId}; nullable. Unique in the directory, checked by the write (D-86). */
+  /** SCIM {@code externalId}; nullable. Not unique, as on WorkOS (D-94). */
   @Column(name = "IDP_ID", length = 255)
   protected String idpId;
 
-  /** active, suspended, inactive. */
+  /** active, suspended, inactive; internally deleted and removed (D-94). */
   @Column(name = "STATE", length = 16)
   protected String state;
 

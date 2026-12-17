@@ -1750,18 +1750,60 @@ Phase Two's server (Metatavu's user code) runs.
 - **`active` never reaches the Keycloak user** (D-3). A create is passed on without `active`
   (enabled); a PUT is passed on with the Keycloak user's own `enabled`, because Metatavu writes
   `enabled = active` (absent meaning true) on every PUT, which would also undo an operator's
-  disable. What `active: false` does to the directory user and the membership is P2.7b.
+  disable. What `active: false` does to the directory user and the membership is D-94.
 - **`externalId eq "…"`** is answered from `IDP_ID` (exact match, RFC 7643 `caseExact`), with
   Metatavu's `findUser` for each match (so its scope rules hold) and SCIM's paging; it goes to
   Metatavu only when the user profile has an `externalId` attribute, which Metatavu then stores
   and filters itself. Other filters still go to Metatavu.
-- **`externalId` unique per directory** (D-86): a create or write whose `externalId` another
-  directory user of the organization has answers 409, `scimType` `uniqueness` (Metatavu's
-  `ScimErrors.conflict`), before Phase Two creates anything. RFC 7644 §3.3's answer; **not checked
-  against WorkOS** (the live probe, two creates with one `externalId` on the generic test
-  directory, needed approval in an unattended run; a run with approval should make it). If WorkOS
-  accepts duplicates, this is a deliberate departure: the IdPs look users up by `externalId` and
-  two answers would make them pick at random.
+- **`externalId` unique per directory** (D-86): withdrawn by D-94; WorkOS accepts duplicates.
 - **The azure GUID rule** applies to a create and to any write that sets a non-GUID `externalId`
   on an `azure scim v2.0` directory: 400 `invalidValue` with WorkOS's detail (`entra-to-workos.json`).
   A missing `externalId` is accepted; WorkOS's answer to one was not observed.
+
+## D-94 SCIM deactivation and DELETE: rows kept in two more states; `externalId` not unique
+
+Directory Sync P2.7b (plan §5.3.3, D-3). Before building it, a live probe of the generic test
+directory (`stack/scripts/workos-live/probe-dsync-lifecycle.mjs`,
+`captures/dsync/workos-user-lifecycle.json`) showed what WorkOS does across a user's life:
+
+| Request | WorkOS |
+|---|---|
+| A second create with the same `externalId` | 201: both users exist, both have the `idp_id` |
+| `active: false` | 200; SCIM `GET` still 200 with `active: false`, and the `userName` filter finds it; the directory user is gone from `GET /directory_users` |
+| A create for the same `userName` while deactivated, or active | 409 `uniqueness`, "Another user already exists with this username '…'" |
+| `active: true` | 200, same SCIM id; a new `directory_user_…` id |
+| `DELETE /Users/{id}` | 204; then `GET` and `PATCH` on the id answer 404 |
+| A create after `DELETE` | 201 with a new `scim_user_…` id and a new `directory_user_…` id |
+
+Decisions:
+
+- **D-93's `externalId` uniqueness is withdrawn.** WorkOS accepts duplicates, so TwerkOS does too:
+  the 409 is gone and `externalId eq` answers every match. D-86's plain index stays.
+- **Two more `STATE` values**, internal (the WorkOS API never shows them; P4 lists only `active` and
+  `inactive` rows): `deleted`, a directory user the IdP deactivated with `dsync-inactive-users =
+  delete` (the default), still a SCIM resource with `active: false`; and `removed`, one the IdP
+  deleted, which SCIM no longer finds by its SCIM id or Keycloak ID and leaves out of lists and
+  filters. A `removed` row is kept, not deleted, because the Keycloak user is still an (inactive)
+  member and SCIM's list (Metatavu's, over the organization's members) would otherwise show it as a
+  new directory user on first sight (D-91). A list's `totalResults` is short by the removed users
+  on other pages; the page itself is exact.
+- **Transitions** (`DirectoryUsers.deactivate`, `reactivate`, `remove`, `recreate`): the state follows
+  the `active` of `RAW` after every successful create, PUT and PATCH (`ScimUsers.lifecycle`). A
+  `deleted` user made active again is a new row with a new `directory_user_…` id and the same SCIM id
+  (the id is the primary key, so the old row is removed first); an `inactive` one (`keep`) keeps
+  its id. A create whose `userName` names a user with a `removed` row replaces that row with new ids
+  and stores the attributes with Metatavu's update (its create would answer 409 for the existing
+  Keycloak user), answering 201. A create for a deactivated user is Metatavu's 409, as on WorkOS.
+  A create with `active: false` creates the user and deactivates it at once.
+- **The membership** follows every transition through `Members.setStatus(org, user, active)`, the
+  same code as the WorkOS API's deactivate and reactivate: `workos.status = inactive`, the user's
+  sessions in the organization ended, `organization_membership.updated`. Only a transition touches
+  it, so an operator's deactivation is not undone by the IdP's next PUT of an active user.
+  `DELETE` never calls Phase Two's delete, which removed the membership: the membership stays,
+  inactive, as WorkOS keeps it.
+- **SCIM's `active`** is the directory user's (`state = active`), not the Keycloak user's `enabled`,
+  which SCIM no longer changes.
+- `meta.created` of a user made active again is the new row's time; WorkOS keeps the SCIM
+  resource's. No client is known to read it.
+- The `dsync.user.*` events of these transitions are P2.9's (`deleted` on deactivation and
+  `DELETE`, `created` on reactivation of a `deleted` user, `updated` with `keep`).

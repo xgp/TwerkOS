@@ -151,9 +151,11 @@ class ScimProviderOrderTest extends AbstractTestBase {
         orgs(realm, orgId + "/roles").get().then().statusCode(200).extract().path("name"),
         hasItem("order-engineers"));
 
-    // delete: the membership goes, the account stays
+    // delete: the resource goes; the membership stays, inactive, as on WorkOS (plan §5.3.3), and
+    // the account stays
     scim(realm, orgId, "Users/" + id, SECRET).delete().then().statusCode(204);
-    orgs(realm, orgId + "/members/" + userId).get().then().statusCode(404);
+    scim(realm, orgId, "Users/" + id, SECRET).get().then().statusCode(404);
+    orgs(realm, orgId + "/members/" + userId).get().then().statusCode(204);
     assertThat(keycloak.realm(realm).users().get(userId).toRepresentation().getId(), is(userId));
   }
 

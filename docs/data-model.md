@@ -477,7 +477,7 @@ removed with their user, their organization and the realm.
 
 | Table | Key | What it holds |
 |---|---|---|
-| `WOS_DIRECTORY_USER` | `directory_user_…` | A user as one directory provisions it: the SCIM id the IdP holds (`scim_user_…`, unique in the directory), the organization, directory and Keycloak user, the `externalId`, the state, the SCIM user as the IdP last sent it, and the computed custom attributes |
+| `WOS_DIRECTORY_USER` | `directory_user_…` | A user as one directory provisions it: the SCIM id the IdP holds (`scim_user_…`, unique in the directory), the organization, directory and Keycloak user, the `externalId`, the state (`active` or `inactive`, and internally `deleted` and `removed` for a user the IdP deactivated or deleted), the SCIM user as the IdP last sent it, and the computed custom attributes |
 
 ## 7. Known gaps
 

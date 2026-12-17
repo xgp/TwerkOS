@@ -217,5 +217,5 @@ about. None was promoted to keycloak-orgs.
 | Organization `created_at`, `updated_at` | `WOS_ORG` | Phase Two has none; changes made in Phase Two that raise no event do not move `updated_at` |
 | Session organization | `WOS_SESSION` | Phase Two's active-organization attribute and mapper are unrelated and never read |
 | Events for Phase Two changes | `WOS_EVENT`, through the listener | Phase Two paths that raise no Keycloak admin event are not heard (appendix C §A10): member attribute changes, IdP link and unlink, individual domain add or remove, organization config, invitation resend. Invitation acceptance through Phase Two is heard through its user event and settled just after the request |
-| SCIM-provisioned members | Phase Two SCIM | They appear as members with the default role; `directory_managed` is always false; a SCIM `active:false` disables the Keycloak user for every organization |
+| SCIM-provisioned members | Phase Two SCIM | They appear as members with the default role; `directory_managed` is always false. A SCIM `active:false` or `DELETE` makes the membership `inactive` and ends the user's sessions in the organization; the Keycloak user stays enabled |
 | Admin Portal `return_url`, `success_url` | `WOS_PORTAL_LINK` | idp-wizard and the admin portal have no such links |

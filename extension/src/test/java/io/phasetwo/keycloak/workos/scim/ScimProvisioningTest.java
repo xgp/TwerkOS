@@ -2,8 +2,10 @@ package io.phasetwo.keycloak.workos.scim;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 
 import io.phasetwo.keycloak.workos.resource.dashboard.AbstractDashboardTest;
@@ -22,8 +24,9 @@ import org.keycloak.representations.idm.UserRepresentation;
 /**
  * SCIM user writes (Directory Sync plan §5.3.3, D-93): what the IdPs send, replayed from {@code
  * .dev/captures/dsync/}, is answered as WorkOS answered it. Only what Metatavu stores reaches the
- * Keycloak user, and never {@code active} (D-3); {@code externalId} is TwerkOS's: filtered from the
- * directory user, unique per directory, a GUID for an {@code azure scim v2.0} directory.
+ * Keycloak user, and never {@code active}, which acts on the directory user and its membership
+ * (D-3); {@code externalId} is TwerkOS's: filtered from the directory user, not unique (D-94), a
+ * GUID for an {@code azure scim v2.0} directory.
  */
 class ScimProvisioningTest extends AbstractDashboardTest {
   static final String ENTRA_OBJECT_ID = "7e044acb-b0fb-4f2d-9e96-87170dbe1bb9";
@@ -81,33 +84,144 @@ class ScimProvisioningTest extends AbstractDashboardTest {
     assertThat(notGuid.statusCode(), is(400));
     assertThat(notGuid.path("detail"), is(ScimUsers.AZURE_GUID_DETAIL));
 
-    // the app assignment removed ("False" as a string): the Keycloak user stays enabled (D-3)
+    // the app assignment removed ("False" as a string): the Keycloak user stays enabled, the
+    // membership is inactive, SCIM shows active false (D-3)
     Response deactivated =
         scim(d, "Users/" + id).body(entra("remove the user's app assignment")).patch();
     assertThat(deactivated.asString(), deactivated.statusCode(), is(200));
+    assertThat(deactivated.path("active"), is(false));
     assertThat(users(d).get(userId).toRepresentation().isEnabled(), is(true));
+    assertThat(membershipStatus(d, "alice@example.com"), is("inactive"));
+
+    // back in scope ("True", same SCIM id): reactivated (WorkOS: a new directory user)
+    Response back = scim(d, "Users/" + id).body(entra("group on demand: Alice back")).patch();
+    assertThat(back.asString(), back.statusCode(), is(200));
+    assertThat(back.path("id"), is(id));
+    assertThat(back.path("active"), is(true));
+    assertThat(membershipStatus(d, "alice@example.com"), is("active"));
+  }
+
+  /**
+   * D-3 and what WorkOS does across a user's life ({@code workos-user-lifecycle.json}, D-94):
+   * deactivation keeps the SCIM resource with {@code active: false} and answers a create for the
+   * same user with 409; {@code DELETE} makes the resource 404 and a create after it a new resource.
+   * The membership follows, the Keycloak user stays.
+   */
+  @Test
+  void deactivationAndDeleteActOnTheDirectoryUserAndMembership() {
+    Dir d = directory("okta scim v2.0");
+    Response a = scim(d, "Users").body(user("life@example.com", "ext-life")).post();
+    assertThat(a.asString(), a.statusCode(), is(201));
+    String id = a.path("id");
+    String userId = userId(d, "life@example.com");
+    assertThat(a.path("active"), is(true));
+    assertThat(membershipStatus(d, "life@example.com"), is("active"));
+
+    // Okta's deactivation: a pathless replace of {active: false}
+    Response off =
+        scim(d, "Users/" + id).body(patch(op("replace", null, Map.of("active", false)))).patch();
+    assertThat(off.asString(), off.statusCode(), is(200));
+    assertThat(off.path("active"), is(false));
+    Response found = scim(d, "Users/" + id).get();
+    assertThat(found.statusCode(), is(200));
+    assertThat(found.path("active"), is(false));
+    Response byName =
+        scim(d, "Users").queryParam("filter", "userName eq \"life@example.com\"").get();
+    assertThat(byName.path("Resources[0].id"), is(id));
+    assertThat(byName.path("Resources[0].active"), is(false));
+    assertThat(membershipStatus(d, "life@example.com"), is("inactive"));
+    assertThat(users(d).get(userId).toRepresentation().isEnabled(), is(true));
+    // a create for the same user is a 409, as on WorkOS
+    scim(d, "Users").body(user("life@example.com", "ext-life")).post().then().statusCode(409);
+
+    Response on = scim(d, "Users/" + id).body(patch(op("replace", "active", true))).patch();
+    assertThat(on.asString(), on.statusCode(), is(200));
+    assertThat(on.path("active"), is(true));
+    assertThat(membershipStatus(d, "life@example.com"), is("active"));
+
+    // DELETE: 404 after, gone from lists and filters; the membership stays, inactive
+    scim(d, "Users/" + id).delete().then().statusCode(204);
+    scim(d, "Users/" + id).get().then().statusCode(404);
+    scim(d, "Users/" + userId).get().then().statusCode(404);
+    scim(d, "Users/" + id)
+        .body(patch(op("replace", "active", true)))
+        .patch()
+        .then()
+        .statusCode(404);
+    scim(d, "Users/" + id).delete().then().statusCode(404);
+    assertThat(scim(d, "Users").get().path("Resources.id"), not(hasItem(id)));
+    assertThat(byExternalId(d, "ext-life").path("totalResults"), is(0));
+    assertThat(membershipStatus(d, "life@example.com"), is("inactive"));
+    assertThat(users(d).get(userId).toRepresentation().isEnabled(), is(true));
+
+    // a create after DELETE: a new SCIM resource for the same Keycloak user, membership active
+    Map<String, Object> again = new LinkedHashMap<>(user("life@example.com", "ext-life"));
+    again.put("name", Map.of("givenName", "Re", "familyName", "Created"));
+    Response recreated = scim(d, "Users").body(again).post();
+    assertThat(recreated.asString(), recreated.statusCode(), is(201));
+    String newId = recreated.path("id");
+    assertThat(newId, startsWith("scim_user_"));
+    assertThat(newId, not(is(id)));
+    assertThat(recreated.header("Location"), endsWith("/Users/" + newId));
+    assertThat(recreated.path("active"), is(true));
+    assertThat(userId(d, "life@example.com"), is(userId));
+    assertThat(users(d).get(userId).toRepresentation().getFirstName(), is("Re"));
+    assertThat(membershipStatus(d, "life@example.com"), is("active"));
+    scim(d, "Users/" + newId).get().then().statusCode(200);
+    scim(d, "Users/" + id).get().then().statusCode(404);
+    assertThat(byExternalId(d, "ext-life").path("Resources.id"), is(List.of(newId)));
+  }
+
+  /** {@code dsync-inactive-users}: checked; {@code keep} deactivates the same way for SCIM. */
+  @Test
+  void keepIsASettingAndDeactivatesTheSameWay() {
+    Dir d = directory("generic scim v2.0");
+    admin(d.env().realm(), "config")
+        .body(Map.of("config", Map.of("dsync-inactive-users", "archive")))
+        .put()
+        .then()
+        .statusCode(400);
+    admin(d.env().realm(), "config")
+        .body(Map.of("config", Map.of("dsync-inactive-users", "keep")))
+        .put()
+        .then()
+        .statusCode(204);
+
+    // a create with active false: created, deactivated at once
+    Map<String, Object> body = new LinkedHashMap<>(user("kept@example.com", "ext-kept"));
+    body.put("active", false);
+    Response created = scim(d, "Users").body(body).post();
+    assertThat(created.asString(), created.statusCode(), is(201));
+    String id = created.path("id");
+    assertThat(created.path("active"), is(false));
+    assertThat(membershipStatus(d, "kept@example.com"), is("inactive"));
+    assertThat(
+        users(d).get(userId(d, "kept@example.com")).toRepresentation().isEnabled(), is(true));
+
+    // Okta's full PUT with active true
+    Map<String, Object> put = new LinkedHashMap<>(user("kept@example.com", "ext-kept"));
+    put.put("id", id);
+    Response on = scim(d, "Users/" + id).body(put).put();
+    assertThat(on.asString(), on.statusCode(), is(200));
+    assertThat(on.path("active"), is(true));
+    assertThat(membershipStatus(d, "kept@example.com"), is("active"));
   }
 
   @Test
-  void externalIdIsUniqueAndPutKeepsTheKeycloakUsersEnabledFlag() {
+  void externalIdIsNotUniqueAndPutKeepsTheKeycloakUsersEnabledFlag() {
     Dir d = directory("generic scim v2.0");
     Response a = scim(d, "Users").body(user("a@example.com", "ext-1")).post();
     assertThat(a.asString(), a.statusCode(), is(201));
 
-    // a second user with the same externalId: refused before Phase Two creates anything
-    Response dup = scim(d, "Users").body(user("b@example.com", "ext-1")).post();
-    assertThat(dup.asString(), dup.statusCode(), is(409));
-    assertThat(dup.path("scimType"), is("uniqueness"));
-    assertThat(dup.path("schemas"), hasItem("urn:ietf:params:scim:api:messages:2.0:Error"));
-    assertThat(users(d).searchByUsername("b@example.com", true), is(empty()));
-
-    Response b = scim(d, "Users").body(user("b@example.com", "ext-2")).post();
-    assertThat(b.statusCode(), is(201));
+    // a second user with the same externalId: WorkOS accepts it (workos-user-lifecycle.json, D-94)
+    Response b = scim(d, "Users").body(user("b@example.com", "ext-1")).post();
+    assertThat(b.asString(), b.statusCode(), is(201));
+    assertThat(byExternalId(d, "ext-1").path("totalResults"), is(2));
     String bId = b.path("id");
     String bUserId = userId(d, "b@example.com");
-    scim(d, "Users/" + bId).body(user("b@example.com", "ext-1")).put().then().statusCode(409);
-    // the same externalId on the user that has it is no conflict
     scim(d, "Users/" + bId).body(user("b@example.com", "ext-2")).put().then().statusCode(200);
+    String aId = a.path("id");
+    assertThat(byExternalId(d, "ext-1").path("Resources.id"), is(List.of(aId)));
 
     // Okta's full PUT echoes id, meta and groups; active false leaves the Keycloak user enabled
     Map<String, Object> put = new LinkedHashMap<>(user("b@example.com", "ext-3"));
@@ -193,6 +307,27 @@ class ScimProvisioningTest extends AbstractDashboardTest {
 
   private Response byExternalId(Dir d, String externalId) {
     return scim(d, "Users").queryParam("filter", "externalId eq \"" + externalId + "\"").get();
+  }
+
+  /** The organization membership's WorkOS status, through the WorkOS API. */
+  private String membershipStatus(Dir d, String email) {
+    String user =
+        workos(d.env(), "user_management/users")
+            .queryParam("email", email)
+            .get()
+            .then()
+            .statusCode(200)
+            .extract()
+            .path("data[0].id");
+    Response r =
+        workos(d.env(), "user_management/organization_memberships")
+            .queryParam("user_id", user)
+            .queryParam("organization_id", d.orgId())
+            .queryParam("statuses", "active,inactive")
+            .get();
+    assertThat(r.asString(), r.statusCode(), is(200));
+    assertThat(r.asString(), r.path("data.size()"), is(1));
+    return r.path("data[0].status");
   }
 
   private org.keycloak.admin.client.resource.UsersResource users(Dir d) {

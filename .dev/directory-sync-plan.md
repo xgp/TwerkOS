@@ -281,12 +281,12 @@ IdP ──HTTPS──▶ https://{env host}/scim/v2.0/{external_key}/Users …  
 | `DIRECTORY_ID` | `directory_…` (the component's `workos.directory.id`) |
 | `USER_ID` | Keycloak user ID |
 | `IDP_ID` | SCIM `externalId` (nullable; WorkOS requires the key and allows `null`) |
-| `STATE` | `active`, `suspended`, `inactive` |
+| `STATE` | `active`, `suspended`, `inactive`; internally also `deleted` and `removed` (D-94) |
 | `RAW` | The SCIM user as the IdP last described it (JSON, §5.3.2) |
 | `CUSTOM_ATTRIBUTES` | Computed from `RAW` and the environment's mappings (JSON) |
 | `CREATED_AT`, `UPDATED_AT` | |
 
-Unique on (`DIRECTORY_ID`, `USER_ID`) and (`DIRECTORY_ID`, `SCIM_ID`); (`DIRECTORY_ID`, `IDP_ID`) is unique by the write, with a plain index (D-86); index on (`REALM_ID`,
+Unique on (`DIRECTORY_ID`, `USER_ID`) and (`DIRECTORY_ID`, `SCIM_ID`); (`DIRECTORY_ID`, `IDP_ID`) has a plain index and is not unique, as on WorkOS (D-86, D-94); index on (`REALM_ID`,
 `DIRECTORY_ID`, `ID`) for keyset paging. A user attribute could not hold this: one user can be in
 directories of several organizations.
 
@@ -355,11 +355,12 @@ directories of several organizations.
 | SCIM request | TwerkOS | Phase Two / Metatavu |
 |---|---|---|
 | `POST /Users` | Mint the id, store `RAW`. For an `azure scim v2.0` directory, refuse a non-GUID `externalId` with WorkOS's 400 | Creates the Keycloak user (grants `scim-managed`), adds the membership, links the IdP when `SCIM_LINK_IDP` |
-| `POST` for someone already a member and directory user in state `inactive`/deleted | Reactivate the membership; a deleted row gets a new `directory_user_…` id, as WorkOS does | Not called (its create would answer 409) |
+| `POST` for a user the IdP deactivated (`inactive`/`deleted`) | 409 `uniqueness`, as WorkOS answers (D-94) | Its create answers the 409 |
+| `POST` for a user the IdP deleted (`removed`) | New `scim_user_…` and `directory_user_…` ids, the membership reactivated, 201, as WorkOS does (D-94) | Its update stores the attributes |
 | `active: true` (PUT or PATCH) on a deleted directory user | The SCIM id stays; a new `directory_user_…` id and `dsync.user.created` (WorkOS, Phase 0.8); the membership is reactivated | Not told |
 | `PUT`, `PATCH` | Update `RAW`, recompute fields; strip `active` and unstored paths | Updates the stored attributes |
 | `active: false` (PUT or PATCH) | D-3: delete the row or set it `inactive`; deactivate the membership; revoke the organization's sessions | Not told: the Keycloak user stays enabled |
-| `DELETE /Users/{id}` | As `active: false` with `delete` | Not called: the membership stays, inactive, as WorkOS keeps it |
+| `DELETE /Users/{id}` | The directory user is deleted (`removed`); the SCIM resource answers 404 after and is left out of lists; membership and sessions as for `active: false` (D-94) | Not called: the membership stays, inactive, as WorkOS keeps it |
 
 Membership: `workos.directory_managed=true` and `workos.directory_id` on the Phase Two membership
 attributes (the same place `workos.status` lives). `Directory.membershipJson` reads them instead of
@@ -370,7 +371,12 @@ the hard-coded `false`, and `custom_attributes` from the directory user.
 P2.7a (D-93): `scim/ScimUsers` does the `RAW`, PATCH-split and `externalId` rows above. A PATCH
 left with no operation Metatavu stores is not passed on; a PUT is passed on with the Keycloak user's
 own `enabled`, since Metatavu writes `enabled = active` on every PUT. A second directory user with
-the same `externalId` answers 409 `uniqueness`.
+the same `externalId` is accepted, as on WorkOS (D-94, which withdrew D-93's 409).
+
+P2.7b (D-94): the state follows `RAW`'s `active` after every write (`ScimUsers.lifecycle`); the
+membership follows each transition through `Members.setStatus`. SCIM's `active` is the directory
+user's. Rows are kept in states `deleted` (deactivated, still a SCIM resource) and `removed` (SCIM
+`DELETE`).
 
 Lookup filters: `userName eq` goes to Metatavu. `externalId eq` is answered from `IDP_ID`, because
 Metatavu stores `externalId` only with a user-profile attribute. It must never reach Metatavu: on

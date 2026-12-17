@@ -105,10 +105,12 @@ class ScimIdsTest extends AbstractTestBase {
     assertThat(id2, startsWith("scim_user_"));
     assertThat(createdViaPhaseTwo.header("Location"), is(phasetwoBase + "Users/" + id2));
 
-    // delete by the SCIM id: the membership goes, and the id then names no member
+    // delete by the SCIM id: the id then names no user, by either id; the membership stays,
+    // inactive (plan §5.3.3)
     workosScim(env, orgId, "Users/" + id).delete().then().statusCode(204);
-    orgs(env.realm(), orgId + "/members/" + userId).get().then().statusCode(404);
     workosScim(env, orgId, "Users/" + id).get().then().statusCode(404);
+    workosScim(env, orgId, "Users/" + userId).get().then().statusCode(404);
+    orgs(env.realm(), orgId + "/members/" + userId).get().then().statusCode(204);
   }
 
   @Test

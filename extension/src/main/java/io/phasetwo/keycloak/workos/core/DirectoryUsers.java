@@ -22,6 +22,24 @@ public final class DirectoryUsers {
 
   public static final String ACTIVE = "active";
 
+  /** Deactivated by the IdP with {@code dsync-inactive-users = keep}: WorkOS's state (D-3). */
+  public static final String INACTIVE = "inactive";
+
+  /**
+   * Deactivated by the IdP with {@code dsync-inactive-users = delete} (the default): the directory
+   * user is deleted for the WorkOS API, while SCIM still shows the IdP its resource with {@code
+   * active: false}, as WorkOS does (D-94). {@code active: true} brings it back with a new {@code
+   * directory_user_…} id.
+   */
+  public static final String DELETED = "deleted";
+
+  /**
+   * Deleted by the IdP ({@code DELETE /Users/{id}}): gone from SCIM too (404, as WorkOS). The row is
+   * kept so that SCIM does not show the Keycloak user, still an inactive member, as a new directory
+   * user; a create for the same user replaces it with new ids (D-94).
+   */
+  public static final String REMOVED = "removed";
+
   private final Ctx ctx;
 
   public DirectoryUsers(Ctx ctx) {
@@ -62,7 +80,7 @@ public final class DirectoryUsers {
 
   /**
    * The organization's directory users whose {@code IDP_ID} is exactly this SCIM {@code externalId}
-   * (RFC 7643: {@code caseExact}); at most one while the write refuses duplicates (D-86).
+   * (RFC 7643: {@code caseExact}). WorkOS does not keep it unique, so there may be several (D-94).
    */
   public List<WosDirectoryUserEntity> byIdpId(String orgId, String idpId) {
     if (orgId == null || idpId == null) return List.of();
@@ -77,12 +95,81 @@ public final class DirectoryUsers {
         .getResultList();
   }
 
+  /** Whether this environment keeps a deactivated directory user ({@code keep}, D-3). */
+  public boolean keepsInactive() {
+    return "keep".equals(ctx.realm.getAttribute(WorkOS.CONFIG_DSYNC_INACTIVE_USERS));
+  }
+
   /**
-   * Whether another directory user of the organization than {@code userId}'s already has this
-   * {@code externalId} (D-86: the write keeps it unique per directory).
+   * The IdP deactivated the user (D-3): {@link #INACTIVE} with {@code keep}, else {@link #DELETED}.
+   * Returns whether the state changed.
    */
-  public boolean idpIdTaken(String orgId, String idpId, String userId) {
-    return byIdpId(orgId, idpId).stream().anyMatch(e -> !e.getUserId().equals(userId));
+  public boolean deactivate(WosDirectoryUserEntity e) {
+    if (e == null || !ACTIVE.equals(e.getState())) return false;
+    e.setState(keepsInactive() ? INACTIVE : DELETED);
+    touch(e);
+    return true;
+  }
+
+  /**
+   * The IdP reactivated the user: an {@link #INACTIVE} one becomes active with its id, a {@link
+   * #DELETED} one is a new directory user, with a new {@code directory_user_…} id and the same SCIM
+   * id, as WorkOS does (Phase 0.8, D-94). Returns the active row, or null when nothing changed.
+   */
+  public WosDirectoryUserEntity reactivate(WosDirectoryUserEntity e) {
+    if (e == null) return null;
+    if (INACTIVE.equals(e.getState())) {
+      e.setState(ACTIVE);
+      touch(e);
+      return e;
+    }
+    if (DELETED.equals(e.getState())) return replace(e, e.getScimId());
+    return null;
+  }
+
+  /** The IdP deleted the SCIM resource: {@link #REMOVED}. */
+  public void remove(WosDirectoryUserEntity e) {
+    if (e == null || REMOVED.equals(e.getState())) return;
+    e.setState(REMOVED);
+    touch(e);
+  }
+
+  /**
+   * A create for a user whose resource the IdP deleted: a new directory user with new ids, as on
+   * WorkOS, where a create after a {@code DELETE} answers a new {@code scim_user_…} id (D-94).
+   */
+  public WosDirectoryUserEntity recreate(WosDirectoryUserEntity e) {
+    return replace(e, Ids.id(SCIM_PREFIX));
+  }
+
+  /** The row again as a new active directory user (the id is the primary key: a new row). */
+  private WosDirectoryUserEntity replace(WosDirectoryUserEntity e, String scimId) {
+    WosDirectoryUserEntity n = new WosDirectoryUserEntity();
+    n.setId(Ids.id(ID_PREFIX));
+    n.setScimId(scimId);
+    n.setRealmId(e.getRealmId());
+    n.setOrgId(e.getOrgId());
+    n.setDirectoryId(e.getDirectoryId());
+    n.setUserId(e.getUserId());
+    n.setIdpId(e.getIdpId());
+    n.setState(ACTIVE);
+    n.setRaw(e.getRaw());
+    n.setCustomAttributes(e.getCustomAttributes());
+    long now = ctx.now();
+    n.setCreatedAt(now);
+    n.setUpdatedAt(now);
+    // the unique keys (directory, user) and (directory, SCIM id) are the old row's
+    ctx.em.remove(e);
+    ctx.em.flush();
+    ctx.em.persist(n);
+    ctx.em.flush();
+    log.debugf("Directory user %s replaced by %s in %s", e.getId(), n.getId(), ctx.realm.getName());
+    return n;
+  }
+
+  private void touch(WosDirectoryUserEntity e) {
+    e.setUpdatedAt(Math.max(ctx.now(), e.getUpdatedAt() == null ? 0 : e.getUpdatedAt()));
+    ctx.em.flush();
   }
 
   /**

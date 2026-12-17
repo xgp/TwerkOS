@@ -80,8 +80,10 @@ class ScimRoutingTest extends AbstractTestBase {
     workosScim(env, orgId, "Groups/" + groupId).get().then().statusCode(200);
     workosScim(env, orgId, "Groups/" + groupId).delete().then().statusCode(204);
 
+    // delete: the resource goes, the membership stays (inactive, plan §5.3.3)
     workosScim(env, orgId, "Users/" + id).delete().then().statusCode(204);
-    orgs(env.realm(), orgId + "/members/" + userId).get().then().statusCode(404);
+    workosScim(env, orgId, "Users/" + id).get().then().statusCode(404);
+    orgs(env.realm(), orgId + "/members/" + userId).get().then().statusCode(204);
   }
 
   @Test
@@ -111,7 +113,8 @@ class ScimRoutingTest extends AbstractTestBase {
     String userId = userId(env, "phasetwo@example.com");
     orgs(env.realm(), orgId + "/members/" + userId).get().then().statusCode(204);
     phasetwoScim(env.realm(), orgId, "Users/" + id).delete().then().statusCode(204);
-    orgs(env.realm(), orgId + "/members/" + userId).get().then().statusCode(404);
+    phasetwoScim(env.realm(), orgId, "Users/" + id).get().then().statusCode(404);
+    orgs(env.realm(), orgId + "/members/" + userId).get().then().statusCode(204);
   }
 
   /** The Keycloak user ID: SCIM responses name the directory user's SCIM id (plan §5.3.1). */

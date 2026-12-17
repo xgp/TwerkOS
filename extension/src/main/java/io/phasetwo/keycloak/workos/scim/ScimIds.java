@@ -10,8 +10,9 @@ import io.phasetwo.keycloak.workos.core.DirectoryUsers;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import jakarta.ws.rs.core.Response;
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.Date;
-import java.util.Map;
+import java.util.List;
 
 /**
  * SCIM user ids (Directory Sync plan §5.3.1). The IdP sees only {@code scim_user_…} ids: every user
@@ -27,26 +28,26 @@ final class ScimIds {
    * The Keycloak user ID for an incoming id: a {@code scim_user_…} id of this directory, or null
    * when it names none. Any other id is passed on as it is: a client that provisioned through
    * Phase Two's URL before TwerkOS stored Keycloak IDs, and Metatavu scopes them to the
-   * organization itself (D-91).
+   * organization itself (D-91). A user the IdP deleted is not found by either (D-94).
    */
   static String inbound(OrganizationScimContext ctx, String id) {
-    if (id == null || !id.startsWith(DirectoryUsers.SCIM_PREFIX + "_")) return id;
-    WosDirectoryUserEntity e = users(ctx).byScimId(ctx.getOrganizationId(), id);
-    return e == null ? null : e.getUserId();
+    if (id == null) return null;
+    DirectoryUsers users = users(ctx);
+    if (!id.startsWith(DirectoryUsers.SCIM_PREFIX + "_")) {
+      return removed(users.byUser(ctx.getOrganizationId(), id)) ? null : id;
+    }
+    WosDirectoryUserEntity e = users.byScimId(ctx.getOrganizationId(), id);
+    return e == null || removed(e) ? null : e.getUserId();
+  }
+
+  static boolean removed(WosDirectoryUserEntity e) {
+    return e != null && DirectoryUsers.REMOVED.equals(e.getState());
   }
 
   /**
-   * A create: the response's user gets a directory user whose {@code RAW} is the request (D-91); a
-   * row it already had (an adopted member seen before) takes the request as the IdP's write.
+   * Every user in a response named by its SCIM id, with {@code meta}, {@code active} and the location
+   * rebuilt; a list leaves out the users the IdP deleted (D-94).
    */
-  static Response created(OrganizationScimContext ctx, Map<String, Object> raw, Response r) {
-    if (r.getStatus() / 100 != 2 || !(r.getEntity() instanceof User u) || u.getId() == null)
-      return r;
-    users(ctx).write(ctx.getOrganizationId(), u.getId(), raw);
-    return outbound(ctx, r);
-  }
-
-  /** Every user in a response named by its SCIM id, with {@code meta} and the location rebuilt. */
   static Response outbound(OrganizationScimContext ctx, Response r) {
     Object entity = r.getEntity();
     if (entity instanceof User u) {
@@ -57,7 +58,22 @@ final class ScimIds {
       return b.build();
     }
     if (entity instanceof UsersList list && list.getResources() != null) {
-      list.getResources().forEach(u -> rewrite(ctx, u));
+      DirectoryUsers users = users(ctx);
+      List<User> kept = new ArrayList<>();
+      for (User u : list.getResources()) {
+        if (u != null && removed(users.byUser(ctx.getOrganizationId(), u.getId()))) continue;
+        rewrite(ctx, u);
+        kept.add(u);
+      }
+      int dropped = list.getResources().size() - kept.size();
+      if (dropped > 0) {
+        // keycloak-scim-server 1.10.0.2 counts them; the page's own count is exact, the total is
+        // short by the deleted users on other pages
+        list.setResources(kept);
+        list.setItemsPerPage(kept.size());
+        if (list.getTotalResults() != null)
+          list.setTotalResults(Math.max(kept.size(), list.getTotalResults() - dropped));
+      }
       return Response.fromResponse(r).entity(list).build();
     }
     return r;
@@ -69,6 +85,8 @@ final class ScimIds {
     WosDirectoryUserEntity e = users(ctx).ensure(ctx.getOrganizationId(), u.getId(), null, null);
     if (e == null) return null;
     u.setId(e.getScimId());
+    // D-3: the Keycloak user stays enabled; the IdP sees its own active, as on WorkOS
+    u.setActive(DirectoryUsers.ACTIVE.equals(e.getState()));
     URI location = ctx.getServerBaseUri().resolve("Users/" + e.getScimId());
     IsoMeta meta = new IsoMeta();
     meta.setResourceType("User");

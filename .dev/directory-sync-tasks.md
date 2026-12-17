@@ -208,11 +208,14 @@ Short facts a later run needs and the code does not say (newest first). Move any
     `DirectoryTokensTest`, `DirectoryCleanupTest`, `ScimPatchTest`, `DirectoryUserFieldsTest`,
     `DirectoriesUnitTest`, `ScimProviderOrderTest`, `ScimRealmSetupTest` with it: 51/0. Full suite
     not run (no shared code touched).
-  - [ ] **P2.7b** D-3: `active:false` (PUT or PATCH) and `DELETE` delete the row or set it
+  - [~] **P2.7b** D-3: `active:false` (PUT or PATCH) and `DELETE` delete the row or set it
     `inactive` (`dsync-inactive-users`), deactivate the membership, revoke the organization's
     sessions; `active:true` or a create on a deleted directory user mints a new
     `directory_user_…` id; replay of `okta-to-workos.json` and `entra-to-workos.json`;
     `DirectoryCleanupTest`'s three cases with a directory user row.
+    Approach: live probe first (`probe-dsync-lifecycle.mjs`); rows kept with states `deleted`
+    (deactivated, SCIM still shows it) and `removed` (SCIM `DELETE`, 404 after); membership through
+    `Members.setStatus`.
 - [ ] **P2.8** Memberships: `workos.directory_managed`, `workos.directory_id`; `Directory.membershipJson`;
   422 `organization_membership_directory_managed` on delete; the listener's
   `organizations/{id}/members[/{uid}]` path (Phase 0.6). Check: container tests and the events.
