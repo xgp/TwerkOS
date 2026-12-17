@@ -65,6 +65,22 @@ RUN set -eu; \
 # 0.70, keycloak-magic-link 0.95, keycloak-themes 0.97, phasetwo-idp-wizard 0.65, phasetwo-admin-portal
 # 0.66). Pinned by digest, the build of 2026-11-26: Phase Two moves the 26.8.2 tag as it releases.
 FROM quay.io/phasetwo/phasetwo-keycloak:26.8.2@sha256:ae0b8b4b180f3c3e9d7d444632e96071979111b1817cd5d7b61bb2698061f77a
+# Directory Sync needs keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2, which no phasetwo-keycloak
+# build ships yet (17 Dec 2026: 0.205 and 0.207, with 1.7.0.1): the two JARs are swapped, from Maven
+# Central, pinned by SHA-256 (stack/Dockerfile does the same). Drop this when the base image has them.
+# The old JARs are emptied, not removed: the base image is already built, and Keycloak's launcher opens
+# every JAR of that build before `kc.sh build` below can run, so a missing one stops it. Each becomes
+# an empty zip that provides nothing.
+RUN for j in keycloak-orgs-0.200 keycloak-scim-server-1.7.0.1; do \
+      printf 'PK\005\006\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000' \
+        > /opt/keycloak/providers/io.phasetwo.keycloak-$j.jar; \
+    done
+ADD --chmod=644 --checksum=sha256:d02e46ef5e28af3d2fbaa0fae1044a767f7b9a59308a046a4f0242b5f1569687 \
+    https://repo1.maven.org/maven2/io/phasetwo/keycloak/keycloak-orgs/0.211/keycloak-orgs-0.211.jar \
+    /opt/keycloak/providers/io.phasetwo.keycloak-keycloak-orgs-0.211.jar
+ADD --chmod=644 --checksum=sha256:6c769e679b7847b53e712c863267adc57697ea5b12ccaa71652e6b23771fabe8 \
+    https://repo1.maven.org/maven2/io/phasetwo/keycloak/keycloak-scim-server/1.10.0.2/keycloak-scim-server-1.10.0.2.jar \
+    /opt/keycloak/providers/io.phasetwo.keycloak-keycloak-scim-server-1.10.0.2.jar
 COPY --chmod=644 --from=build /src/extension/target/keycloak-workos-compat.jar /opt/keycloak/providers/
 COPY --chmod=644 --from=build /src/dashboard/target/twerkos-dashboard.jar /opt/keycloak/providers/
 COPY --chmod=644 --from=build /src/login-theme/dist_keycloak/twerkos-login-theme.jar /opt/keycloak/providers/

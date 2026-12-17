@@ -21,7 +21,8 @@ The stack mounts `target/keycloak-workos-compat.jar` into the server's `provider
 | | Version |
 |---|---|
 | Keycloak | 26.8.2 |
-| keycloak-orgs (required at runtime, `provided` here) | 0.200 |
+| keycloak-orgs (required at runtime, `provided` here) | 0.211 |
+| keycloak-scim-server (keycloak-orgs' SCIM server, `provided` here) | 1.10.0.2 |
 | Java | 21 |
 
 ## Install
@@ -174,7 +175,7 @@ conditional OTP step, the policy check `ext-workos-policy-check`) and `workos re
 sign-up gate `ext-workos-signup-gate` first), and puts `ext-workos-sso-domain-gate` first in the
 realm's `first broker login` flow: an organization's connection cannot create or link an account
 outside the organization's verified domains, and the application gets `access_denied` /
-`profile_not_allowed_outside_organization` (keycloak-orgs 0.200 refuses the same further down the
+`profile_not_allowed_outside_organization` (keycloak-orgs 0.211 refuses the same further down the
 flow with an error page; D-67). Required action `ext-workos-passkey-prompt` offers a
 passkey. Password policies `workos-zxcvbn(n)` and `workos-pwned` are available to every realm; the
 latter calls Have I Been Pwned with a five-character hash prefix and fails open.

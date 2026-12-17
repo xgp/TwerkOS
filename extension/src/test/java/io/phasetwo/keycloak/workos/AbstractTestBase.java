@@ -48,6 +48,7 @@ public abstract class AbstractTestBase {
    */
   static final String[] deps = {
     "io.phasetwo.keycloak:keycloak-orgs",
+    "io.phasetwo.keycloak:keycloak-scim-server",
     "io.phasetwo.keycloak:keycloak-events",
     "dnsjava:dnsjava",
     "com.nulab-inc:zxcvbn",
@@ -87,11 +88,15 @@ public abstract class AbstractTestBase {
   }
 
   private static List<File> resolve(String dep) {
-    return Maven.resolver()
-        .loadPomFromFile("./pom.xml")
-        .resolve(dep)
-        .withoutTransitivity()
-        .asList(File.class);
+    List<File> files =
+        Maven.resolver()
+            .loadPomFromFile("./pom.xml")
+            .resolve(dep)
+            .withoutTransitivity()
+            .asList(File.class);
+    // the server runs as another user, and Maven writes the jars with the host's umask
+    for (File f : files) f.setReadable(true, false);
+    return files;
   }
 
   /**

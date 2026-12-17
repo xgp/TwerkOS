@@ -35,7 +35,8 @@
     <main.java.package>io.phasetwo.keycloak.workos</main.java.package>
     <keycloak.version>26.8.2</keycloak.version>
     <keycloak-admin-client.version>26.0.9</keycloak-admin-client.version>
-    <keycloak-orgs.version>0.200</keycloak-orgs.version>
+    <keycloak-orgs.version>0.211</keycloak-orgs.version>
+    <keycloak-scim-server.version>1.10.0.2</keycloak-scim-server.version>
     <lombok.version>1.18.46</lombok.version>
     <auto-service.version>1.1.1</auto-service.version>
     <junit-jupiter.version>5.12.1</junit-jupiter.version>
@@ -198,6 +199,11 @@
 
     <!-- sibling extension: compile-time only, the server image ships it; exact version, no range -->
     <dependency><groupId>io.phasetwo.keycloak</groupId><artifactId>keycloak-orgs</artifactId><version>${keycloak-orgs.version}</version><scope>provided</scope>
+      <exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions></dependency>
+
+    <!-- keycloak-orgs' SCIM server (Phase Two's build of Metatavu's keycloak-scim-server); the images
+         ship it (Dockerfile, stack/Dockerfile) -->
+    <dependency><groupId>io.phasetwo.keycloak</groupId><artifactId>keycloak-scim-server</artifactId><version>${keycloak-scim-server.version}</version><scope>provided</scope>
       <exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions></dependency>
 
     <!-- Phase Two's email SPIs (attributes builder, message builder) and template provider, for the

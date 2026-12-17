@@ -157,9 +157,10 @@ Phase Two published as 1.10.0.2):
 
 ### 4.3 What TwerkOS has today
 
-- `extension/pom.xml` pins keycloak-orgs **0.200**. The base image
+- `extension/pom.xml` pinned keycloak-orgs **0.200** before Phase 1. The base image
   `quay.io/phasetwo/phasetwo-keycloak:26.8.2` ships `keycloak-orgs-0.200.jar` and
-  **`keycloak-scim-server-1.7.0.1.jar`** (listed from the image on 17 Dec 2026).
+  **`keycloak-scim-server-1.7.0.1.jar`** (listed from the image on 17 Dec 2026). Phase 1 (P1.1)
+  moved the pom to 0.211 and 1.10.0.2 and swaps the two jars in both Dockerfiles (Phase 0.9).
 - `/directories`, `/directory_users`, `/directory_groups` are WorkOS roots in
   `WorkOSRootPathFilter`, and fall through to `WorkOSRoot`'s 501 catch-all. `scim` is not a root.
 - `Portal.generate` answers 501 for `dsync`. `Events.known()` accepts `dsync.*` names that never fire.
@@ -751,7 +752,7 @@ Each phase ends with its tests green and a `progress.md` entry.
 | 0.6 | **Done 17 Dec 2026.** The admin events SCIM sends, and what `ext-event-workos` makes of them | Same spike: `users/{id}` and `organizations/{orgId}/members`, user `SCIM_CLIENT`; the listener emits `user.created` but not `organization_membership.created` | §5.7 |
 | 0.7 | WorkOS `scim-bridge` demo mode can act as an IdP against a TwerkOS directory | Run it locally | §10.3 |
 | 0.8 | **Done 17 Dec 2026.** What Okta and Entra ID send, and their `User-Agent` | An Okta SCIM 2.0 app and an Entra ID non-gallery app provisioning to WorkOS directories of type `okta scim v2.0` and `azure scim v2.0`; requests read from each directory's Logs tab. Okta: `User-Agent` `Okta SCIM Client 1.0.0`, `PUT` for changes, no group `externalId`. Entra: no `User-Agent` recorded, a GUID `externalId` required by WorkOS, capitalised ops and string booleans, one member per group PATCH, reactivation gives a new directory user id. Captures in `captures/dsync/okta-to-workos.json`, `entra-to-workos.json` | D-6, §4.4, §5.3, §7.4, §10.3 |
-| 0.9 | A base image with keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2; otherwise replace the two jars in `Dockerfile` and `stack/Dockerfile` | `docker run … ls /opt/keycloak/providers` on the newest `phasetwo-keycloak` tag | Phase 1 |
+| 0.9 | **Done 17 Dec 2026.** A base image with keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2; otherwise replace the two jars in `Dockerfile` and `stack/Dockerfile` | The providers of the newest `phasetwo-keycloak` tags, read from the registry: the last 26.8.2 build has keycloak-orgs 0.205, 26.8.3 has 0.207, both with keycloak-scim-server 1.7.0.1. No image has 0.211, so both Dockerfiles keep the pinned base and swap the two jars from Maven Central, pinned by SHA-256 (`ADD --checksum`), the old ones emptied rather than removed (D-81). Moving the base also moves every other Phase Two extension, so it waits for a release with 0.211 | Phase 1 |
 
 ### Phase 1: foundations
 

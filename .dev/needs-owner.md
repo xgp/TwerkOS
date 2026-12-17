@@ -404,5 +404,6 @@ delete or fill roles such as `admin`.
   same URL serves the Microsoft Entra SCIM Validator. [Without
   these runs, SCIM conformance rests on recorded request sequences and the scim-bridge rules.]
 - **A base image with keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2** (Phase 0.9). The current
-  `phasetwo-keycloak:26.8.2` has 0.200 and 1.7.0.1. [If no image is released, the Dockerfiles
-  replace the two jars.]
+  `phasetwo-keycloak:26.8.2` has 0.200 and 1.7.0.1; the newest builds (17 Dec 2026) have 0.205
+  (26.8.2) and 0.207 (26.8.3), still with 1.7.0.1. [Default taken in P1.1: both Dockerfiles swap the
+  two jars, pinned by SHA-256. When a release ships them, move the base digest and drop the swap.]

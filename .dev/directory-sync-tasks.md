@@ -21,19 +21,27 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- `extension/target/` can hold classes from another branch: the first suite run of P1.1 picked
+  up `dsync-spike`'s compiled `SpikeScimServerProvider` and its service file from `target/classes`
+  (no source on this branch) and loaded them into the test server. Before a suite run that has to
+  prove something, check `target/classes/META-INF/services` against the sources, or delete the
+  stale outputs; `mvn clean` only while the stack is not serving tests.
+- The packaged `Dockerfile` has the same jar swap as `stack/Dockerfile` (D-81) but was not built in
+  P1.1 (`docker build` needed approval). The stack build proves the steps on the same base. The
+  next run allowed to run `docker build` should build it once.
 - Branch `dsync-spike` has a working `twerkos` provider, its test (`ScimSpikeTest`) and the
   `pom.xml`/`deps[]` lines for keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2. Copy from it;
   do not merge it.
-- Jars Maven fetches on this host are mode 660 (umask 0007) and the test container cannot read
-  them: P1.1 fixes `getDeps()`. Until then, `chmod o+r` the jar.
 
 ## Phase 1: foundations (§11 Phase 1)
 
-- [ ] **P1.1** keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2: `pom.xml`, `deps[]`,
+- [x] **P1.1** keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2: `pom.xml`, `deps[]`,
   `getDeps()` making resolved jars readable, `Dockerfile` and `stack/Dockerfile` (base image or
   jar swap, Phase 0.9). Re-read every `// keycloak-orgs 0.200:` site and update the comments.
   Check: the **full** extension suite (`mvn install` in `extension/`) green on the bump alone,
   before any Directory Sync code; `bin/poc up` serves the new jars (`docker exec … ls providers`).
+  — COMMIT: `mvn install` 147 tests, 0 failures; `bin/poc up` serves orgs 0.211 and scim-server
+  1.10.0.2 (old jars emptied, D-81) and starts with no errors. No image ships 0.211 (Phase 0.9).
 - [ ] **P1.2** Realm setup (§5.5): `_providerConfig.orgs.config.scimEnabled` and the `scim-managed`
   role at environment creation and in the `PostMigrationEvent` back-fill. Check: a container test
   on a new environment and on a back-filled one.
@@ -139,3 +147,5 @@ Short facts a later run needs and the code does not say (newest first). Move any
 ## Log
 
 One line per run, newest first: date, task, commit, result.
+
+- 2026-12-17 P1.1 COMMIT: keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2 in pom, deps[] and both Dockerfiles; full suite 147/0; stack serves the new jars.

@@ -1435,3 +1435,18 @@ put. Checked in `SamlLegacyAcsTest` (a WorkOS-hosted ACS URL is replaced by the 
 AuthnRequest and metadata) and in the rehearsal (the OIDC redirect URI is on WorkOS's host; the
 browser goes to the new URL and never to WorkOS's, and the connection is verified).
 
+
+## D-81 keycloak-orgs 0.211 is swapped into the pinned base image; the old JARs are emptied, not removed
+
+Directory Sync needs keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2 (Directory Sync plan
+Phase 0.9). No `phasetwo-keycloak` build ships them: on 17 Dec 2026 the newest 26.8.2 build has
+keycloak-orgs 0.205 and 26.8.3 has 0.207, both with keycloak-scim-server 1.7.0.1. Moving the base
+would also move every other Phase Two extension. So `Dockerfile` and `stack/Dockerfile` keep the
+pinned base and add the two JARs from Maven Central with `ADD --checksum` (SHA-256 pinned).
+
+The old JARs cannot simply be deleted. The base image is already built, and Keycloak's launcher opens
+every JAR of that build (`lib/quarkus/quarkus-application.dat`) before `kc.sh build` runs: with
+`keycloak-orgs-0.200.jar` gone, the build stops with `NoSuchFileException`. Each old JAR is replaced
+by an empty zip under the same name, which provides nothing and keeps the launcher starting. The
+swap goes when a base image ships both versions. Found running `bin/poc up` in P1.1; the stack's
+server then starts with 0.211 and no errors.

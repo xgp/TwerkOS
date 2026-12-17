@@ -116,7 +116,7 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `SAMLEndpoint.Binding.handleSamlResponse` (`broker/WorkOSSamlEndpoint`, D-72) and its reliance on
   `UserCredentialManager.isValid` asking every password validator and on `SAMLDecryptionKeysLocator`
   trying passive encryption keys (D-77, D-78). Each
-  has a `// KC 26.8:` or `// keycloak-orgs 0.200:` comment saying why; re-read them on a version bump.
+  has a `// KC 26.8:` or `// keycloak-orgs 0.211:` comment saying why; re-read them on a version bump.
 
 ## Configuration
 

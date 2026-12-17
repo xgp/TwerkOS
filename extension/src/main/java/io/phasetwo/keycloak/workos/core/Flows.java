@@ -141,7 +141,7 @@ public final class Flows {
 
   /**
    * The first execution of the realm's {@code first broker login} flow: {@code
-   * ext-workos-sso-domain-gate} (D-67). keycloak-orgs 0.200 refuses an organization connection's
+   * ext-workos-sso-domain-gate} (D-67). keycloak-orgs 0.211 refuses an organization connection's
    * first sign-in of an email outside the organization's domains in the same flow, with its own error
    * page (GHSA-gvcc-4vw2-6wvr); this gate refuses it first, with WorkOS's error redirect. Placed
    * first, so it never depends on where keycloak-orgs put its execution. Idempotent.

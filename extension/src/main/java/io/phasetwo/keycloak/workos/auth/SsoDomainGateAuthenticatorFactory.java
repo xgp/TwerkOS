@@ -33,7 +33,7 @@ import org.keycloak.sessions.AuthenticationSessionModel;
  * login} flow (D-67). An organization's connection may not create or link an account for an email
  * outside the organization's verified domains; the sign-in ends at the application with WorkOS's
  * {@code access_denied} / {@code profile_not_allowed_outside_organization}, before any account
- * exists. keycloak-orgs 0.200 refuses the same sign-in further down the flow
+ * exists. keycloak-orgs 0.211 refuses the same sign-in further down the flow
  * (GHSA-gvcc-4vw2-6wvr), with an error page; that check stays as it is.
  */
 @JBossLog
