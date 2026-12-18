@@ -15,8 +15,9 @@ import java.util.Map;
  * ({@code .dev/captures/dsync/}):
  *
  * <ul>
- *   <li>{@code email}: the primary {@code emails} value, else the first, else {@code userName} when
- *       it is an email address (Entra ID sends no {@code emails} by default).
+ *   <li>{@code email}: the primary {@code emails} value, else the first {@code work}, else the
+ *       first {@code home}, null when that is not an address; {@code userName} when it is an email
+ *       address and no entry has a value (Entra ID sends no {@code emails} by default). D-108.
  *   <li>{@code first_name}/{@code last_name}: {@code name.givenName}/{@code name.familyName}.
  *   <li>{@code name}: {@code displayName}, else {@code name.formatted}; null when the IdP sends
  *       neither, never built from the parts.
@@ -149,19 +150,50 @@ public final class DirectoryUserFields {
     return out;
   }
 
+  /**
+   * WorkOS's choice of the directory user's email ({@code workos-scim-requirements.json}, D-108):
+   * among the {@code emails} entries with a value, the one marked {@code primary}, else the first of
+   * {@code type} {@code work}, else the first of {@code type} {@code home}; null when none is, or
+   * when the chosen value is not an email address (WorkOS accepts the user without an email). A
+   * user with no entry with a value has {@code userName} when it is an email address, as WorkOS
+   * fills {@code emails} from it.
+   */
   public static String email(Map<String, Object> raw) {
     if (raw == null) return null;
-    String first = null;
+    String primary = null;
+    String work = null;
+    String home = null;
+    boolean any = false;
     if (get(raw, "emails") instanceof List<?> emails) {
       for (Object e : emails) {
         if (!(e instanceof Map<?, ?> m) || !(get(m, "value") instanceof String value)) continue;
         if (value.isBlank()) continue;
-        if (Boolean.TRUE.equals(ScimPatch.bool(get(m, "primary")))) return value;
-        if (first == null) first = value;
+        any = true;
+        String type = get(m, "type") instanceof String t ? t.trim() : "";
+        if (primary == null && Boolean.TRUE.equals(ScimPatch.bool(get(m, "primary")))) {
+          primary = value;
+        } else if (work == null && type.equalsIgnoreCase("work")) work = value;
+        else if (home == null && type.equalsIgnoreCase("home")) home = value;
       }
     }
-    if (first != null) return first;
-    return get(raw, "userName") instanceof String u && isEmail(u) ? u : null;
+    if (!any) return get(raw, "userName") instanceof String u && isEmail(u) ? u : null;
+    String chosen = primary != null ? primary : work != null ? work : home;
+    return chosen != null && isEmail(chosen.trim()) ? chosen.trim() : null;
+  }
+
+  /**
+   * True when WorkOS takes the user's email from the body: an {@code emails} entry with a value, or
+   * a {@code userName} that is an email address. A create without one is refused (D-108).
+   */
+  public static boolean hasUsableEmail(Map<String, Object> raw) {
+    if (raw == null) return false;
+    if (get(raw, "emails") instanceof List<?> emails) {
+      for (Object e : emails) {
+        if (e instanceof Map<?, ?> m && get(m, "value") instanceof String value && !value.isBlank())
+          return true;
+      }
+    }
+    return get(raw, "userName") instanceof String u && isEmail(u);
   }
 
   public static String firstName(Map<String, Object> raw) {

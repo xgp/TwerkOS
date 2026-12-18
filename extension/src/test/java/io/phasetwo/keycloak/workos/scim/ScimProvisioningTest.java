@@ -31,7 +31,7 @@ import org.keycloak.representations.idm.UserRepresentation;
 class ScimProvisioningTest extends AbstractDashboardTest {
   static final String ENTRA_OBJECT_ID = "7e044acb-b0fb-4f2d-9e96-87170dbe1bb9";
 
-  record Dir(Env env, String orgId, String key, String token) {}
+  record Dir(Env env, String orgId, String key, String token, String id) {}
 
   @Test
   void entraIdsCapturedRequestsAreAnsweredAsWorkOSAnswered() throws Exception {
@@ -277,7 +277,202 @@ class ScimProvisioningTest extends AbstractDashboardTest {
     assertThat(bad.path("schemas"), hasItem("urn:ietf:params:scim:api:messages:2.0:Error"));
   }
 
+  /**
+   * scim-bridge's {@code docs/workos-scim-requirements.md}, users' required attributes and types, as
+   * WorkOS answered them ({@code workos-scim-requirements.json}, D-108).
+   */
+  @Test
+  void usersNeedAUserNameAndAnEmailWithTheRightTypes() {
+    Dir d = directory("generic scim v2.0");
+
+    // userName: missing, then blank
+    Map<String, Object> noUserName = new LinkedHashMap<>(user("nu@example.com", "ext-nu"));
+    noUserName.remove("userName");
+    refused(
+        scim(d, "Users").body(noUserName).post(), 400, "invalidValue", "'userName' is required");
+    refused(
+        scim(d, "Users").body(with(user("bu@example.com", "ext-bu"), "userName", "  ")).post(),
+        400,
+        "invalidValue",
+        "Required attributes missing: username");
+
+    // no email WorkOS can take: no emails, or only a blank one, and a userName that is not one
+    Map<String, Object> noEmails = with(user("x@example.com", "ext-ne"), "userName", "no-email");
+    noEmails.remove("emails");
+    refused(
+        scim(d, "Users").body(noEmails).post(),
+        400,
+        "invalidValue",
+        "Required attributes missing: emails");
+    refused(
+        scim(d, "Users")
+            .body(with(noEmails, "emails", List.of(Map.of("primary", true, "value", "  "))))
+            .post(),
+        400,
+        "invalidValue",
+        "Required attributes missing: emails");
+    // the refused create left nothing behind: the corrected one is a plain create
+    Response held =
+        scim(d, "Users")
+            .body(
+                with(
+                    noEmails, "emails", List.of(Map.of("primary", true, "value", "h@example.com"))))
+            .post();
+    assertThat(held.asString(), held.statusCode(), is(201));
+
+    // no emails and a userName that is an address: accepted, the email taken from the userName
+    Map<String, Object> fromUserName = new LinkedHashMap<>(user("un@example.com", "ext-un"));
+    fromUserName.remove("emails");
+    Response un = scim(d, "Users").body(fromUserName).post();
+    assertThat(un.asString(), un.statusCode(), is(201));
+    assertThat(directoryUser(d, "ext-un").get("email"), is("un@example.com"));
+
+    // JSON types, before anything else
+    refused(
+        scim(d, "Users").body(with(user("t1@example.com", "ext-t1"), "active", "true")).post(),
+        400,
+        "invalidSyntax",
+        "'active' is expected boolean, received string");
+    refused(
+        scim(d, "Users")
+            .body(
+                with(user("t2@example.com", "ext-t2"), "emails", Map.of("value", "t2@example.com")))
+            .post(),
+        400,
+        "invalidSyntax",
+        "'emails' is expected array, received object");
+    refused(
+        scim(d, "Users")
+            .body(
+                with(
+                    user("t3@example.com", "ext-t3"),
+                    "name",
+                    Map.of("givenName", 7, "familyName", "x")))
+            .post(),
+        400,
+        "invalidSyntax",
+        "'name.givenName' is expected string, received number");
+
+    // a name is not required
+    Map<String, Object> noName = new LinkedHashMap<>(user("nn@example.com", "ext-nn"));
+    noName.remove("name");
+    Response nn = scim(d, "Users").body(noName).post();
+    assertThat(nn.asString(), nn.statusCode(), is(201));
+    assertThat(directoryUser(d, "ext-nn").get("first_name"), is((Object) null));
+
+    // PUT: active a string, no userName, and no email: WorkOS answers the last as not found
+    Response p = scim(d, "Users").body(user("put@example.com", "ext-put")).post();
+    assertThat(p.asString(), p.statusCode(), is(201));
+    String id = p.path("id");
+    refused(
+        scim(d, "Users/" + id)
+            .body(with(user("put@example.com", "ext-put"), "active", "false"))
+            .put(),
+        400,
+        "invalidSyntax",
+        "'active' is expected boolean, received string");
+    Map<String, Object> putNoUserName = new LinkedHashMap<>(user("put@example.com", "ext-put"));
+    putNoUserName.remove("userName");
+    refused(
+        scim(d, "Users/" + id).body(putNoUserName).put(),
+        400,
+        "invalidValue",
+        "'userName' is required");
+    Response notFound =
+        scim(d, "Users/" + id)
+            .body(
+                with(
+                    with(user("put@example.com", "ext-put"), "userName", "put"),
+                    "emails",
+                    List.of()))
+            .put();
+    assertThat(notFound.asString(), notFound.statusCode(), is(404));
+    assertThat(notFound.path("detail"), is("User '" + id + "' not found"));
+    assertThat(scim(d, "Users/" + id).get().path("userName"), is("put@example.com"));
+    // the same userName with its email: accepted
+    Response renamed =
+        scim(d, "Users/" + id)
+            .body(with(user("put@example.com", "ext-put"), "userName", "put"))
+            .put();
+    assertThat(renamed.asString(), renamed.statusCode(), is(200));
+
+    // PATCH: a null value, and emails cleared on a user whose userName is not an address
+    refused(
+        scim(d, "Users/" + id).body(patch(op("replace", "name.givenName", null))).patch(),
+        400,
+        "invalidValue",
+        "'Operations.0.value' is invalid input");
+    refused(
+        scim(d, "Users/" + id).body(patch(op("replace", "emails", List.of()))).patch(),
+        400,
+        "invalidValue",
+        "Required attributes missing");
+    assertThat(directoryUser(d, "ext-put").get("email"), is("put@example.com"));
+  }
+
+  /** WorkOS's choice of the directory user's email (D-108), through SCIM and the WorkOS API. */
+  @Test
+  void directoryUsersEmailIsWorkOSsChoice() {
+    Dir d = directory("generic scim v2.0");
+    scim(d, "Users")
+        .body(
+            with(
+                user("bad@example.com", "ext-bad"),
+                "emails",
+                List.of(Map.of("primary", true, "type", "work", "value", "not-an-address"))))
+        .post()
+        .then()
+        .statusCode(201);
+    scim(d, "Users")
+        .body(
+            with(
+                user("nt@example.com", "ext-nt"),
+                "emails",
+                List.of(Map.of("value", "nt@example.com"))))
+        .post()
+        .then()
+        .statusCode(201);
+    scim(d, "Users")
+        .body(
+            with(
+                user("home@example.com", "ext-home"),
+                "emails",
+                List.of(
+                    Map.of("type", "other", "value", "other@example.com"),
+                    Map.of("type", "home", "value", "home@example.com"))))
+        .post()
+        .then()
+        .statusCode(201);
+    assertThat(directoryUser(d, "ext-bad").get("email"), is((Object) null));
+    assertThat(directoryUser(d, "ext-nt").get("email"), is((Object) null));
+    assertThat(directoryUser(d, "ext-home").get("email"), is("home@example.com"));
+  }
+
   // helpers
+
+  private static void refused(Response r, int status, String scimType, String detail) {
+    assertThat(r.asString(), r.statusCode(), is(status));
+    assertThat(r.asString(), r.path("scimType"), is(scimType));
+    assertThat(r.asString(), r.path("detail"), is(detail));
+    assertThat(r.path("schemas"), hasItem("urn:ietf:params:scim:api:messages:2.0:Error"));
+  }
+
+  private static Map<String, Object> with(Map<String, Object> body, String key, Object value) {
+    Map<String, Object> out = new LinkedHashMap<>(body);
+    out.put(key, value);
+    return out;
+  }
+
+  /** The directory user whose {@code idp_id} is given, through the WorkOS API. */
+  private Map<String, Object> directoryUser(Dir d, String idpId) {
+    Response r = workos(d.env(), "directories/" + d.id() + "/users").queryParam("limit", 100).get();
+    assertThat(r.asString(), r.statusCode(), is(200));
+    List<Map<String, Object>> data = r.path("data");
+    return data.stream()
+        .filter(u -> idpId.equals(u.get("idp_id")))
+        .findFirst()
+        .orElseThrow(() -> new AssertionError("No directory user " + idpId + ": " + r.asString()));
+  }
 
   private Dir directory(String type) {
     Env env = environment();
@@ -295,7 +490,7 @@ class ScimProvisioningTest extends AbstractDashboardTest {
                     dashboard(admin, env.realm(), "directories/" + d.get("id") + "/tokens").post(),
                     201)
                 .get("value");
-    return new Dir(env, orgId, (String) d.get("external_key"), token);
+    return new Dir(env, orgId, (String) d.get("external_key"), token, (String) d.get("id"));
   }
 
   private RequestSpecification scim(Dir d, String path) {

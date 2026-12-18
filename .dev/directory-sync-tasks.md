@@ -21,12 +21,17 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
-- P6.1–P6.3 are `[owner]`: every fetch of a public source (WebFetch, `gh api`, `git clone`)
-  needed approval in this run, and none of scim-bridge or Okta's SCIM files is on this machine.
-  Do not fetch them another way (e.g. `node` with `fetch`): that sidesteps the refusal. If
-  `local/scim-bridge/` or `local/okta-scim-files/` appears, set the matching task back to `[ ]`.
-  P6.5's gate can say what Phase 6 rests on today: the replayed Okta and Entra ID captures
-  (`ScimProvisioningTest`, P2.7) and the live WorkOS probes (D-94, D-98, D-100, D-102).
+- P6.1a (D-108): `captures/dsync/workos-scim-requirements.json` already holds WorkOS's answers for
+  P6.1b and P6.1c (steps `POST userName differing only in case`, `POST mail B/C`, the `group`
+  steps); rerun `probe-dsync-requirements.mjs` only to check more (it cleans up after itself; the
+  REST list lags SCIM by seconds). For P6.1b: with `SCIM_EMAIL_AS_USERNAME` the Keycloak username
+  is the email, so Metatavu sees no `userName` clash (TwerkOS must check `RAW.userName` over the
+  directory's users, deactivated included, D-94's lifecycle capture), and a deactivated user's
+  email belongs to a Keycloak user still, so WorkOS's reuse of it (201) may not be possible: decide
+  and record. For P6.1c: WorkOS's 409 for a second group with the same `displayName` and no
+  `externalId` looks at odds with D-98's "names repeat"; read D-98's capture first.
+  Phase Two's and Metatavu's sources for reading: `unzip` the `-sources.jar` from `~/.m2` into
+  `/tmp` (one plain command; loops and `mkdir &&` chains needed approval).
 - P5.5: `bin/poc test directory-ui` runs `admin-ui/e2e/directory-sync.spec.ts` with Playwright's
   junit reporter into the evidence directory (in the default suites). `SDK_SET=latest bin/poc test
   directory-ui` needed approval, so `RESULTS.md`'s latest column reads "not run" for it until a
@@ -547,9 +552,30 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 ## Phase 6: SCIM conformance (§11 Phase 6)
 
-- [ ] **P6.1** scim-bridge's `docs/workos-scim-requirements.md` rules as `ScimProvisioningTest`
+- [~] **P6.1** scim-bridge's `docs/workos-scim-requirements.md` rules as `ScimProvisioningTest`
   cases.
   — Source fetched by the owner's session on 18 Dec: `local/scim-bridge/` (shallow clone).
+  — Approach: a live probe (`probe-dsync-requirements.mjs`, capture
+  `captures/dsync/workos-scim-requirements.json`) sends each rule's request to the generic test
+  directory; the capture decides; each rule becomes a case, TwerkOS fixed where it differs.
+  Split in three by the doc's sections.
+  - [x] **P6.1a** Users' required attributes and types: `userName` required (missing, blank), a
+    usable email or an email `userName` (create, PUT's 404, PATCH's 400), `active` a boolean,
+    `emails` an array, names strings, a PATCH `value` of null refused; the directory user's
+    `email` by WorkOS's choice (primary, else work, else home; malformed is null). Check:
+    `ScimProvisioningTest`, `DirectoryUserFieldsTest`, the Okta and Entra replays still green.
+    — COMMIT: D-108 from the live probe (PUT without an email is WorkOS's 404; a `userName` that is
+    not an address accepted, Metatavu's copy named by the email; P2.6's "else the first" email
+    withdrawn); `ScimProvisioningTest` 6/6 (2 new; the types case fails with the check removed,
+    checked), `DirectoryUserFieldsTest` 10/10, `ScimPatchTest` 12/12; the `scim/` package,
+    `DashboardDirectoriesTest`, `RoleMappingTest`, `DashboardContractTest` with them: 87/0. Full
+    suite not run (no shared code touched); the stack still runs the old jar.
+  - [ ] **P6.1b** Uniqueness: `userName` case-insensitive within the directory (deactivated users
+    included), an active user's email case-insensitive, a deactivated user's email reusable.
+    Check: `ScimProvisioningTest`.
+  - [ ] **P6.1c** Groups: `displayName` required (blank accepted), identity `externalId` else
+    `displayName` with 409 sticky across renames (reconcile with D-98's "names repeat"), an empty
+    member `value` refused, a body over 2,000 KB 413. Check: `ScimGroupsTest`.
 - [ ] **P6.2** Phase 0.7: scim-bridge demo mode as a client against a directory on the stack.
   — Source in `local/scim-bridge/`; its `npm install` and run are approved.
 - [ ] **P6.3** Okta's SCIM 2.0 test files ported to `conformance/scim/` (`node:test`).
@@ -588,6 +614,8 @@ Short facts a later run needs and the code does not say (newest first). Move any
 ## Log
 
 One line per run, newest first: date, task, commit, result.
+
+- 2026-12-18 P6.1a COMMIT: P6.1 split in three; scim-bridge's user rules from a live probe (D-108): required userName and email, JSON types, WorkOS's email choice; ScimProvisioningTest 6/6, SCIM and directory tests 87/0.
 
 - 2026-12-18 P6.1–P6.3: scim-bridge and Okta's SCIM files not on this machine, fetching needs approval; [owner] (needs-owner §19); next P6.5.
 - 2026-12-18 P5.5 3074699: Phase 5 gate; `directory-ui` Playwright suite in `bin/poc test` 2/2; Vitest 38/0; full suite 248/0; progress.md entry, plan §11 Phase 5 done.

@@ -122,11 +122,14 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   from a live probe, PATCH through `ScimPatch` on `RAW` plus `members`, D-98; its `dsync.group.*`
   events through `core/Dsync`, D-100), `WorkOSScimResource` (WorkOS's
   `/scim/v2.0/{segment}/…`, mounted by `WorkOSRoot#scim`, calling Metatavu's `ScimResources`; D-84;
-  group bodies read as JSON and kept for `ScimGroups`, since Metatavu's `Group` drops `externalId`),
+  group bodies read as JSON and kept for `ScimGroups`, since Metatavu's `Group` drops `externalId`;
+  user bodies too, for `ScimUsers`' type checks, D-108),
   `ScimIds` (every user response names the directory user's `scim_user_…` id, with `meta` rebuilt
   from the row, and `/Users/{id}` is translated back; D-91), `ScimUsers` (create, PUT, PATCH and DELETE:
   `RAW` kept, only what Metatavu stores passed on and never `active`, `externalId eq` answered from
-  `IDP_ID`, the azure GUID rule; `active` and `DELETE` act on the directory user's state and the
+  `IDP_ID`, the azure GUID rule; WorkOS's required attributes and JSON types, with its answers, and
+  Metatavu's copy named by the directory user's email when `userName` is not an address, D-108;
+  `active` and `DELETE` act on the directory user's state and the
   membership (`Members.setStatus`), never the Keycloak user; D-3, D-93, D-94; every write marks the
   membership `workos.directory_managed` (`Members.manage`) and `ScimUsers` emits its
   `organization_membership.*` events, which the listener leaves to it, D-95 (the admin UI's rows
@@ -199,7 +202,8 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `JwtTemplateTest`, `core/migration/MigrationUnitTest`, `core/DirectoriesUnitTest` (directory
   state, type, key and request-time rules), `scim/ScimPatchTest` (PATCH on `RAW`, fixtures read
   from `../.dev/captures/dsync/`), `core/DirectoryUserFieldsTest` (`RAW` → fields and
-  `custom_attributes`, against WorkOS's captured answers; mappings and overrides),
+  `custom_attributes`, against WorkOS's captured answers; mappings and overrides; the email choice
+  and the usable email of D-108),
   `core/PreviousAttributesTest` (`previous_attributes` of `dsync.user.updated`, D-96),
   `core/RoleMappingTest` (roles from mapped groups: priority, multiple roles, default role, D-99).
 - Migration container tests (`migration/`): `BcryptImportTest` (keycloak-bcrypt, Phase 0.1),
@@ -260,7 +264,9 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   (Entra ID's captured requests answered as WorkOS answered them: the GUID rule, PATCHes Metatavu
   alone refuses, `"False"`/`"True"`; `externalId` filter, duplicates accepted; `active` never
   reaching the Keycloak user; deactivation, reactivation, `DELETE` and a create after it, with the
-  membership's status; `dsync-inactive-users`; D-93, D-94), `DirectoryMembershipsTest`
+  membership's status; `dsync-inactive-users`; D-93, D-94; scim-bridge's user rules as WorkOS
+  answers them: `userName` and a usable email required, JSON types, the PUT's 404, a PATCH's null
+  value, a `userName` that is not an address, the directory user's email choice; D-108), `DirectoryMembershipsTest`
   (`directory_managed` and the directory user's `custom_attributes` on the membership and its one
   `created` event, 422 `organization_membership_directory_managed` on delete, an API-made membership
   unchanged; D-95), `DsyncPayloadsTest` (`dsync.token.*`, `dsync.activated` once and first,

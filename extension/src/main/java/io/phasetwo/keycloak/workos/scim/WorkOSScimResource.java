@@ -1,5 +1,7 @@
 package io.phasetwo.keycloak.workos.scim;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import fi.metatavu.keycloak.scim.server.ScimResources;
 import fi.metatavu.keycloak.scim.server.model.Group;
 import fi.metatavu.keycloak.scim.server.model.PatchRequest;
@@ -42,6 +44,10 @@ public class WorkOSScimResource {
    */
   public static final String BASE_ATTRIBUTE = "workos.scim-base";
 
+  /** Reads user bodies as the JAX-RS reader did: attributes {@link User} has no field for ignored. */
+  private static final ObjectMapper USERS =
+      Json.MAPPER.copy().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
   private final KeycloakSession session;
   private final String segment;
   private final ScimResources scim;
@@ -66,8 +72,28 @@ public class WorkOSScimResource {
   @Path("Users")
   @Consumes(SCIM)
   @Produces(SCIM)
-  public Response createUser(User body) {
-    return scim.createOrganizationUser(session, segment, body);
+  public Response createUser(Map<String, Object> body) {
+    return scim.createOrganizationUser(session, segment, user(body));
+  }
+
+  /**
+   * A user body read as JSON and kept for {@link ScimUsers} ({@link ScimUsers#BODY_ATTRIBUTE}), which
+   * checks its JSON types as WorkOS does once the request is authenticated (D-108). A body that
+   * does not convert to Metatavu's {@link User} (an {@code emails} object, say) passes an empty
+   * user on, marked {@link ScimUsers#UNREADABLE_ATTRIBUTE}, for {@link ScimUsers} to refuse.
+   */
+  private User user(Map<String, Object> body) {
+    if (body == null) return null;
+    session.setAttribute(ScimUsers.BODY_ATTRIBUTE, body);
+    // read-only, and its times would have to parse
+    Map<String, Object> copy = new LinkedHashMap<>(body);
+    copy.remove("meta");
+    try {
+      return USERS.convertValue(copy, User.class);
+    } catch (IllegalArgumentException e) {
+      session.setAttribute(ScimUsers.UNREADABLE_ATTRIBUTE, Boolean.TRUE);
+      return new User();
+    }
   }
 
   @GET
@@ -91,8 +117,8 @@ public class WorkOSScimResource {
   @Path("Users/{id}")
   @Consumes(SCIM)
   @Produces(SCIM)
-  public Response updateUser(@PathParam("id") String id, User body) {
-    return scim.updateOrganizationUser(session, id, segment, body);
+  public Response updateUser(@PathParam("id") String id, Map<String, Object> body) {
+    return scim.updateOrganizationUser(session, id, segment, user(body));
   }
 
   @PATCH

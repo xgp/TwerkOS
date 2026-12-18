@@ -331,7 +331,8 @@ directories of several organizations.
   so Entra ID's default PATCHes no longer fail with 400. The rest live in `RAW` only. `active` is
   never passed on (D-3).
 - **Directory user fields** come from `RAW`, as Phase 0.2 observed on WorkOS: `email` (primary
-  `emails` value, else the first, else `userName` when it is an email), `first_name`/`last_name`
+  `emails` value, else the first `work`, else the first `home`, null when that is not an address;
+  `userName` when it is an email and no entry has a value; D-108), `first_name`/`last_name`
   (`name.givenName`/`familyName`), `name` (`displayName` or `name.formatted`; `null` when the IdP
   sends neither, not built from the parts), `idp_id` (`externalId`). The deprecated fields are
   always empty on WorkOS today: `job_title` and `username` `null`, `emails` `[]`, even when the IdP

@@ -2204,3 +2204,54 @@ Its type is then `generic scim v2.0`, corrected to Okta's by the first request's
 because the wizard does not tell the server which wizard it was. The wizard shows Phase Two's SCIM
 URL, which works (§5.1). No `dsync` success URL setting is added: idp-wizard reads none
 (`urls_applied: false`).
+
+## D-108 scim-bridge's user rules, as WorkOS answers them today: required attributes, types, email choice
+
+P6.1a (Directory Sync plan §10.3). WorkOS's `scim-bridge` lists what WorkOS's SCIM server accepts
+(`docs/workos-scim-requirements.md`). A live probe of the generic test directory
+(`stack/scripts/workos-live/probe-dsync-requirements.mjs`,
+`captures/dsync/workos-scim-requirements.json`) sent each rule's request. The users' part:
+
+| Request | WorkOS |
+|---|---|
+| Create or PUT without `userName` | 400 `invalidValue`, `'userName' is required` |
+| Create with a blank `userName` | 400 `invalidValue`, `Required attributes missing: username` |
+| Create with no `emails` entry with a value, `userName` not an address | 400 `invalidValue`, `Required attributes missing: emails`; nothing kept (the corrected create is a plain 201) |
+| The same with an address as `userName` | 201; the directory user's `email` is the `userName` (the SCIM response has no `emails`) |
+| PUT with no usable email | **404**, `User '<scim id>' not found`, no `scimType` (the doc says `invalidSyntax`); the user unchanged |
+| PATCH leaving no usable email | 400 `invalidValue`, `Required attributes missing` |
+| PATCH `add`/`replace` with a `null` value | 400 `invalidValue`, `'Operations.<n>.value' is invalid input` |
+| `active` a string, `emails` an object, `name.givenName` a number (create, PUT) | 400 `invalidSyntax`, `'<path>' is expected <type>, received <type>` |
+| `active: false` on create | 201 (this environment; the doc's soft-delete caveat not seen) |
+| No `name` | 201, `first_name`/`last_name` null |
+| A malformed primary email | 201, `email` null |
+| An entry with no `primary` and no `type` | 201, `email` null, even with an address as `userName` |
+| `type: other`, then `type: home` | `email` the home address |
+
+Decisions:
+
+- **`ScimUsers.refuse`** checks, in this order: the JSON types (create and PUT on WorkOS's URL, which
+  now reads user bodies as JSON and keeps them, `ScimUsers.BODY_ATTRIBUTE`, as groups do, D-98;
+  checked after authentication, so a bad body without a token is still 401), `userName`, a usable
+  email (`DirectoryUserFields.hasUsableEmail`: an entry with a non-blank value, or an address as
+  `userName`), then the azure GUID rule. Each answer is WorkOS's, including the PUT's 404. Phase
+  Two's URL gets the same checks except the types (its body is Metatavu's `User`).
+- **A refused create keeps nothing.** WorkOS holds such a user in `validating` with a processing
+  error, emits nothing, and merges the corrected create into it. No API shows the held row, so
+  TwerkOS keeps none; the corrected create is a plain create either way.
+- **A PATCH with a null value** is refused for users and groups alike (`ScimPatch.operations`); it
+  replaces the old "needs a value" message for a missing one. A `remove` clears a value.
+- **The directory user's `email`** follows WorkOS's choice (`DirectoryUserFields.email`): `primary`,
+  else the first `work`, else the first `home`; null when none or when the chosen value is not an
+  address; the `userName` when it is an address and no entry has a value. The old fallback to the
+  first entry of any type (P2.6's guess, in `DirectoryUserFieldsTest.emailRules`) is withdrawn.
+- **A `userName` that is not an address** (scim-bridge's `ACME\jdoe`) is accepted beside an email, as
+  on WorkOS. With `SCIM_EMAIL_AS_USERNAME`, on every directory made in TwerkOS, Metatavu refuses it
+  (`Invalid email format for userName`), so its copy of the request is named by the directory
+  user's email and carries no `emails` (`ScimUsers.namedByEmail`); `RAW` keeps the IdP's
+  `userName`. A user with neither an address as `userName` nor a chosen address (only a malformed
+  email) still gets Metatavu's 400, where WorkOS accepts it without an email: a Keycloak user needs
+  a username.
+- **Not probed, guessed:** `'emails.0.value'` and other paths' type errors (only the three above
+  are checked), an empty-string `userName` (taken as blank), a PATCH that removes `userName` (the
+  PATCH message), the order WorkOS reports several errors in.

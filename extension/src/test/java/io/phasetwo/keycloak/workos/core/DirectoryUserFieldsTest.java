@@ -131,13 +131,58 @@ class DirectoryUserFieldsTest {
             "{\"userName\":\"u@x.test\",\"emails\":[{\"value\":\"a@x.test\"},"
                 + "{\"value\":\"b@x.test\",\"primary\":\"True\"}]}");
     assertThat(DirectoryUserFields.email(primarySecond), is("b@x.test"));
+    // WorkOS's choice (workos-scim-requirements.json, D-108): no primary, no type: no email, even
+    // with an email userName; an entry without a value does not count
     Map<String, Object> noPrimary =
         Json.read(
             "{\"userName\":\"u@x.test\",\"emails\":[{\"type\":\"home\"},{\"value\":\"a@x.test\"}]}");
-    assertThat(DirectoryUserFields.email(noPrimary), is("a@x.test"));
+    assertThat(DirectoryUserFields.email(noPrimary), nullValue());
+    // another type, then home: the home address
+    assertThat(
+        DirectoryUserFields.email(
+            Json.read(
+                "{\"emails\":[{\"type\":\"other\",\"value\":\"o@x.test\"},"
+                    + "{\"type\":\"home\",\"value\":\"h@x.test\"}]}")),
+        is("h@x.test"));
+    // work before home, whatever the order
+    assertThat(
+        DirectoryUserFields.email(
+            Json.read(
+                "{\"emails\":[{\"type\":\"home\",\"value\":\"h@x.test\"},"
+                    + "{\"type\":\"Work\",\"value\":\"w@x.test\"}]}")),
+        is("w@x.test"));
+    // a malformed primary: accepted, no email
+    assertThat(
+        DirectoryUserFields.email(
+            Json.read(
+                "{\"userName\":\"u@x.test\",\"emails\":[{\"primary\":true,\"type\":\"work\","
+                    + "\"value\":\"not-an-address\"}]}")),
+        nullValue());
+    // no entry with a value: the userName when it is an address
     assertThat(DirectoryUserFields.email(Json.read("{\"userName\":\"u@x.test\"}")), is("u@x.test"));
+    assertThat(
+        DirectoryUserFields.email(
+            Json.read("{\"userName\":\"u@x.test\",\"emails\":[{\"value\":\" \"}]}")),
+        is("u@x.test"));
     assertThat(DirectoryUserFields.email(Json.read("{\"userName\":\"alice\"}")), nullValue());
     assertThat(DirectoryUserFields.email(Map.of()), nullValue());
+  }
+
+  @Test
+  void usableEmailIsAValueOrAnEmailUserName() {
+    assertThat(
+        DirectoryUserFields.hasUsableEmail(
+            Json.read("{\"userName\":\"alice\",\"emails\":[{\"value\":\"not-an-address\"}]}")),
+        is(true));
+    assertThat(
+        DirectoryUserFields.hasUsableEmail(Json.read("{\"userName\":\"a@x.test\"}")), is(true));
+    assertThat(
+        DirectoryUserFields.hasUsableEmail(
+            Json.read(
+                "{\"userName\":\"alice\",\"emails\":[{\"value\":\"  \"},{\"type\":\"work\"}]}")),
+        is(false));
+    assertThat(
+        DirectoryUserFields.hasUsableEmail(Json.read("{\"userName\":\"alice\"}")), is(false));
   }
 
   @Test

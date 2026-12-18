@@ -13,6 +13,7 @@ import fi.metatavu.keycloak.scim.server.organization.OrganizationScimServer;
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.Directories;
 import io.phasetwo.keycloak.workos.core.DirectoryRoles;
+import io.phasetwo.keycloak.workos.core.DirectoryUserFields;
 import io.phasetwo.keycloak.workos.core.DirectoryUsers;
 import io.phasetwo.keycloak.workos.core.Dsync;
 import io.phasetwo.keycloak.workos.core.Members;
@@ -20,6 +21,8 @@ import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import io.phasetwo.keycloak.workos.util.Json;
 import io.phasetwo.service.model.OrganizationModel;
 import io.phasetwo.service.model.OrganizationProvider;
+import jakarta.mail.internet.AddressException;
+import jakarta.mail.internet.InternetAddress;
 import jakarta.ws.rs.core.Response;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -55,6 +58,12 @@ final class ScimUsers {
 
   private static final String CORE_PREFIX = ScimPatch.CORE_USER + ":";
 
+  /** Session attribute: a create or PUT body on WorkOS's URL, as JSON ({@code WorkOSScimResource}). */
+  static final String BODY_ATTRIBUTE = "workos.scim-user-body";
+
+  /** Session attribute: set when that body did not convert to Metatavu's {@code User}. */
+  static final String UNREADABLE_ATTRIBUTE = "workos.scim-user-unreadable";
+
   private final OrganizationScimServer phasetwo;
   private final UserAttributes attributes;
 
@@ -70,8 +79,9 @@ final class ScimUsers {
 
   Response create(OrganizationScimContext ctx, User request) {
     Map<String, Object> raw = raw(request);
-    Response refused = refuse(ctx, raw);
+    Response refused = refuse(ctx, raw, Write.CREATE, null);
     if (refused != null) return refused;
+    namedByEmail(ctx, request, raw);
     WosDirectoryUserEntity deleted = removedRow(ctx, request);
     if (deleted != null) return createAgain(ctx, deleted, request, raw);
     // an adopted member (SCIM_ADOPT_FEDERATED_USERS) keeps their membership: no created event
@@ -150,6 +160,36 @@ final class ScimUsers {
     return ScimIds.removed(e) ? e : null;
   }
 
+  /**
+   * keycloak-scim-server 1.10.0.2: with {@code SCIM_EMAIL_AS_USERNAME} (every directory made in
+   * TwerkOS), Metatavu stores {@code userName} as the Keycloak user's email and username and refuses
+   * one that is not an address ({@code OrganizationScimServer.createUser}/{@code updateUser}).
+   * WorkOS takes any {@code userName} beside an email (scim-bridge's {@code ACME\jdoe}, D-108), so
+   * Metatavu's copy of such a request names the user by WorkOS's choice of email, without {@code
+   * emails} (which its PUT requires to equal {@code userName}). {@code RAW} keeps the IdP's {@code
+   * userName}. A request with no address WorkOS would choose is passed on as it is, for Metatavu's
+   * 400.
+   */
+  private static void namedByEmail(
+      OrganizationScimContext ctx, User request, Map<String, Object> raw) {
+    if (!ctx.getConfig().getEmailAsUsername() || isAddress(request.getUserName())) return;
+    String email = DirectoryUserFields.email(raw);
+    if (!isAddress(email)) return;
+    request.setUserName(email);
+    request.setEmails(null);
+  }
+
+  /** keycloak-scim-server 1.10.0.2: {@code AbstractScimServer.isValidEmail}. */
+  private static boolean isAddress(String s) {
+    if (s == null || s.isBlank()) return false;
+    try {
+      new InternetAddress(s).validate();
+      return true;
+    } catch (AddressException e) {
+      return false;
+    }
+  }
+
   /** The Keycloak user a SCIM {@code userName} names: by username, then by email; or null. */
   private static UserModel userNamed(OrganizationScimContext ctx, String name) {
     if (name == null || name.isBlank()) return null;
@@ -209,8 +249,11 @@ final class ScimUsers {
 
   Response update(OrganizationScimContext ctx, String userId, User request) {
     Map<String, Object> raw = raw(request);
-    Response refused = refuse(ctx, raw);
+    WosDirectoryUserEntity row = users(ctx).byUser(ctx.getOrganizationId(), userId);
+    String scimId = row != null && row.getScimId() != null ? row.getScimId() : userId;
+    Response refused = refuse(ctx, raw, Write.PUT, scimId);
     if (refused != null) return refused;
+    namedByEmail(ctx, request, raw);
     // keycloak-scim-server 1.10.0.2: a PUT writes enabled = active (absent = true); the Keycloak
     // user keeps its own (D-3)
     UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), userId);
@@ -279,7 +322,7 @@ final class ScimUsers {
       return ScimErrors.error(Response.Status.BAD_REQUEST, e.scimType(), e.getMessage());
     }
     raw = withoutNulls(raw);
-    Response refused = refuse(ctx, raw);
+    Response refused = refuse(ctx, raw, Write.PATCH, null);
     if (refused != null) return refused;
     PatchRequest forPhaseTwo = forPhaseTwo(request);
     Response r =
@@ -318,11 +361,52 @@ final class ScimUsers {
     return ScimIds.outbound(ctx, Response.ok(list).build());
   }
 
+  /** The write a check is for: WorkOS answers a missing email differently on each (D-108). */
+  enum Write {
+    CREATE,
+    PUT,
+    PATCH
+  }
+
   /**
-   * The check WorkOS makes before a write: the azure GUID rule. WorkOS does not keep {@code
-   * externalId} unique (D-94). Null when the write may go on.
+   * The checks WorkOS makes before a write ({@code workos-scim-requirements.json}, D-108): the body's
+   * JSON types (WorkOS's URL, which keeps the body), a {@code userName}, an email WorkOS can take
+   * ({@link DirectoryUserFields#hasUsableEmail}), and the azure GUID rule. WorkOS does not keep
+   * {@code externalId} unique (D-94). Null when the write may go on.
+   *
+   * @param scimId the user's SCIM id, named in a PUT's 404
    */
-  private Response refuse(OrganizationScimContext ctx, Map<String, Object> raw) {
+  private Response refuse(
+      OrganizationScimContext ctx, Map<String, Object> raw, Write write, String scimId) {
+    if (write != Write.PATCH) {
+      Object body = ctx.getSession().getAttribute(BODY_ATTRIBUTE);
+      String typeError = body instanceof Map<?, ?> m ? typeError(m) : null;
+      if (typeError != null) {
+        return ScimErrors.error(Response.Status.BAD_REQUEST, "invalidSyntax", typeError);
+      }
+      if (ctx.getSession().getAttribute(UNREADABLE_ATTRIBUTE) != null) {
+        return ScimErrors.error(
+            Response.Status.BAD_REQUEST,
+            "invalidSyntax",
+            "The request body is not a SCIM User resource");
+      }
+    }
+    Object userName = raw.get("userName");
+    boolean named = userName instanceof String s && !s.isBlank();
+    if (write == Write.PATCH) {
+      if (!named || !DirectoryUserFields.hasUsableEmail(raw)) {
+        return ScimErrors.invalidValue("Required attributes missing");
+      }
+    } else {
+      if (!(userName instanceof String)) return ScimErrors.invalidValue("'userName' is required");
+      if (!named) return ScimErrors.invalidValue("Required attributes missing: username");
+      if (!DirectoryUserFields.hasUsableEmail(raw)) {
+        // WorkOS answers a full replacement without an email as if the user were not there
+        return write == Write.CREATE
+            ? ScimErrors.invalidValue("Required attributes missing: emails")
+            : ScimErrors.error(Response.Status.NOT_FOUND, null, "User '" + scimId + "' not found");
+      }
+    }
     if (!(raw.get("externalId") instanceof String externalId)) return null;
     ComponentModel c = new Directories(ctx(ctx)).component(ctx.getOrganizationId());
     if (c != null
@@ -331,6 +415,38 @@ final class ScimUsers {
       return ScimErrors.invalidValue(AZURE_GUID_DETAIL);
     }
     return null;
+  }
+
+  /**
+   * WorkOS's schema errors for a create or PUT body ({@code workos-scim-requirements.json}): {@code
+   * active} a boolean (Entra ID's {@code "False"} comes only in PATCHes, D-90), {@code emails} an
+   * array, the name parts strings. Null when the types are right; a null value counts as absent.
+   */
+  static String typeError(Map<?, ?> body) {
+    Object active = body.get("active");
+    if (active != null && !(active instanceof Boolean))
+      return expected("active", "boolean", active);
+    Object emails = body.get("emails");
+    if (emails != null && !(emails instanceof List<?>)) return expected("emails", "array", emails);
+    if (body.get("name") instanceof Map<?, ?> name) {
+      for (String part : List.of("givenName", "familyName")) {
+        Object v = name.get(part);
+        if (v != null && !(v instanceof String)) return expected("name." + part, "string", v);
+      }
+    }
+    return null;
+  }
+
+  private static String expected(String path, String type, Object value) {
+    String received =
+        value instanceof String
+            ? "string"
+            : value instanceof Number
+                ? "number"
+                : value instanceof Boolean
+                    ? "boolean"
+                    : value instanceof List<?> ? "array" : "object";
+    return "'" + path + "' is expected " + type + ", received " + received;
   }
 
   /**

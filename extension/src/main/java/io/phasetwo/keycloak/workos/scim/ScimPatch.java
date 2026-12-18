@@ -89,11 +89,10 @@ public final class ScimPatch {
         throw new Invalid("invalidPath", "path must be a string");
       }
       String p = path == null || ((String) path).isBlank() ? null : ((String) path).trim();
-      boolean hasValue = op.keySet().stream().anyMatch(k -> k.equalsIgnoreCase("value"));
-      if (kind != Op.REMOVE && !hasValue) {
-        throw new Invalid(
-            "invalidValue",
-            "The " + kind.name().toLowerCase(Locale.ROOT) + " operation needs a value");
+      // an add or replace without a value, or with null: WorkOS's 400 names the operation
+      // (workos-scim-requirements.json, D-108); a removal is how a value is cleared
+      if (kind != Op.REMOVE && get(op, "value") == null) {
+        throw new Invalid("invalidValue", "'Operations." + out.size() + ".value' is invalid input");
       }
       out.add(new Operation(kind, p, get(op, "value")));
     }
