@@ -21,8 +21,12 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P5.2c (D-105): the Events page is now `EventsBrowser` with a `scope` (`prefix`,
+  `organization_id`, `since`) in `developer/EventsPages.tsx`; P5.3's Events filters (§8.1) go there.
+  Settings, Events and Delete are in `DirectoryConfigTabs.tsx` (routes `settings`, `events`,
+  `delete`; `SWITCHES` names Phase Two's five switches).
 - P5.2b: Role assignment, Attributes and Tokens are in `DirectoryConfigTabs.tsx` (routes `roles`,
-  `attributes`, `tokens`); put P5.2c's Settings, Events and Delete there too. The Attributes tab
+  `attributes`, `tokens`). The Attributes tab
   reads `/dashboard/directory-sync/settings` with query key `["directory-sync-settings", realm]`
   (P5.3's settings page should use the same key). The Role assignment tab's roles come from
   `useOrgRoles` (needs `view_users`). The stored overrides round-trip as sent: `"path": null` is
@@ -467,7 +471,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `DirectoriesTest`, `DirectoryTokensTest`, `ScimIdsTest`, `ScimProvisioningTest`,
   `DashboardOrganizationsTest`, `RoleMappingTest`, `DirectoryUserFieldsTest` with them: 58/0;
   admin UI `tsc -b` clean on the regenerated types. Full suite not run (no shared code touched).
-- [ ] **P5.2** Organization → Features card; `directories/:directoryId` with its tabs (§8.1).
+- [x] **P5.2** Organization → Features card; `directories/:directoryId` with its tabs (§8.1).
   Split in three, each checked by `tsc -b`, the admin UI unit tests and
   `admin-ui/e2e/directory-sync.spec.ts` on the stack (extended by each).
   - [x] **P5.2a** The Features card (state, type, counts, last request; "Set up" makes the
@@ -487,8 +491,14 @@ Short facts a later run needs and the code does not say (newest first). Move any
     server's); on the restarted stack (`bin/poc ui`), `e2e/directory-sync.spec.ts` 1/1 (a group
     mapped and its member's membership updated, an override saved and read back, a second token
     shown once, the limit, a revoke), `organizations` spec 2/0.
-  - [ ] **P5.2c** Settings tab (name, type, Phase Two's five switches), Events tab (the Events page
+  - [x] **P5.2c** Settings tab (name, type, Phase Two's five switches), Events tab (the Events page
     filtered to `dsync.*` and this directory), Delete (`DELETE DIRECTORY`, back to the organization).
+    — f68d928: D-105 (the tab limits the Events page to `dsync.*`, the organization and the time
+    since the directory was made; no server change); admin UI `tsc -b` clean, Vitest 35/0
+    (`directory.test.ts` 1 new: the tab's start time); on the restarted stack (`bin/poc ui`),
+    `e2e/directory-sync.spec.ts` 1/1 (rename and type, a switch off read back through the API, the
+    tab's events all `dsync.*` with activated, user, group and token events, the typed delete back
+    to "Set up", the directory 404, the unscoped Events page), `organizations` spec 2/0.
 - [ ] **P5.3** Environment settings page, membership badges, Users and Events filters (§8.1).
 - [ ] **P5.4** Admin Portal `dsync` (§8.3): `Portal.SUPPORTED`, setup links, launch to the
   idp-wizard SCIM wizards.
@@ -527,6 +537,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P5.2c f68d928: Settings, Events (dsync.* of the directory's organization since its creation, D-105) and Delete tabs; Vitest 35/0, e2e directory-sync 1/1; P5.2 done.
 - 2026-12-18 P5.2b 7c7a99f: Role assignment, Attributes and Tokens tabs; Vitest 34/0, e2e directory-sync 1/1.
 - 2026-12-18 P5.2a fc3ad5a: P5.2 split in three; Features card, directory page, Users and Groups tabs, directory user page; user and group counts on the API; e2e directory-sync 1/1.
 - 2026-12-18 P5.1 92fab52: dashboard directory PATCH/DELETE, users and groups lists, user detail, Directory Sync settings (D-104); DashboardDirectoriesTest 6/6, related tests 58/0.
