@@ -367,6 +367,97 @@ public final class DirectoryUsers {
   }
 
   /**
+   * Plan §7.3's id mapping: WorkOS's SCIM record of a user ({@code GET {workos_scim_url}/Users}),
+   * read with the IdP's token, names the imported row it describes, which takes WorkOS's {@code
+   * scim_user_…} id (the one the IdP holds) and the record as {@code RAW} ({@code id} and {@code meta}
+   * dropped), and becomes {@link #MAPPED} (D-121). Only {@link #UNMAPPED} rows of the organization
+   * are candidates: by {@code externalId} (= {@code IDP_ID}), else among rows without an {@code
+   * IDP_ID} by {@code userName}, then by the chosen email, case-insensitively; several candidates
+   * at a step are narrowed by the next, and a match that stays ambiguous maps nothing. {@code
+   * CUSTOM_ATTRIBUTES} stay as WorkOS computed them. Returns whether a row was mapped.
+   */
+  public boolean mapScim(String orgId, Map<String, Object> scim) {
+    if (!(scim.get("id") instanceof String id) || !id.startsWith(SCIM_PREFIX + "_")) return false;
+    if (byScimId(orgId, id) != null) return false;
+    String ext = scim.get("externalId") instanceof String s && !s.isBlank() ? s : null;
+    String userName = lower(scim.get("userName") instanceof String s ? s : null);
+    String email = lower(DirectoryUserFields.email(scim));
+    List<WosDirectoryUserEntity> found = ext == null ? List.of() : unmapped(orgId, "e.idpId", ext);
+    if (found.isEmpty()) {
+      // a row with another IDP_ID is another of the IdP's users, whatever its name or email
+      found =
+          unmapped(orgId, "e.userName", userName).stream()
+              .filter(e -> e.getIdpId() == null || e.getIdpId().isBlank())
+              .toList();
+      if (found.isEmpty())
+        found =
+            unmapped(orgId, "e.email", email).stream()
+                .filter(e -> e.getIdpId() == null || e.getIdpId().isBlank())
+                .toList();
+    }
+    if (found.size() > 1 && userName != null) {
+      List<WosDirectoryUserEntity> n =
+          found.stream().filter(e -> userName.equals(e.getUserName())).toList();
+      if (!n.isEmpty()) found = n;
+    }
+    if (found.size() > 1 && email != null) {
+      List<WosDirectoryUserEntity> n =
+          found.stream().filter(e -> email.equals(e.getEmail())).toList();
+      if (!n.isEmpty()) found = n;
+    }
+    if (found.size() != 1) {
+      if (found.size() > 1)
+        log.debugf(
+            "SCIM user %s matches %d imported directory users in %s; not mapped",
+            id, found.size(), ctx.realm.getName());
+      return false;
+    }
+    WosDirectoryUserEntity e = found.get(0);
+    Map<String, Object> raw = new java.util.LinkedHashMap<>(scim);
+    raw.remove("id");
+    raw.remove("meta");
+    raw.remove("groups");
+    e.setScimId(id);
+    e.setRaw(Json.write(raw));
+    keys(e, raw);
+    if ((e.getIdpId() == null || e.getIdpId().isBlank()) && ext != null) e.setIdpId(ext);
+    e.setImported(MAPPED);
+    ctx.em.flush();
+    log.debugf("Directory user %s mapped to %s in %s", e.getId(), id, ctx.realm.getName());
+    return true;
+  }
+
+  /** How many of the organization's imported directory users still have a placeholder SCIM id. */
+  public long unmappedCount(String orgId) {
+    return ctx.em
+        .createQuery(
+            "select count(e) from WosDirectoryUserEntity e where e.realmId = :r and e.orgId = :o"
+                + " and e.imported = :i",
+            Long.class)
+        .setParameter("r", ctx.realm.getId())
+        .setParameter("o", orgId)
+        .setParameter("i", UNMAPPED)
+        .getSingleResult();
+  }
+
+  private List<WosDirectoryUserEntity> unmapped(String orgId, String column, String value) {
+    if (value == null) return List.of();
+    return ctx.em
+        .createQuery(
+            "select e from WosDirectoryUserEntity e where e.realmId = :r and e.orgId = :o"
+                + " and e.imported = :i and e.state <> :removed and "
+                + column
+                + " = :v order by e.createdAt, e.id",
+            WosDirectoryUserEntity.class)
+        .setParameter("r", ctx.realm.getId())
+        .setParameter("o", orgId)
+        .setParameter("i", UNMAPPED)
+        .setParameter("removed", REMOVED)
+        .setParameter("v", value)
+        .getResultList();
+  }
+
+  /**
    * The live sync found the directory user gone from WorkOS (plan §7.2): {@link #REMOVED} and out of
    * every group, as a SCIM {@code DELETE} leaves it. The membership is the {@code
    * organization_membership.*} events' to change. Returns whether there was such a user.

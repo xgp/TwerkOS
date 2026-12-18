@@ -86,6 +86,8 @@ public final class ScimTokenCheck {
       log.infof(
           "Directory of organization %s in %s: the IdP's token was checked against WorkOS and stored",
           orgId, ctx.realm.getName());
+      // while the token is in memory: WorkOS's SCIM ids for the imported rows (plan §7.3, D-121)
+      new ScimIdMapping(ctx).start(orgId, token);
       return Result.ACCEPTED;
     }
     if (status == 0 || status == 429 || status >= 500) {
@@ -138,6 +140,7 @@ public final class ScimTokenCheck {
     log.infof(
         "Directory of organization %s in %s: an entered token was checked against WorkOS and stored",
         orgId, ctx.realm.getName());
+    new ScimIdMapping(ctx).start(orgId, token);
     return Result.ACCEPTED;
   }
 

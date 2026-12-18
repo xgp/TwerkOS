@@ -2764,3 +2764,49 @@ does; without a body the route generates a token as before.
   `value`: generate a token instead.
 - Value rules: a string of printable ASCII without spaces, at most 512 characters (WorkOS's are 28);
   surrounding whitespace stripped, since a pasted token often carries it.
+
+## D-121 Mapping a migrated directory's SCIM ids: a job after the token is accepted, a lazy read with the request's own WorkOS token
+
+P7.3c (Directory Sync plan §7.3, "Mapping the SCIM ids"). A live read probe
+(`probe-dsync-scim-reads.mjs`, `captures/dsync/workos-scim-reads.json`) settled what the plan
+assumed: WorkOS's SCIM lists page with a 1-based `startIndex` (0 read as 1) and `count` (1000
+accepted), a page past the end is empty with `totalResults`; `/Users/{id}` and `/Groups/{id}`
+answer the record or 404. A user's record is the IdP's body plus `id` and `meta` (the enterprise
+schema in `schemas`); a group's also lists `members`. The REST API's `username` is null even when
+the SCIM `userName` is the email, and a group sent without `externalId` has its name as `idp_id`.
+
+- **The job** (`core/migration/ScimIdMapping`) starts where WorkOS has just answered 200 for the
+  token, in both methods (`ScimTokenCheck.check` and `enter`), when the directory has `unmapped`
+  rows. It runs after the commit (`Background.afterCommit`), so a refused or rolled-back request
+  starts nothing, and holds the token only in its own memory. It pages `/Users` then `/Groups`
+  (`count` 100) and maps each page in its own transaction, stopping when no `unmapped` row of the
+  kind is left. One job per directory per node. WorkOS failing (any status but 200) ends it with a
+  warning; the rest is left to the lazy path.
+- **Matching a user** (`DirectoryUsers.mapScim`): only `unmapped` rows of the organization, never
+  `removed`. By `externalId` = `IDP_ID`; when none, by `userName`, then by the chosen email, both
+  lowercased, but only among rows without an `IDP_ID` (a row with another `IDP_ID` is another of
+  the IdP's users, whatever its email). Several candidates are narrowed by `userName` then email;
+  a match that stays ambiguous maps nothing. The row takes WorkOS's `scim_user_…` id and the record
+  without `id`, `meta` and `groups` as `RAW` (the lookup columns follow it); `CUSTOM_ATTRIBUTES`
+  stay as WorkOS computed them (D-117); `IMPORTED = mapped`, which keeps `RAW` on later imports.
+- **Matching a group** (`DirectoryGroups.mapScim`): by `externalId` = `IDP_ID`; a group without
+  one by `IDP_ID` = `displayName`, else by name (WorkOS's `idp_id` keeps the name the group was
+  made with, D-100), only among imported groups without an `externalId` of their own. `RAW` is the
+  record without `id`, `meta` and `members`; members stay as imported.
+- **The lazy path** (`ScimIdMapping.resolve`): a `scim_user_…` or `scim_group_…` id that no row
+  has, in a user lookup (`ScimIds.inbound`), a group lookup or a group member value
+  (`ScimGroups`), is read with one `GET …/Users/{id}` or `/Groups/{id}` and mapped, then served.
+  The token is the request's own bearer, only when it is the IdP's WorkOS token: it matched a
+  stored token with `source` `workos` or `entered`, or method 3 just accepted it
+  (`TwerkOSScimServer.verifyPermissions` puts it in a request-scoped session attribute). A token
+  TwerkOS generated is never sent to WorkOS. Nothing is asked once the directory has no `unmapped`
+  row of that kind. WorkOS's 404, or a record that matches no row, is not asked again for 5
+  minutes; at most 120 reads per directory a minute. Over the rate the id stays unknown for that
+  request: a user lookup answers 404 and a group member is dropped, as for any unknown id (D-98).
+  With the job running beside it this should be rare; the IdP's next full push repairs it.
+- No window: the mapping only reads with a token WorkOS accepts, so it works as long as WorkOS
+  serves the directory (method 1's reasoning, D-120). The caches and the running flag are per node.
+- `WorkOSStub`'s SCIM endpoint serves its directories' users and groups as WorkOS's records, each
+  with its own `scim_…` id (`Env.scimId`), paged as WorkOS pages, and the single reads with
+  WorkOS's 404 text. `ScimTokenCheckTest.checks` now counts only the token check
+  (`GET …/Users?count=1`), not the mapping's reads.

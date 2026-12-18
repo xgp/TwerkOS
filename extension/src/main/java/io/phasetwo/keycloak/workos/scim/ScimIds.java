@@ -9,6 +9,7 @@ import fi.metatavu.keycloak.scim.server.model.UsersList;
 import fi.metatavu.keycloak.scim.server.organization.OrganizationScimContext;
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.DirectoryUsers;
+import io.phasetwo.keycloak.workos.core.migration.ScimIdMapping;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import io.phasetwo.keycloak.workos.util.Json;
 import jakarta.ws.rs.core.Response;
@@ -33,7 +34,9 @@ final class ScimIds {
    * The Keycloak user ID for an incoming id: a {@code scim_user_…} id of this directory, or null
    * when it names none. Any other id is passed on as it is: a client that provisioned through
    * Phase Two's URL before TwerkOS stored Keycloak IDs, and Metatavu scopes them to the
-   * organization itself (D-91). A user the IdP deleted is not found by either (D-94).
+   * organization itself (D-91). A user the IdP deleted is not found by either (D-94). A migrated
+   * directory's {@code scim_user_…} id that no row has yet is first read from WorkOS ({@link
+   * ScimIdMapping#resolve}, D-121).
    */
   static String inbound(OrganizationScimContext ctx, String id) {
     if (id == null) return null;
@@ -42,6 +45,11 @@ final class ScimIds {
       return removed(users.byUser(ctx.getOrganizationId(), id)) ? null : id;
     }
     WosDirectoryUserEntity e = users.byScimId(ctx.getOrganizationId(), id);
+    // a migrated directory's id WorkOS gave the IdP, not mapped yet (plan §7.3, D-121)
+    if (e == null
+        && new ScimIdMapping(new Ctx(ctx.getSession(), ctx.getRealm()))
+            .resolve(ctx.getOrganizationId(), id, true))
+      e = users.byScimId(ctx.getOrganizationId(), id);
     return e == null || removed(e) ? null : e.getUserId();
   }
 

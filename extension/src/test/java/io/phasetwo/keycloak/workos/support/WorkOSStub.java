@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -57,6 +58,17 @@ public final class WorkOSStub implements AutoCloseable {
 
     /** Directory Sync: each directory's bearer token on its SCIM URL, by {@code external_key}. */
     public final Map<String, String> scimTokens = new ConcurrentHashMap<>();
+
+    /**
+     * Directory Sync: the {@code scim_user_…}/{@code scim_group_…} id the IdP holds for each
+     * directory user and group, by its REST id; only the SCIM endpoint shows it (plan §7.1).
+     */
+    public final Map<String, String> scimIds = new ConcurrentHashMap<>();
+
+    /** The SCIM id of a directory user or group (its REST map). */
+    public String scimId(Map<String, Object> o) {
+      return scimIds.get(String.valueOf(o.get("id")));
+    }
 
     public final List<Map<String, Object>> events = new CopyOnWriteArrayList<>();
     public final Map<String, List<Map<String, Object>>> orgRoles = new ConcurrentHashMap<>();
@@ -303,6 +315,7 @@ public final class WorkOSStub implements AutoCloseable {
       u.put("updated_at", now());
       u.put("roles", List.of(Map.of("slug", "member")));
       u.put("role", Map.of("slug", "member"));
+      scimIds.put(String.valueOf(u.get("id")), id("scim_user"));
       directoryUsers.add(u);
       event("dsync.user.created", u);
       return u;
@@ -320,6 +333,7 @@ public final class WorkOSStub implements AutoCloseable {
       g.put("created_at", now());
       g.put("updated_at", now());
       g.put("raw_attributes", Map.of());
+      scimIds.put(String.valueOf(g.get("id")), id("scim_group"));
       directoryGroups.add(g);
       event("dsync.group.created", g);
       return g;
@@ -909,17 +923,101 @@ public final class WorkOSStub implements AutoCloseable {
       send(x, 401, err);
       return;
     }
-    if ("GET".equals(x.getRequestMethod()) && p.length == 2 && "Users".equals(p[1])) {
-      Map<String, Object> list = new LinkedHashMap<>();
-      list.put("schemas", List.of("urn:ietf:params:scim:api:messages:2.0:ListResponse"));
-      list.put("totalResults", 0);
-      list.put("itemsPerPage", 0);
-      list.put("startIndex", 1);
-      list.put("Resources", List.of());
-      send(x, 200, list);
+    if (!"GET".equals(x.getRequestMethod()) || p.length < 2 || p.length > 3) {
+      send(x, 404, Map.of("message", "Not Found"));
       return;
     }
-    send(x, 404, Map.of("message", "Not Found"));
+    Map<String, Object> directory =
+        env.directories.stream().filter(d -> p[0].equals(d.get("external_key"))).findFirst().get();
+    boolean users = "Users".equals(p[1]);
+    if (!users && !"Groups".equals(p[1])) {
+      send(x, 404, Map.of("message", "Not Found"));
+      return;
+    }
+    List<Map<String, Object>> all = new ArrayList<>();
+    for (Map<String, Object> o : users ? env.directoryUsers : env.directoryGroups)
+      if (directory.get("id").equals(o.get("directory_id")))
+        all.add(users ? scimUser(env, o) : scimGroup(env, o));
+    if (p.length == 3) {
+      Map<String, Object> one =
+          all.stream().filter(r -> p[2].equals(r.get("id"))).findFirst().orElse(null);
+      if (one != null) {
+        send(x, 200, one);
+        return;
+      }
+      Map<String, Object> err = new LinkedHashMap<>();
+      err.put("detail", (users ? "User '" : "Group '") + p[2] + "' not found");
+      err.put("schemas", List.of("urn:ietf:params:scim:api:messages:2.0:Error"));
+      err.put("status", "404");
+      send(x, 404, err);
+      return;
+    }
+    // WorkOS's paging (workos-scim-reads.json): 1-based startIndex, 0 read as 1; any count
+    Map<String, List<String>> q = query(rawQuery);
+    int start =
+        Math.max(1, Integer.parseInt(Objects.requireNonNullElse(first(q, "startIndex"), "1")));
+    int count = Integer.parseInt(Objects.requireNonNullElse(first(q, "count"), "100"));
+    List<Map<String, Object>> page =
+        all.subList(Math.min(all.size(), start - 1), Math.min(all.size(), start - 1 + count));
+    Map<String, Object> list = new LinkedHashMap<>();
+    list.put("schemas", List.of("urn:ietf:params:scim:api:messages:2.0:ListResponse"));
+    list.put("totalResults", all.size());
+    list.put("Resources", page);
+    list.put("startIndex", start);
+    list.put("itemsPerPage", page.size());
+    send(x, 200, list);
+  }
+
+  /**
+   * WorkOS's SCIM record of a directory user, as the IdP sent it (keys in WorkOS's order,
+   * workos-scim-reads.json): the IdP's {@code userName} is the email here.
+   */
+  private static Map<String, Object> scimUser(Env env, Map<String, Object> u) {
+    Map<String, Object> r = new LinkedHashMap<>();
+    Map<String, Object> name = new LinkedHashMap<>();
+    if (u.get("first_name") != null) name.put("givenName", u.get("first_name"));
+    if (u.get("last_name") != null) name.put("familyName", u.get("last_name"));
+    r.put("name", name);
+    if (u.get("job_title") != null) r.put("title", u.get("job_title"));
+    r.put("active", "active".equals(u.get("state")));
+    r.put("emails", List.of(Map.of("type", "work", "value", u.get("email"), "primary", true)));
+    r.put(
+        "schemas",
+        List.of(
+            "urn:ietf:params:scim:schemas:core:2.0:User",
+            "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"));
+    r.put("userName", u.get("username") != null ? u.get("username") : u.get("email"));
+    if (u.get("idp_id") != null) r.put("externalId", u.get("idp_id"));
+    r.put("id", env.scimId(u));
+    r.put("meta", meta("User", u));
+    return r;
+  }
+
+  /** WorkOS's SCIM record of a directory group: {@code externalId} unless it is the name. */
+  private static Map<String, Object> scimGroup(Env env, Map<String, Object> g) {
+    Map<String, Object> r = new LinkedHashMap<>();
+    r.put("schemas", List.of("urn:ietf:params:scim:schemas:core:2.0:Group"));
+    if (g.get("idp_id") != null && !g.get("idp_id").equals(g.get("name")))
+      r.put("externalId", g.get("idp_id"));
+    r.put("displayName", g.get("name"));
+    List<Object> members = new ArrayList<>();
+    for (String m : env.groupMembers.getOrDefault(String.valueOf(g.get("id")), List.of())) {
+      Map<String, Object> u =
+          env.directoryUsers.stream().filter(d -> m.equals(d.get("id"))).findFirst().orElse(null);
+      if (u != null) members.add(Map.of("value", env.scimIds.get(m), "display", u.get("email")));
+    }
+    r.put("members", members);
+    r.put("id", env.scimId(g));
+    r.put("meta", meta("Group", g));
+    return r;
+  }
+
+  private static Map<String, Object> meta(String type, Map<String, Object> o) {
+    Map<String, Object> m = new LinkedHashMap<>();
+    m.put("resourceType", type);
+    m.put("created", o.get("created_at"));
+    m.put("lastModified", o.get("updated_at"));
+    return m;
   }
 
   private static String first(Map<String, List<String>> q, String k) {

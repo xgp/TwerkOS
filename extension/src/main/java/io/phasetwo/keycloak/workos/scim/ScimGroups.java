@@ -17,6 +17,7 @@ import io.phasetwo.keycloak.workos.core.DirectoryGroups;
 import io.phasetwo.keycloak.workos.core.DirectoryRoles;
 import io.phasetwo.keycloak.workos.core.DirectoryUsers;
 import io.phasetwo.keycloak.workos.core.Dsync;
+import io.phasetwo.keycloak.workos.core.migration.ScimIdMapping;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryGroupEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import io.phasetwo.keycloak.workos.util.Json;
@@ -163,7 +164,7 @@ final class ScimGroups {
   }
 
   Response find(String id, AttributeSelection selection) {
-    WosDirectoryGroupEntity g = groups.byScimId(orgId, id);
+    WosDirectoryGroupEntity g = group(id);
     if (g == null) return notFound();
     return Response.ok(json(g, selection)).build();
   }
@@ -174,7 +175,7 @@ final class ScimGroups {
    * externalId} cannot be read, the stored one is kept.
    */
   Response update(String id, Group request) {
-    WosDirectoryGroupEntity g = groups.byScimId(orgId, id);
+    WosDirectoryGroupEntity g = group(id);
     if (g == null) return notFound();
     Map<String, Object> body = body(request);
     Map<String, Object> raw = raw(body);
@@ -203,7 +204,7 @@ final class ScimGroups {
    * checked before anything is written.
    */
   Response patch(String id, PatchRequest request, AttributeSelection selection) {
-    WosDirectoryGroupEntity g = groups.byScimId(orgId, id);
+    WosDirectoryGroupEntity g = group(id);
     if (g == null) return notFound();
     Map<String, Object> stored = stored(g);
     Map<String, Object> doc = new LinkedHashMap<>(stored);
@@ -236,7 +237,7 @@ final class ScimGroups {
   }
 
   Response delete(String id) {
-    WosDirectoryGroupEntity g = groups.byScimId(orgId, id);
+    WosDirectoryGroupEntity g = group(id);
     if (g == null) return notFound();
     List<WosDirectoryUserEntity> members = g.getRoleSlug() == null ? List.of() : groups.members(g);
     activate();
@@ -328,10 +329,25 @@ final class ScimGroups {
             ? users.byScimId(orgId, value)
             : users.byUser(orgId, value);
     if (e != null) return ScimIds.removed(e) ? null : e;
-    if (value.startsWith(DirectoryUsers.SCIM_PREFIX + "_")) return null;
+    if (value.startsWith(DirectoryUsers.SCIM_PREFIX + "_")) {
+      // a migrated directory's id WorkOS gave the IdP, not mapped yet (plan §7.3, D-121)
+      if (!new ScimIdMapping(c).resolve(orgId, value, true)) return null;
+      e = users.byScimId(orgId, value);
+      return e == null || ScimIds.removed(e) ? null : e;
+    }
     UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), value);
     if (user == null || !org().hasMembership(user) || !managed().test(user)) return null;
     return users.ensure(orgId, value, null, null);
+  }
+
+  /**
+   * The organization's group with this {@code scim_group_…} id; a migrated directory's id WorkOS
+   * gave the IdP is first read from WorkOS when no group has it yet (plan §7.3, D-121).
+   */
+  private WosDirectoryGroupEntity group(String id) {
+    WosDirectoryGroupEntity g = groups.byScimId(orgId, id);
+    if (g == null && new ScimIdMapping(c).resolve(orgId, id, false)) g = groups.byScimId(orgId, id);
+    return g;
   }
 
   private OrganizationModel org() {

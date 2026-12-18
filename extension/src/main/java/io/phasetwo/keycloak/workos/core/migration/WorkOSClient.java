@@ -187,6 +187,40 @@ public final class WorkOSClient {
     }
   }
 
+  /** An answer of a directory's WorkOS SCIM endpoint: its status (0: no answer) and JSON body. */
+  public record ScimAnswer(int status, Map<String, Object> body) {}
+
+  /**
+   * {@code GET {scimUrl}{pathAndQuery}} with the IdP's bearer token (plan §7.3's id mapping: {@code
+   * /Users}, {@code /Groups}, one resource by id), which changes nothing on WorkOS. 10 s timeout, no
+   * retry; the token goes only in the header and is never logged. Status 0 on a network error,
+   * timeout or a body that is not JSON.
+   */
+  public static ScimAnswer scimGet(
+      KeycloakSession session, String scimUrl, String token, String pathAndQuery) {
+    HttpGet get = new HttpGet(scimUrl.replaceAll("/+$", "") + pathAndQuery);
+    get.setConfig(REQUEST);
+    get.setHeader("Authorization", "Bearer " + token);
+    get.setHeader("Accept", "application/scim+json");
+    get.setHeader("User-Agent", "TwerkOS-Migration/1.0");
+    try (CloseableHttpResponse res =
+        session.getProvider(HttpClientProvider.class).getHttpClient().execute(get)) {
+      String body = res.getEntity() == null ? "" : EntityUtils.toString(res.getEntity());
+      int status = res.getStatusLine().getStatusCode();
+      Map<String, Object> m;
+      try {
+        m = body.isBlank() ? Map.of() : Json.read(body);
+      } catch (Exception e) {
+        if (status == 200) return new ScimAnswer(0, Map.of());
+        m = Map.of();
+      }
+      return new ScimAnswer(status, m);
+    } catch (IOException e) {
+      log.debugf("WorkOS SCIM read failed: %s", e.getClass().getSimpleName());
+      return new ScimAnswer(0, Map.of());
+    }
+  }
+
   private String send(HttpRequestBase req, String path, RequestConfig cfg) {
     req.setConfig(cfg);
     req.setHeader("Authorization", "Bearer " + key);

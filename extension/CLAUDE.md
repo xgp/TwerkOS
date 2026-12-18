@@ -98,7 +98,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   fallback's window is open, `Migration.fallbackOpen`; stored with `source: workos`; refusals
   cached, checks rate-limited per directory, 503 when WorkOS cannot answer, D-119; `enter`, the
   operator's entered token checked the same way at any time and stored with `source: entered`,
-  D-120), `MigrationJobs` (the timer and the row lock), `PasswordHashes`,
+  D-120), `ScimIdMapping` (a migrated directory's imported rows take WorkOS's `scim_user_…`/
+  `scim_group_…` ids: a job after WorkOS accepts the token pages its SCIM `/Users` and `/Groups`;
+  an unknown id in a SCIM request is read with the request's own WorkOS token, D-121), `MigrationJobs` (the timer and the row lock), `PasswordHashes`,
   `PasswordImport`, `ConnectionFile`, `ConnectionImport`, `SpKeys`, `SsoTracker`, `AppInventory`,
   `Cutover`. Services gain import entry points (`Users.importUser`, `Orgs.importOrg`,
   `Members.importMembership`, `Roles.importEnvRole`/`importOrgRole`/`importPermission`,
@@ -239,12 +241,17 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   checked once and stored, refusals cached, 503 while WorkOS fails, the rate limit, the window
   closed by the cutover, a directory made in TwerkOS never asking WorkOS; D-119; an entered token
   refused, 503, stored as `entered` without echoing it, 409 twice and over the limit, 422
-  `not_migrated` on a directory made in TwerkOS; D-120), `SamlLegacyAcsTest`,
+  `not_migrated` on a directory made in TwerkOS; D-120), `ScimIdMappingTest` (an entered token
+  maps every imported user and group to WorkOS's SCIM ids, `RAW` WorkOS's record, the IdP's ids
+  then served; with WorkOS's lists failing, an unknown id read from WorkOS on the IdP's request,
+  a group and its new member too, WorkOS's 404 asked once, never with a token TwerkOS generated;
+  D-121), `SamlLegacyAcsTest`,
   `TrackerCutoverTest`, on `support/WorkOSStub` (a WorkOS API stand-in following the live behaviour of
   D-70; each API key is its own WorkOS environment; Directory Sync's directories, directory users
   and groups, current and deprecated routes, with their `dsync.*` events for adds, updates,
   member changes and deletes; each directory's SCIM URL `/scim/v2.0/{external_key}` with its own
-  bearer token, `Env.scimToken`) and `support/SamlIdp`
+  bearer token, `Env.scimToken`, serving its users and groups as WorkOS's SCIM records with their
+  own ids, `Env.scimId`) and `support/SamlIdp`
   (signed SAML responses).
   `AbstractTestBase` starts the stub before the container and passes it as the server's
   `migration-base-url`; it also loads the jars of `target/test-providers` (keycloak-bcrypt, fetched by

@@ -11,6 +11,7 @@ import fi.metatavu.keycloak.scim.server.organization.OrganizationScimContext;
 import fi.metatavu.keycloak.scim.server.organization.OrganizationScimServer;
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.Directories;
+import io.phasetwo.keycloak.workos.core.migration.ScimIdMapping;
 import io.phasetwo.keycloak.workos.core.migration.ScimTokenCheck;
 import io.phasetwo.service.model.OrganizationModel;
 import io.phasetwo.service.model.OrganizationProvider;
@@ -135,15 +136,22 @@ public class TwerkOSScimServer extends OrganizationScimServer {
         auth != null && auth.regionMatches(true, 0, BEARER, 0, BEARER.length())
             ? auth.substring(BEARER.length()).trim()
             : null;
-    boolean token = bearer != null && dirs.tokenMatches(orgId, bearer);
+    String source = bearer == null ? null : dirs.tokenSource(orgId, bearer);
+    boolean token = source != null;
     if (!token && bearer != null) {
       // a migrated directory: the IdP's WorkOS token, checked against WorkOS (plan §7.3, D-119)
       ScimTokenCheck.Result r =
           new ScimTokenCheck(new Ctx(session, ctx.getRealm())).check(orgId, bearer);
-      if (r == ScimTokenCheck.Result.ACCEPTED) token = true;
-      else if (r == ScimTokenCheck.Result.UNAVAILABLE && !dirs.hasPhaseTwoCredential(orgId))
+      if (r == ScimTokenCheck.Result.ACCEPTED) {
+        token = true;
+        source = Directories.WORKOS;
+      } else if (r == ScimTokenCheck.Result.UNAVAILABLE && !dirs.hasPhaseTwoCredential(orgId))
         throw unavailable(session);
     }
+    // the IdP's WorkOS token reads WorkOS's SCIM record of an id no row has yet (plan §7.3, D-121);
+    // kept for this request only
+    if (Directories.WORKOS.equals(source) || Directories.ENTERED.equals(source))
+      session.setAttribute(ScimIdMapping.TOKEN_ATTR, bearer);
     if (!token) {
       if (!dirs.hasPhaseTwoCredential(orgId))
         throw unauthorized(session, new NotAuthorizedException("Invalid bearer token", "Bearer"));

@@ -269,6 +269,73 @@ public final class DirectoryGroups {
   }
 
   /**
+   * Plan §7.3's id mapping for a group: WorkOS's SCIM record ({@code GET {workos_scim_url}/Groups})
+   * names the {@link DirectoryUsers#UNMAPPED} row with its {@code externalId} as {@code IDP_ID}, or,
+   * for a group sent without one, the row whose {@code IDP_ID} or name is its {@code displayName}
+   * (WorkOS's {@code idp_id} is the name the group was made with, D-100). The row takes WorkOS's
+   * {@code scim_group_…} id and the record without {@code id}, {@code meta} and {@code members} as
+   * {@code RAW}; members stay as imported (D-121). Returns whether a row was mapped.
+   */
+  public boolean mapScim(String orgId, Map<String, Object> scim) {
+    if (!(scim.get("id") instanceof String id) || !id.startsWith(SCIM_PREFIX + "_")) return false;
+    if (byScimId(orgId, id) != null) return false;
+    String ext = scim.get("externalId") instanceof String s && !s.isBlank() ? s : null;
+    String name = scim.get("displayName") instanceof String s ? s : null;
+    List<WosDirectoryGroupEntity> found;
+    if (ext != null) found = unmapped(orgId, "e.idpId = :v", ext);
+    else {
+      found = unmapped(orgId, "e.idpId = :v", name);
+      if (found.isEmpty()) found = unmapped(orgId, "e.name = :v", name);
+      // an imported group with an externalId of its own is another group of the same name
+      found = found.stream().filter(e -> !(stored(e).get("externalId") instanceof String)).toList();
+    }
+    if (found.size() != 1) {
+      if (found.size() > 1)
+        log.debugf(
+            "SCIM group %s matches %d imported directory groups in %s; not mapped",
+            id, found.size(), ctx.realm.getName());
+      return false;
+    }
+    WosDirectoryGroupEntity e = found.get(0);
+    Map<String, Object> raw = new LinkedHashMap<>(scim);
+    raw.remove("id");
+    raw.remove("meta");
+    raw.remove("members");
+    e.setScimId(id);
+    e.setRaw(Json.write(raw));
+    if (name != null) e.setName(name);
+    e.setImported(DirectoryUsers.MAPPED);
+    ctx.em.flush();
+    log.debugf("Directory group %s mapped to %s in %s", e.getId(), id, ctx.realm.getName());
+    return true;
+  }
+
+  /** How many of the organization's imported groups still have a placeholder SCIM id. */
+  public long unmappedCount(String orgId) {
+    return ctx.em
+        .createQuery(
+            "select count(e) from WosDirectoryGroupEntity e where e.realmId = :r and e.orgId = :o"
+                + " and e.imported = :i",
+            Long.class)
+        .setParameter("r", ctx.realm.getId())
+        .setParameter("o", orgId)
+        .setParameter("i", DirectoryUsers.UNMAPPED)
+        .getSingleResult();
+  }
+
+  private List<WosDirectoryGroupEntity> unmapped(String orgId, String cond, String value) {
+    if (value == null) return List.of();
+    return query("e.imported = :i and " + cond, orgId)
+        .setParameter("i", DirectoryUsers.UNMAPPED)
+        .setParameter("v", value)
+        .getResultList();
+  }
+
+  private static Map<String, Object> stored(WosDirectoryGroupEntity e) {
+    return e.getRaw() == null ? Map.of() : Json.read(e.getRaw());
+  }
+
+  /**
    * The live sync found the directory group gone from WorkOS (plan §7.2): it and its members go, as
    * a SCIM {@code DELETE} of the group does. No event. Returns whether there was such a group.
    */

@@ -828,10 +828,15 @@ Short facts a later run needs and the code does not say (newest first). Move any
     `DirectoryTokensTest` 2/2, `DashboardDirectoriesTest`, `ScimAuthTest`, `DirectoryApiTest`,
     `DsyncPayloadsTest` 24/0; admin UI `tsc -b` clean on the regenerated types. Full suite not run
     (no shared code touched). Not checked live against WorkOS (method 3's request, Phase 0.3).
-  - [ ] **P7.3c** SCIM id mapping while the token is held: the background job pages WorkOS's
+  - [~] **P7.3c** SCIM id mapping while the token is held: the background job pages WorkOS's
     `/Users` and `/Groups` and sets `SCIM_ID`, `RAW`, `IMPORTED = mapped`; a request naming an
     unknown `scim_user_…`/`scim_group_…` resolves it with `GET …/Users/{id}` first. Check:
     `ScimTokenCheckTest` (or a `ScimIdMappingTest`).
+    — Approach: a live read probe first (`probe-dsync-scim-reads.mjs`: paging, single reads);
+    `core/migration/ScimIdMapping` started from `ScimTokenCheck` on WorkOS's 200 (both methods),
+    run after commit with the token in memory only, one page per transaction; the lazy path in
+    the SCIM user and group lookups with the request's bearer when it matched a learned token;
+    the stub's SCIM endpoint serves its directory users and groups.
 - [ ] **P7.4** Tracker, checklist and Migration → Directories page (§7.5, §8.1). Check:
   `TrackerCutoverTest`, admin UI e2e.
 - [ ] **P7.5** Rehearsal additions (§11 Phase 7) in `stack/scripts/migration-rehearsal/`; a live

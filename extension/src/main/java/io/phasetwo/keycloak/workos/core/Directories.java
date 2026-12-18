@@ -706,17 +706,26 @@ public final class Directories {
    * that secret are compared the same way.
    */
   public boolean tokenMatches(String orgId, String value) {
+    return tokenSource(orgId, value) != null;
+  }
+
+  /**
+   * The {@code source} of the directory's TwerkOS token the bearer value matches ({@code
+   * generated}, {@code entered} or {@code workos}), or null when it matches none.
+   */
+  public String tokenSource(String orgId, String value) {
     ComponentModel c = component(orgId);
-    if (c == null || value == null || value.isEmpty()) return false;
+    if (c == null || value == null || value.isEmpty()) return null;
     for (Map<String, Object> t : storedTokens(c)) {
       if (!(t.get("hash") instanceof String hash)) continue;
       try {
-        if (new ExternalSharedSecretVerifier(ctx.session, hash).verify(value)) return true;
+        if (new ExternalSharedSecretVerifier(ctx.session, hash).verify(value))
+          return t.get("source") instanceof String s ? s : GENERATED;
       } catch (RuntimeException e) {
         log.warnf("Token %s of directory %s has an unreadable hash", t.get("id"), c.get(ID));
       }
     }
-    return false;
+    return null;
   }
 
   private static List<Map<String, Object>> storedTokens(ComponentModel c) {

@@ -666,7 +666,12 @@ Only the token's hash is kept, so the job runs in the request that learned the t
 background for as long as that request's copy is held in memory (one job per directory, then
 dropped). A restart before it finishes leaves the rest to the lazy path, which works again on the
 next request after a restart because each request carries the token. TwerkOS never stores the
-token in clear.
+token in clear. Built in P7.3c (D-121, `core/migration/ScimIdMapping`, from a live read probe):
+the job starts after the commit of the request where WorkOS accepted the token (either method),
+one page per transaction; users match by `externalId`, else among rows without an `IDP_ID` by
+`userName` then email; groups by `externalId`, else by `displayName`; the lazy path uses the
+request's bearer only when it is the IdP's WorkOS token (stored `workos` or `entered`), never one
+TwerkOS generated, and is rate-limited per directory with WorkOS's 404s cached.
 
 Methods 3 and the mapping work only while WorkOS still serves the directory, so the cutover
 checklist warns about any directory whose token is still unknown or whose ids are not all mapped,

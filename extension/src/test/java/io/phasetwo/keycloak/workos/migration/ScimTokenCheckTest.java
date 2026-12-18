@@ -22,8 +22,14 @@ class ScimTokenCheckTest extends AbstractMigrationTest {
     return r.get();
   }
 
+  /**
+   * The token checks sent to WorkOS ({@code GET …/Users?count=1}); the id mapping's reads that
+   * follow an accepted token (D-121, {@code ScimIdMappingTest}) are not checks.
+   */
   long checks(WorkOSStub.Env src, Object key) {
-    return src.requests.stream().filter(r -> r.startsWith("GET /scim/v2.0/" + key + "/")).count();
+    return src.requests.stream()
+        .filter(r -> r.equals("GET /scim/v2.0/" + key + "/Users?count=1"))
+        .count();
   }
 
   @Test
