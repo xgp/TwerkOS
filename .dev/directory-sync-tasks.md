@@ -1,6 +1,6 @@
 # Directory Sync: task list for the implementing loop
 
-Status: in progress
+Status: done
 
 The state of the work, shared between runs of the implementing agent
 ([`directory-sync-agent-prompt.md`](directory-sync-agent-prompt.md), run by `bin/dsync-loop`). The
@@ -21,10 +21,10 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
-- P8.1: the docs are written; P8.2 is the final gate. `docs/directory-sync.md`'s Okta and Entra ID
-  steps come from P6.4's evidence and the captures, not from the consoles; the owner may want to
-  check the console wording. `bin/poc python` needs the owner (P4.4b's note), so P8.2 may have to
-  record it `[owner]` if Python still needs approval.
+- P8.2: every task is `[x]` or `[owner]`. The owner's: P6.4's Entra SCIM Validator retry and
+  P7.5c (`rehearse.sh` with the stand-in). `AbstractTestBase.beforeAll` now waits for the first
+  admin token (the P2.8 setup 404 recurred in P8.2's first full run); `bin/poc python` ran
+  unattended in P8.2. The stack runs the final gate's jar.
 - P7.6c: the stack runs the Phase 7 gate's jar (`mvn install` then `bin/poc ui`). The Node
   `directory-sync` run rewrote `conformance/evidence/twerkos/directory-sync/DS*.json` (committed);
   `RESULTS.md` and the junit files were not regenerated (`report.mjs` not run).
@@ -250,9 +250,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 - P2.8 (D-95): SCIM membership events come from `ScimUsers` (`Members.emitCreated`/`emitUpdated`
   after `Members.manage`), never the listener; the `dsync.user.*` events also come from there. The
   directory delete (P4.1) must clear `workos.directory_managed`/`workos.directory_id` and leave the
-  memberships active (§5.5). The full suite once failed `DirectoryMembershipsTest` at `createRealm`
-  (404 on the admin token right after the container start); a rerun passed. If it recurs, look at
-  the static container's restart in `AbstractTestBase`, not at the membership code.
+  memberships active (§5.5).
 - P2.7b (D-94): `WOS_DIRECTORY_USER.STATE` has two internal values besides `active`/`inactive`:
   `deleted` (deactivated with `delete`; the WorkOS API must hide it, as `GET /directory_users` does
   on WorkOS) and `removed` (SCIM `DELETE`; hidden everywhere). P4's lists and gets show only
@@ -1001,13 +999,22 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `user-guide.md`, `extension/README.md`, `extension/CLAUDE.md`. `quickstart.md`, `production.md`:
   nothing users see. `node site/build.mjs` builds 16 docs; every relative link and anchor in the
   changed docs resolves (a throwaway `node -e` check). No code changed, so no tests run.
-- [ ] **P8.2** Final gate: full extension suite, `bin/poc test`, `bin/poc python`; `progress.md`
+- [x] **P8.2** Final gate: full extension suite, `bin/poc test`, `bin/poc python`; `progress.md`
   summary; plan §11 phases marked done; `Status: done`.
+  — Approach: `mvn install` in the background (rebuilds the jar; no stack test running), then
+  `bin/poc ui` to serve it, `bin/poc test`'s defaults, `bin/poc python` (owner if it needs
+  approval), `report.mjs`; `progress.md` summary, plan §11.
+  — HASH: full suite (`mvn install`) 268/0 on the second run, 21.3 minutes (the first lost
+  `DashboardOrganizationsTest`, 9 errors, to a 404 on the first admin token right after its
+  container started; 10/0 rerun after `FirstRunTest`; `AbstractTestBase` now waits for the token);
+  on the restarted stack `bin/poc test` (defaults, pins) all green, `RESULTS.md` 142/0/2;
+  `bin/poc python` 9/0; `progress.md` Phase 8 and summary; plan §11 Phase 8 done.
 
 ## Log
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P8.2 HASH: final gate; full suite 268/0 (setup race fixed in AbstractTestBase); bin/poc test 142/0/2; bin/poc python 9/0; progress.md summary; Status: done.
 - 2026-12-18 P8.1 5dffce3: the §9 docs: new docs/directory-sync.md, supported-operations, not-implemented, data-model, admin-ui-differences, docker, tutorials, README, site pages and llms summary; site builds, links resolve.
 
 - 2026-12-18 P7.6c 0ef23b4: Phase 7 gate; full suite 268/0; database matrix 6/0; stack on the gate's jar, e2e 5/0, Node directory-sync 7/7; progress.md entry, plan §11 Phase 7 done (P7.5c the owner's).

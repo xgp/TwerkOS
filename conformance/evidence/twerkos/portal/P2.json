@@ -4,18 +4,18 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/organizations",
       "body": {
-        "name": "Portal mxt0rnvd1"
+        "name": "Portal mxtb52d71"
       }
     },
     "response": {
       "status": 201,
       "body": {
         "object": "organization",
-        "id": "org_01MA4N5ND7MNQ1HCA6WGZ6TVX0",
-        "name": "Portal mxt0rnvd1",
+        "id": "org_01MA55SAJ9EVF4R6KXQ1N93TNQ",
+        "name": "Portal mxtb52d71",
         "allow_profiles_outside_organization": false,
-        "created_at": "2026-12-18T13:23:56.968Z",
-        "updated_at": "2026-12-18T13:23:56.968Z",
+        "created_at": "2026-12-18T18:14:18.441Z",
+        "updated_at": "2026-12-18T18:14:18.441Z",
         "domains": [],
         "metadata": {},
         "external_id": null
@@ -27,22 +27,22 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/organization_domains",
       "body": {
-        "domain": "portal-mxt0rnvd1.example.test",
-        "organization_id": "org_01MA4N5ND7MNQ1HCA6WGZ6TVX0"
+        "domain": "portal-mxtb52d71.example.test",
+        "organization_id": "org_01MA55SAJ9EVF4R6KXQ1N93TNQ"
       }
     },
     "response": {
       "status": 201,
       "body": {
         "object": "organization_domain",
-        "id": "org_domain_01MA4N5NDGCNR2B0E5MVQ2DJFP",
-        "organization_id": "org_01MA4N5ND7MNQ1HCA6WGZ6TVX0",
-        "domain": "portal-mxt0rnvd1.example.test",
+        "id": "org_domain_01MA55SAJHA8FA6AHWNXP0RPP6",
+        "organization_id": "org_01MA55SAJ9EVF4R6KXQ1N93TNQ",
+        "domain": "portal-mxtb52d71.example.test",
         "state": "pending",
         "verification_token": "<redacted:64>",
         "verification_strategy": "dns",
-        "created_at": "2026-12-18T13:23:56.976Z",
-        "updated_at": "2026-12-18T13:23:56.976Z"
+        "created_at": "2026-12-18T18:14:18.449Z",
+        "updated_at": "2026-12-18T18:14:18.449Z"
       }
     }
   },
@@ -52,7 +52,7 @@
       "url": "https://env-a.localhost:8443/portal/generate_link",
       "body": {
         "intent": "domain_verification",
-        "organization": "org_01MA4N5ND7MNQ1HCA6WGZ6TVX0"
+        "organization": "org_01MA55SAJ9EVF4R6KXQ1N93TNQ"
       }
     },
     "response": {
@@ -63,9 +63,9 @@
     }
   },
   {
-    "note": "domains screen: Profile Organizations P Portal mxt0rnvd1 Org Admin User org-admin-eafa25d4-6096-403f-8881-74867e116bb1@noreply.phasetwo.io Toggle Sidebar Organizations / Portal mxt0rnvd1 Org detailsManage Add new domain Add a new domain to this organization Current registered"
+    "note": "domains screen: Profile Organizations P Portal mxtb52d71 Org Admin User org-admin-29b17d03-75ec-4941-95b3-c5b822977916@noreply.phasetwo.io Toggle Sidebar Organizations / Portal mxtb52d71 Org detailsManage Add new domain Add a new domain to this organization Current registered"
   },
   {
-    "note": "Phase Two API calls made by the portal: 200 GET /realms/env-a/orgs/eafa25d4-6096-403f-8881-74867e116bb1 | 200 GET /realms/env-a/orgs/eafa25d4-6096-403f-8881-74867e116bb1/domains | 200 GET /realms/env-a/orgs/me"
+    "note": "Phase Two API calls made by the portal: 200 GET /realms/env-a/orgs/29b17d03-75ec-4941-95b3-c5b822977916/domains | 200 GET /realms/env-a/orgs/29b17d03-75ec-4941-95b3-c5b822977916 | 200 GET /realms/env-a/orgs/me"
   }
 ]

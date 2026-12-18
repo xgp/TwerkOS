@@ -264,7 +264,8 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   own ids, `Env.scimId`) and `support/SamlIdp`
   (signed SAML responses).
   `AbstractTestBase` starts the stub before the container and passes it as the server's
-  `migration-base-url`; it also loads the jars of `target/test-providers` (keycloak-bcrypt, fetched by
+  `migration-base-url`, and waits for the first admin token before any test (the health check
+  can pass a moment before the token endpoint answers); it also loads the jars of `target/test-providers` (keycloak-bcrypt, fetched by
   the build with its digest pinned). Live checks against a real WorkOS account are scripts, not
   tests: `../stack/scripts/workos-live/` (they read `.env` and skip without a key);
   `check-dsync-migration-reads.mjs` asks WorkOS's test directories for every route and field the

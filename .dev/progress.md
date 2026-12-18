@@ -564,3 +564,43 @@ token check on first use and cutover have run only in container tests against `W
 **Left for later phases:** P7.5c (`rehearse.sh` with `3-directories`) and the Entra SCIM Validator
 (P6.4), both the owner's. The SCIM id mapping's paging past one page is checked live, not in a
 container test. Inferred roles are never applied without the operator's confirmation (D-123).
+
+## Phase 8: documentation
+
+| Task | Built | Tests | Decisions |
+|---|---|---|---|
+| P8.1 | `docs/directory-sync.md` (setup in the admin UI and the Admin Portal, the endpoint and tokens, Okta, Entra ID, generic SCIM, existing users, roles from groups, custom attributes, inactive users, events, delete, migration, differences from WorkOS); the rows of plan §9 in `supported-operations.md`, `not-implemented.md`, `data-model.md`, `admin-ui-differences.md`, `docker.md`, the tutorials, `README.md` and the site | `node site/build.mjs` builds 16 docs; every relative link and anchor in the changed docs resolves | |
+
+Final gate (P8.2): the full extension suite (`mvn install`): **268 passed, 0 failed**, 21.3 minutes,
+on the second run. The first run lost `DashboardOrganizationsTest` (9 errors, no assertion reached)
+to a 404 on the first admin token a second after its container started, as P2.8 once lost
+`DirectoryMembershipsTest`; the class passed when rerun after `FirstRunTest`, the order of the
+failed run. `AbstractTestBase` now waits for the first admin token before any test runs. On the
+stack restarted on the gate's jar (`bin/poc ui`), `bin/poc test`'s default suites on the
+regression pins: every suite green, `RESULTS.md` **142 passed, 0 failed, 2 skipped**
+(enterprise-idps, the owner's browser); `bin/poc python` **9 passed, 0 failed** (it ran
+unattended this time). The latest set's column (135/0/2) is from earlier runs (`SDK_SET=latest`
+needs approval).
+
+## Summary
+
+Directory Sync is built: a WorkOS SCIM endpoint per directory (`/scim/v2.0/{external_key}`) on
+keycloak-scim-server 1.10.0.2 and keycloak-orgs 0.211, with WorkOS's tokens, ids, field order, error
+bodies and IdP-specific rules (Okta and Entra ID) taken from live probes of WorkOS's test
+directories (`.dev/captures/dsync/`, D-81 to D-123); directory users and groups in TwerkOS's own
+tables; directory-managed memberships and roles from group mappings; `dsync.*` events and webhooks;
+the WorkOS API's `/directories`, `/directory_users` and `/directory_groups`; the admin UI's
+directory pages, settings and Admin Portal setup links; migration of directories from WorkOS
+(import, live sync until the IdP talks to TwerkOS, WorkOS's token accepted on first use, SCIM id
+mapping, the tracker and inferred group roles); the docs.
+
+Verified: 268 container tests; the Node SDK suites on both SDK sets, the Python SDK, Okta's SCIM
+test files, scim-bridge's simulator, and the Playwright directory pages, all against the stack;
+the owner's runs of real Okta and Entra ID tenants (P6.4).
+
+**Left to the owner** (`needs-owner.md` §19): the migration rehearsal with its directory (P7.5c);
+the Entra SCIM Validator, which failed in its own page (P6.4); how WorkOS applies group-to-role
+mappings (D-99); directory users outside the organization's verified domains (D-112); `keep` for
+an Okta directory's deactivation (D-115). Unchecked: SCIM through Phase Two's own URL on the stack
+(container tests only), `userName eq` filters (Metatavu's), a directory whose organization has a
+domain on WorkOS, the packaged `Dockerfile` build.

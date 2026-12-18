@@ -971,6 +971,10 @@ Inferred group-to-role mappings (§7.1) are confirmed by the operator, never app
 
 ### Phase 8: documentation
 
+**Done 18 Dec 2026** (`progress.md`, Directory Sync: Phase 8 and the summary). P8.2's final gate:
+full extension suite 268/0, `bin/poc test` 142/0/2 on the pins, `bin/poc python` 9/0. Phases 0 to
+8 are done; what is left is the owner's (`needs-owner.md` §19: P7.5c, the Entra SCIM Validator).
+
 - §9, in the same change as the behaviour where possible; whatever is left, here.
 
 ## 12. Risks and open questions

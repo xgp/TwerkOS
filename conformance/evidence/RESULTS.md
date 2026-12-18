@@ -1,10 +1,10 @@
 # Acceptance results
 
-Generated 2026-12-18T13:26:55.725Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
+Generated 2026-12-18T18:20:27.802Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
 
 | Run | Passed | Failed | Skipped |
 |---|---|---|---|
-| Regression pins: @workos-inc/node 12.3.0, authkit-nextjs 4.6.3 (`evidence/twerkos/`) | 139 | 0 | 2 |
+| Regression pins: @workos-inc/node 12.3.0, authkit-nextjs 4.6.3 (`evidence/twerkos/`) | 142 | 0 | 2 |
 | Latest: @workos-inc/node 12.4.0, authkit-nextjs 4.6.3 (`evidence/twerkos-latest/`) | 135 | 0 | 2 |
 | Python: workos 10.9.0 (`evidence/python/`) | 9 | 0 | 0 |
 
@@ -45,6 +45,9 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 |---|---|---|
 | directory sync: set up from Features, users and groups, a directory user, roles, attributes, tokens, settings, events, delete | passed | not run |
 | directory sync: the environment's settings page, and dsync.* among the event types | passed | not run |
+| migration directories › env-a's tracker is empty | passed | not run |
+| migration directories › the tracker: IdP change, token, status, contact, message, send | passed | not run |
+| migration directories › group roles inferred from the imported memberships (D-123): shown, some confirmed | passed | not run |
 
 ## enterprise-idps
 

@@ -182,6 +182,18 @@ public abstract class AbstractTestBase {
             container.getAdminUsername(),
             container.getAdminPassword(),
             ADMIN_CLI);
+    // The health check can pass a moment before the token endpoint answers: two full-suite runs
+    // (P2.8, P8.2) lost a whole class to a 404 on the first admin token. Wait for one first.
+    await(
+        "the admin token endpoint",
+        Duration.ofSeconds(30),
+        () -> {
+          try {
+            return keycloak.tokenManager().getAccessTokenString();
+          } catch (RuntimeException e) {
+            return null;
+          }
+        });
   }
 
   @AfterAll
