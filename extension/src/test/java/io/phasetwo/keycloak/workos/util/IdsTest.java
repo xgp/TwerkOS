@@ -15,6 +15,19 @@ class IdsTest {
   }
 
   @Test
+  void anIdsTimeIsReadBack() {
+    long before = System.currentTimeMillis();
+    Long t = Ids.ulidTime(Ids.id("directory"));
+    assertTrue(t != null && t >= before && t <= System.currentTimeMillis(), String.valueOf(t));
+    org.junit.jupiter.api.Assertions.assertNull(Ids.ulidTime("x"));
+    org.junit.jupiter.api.Assertions.assertNull(
+        Ids.ulidTime("directory_01AAAAAAAAAAAAAAAAAAAAAAA!"));
+    // the largest first character is 7 (48 bits)
+    org.junit.jupiter.api.Assertions.assertNull(
+        Ids.ulidTime("directory_8ZZZZZZZZZZZZZZZZZZZZZZZZZ"));
+  }
+
+  @Test
   void ulidsSortByTime() throws Exception {
     String a = Ids.ulid();
     Thread.sleep(2);

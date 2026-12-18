@@ -224,6 +224,21 @@ public final class Members {
     return true;
   }
 
+  /**
+   * The directory that managed the membership was deleted (plan §5.5, D-101): it is no longer
+   * {@code directory_managed}, keeps its status and roles, and is reported with {@code
+   * organization_membership.updated}. False when it was not managed.
+   */
+  public boolean unmanage(OrganizationModel o, UserModel u) {
+    if (!dir.directoryManaged(o, u)) return false;
+    OrganizationMemberModel mm = o.getMembershipDetails(u);
+    mm.removeAttribute(Directory.DIRECTORY_MANAGED_ATTR);
+    mm.removeAttribute(Directory.DIRECTORY_ID_ATTR);
+    dir.touchMembership(o, u);
+    emit("organization_membership.updated", o, u);
+    return true;
+  }
+
   /** {@code organization_membership.created} for a membership a SCIM create made. */
   public void emitCreated(OrganizationModel o, UserModel u) {
     emit("organization_membership.created", o, u);

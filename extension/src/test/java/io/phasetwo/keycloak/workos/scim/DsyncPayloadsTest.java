@@ -196,6 +196,7 @@ class DsyncPayloadsTest extends AbstractDashboardTest {
         is(
             List.of(
                 "dsync.activated",
+                "dsync.deleted",
                 "dsync.group.created",
                 "dsync.group.deleted",
                 "dsync.group.updated",

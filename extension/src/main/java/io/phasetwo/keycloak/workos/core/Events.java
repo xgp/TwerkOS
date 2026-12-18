@@ -66,6 +66,7 @@ public final class Events {
           "connection.deactivated",
           "connection.deleted",
           Dsync.ACTIVATED,
+          Dsync.DELETED,
           Dsync.USER_CREATED,
           Dsync.USER_UPDATED,
           Dsync.USER_DELETED,

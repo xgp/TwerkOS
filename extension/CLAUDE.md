@@ -32,7 +32,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
 - `resource/` — REST.
   - `WorkOSResourceProviderFactory` (id `workos`, realm resource; owns the executor and the timers),
     `WorkOSRoot` and its sub-resources (`AuthorizationResource`, `DomainsResource`,
-    `InvitationsResource`, `PortalResource`, `EventsResource`, `WebhookEndpointsResource`): the
+    `InvitationsResource`, `PortalResource`, `EventsResource`, `WebhookEndpointsResource`,
+    `DirectoriesResource` (Directory Sync's `/directories`: list, get, delete; D-101)): the
     WorkOS API. `Api` holds the host check, API-key check, Idempotency-Key handling and rollback.
   - `WorkOSAdminResourceProvider` (id `workos`, admin realm resource) and `WorkOSAdminResource`: the
     operator API, plus `environments` (master only) for the admin UI.
@@ -62,7 +63,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   services `Impersonation`, `EmailLog`, `Analytics`, `Search`, and `Templates` (environment
   templates applied at start), `Directories` (Directory Sync's directories: the `workos.directory.*`
   keys on the organization's SCIM component, made in TwerkOS or filled on first sight, the
-  `directory` and `directory_key` id-map kinds, states, bearer tokens, D-87 to D-89),
+  `directory` and `directory_key` id-map kinds, states, bearer tokens, D-87 to D-89; the WorkOS
+  API's list with WorkOS's absolute cursors (`Keyset.absolutePage`), get, and delete, which keeps
+  the members, no longer directory-managed (`Members.unmanage`, `Cleanup.directoryRemoved`), D-101),
   `DirectoryUsers` (the rows of `WOS_DIRECTORY_USER`, made on a SCIM create or on first sight, D-91;
   their custom attribute mappings; states and transitions, `dsync-inactive-users`, D-94),
   `DirectoryGroups` (the rows of `WOS_DIRECTORY_GROUP` and `_MEMBER`: ids, `IDP_ID` from
@@ -72,7 +75,7 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `DirectoryRoles` (roles from group-to-role mappings: the resolver, and recomputation of
   directory-managed memberships once the directory maps a group, D-99), `DirectoryUserFields` (pure: a directory user's WorkOS fields
   and `custom_attributes` from `RAW`, the `dsync-custom-attributes` mappings, D-92), `Dsync`
-  (Directory Sync's events: `dsync.activated`, `dsync.user.*` with `previous_attributes`, one per
+  (Directory Sync's events: `dsync.activated`, `dsync.deleted`, `dsync.user.*` with `previous_attributes`, one per
   SCIM write by what the API shows, `dsync.group.*` one per real change, emitted by `ScimGroups`,
   `dsync.token.*` on the Events API only; the directory user's and group's API JSON, D-96,
   D-100)),
@@ -185,7 +188,7 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
 
 ## Test Infrastructure
 
-- Unit: `KeysetTest`, `IdsTest`, `JsonTest`, `DomainNamesTest`, `RolesOrderTest`,
+- Unit: `KeysetTest` (also WorkOS's absolute cursors of the directory list, D-101), `IdsTest`, `JsonTest`, `DomainNamesTest`, `RolesOrderTest`,
   `PasswordPoliciesTest`, `PasswordPolicyProvidersTest`, `RedirectRulesTest`, `AssetsTest`,
   `JwtTemplateTest`, `core/migration/MigrationUnitTest`, `core/DirectoriesUnitTest` (directory
   state, type, key and request-time rules), `scim/ScimPatchTest` (PATCH on `RAW`, fixtures read
@@ -224,7 +227,11 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   disabled, a configuration made again, isolation; read through
   `GET /dashboard/organizations/{id}/directory`), `DirectoryCleanupTest` (`WOS_DIRECTORY_USER`,
   `WOS_DIRECTORY_GROUP` and `_MEMBER` removed with their user, organization and environment, D-86,
-  D-97; a removed user's group membership gone through SCIM), `ScimGroupsTest` (Okta's and Entra
+  D-97; a removed user's group membership gone through SCIM; a removed organization's directory
+  gone from `/directories`), `DirectoryApiTest` (the WorkOS API's `/directories`: field order,
+  filters, absolute cursors, 404s, isolation, a directory made in Phase Two listed with its keys;
+  delete with `dsync.deleted`, the member kept and no longer directory-managed, both SCIM URLs 404,
+  a new directory after it; D-101), `ScimGroupsTest` (Okta's and Entra
   ID's captured group requests; WorkOS's rules of D-98: names repeat, `externalId` 409, unknown
   members dropped, filters, paging, attribute selection, 204, PUT, DELETE, deactivated and deleted
   members; isolation; Phase Two's URL; group-to-role mappings of D-99 through the dashboard's

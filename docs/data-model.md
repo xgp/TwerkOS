@@ -474,7 +474,8 @@ until details arrive, `workos.needs_idp_details`.
 A directory is its organization's SCIM component; its users are rows of their own, because one user
 can be in the directories of several organizations (`jpa-changelog-workos-20261217.xml`), and so are
 its groups and their members (`jpa-changelog-workos-20261218.xml`). Rows are removed with their
-user, their organization and the realm.
+user, their organization and the realm, and a directory's with the directory (`DELETE
+/directories/{id}`, which removes the SCIM component and keeps the organization memberships).
 
 | Table | Key | What it holds |
 |---|---|---|

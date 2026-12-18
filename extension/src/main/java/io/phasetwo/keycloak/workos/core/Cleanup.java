@@ -60,7 +60,7 @@ public final class Cleanup {
     del("WosIdMapEntity", "e.kind = 'membership' and e.internalId like :p", "p", "%:" + userId);
   }
 
-  /** Everything of an organization: its shadow, domain and role rows, portal links, directory users, groups and group memberships, ID-map rows; its invitations are revoked and its sessions ended. */
+  /** Everything of an organization: its shadow, domain and role rows, portal links, its directory's rows ({@link #directoryRemoved}), ID-map rows; its invitations are revoked and its sessions ended. */
   public void organizationRemoved(String orgId) {
     Sessions sessions = new Sessions(ctx);
     for (WosSessionEntity s :
@@ -84,21 +84,27 @@ public final class Cleanup {
       i.setUpdatedAt(ctx.now());
       i.setP2InvitationId(null);
     }
+    directoryRemoved(orgId);
+    for (String e :
+        List.of("WosOrgEntity", "WosOrgDomainEntity", "WosOrgRoleEntity", "WosPortalLinkEntity"))
+      del(e, "e.orgId = :o", "o", orgId);
+    del("WosIdMapEntity", "e.kind = 'membership' and e.internalId like :p", "p", orgId + ":%");
+  }
+
+  /**
+   * The rows of an organization's directory: its directory users, groups and group memberships, and
+   * the id-map rows of its id and {@code external_key} (with the organization, or the directory's
+   * delete, plan §5.5).
+   */
+  public void directoryRemoved(String orgId) {
     // the directory's group memberships go before the groups they name (D-97)
     del(
         "WosDirectoryGroupMemberEntity",
         "e.groupId in (select g.id from WosDirectoryGroupEntity g where g.realmId = :r and g.orgId = :o)",
         "o",
         orgId);
-    for (String e :
-        List.of(
-            "WosOrgEntity",
-            "WosOrgDomainEntity",
-            "WosOrgRoleEntity",
-            "WosPortalLinkEntity",
-            "WosDirectoryUserEntity",
-            "WosDirectoryGroupEntity")) del(e, "e.orgId = :o", "o", orgId);
-    del("WosIdMapEntity", "e.kind = 'membership' and e.internalId like :p", "p", orgId + ":%");
+    for (String e : List.of("WosDirectoryUserEntity", "WosDirectoryGroupEntity"))
+      del(e, "e.orgId = :o", "o", orgId);
     // the directory's id and external_key (core/Directories)
     del(
         "WosIdMapEntity",

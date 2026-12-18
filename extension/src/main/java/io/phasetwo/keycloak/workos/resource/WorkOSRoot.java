@@ -1105,6 +1105,11 @@ public class WorkOSRoot {
     return new WebhookEndpointsResource(api);
   }
 
+  @Path("directories")
+  public DirectoriesResource directories() {
+    return new DirectoriesResource(api);
+  }
+
   /**
    * Directory Sync's SCIM endpoint on WorkOS's URL (plan §5.2). SCIM answers errors in its own
    * format, so a request off the environment's hostname gets JAX-RS's 404, as an unknown segment

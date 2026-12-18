@@ -66,7 +66,7 @@ Shown for env-a. For the other environments, swap the host and the client ID:
 | API key | `node -p 'require("./local/stack.json").envs["env-a"].apiKey'` |
 
 [supported-operations.md](../docs/supported-operations.md) lists every supported endpoint. Any other WorkOS
-path returns 501 `unsupported_operation`; for example, `curl -k https://env-a.localhost:8443/directories`.
+path returns 501 `unsupported_operation`; for example, `curl -k https://env-a.localhost:8443/audit_logs/events`.
 
 ### The browser certificate warning
 

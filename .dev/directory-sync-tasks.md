@@ -21,6 +21,17 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P4.1 (D-101): `/directories` is `resource/DirectoriesResource`, a sub-resource of `WorkOSRoot`
+  that also answers 501 for every other `/directories/…` path; P4.2 adds `{id}/users[/{userId}]`
+  and `{id}/groups[/{groupId}]` there (its `GET {any:.+/.+}` catch-all must stay after them in
+  matching) and mounts `/directory_users` and `/directory_groups`. WorkOS's directory list pages
+  with absolute cursors (`Keyset.absolutePage`); probe the user and group lists with
+  `probe-dsync-directories.mjs` (extend it: read-only) before choosing `Keyset.page` or
+  `absolutePage` for them. `WorkOSApiTest.unsupportedOperationsSaySo`, the Node R4 test and the
+  Python test now use `POST /directories/{id}/sync` and `list_directory_users` as their 501 cases:
+  P4.2 makes the Python one and the Node `listUsers` case wrong, so P4.2 or P4.3 must flip them.
+  No test directory's organization has a domain; a directory whose organization has one is
+  unchecked on WorkOS (plan §6).
 - P3.4 (D-100): `ScimGroups` emits `dsync.group.*` through `Dsync` (`groupCreated`, `reportGroup`,
   `groupDeleted`, `member`); `Dsync.reportUser` emits `user_added` for each group of a user it
   reports `created` (a reactivation keeps its groups). `Dsync.groupJson(g, raw)` is the group's API
@@ -314,10 +325,18 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 ## Phase 4: WorkOS API (§11 Phase 4)
 
-- [ ] **P4.1** `DirectoriesResource`: list (filters, paging), get, delete, `POST …/sync` 501,
+- [x] **P4.1** `DirectoriesResource`: list (filters, paging), get, delete, `POST …/sync` 501,
   field order (§6). Check: `DirectoryApiTest`; `DirectoryCleanupTest`'s three cases assert the
   directory user is gone (moved from P2.7b, which had no reader).
-- [ ] **P4.2** Directory users and groups routes, current and deprecated. Check: `DirectoryApiTest`.
+  — see the Log: D-101 from a read-only live probe (absolute cursors, `limit` above 100 accepted,
+  `search` on name or type); `DirectoryApiTest` 3/3 (the delete case fails with the unmanage step
+  removed, checked), `KeysetTest` 6/6 with the probe's cases, `IdsTest` 6/6, `DirectoryCleanupTest`
+  3/3 (the organization case now checks the directory is gone; the user rows need P4.2's routes,
+  moved there); full suite (`mvn install`) 240/0.
+- [ ] **P4.2** Directory users and groups routes, current and deprecated. Check: `DirectoryApiTest`;
+  `DirectoryCleanupTest`'s three cases assert the directory user rows are gone through these routes
+  (moved from P4.1, whose routes read only directories), and `DirectoryApiTest`'s delete case that
+  the deleted directory's users and groups answer 404.
 - [ ] **P4.3** Flip the 501 checks (`WorkOSApiTest.unsupportedOperationsSaySo` and §10.4's list).
 - [ ] **P4.4** Acceptance: `conformance/tests/directory-sync.test.mjs` (Node 12.3.0 and 12.4.0),
   the Python SDK cases, `bin/poc test directory-sync` and `bin/poc python` green against the stack.
@@ -367,6 +386,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P4.1: GET/DELETE /directories with WorkOS's absolute cursors from a live probe (D-101), dsync.deleted, members kept unmanaged; DirectoryApiTest 3/3; full suite 240/0.
 - 2026-12-18 P3.5 f04a5bd: Phase 3 gate; full suite 234/0; progress.md entry, plan §11 Phase 3 done; stack not restarted (approval).
 - 2026-12-18 P3.4 f29a2bd: dsync.group.* events following a live WorkOS probe (D-100); DsyncPayloadsTest 9/9; full suite 234/0.
 - 2026-12-18 P3.3 5af449d: roles from directory group mappings, decided once the directory maps a group (D-99); RoleMappingTest 6/6, ScimGroupsTest 4/4 with token claims, related tests 51/0.

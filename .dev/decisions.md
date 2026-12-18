@@ -2007,3 +2007,40 @@ recorded the events WorkOS published after each SCIM write. TwerkOS follows it:
   (`ScimGroups` marks the directory seen before it emits, as `ScimUsers` does).
 - A role change alone still sends no `dsync.user.updated` (D-99): the probe did not cover role
   mappings, which WorkOS sets only in its dashboard.
+
+## D-101 `GET /directories` pages with WorkOS's absolute cursors; a directory's delete keeps its members
+
+Directory Sync P4.1 (plan §6). A read-only live probe of the WorkOS development environment's three
+test directories (`stack/scripts/workos-live/probe-dsync-directories.mjs`,
+`captures/dsync/workos-directories.json`) showed that WorkOS's directory list does not page as its
+other lists do (`Keyset.page`). TwerkOS follows the probe, with `Keyset.absolutePage`:
+
+- **Cursors are absolute.** `after=X` lists the directories newer than X and `before=X` the older
+  ones, whatever the `order`; the page is the `limit` nearest the cursor, listed in the requested
+  order. `list_metadata.before` is the page's oldest id when older directories exist, `after` its
+  newest when newer ones exist (the first page of the default `desc` order has `before` set and
+  `after` null). The Node and Python SDKs' auto-pagination, which follows `after`, therefore reads
+  one page of this list on WorkOS, and does on TwerkOS.
+- **An unknown cursor is read as its ULID's time** (WorkOS listed every directory after
+  `directory_01AAAA…` and none before it) and one that is not a ULID gives an empty page
+  (`Ids.ulidTime`).
+- **`limit`** above 100 is accepted (WorkOS answered 200 to 101 and 1000); TwerkOS reads it as 100.
+  Below 1 or not a number: 422 `limit must not be less than 1`. Both cursors: 422 with WorkOS's
+  wording for this list, "Please provide either \"after\" or \"before\" parameters.".
+- **Filters.** `search` matches part of the name or the type, in any case (WorkOS found the
+  directory named "… Entra" by `azure`); `organization_id` unknown or malformed gives an empty list,
+  as on WorkOS; `domain` (deprecated) one of the organization's domains, case-insensitive. The list
+  carries `listMetadata` as well as `list_metadata`, as WorkOS's does.
+- **404** `{"message":"Directory not found: '<id>'.","code":"entity_not_found","entity_id"}` for an
+  unknown id, a malformed one, or another environment's.
+- **Delete.** A directory cannot be deleted on WorkOS without losing one of the owner's test
+  directories, so the delete follows the plan (§5.5) and the OpenAPI specification, unprobed:
+  `dsync.deleted` (the directory without `external_key`, `state` `deleting`, `updated_at` the time
+  of the delete), then the directory users, groups and their memberships and the id-map rows go
+  (`Cleanup.directoryRemoved`, shared with the organization's removal) and the SCIM component is
+  removed, so both SCIM URLs answer 404. The organization memberships keep their status and roles,
+  lose `directory_managed` and `directory_id` (`Members.unmanage`), and each sends
+  `organization_membership.updated`, since a field of the membership changed (as `Members.manage`
+  reports the opposite change, D-95). No `dsync.user.deleted` or `dsync.group.*`. 202 `Accepted`,
+  as for an organization. The organization can be given a new directory, with a new id and key.
+- `dsync.deleted` now reaches webhooks (it has a sample in `workos/webhook-samples.json`).

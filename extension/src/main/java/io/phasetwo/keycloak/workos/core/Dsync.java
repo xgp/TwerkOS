@@ -22,6 +22,7 @@ import org.keycloak.models.UserModel;
  */
 public final class Dsync {
   public static final String ACTIVATED = "dsync.activated";
+  public static final String DELETED = "dsync.deleted";
   public static final String USER_CREATED = "dsync.user.created";
   public static final String USER_UPDATED = "dsync.user.updated";
   public static final String USER_DELETED = "dsync.user.deleted";
@@ -58,6 +59,20 @@ public final class Dsync {
       if (e.getKey().equals("state")) data.put("domains", domains(o));
     }
     new Events(ctx).emit(ACTIVATED, data, o.getId(), null);
+  }
+
+  /**
+   * {@code dsync.deleted}, before the directory goes: the directory as the API shows it without
+   * {@code external_key}, {@code state} {@code deleting} and {@code updated_at} the time of the
+   * delete (plan §6; the field list of WorkOS's OpenAPI specification and the Python SDK's {@code
+   * DsyncDeletedData}).
+   */
+  public void deleted(OrganizationModel o, ComponentModel c) {
+    Map<String, Object> data = new LinkedHashMap<>(new Directories(ctx).json(o, c));
+    data.remove("external_key");
+    data.put("state", "deleting");
+    data.put("updated_at", Json.iso(ctx.now()));
+    new Events(ctx).emit(DELETED, data, o.getId(), null);
   }
 
   /** A directory's state in an event: {@code active} once linked, else {@code inactive}. */

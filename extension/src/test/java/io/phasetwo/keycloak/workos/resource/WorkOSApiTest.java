@@ -110,7 +110,14 @@ class WorkOSApiTest extends AbstractTestBase {
   void unsupportedOperationsSaySo() {
     Env env = createEnvironment();
     awaitRouting(env);
-    workos(env, "directories")
+    // Google Workspace's sync: never served (Directory Sync plan §6)
+    workos(env, "directories/directory_01AAAAAAAAAAAAAAAAAAAAAAAA/sync")
+        .post()
+        .then()
+        .statusCode(501)
+        .body("code", equalTo("unsupported_operation"));
+    // an area this server does not serve
+    workos(env, "audit_logs/events")
         .get()
         .then()
         .statusCode(501)

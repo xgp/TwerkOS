@@ -182,6 +182,6 @@ def test_k3_portal_link_and_unsupported(workos, tag, evidence):
         workos.admin_portal.generate_link(organization=o.id, intent="dsync")
     assert unsupported.value.status_code == 501 and unsupported.value.code == "unsupported_operation"
     with pytest.raises(errors.ServerError) as dsync:
-        workos.directory_sync.list_directories()
+        workos.directory_sync.list_directory_users("directory_x")
     assert dsync.value.status_code == 501
     evidence.update(link_host=link.split("/portal/")[0], unsupported=[unsupported.value.code, dsync.value.code])

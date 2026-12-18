@@ -222,6 +222,110 @@ public final class Directories {
         .with("updated_at", c.get(UPDATED_AT));
   }
 
+  // the WorkOS API (plan §6)
+
+  /**
+   * {@code GET /directories}: the environment's directories, read from the realm's SCIM components
+   * (filled on first sight), paged in memory with WorkOS's absolute cursors (D-101). {@code
+   * organizationId} is a WorkOS {@code org_…} id; {@code search} matches part of the name or the
+   * type, in any case; {@code domain} (deprecated) one of the organization's domains.
+   */
+  public Map<String, Object> list(
+      String organizationId,
+      String search,
+      String domain,
+      String limit,
+      String before,
+      String after,
+      String order) {
+    Directory dir = new Directory(ctx);
+    String orgFilter = null;
+    if (organizationId != null) {
+      OrganizationModel o = dir.orgByPublicId(organizationId);
+      if (o == null)
+        return Keyset.absolutePage(
+            List.<Keyset.Row<Map<String, Object>>>of(), m -> m, limit, before, after, order);
+      orgFilter = o.getId();
+    }
+    String s = search == null || search.isBlank() ? null : search.trim().toLowerCase();
+    String dom = domain == null || domain.isBlank() ? null : domain.trim().toLowerCase();
+    List<Keyset.Row<Map<String, Object>>> rows = new ArrayList<>();
+    for (ComponentModel cached : components()) {
+      String orgId = cached.getId();
+      if (orgFilter != null && !orgFilter.equals(orgId)) continue;
+      OrganizationModel o = dir.orgs().getOrganizationById(ctx.realm, orgId);
+      if (o == null) continue;
+      if (dom != null && o.getDomains().stream().noneMatch(dom::equalsIgnoreCase)) continue;
+      ComponentModel c = ensure(orgId);
+      Map<String, Object> j = json(o, c);
+      if (s != null
+          && !String.valueOf(j.get("name")).toLowerCase().contains(s)
+          && !String.valueOf(j.get("type")).toLowerCase().contains(s)) continue;
+      rows.add(new Keyset.Row<>(j, new Keyset.Key(time(c.get(CREATED_AT)), c.get(ID))));
+    }
+    Map<String, Object> page = Keyset.absolutePage(rows, m -> m, limit, before, after, order);
+    // WorkOS sends both spellings on this list (captures/dsync/workos-directories.json)
+    page.put("listMetadata", page.get("list_metadata"));
+    return page;
+  }
+
+  /** {@code GET /directories/{id}}: the directory, or 404 {@code entity_not_found}. */
+  public Map<String, Object> get(String id) {
+    String orgId = id == null ? null : orgIdForId(id);
+    OrganizationModel o =
+        orgId == null ? null : new Directory(ctx).orgs().getOrganizationById(ctx.realm, orgId);
+    Map<String, Object> j = o == null ? null : json(o);
+    if (j == null) throw io.phasetwo.keycloak.workos.util.WorkOSException.notFound("Directory", id);
+    return j;
+  }
+
+  /**
+   * {@code DELETE /directories/{id}} (plan §5.5): {@code dsync.deleted}, then the SCIM component,
+   * the directory users, groups and their memberships go. The organization memberships stay, with
+   * their status and roles, no longer {@code directory_managed} (each with {@code
+   * organization_membership.updated}); the Keycloak users stay; no {@code dsync.user.deleted} or
+   * {@code dsync.group.*} events (D-101).
+   */
+  public void delete(String id) {
+    String orgId = id == null ? null : orgIdForId(id);
+    Directory dir = new Directory(ctx);
+    OrganizationModel o = orgId == null ? null : dir.orgs().getOrganizationById(ctx.realm, orgId);
+    if (o == null) throw io.phasetwo.keycloak.workos.util.WorkOSException.notFound("Directory", id);
+    ComponentModel c = ensure(orgId);
+    new Dsync(ctx).deleted(o, c);
+    Members members = new Members(ctx);
+    for (String userId :
+        ctx.em
+            .createQuery(
+                "select distinct d.userId from WosDirectoryUserEntity d where d.realmId = :r and d.orgId = :o",
+                String.class)
+            .setParameter("r", ctx.realm.getId())
+            .setParameter("o", orgId)
+            .getResultList()) {
+      org.keycloak.models.UserModel u = ctx.session.users().getUserById(ctx.realm, userId);
+      if (u != null) members.unmanage(o, u);
+    }
+    new Cleanup(ctx).directoryRemoved(orgId);
+    ctx.realm.removeComponent(component(orgId));
+    log.debugf("Directory %s of organization %s in %s deleted", id, orgId, ctx.realm.getName());
+  }
+
+  /** The realm's organization SCIM components (Keycloak's cached copies). */
+  private List<ComponentModel> components() {
+    return ctx.realm
+        .getComponentsStream()
+        .filter(c -> PROVIDER_ID.equals(c.getProviderId()))
+        .toList();
+  }
+
+  private static long time(String iso) {
+    try {
+      return iso == null ? 0 : Instant.parse(iso).toEpochMilli();
+    } catch (Exception e) {
+      return 0;
+    }
+  }
+
   /** The admin UI's view: the directory, its last request and its two endpoint URLs. */
   public Map<String, Object> view(OrganizationModel o) {
     Map<String, Object> j = json(o);

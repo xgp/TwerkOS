@@ -532,9 +532,9 @@ A `DirectoriesResource` (sub-resource of `WorkOSRoot`, before the catch-all) and
 
 | Operation | Notes |
 |---|---|
-| `GET /directories` | `organization_id`, `search`, `domain` (deprecated; the Python SDK still sends it: match an organization domain), `limit` 1–100 default 10, `before`, `after`, `order` |
+| `GET /directories` | `organization_id`, `search` (name or type, any case), `domain` (deprecated; the Python SDK still sends it: match an organization domain), `limit` default 10 (above 100 read as 100), `before`, `after`, `order`. WorkOS's cursors on this list are absolute, not relative to `order` (D-101, from a live probe) |
 | `GET /directories/{id}` | 404 `entity_not_found` |
-| `DELETE /directories/{id}` | 202, §5.5 |
+| `DELETE /directories/{id}` | 202, §5.5; memberships lose `directory_managed`, each with `organization_membership.updated` (D-101) |
 | `POST /directories/{id}/sync` | 501 `unsupported_operation` (Google Workspace only) |
 | `GET /directories/{directoryId}/users[/{userId}]` | Filters `group`, `idp_id`, `email`. No `groups` array |
 | `GET /directories/{directoryId}/groups[/{groupId}]` | Filter `user` |
@@ -547,8 +547,9 @@ from the OpenAPI spec's order, and the live answer wins. The Python SDK raises o
 required key, so every required key is always present, `null` when empty:
 
 - Directory: `object, id, organization_id, name, external_key, type, state, created_at,
-  updated_at`. No `domain` and no `metadata` on a directory whose organization has no domain;
-  Phase 4 checks one that has a domain.
+  updated_at`. No `domain` and no `metadata` on a directory whose organization has no domain.
+  None of the three test directories' organizations has a domain, so one that has is still
+  unchecked (P4.1's probe; adding a domain to a test organization was left to the owner).
 - Directory user: `object, id, directory_id, organization_id, idp_id, email, first_name,
   last_name, name, job_title, username, emails, state, raw_attributes, custom_attributes,
   created_at, updated_at, roles, role`, plus `groups` on the deprecated routes.

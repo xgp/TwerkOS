@@ -22,8 +22,8 @@ import org.junit.jupiter.api.Test;
  * <p>The listener catches and logs a failed cleanup, so a query on an unmapped entity or a wrong
  * field would not fail the deletion: each case checks the server log for the listener's warning.
  * Each case's SCIM create writes a directory user row (P2.5), so the cleanup query runs on a real
- * row; asserting that the row is gone needs a reader of directory users, which P2.7 or the WorkOS
- * API (P4) adds.
+ * row. The removed organization's directory is gone from the WorkOS API (P4.1); asserting that the
+ * directory user rows are gone needs the directory users' routes (P4.2).
  */
 class DirectoryCleanupTest extends AbstractTestBase {
   static final String SECRET = "a-shared-secret-for-the-cleanup-test-0123456789";
@@ -51,10 +51,15 @@ class DirectoryCleanupTest extends AbstractTestBase {
     String orgId = scimOrganization(env.realm());
     scimUser(env, orgId, "removed-org@example.com");
     scimGroup(env, orgId, "removed-org@example.com");
+    String directoryId =
+        workos(env, "directories").get().then().statusCode(200).extract().path("data[0].id");
 
     int mark = container.getLogs().length();
     orgs(env.realm(), orgId).delete().then().statusCode(204);
     assertThat(container.getLogs().substring(mark), not(containsString(FAILED)));
+    // the directory goes with it (P4.1); its users' rows are read back through P4.2's routes
+    workos(env, "directories/" + directoryId).get().then().statusCode(404);
+    assertThat(workos(env, "directories").get().path("data.size()"), is(0));
   }
 
   @Test

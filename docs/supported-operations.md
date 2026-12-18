@@ -21,7 +21,7 @@ Any other path under a WorkOS API root (`/user_management`, `/sso`, `/organizati
 `/authorization`, `/widgets`, `/vault`, `/passwordless`, `/feature-flags`, `/sdk`, `/radar`,
 `/agents`, `/connect`, `/data-integrations`, `/x`, `/oauth2`, `/authkit`, `/flag_rules`,
 `/flag_targets`) answers **501** `{"code":"unsupported_operation","message":"<METHOD> <path> is not supported by this server. …"}`.
-That covers Directory Sync, Audit Logs, Widgets, Fine-Grained Authorization (resources, role
+That covers the Directory Sync routes not listed below, Audit Logs, Widgets, Fine-Grained Authorization (resources, role
 assignments, `check`, groups), Vault, Radar, feature flags, and Admin Portal intents other than `sso`
 and `domain_verification`. 501 is not in the SDKs' retry lists, so the caller sees one clear failure.
 `/scim` is different: `/scim/v2.0/{organization ID}/…` on the environment's hostname is the
@@ -126,6 +126,16 @@ Environment roles cannot be deleted through the API (WorkOS has no such route); 
 | `getInvitation`, `findInvitationByToken`, `listInvitations` | `GET …/{id}`, `…/by_token/{token}`, `GET …` | `email`, `organization_id`, cursors |
 | `acceptInvitation`, `revokeInvitation`, `resendInvitation` | `POST …/{id}/accept`, `…/revoke`, `…/resend` | |
 
+## Directory Sync
+
+| SDK method | HTTP | Notes |
+|---|---|---|
+| `directorySync.listDirectories`, `getDirectory` | `GET /directories`, `GET /directories/{id}` | `organization_id`, `search` (part of the name or the type), `domain` (deprecated: one of the organization's domains), cursors. As WorkOS, this list's cursors are absolute: `after` lists newer directories and `before` older ones whatever the `order`, and a `limit` above 100 is read as 100 (D-101) |
+| `deleteDirectory` | `DELETE /directories/{id}` | 202 `Accepted`. `dsync.deleted`; the directory's users and groups go; the members stay, with their status and roles, no longer `directory_managed` |
+
+The directory users' and groups' routes are not served yet (501). `POST /directories/{id}/sync`
+(Google Workspace) answers 501.
+
 ## Admin Portal
 
 | SDK method | HTTP | Notes |
@@ -147,7 +157,7 @@ Events produced: `user.created/updated/deleted`, `organization.created/updated/d
 `permission.created/updated/deleted`, `session.created/revoked`,
 `authentication.password_succeeded/_failed`, `authentication.magic_auth_succeeded/_failed`,
 `authentication.sso_succeeded`, `authentication.oauth_succeeded`, `authentication.passkey_succeeded`,
-`connection.deleted`, and from Directory Sync's SCIM writes `dsync.activated` and
+`connection.deleted`, `dsync.deleted`, and from Directory Sync's SCIM writes `dsync.activated` and
 `dsync.user.created/updated/deleted`, `dsync.group.created/updated/deleted` and
 `dsync.group.user_added/user_removed`, plus `dsync.token.created/revoked` on the Events API only (not
 on webhooks, as WorkOS).
@@ -196,7 +206,7 @@ Differences from real WorkOS that an application can observe.
 
 **Events and webhooks**
 - Webhook delivery is at least once. Retry timing differs from WorkOS's (D-43).
-- Events for Directory Sync and the other out-of-scope products are accepted as names and never fire.
+- Events for the out-of-scope products are accepted as names and never fire.
 - `authentication.*` events carry no IP address or user agent for hosted sign-ins.
 
 **Standalone SSO**

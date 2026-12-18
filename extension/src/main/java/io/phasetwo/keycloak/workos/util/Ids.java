@@ -36,6 +36,23 @@ public final class Ids {
     return prefix + "_" + ulid();
   }
 
+  /**
+   * The millisecond time in an id's ULID ({@code prefix_} then 26 Crockford base32 characters), or
+   * null when it is not one. WorkOS reads a cursor this way on some lists (D-101).
+   */
+  public static Long ulidTime(String id) {
+    if (id == null) return null;
+    String u = id.substring(id.lastIndexOf('_') + 1).toUpperCase(java.util.Locale.ROOT);
+    if (u.length() != 26) return null;
+    long t = 0;
+    for (int i = 0; i < 26; i++) {
+      int v = new String(CROCKFORD).indexOf(u.charAt(i));
+      if (v < 0 || (i == 0 && v > 7)) return null;
+      if (i < 10) t = (t << 5) | v;
+    }
+    return t;
+  }
+
   private static long lastTime = -1;
   private static java.math.BigInteger lastRandom;
   private static final java.math.BigInteger RANDOM_LIMIT = java.math.BigInteger.ONE.shiftLeft(80);

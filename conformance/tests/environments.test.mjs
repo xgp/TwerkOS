@@ -139,7 +139,7 @@ test('R4 unsupported operations return a clear error through the SDK (no partial
   const wire = new Wire(); const a = await environment('env-a', { wire });
   // operations that stay out of scope (next-scope-decisions.md §3): Directory Sync, Audit Logs, Widgets, FGA, other portal intents
   const calls = {
-    'directorySync.listDirectories': () => a.workos.directorySync.listDirectories(),
+    'Directory Sync: POST /directories/{id}/sync': () => a.workos.post('/directories/directory_x/sync', {}),
     'directorySync.listUsers': () => a.workos.directorySync.listUsers({ directory: 'directory_x' }),
     'auditLogs.createEvent': () => a.workos.auditLogs.createEvent('org_x', { action: 'x', occurredAt: new Date(), actor: { id: 'u', type: 'user' }, targets: [], context: { location: '127.0.0.1' } }),
     'Widgets: POST /widgets/token': () => a.workos.post('/widgets/token', { organization_id: 'org_x', user_id: 'user_x', scopes: ['widgets:users-table:manage'] }),

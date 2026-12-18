@@ -52,6 +52,11 @@ WorkOS's rules (a repeated name is accepted, a repeated `externalId` is a 409, a
 dropped). On Phase Two's URL a group's `externalId` is not read, because keycloak-scim-server's group
 model drops it; IdPs should use WorkOS's URL.
 
+The WorkOS API lists, reads and deletes directories (`/directories`, on the environment's hostname
+with its API key; [../docs/supported-operations.md](../docs/supported-operations.md#directory-sync)).
+A directory made elsewhere (idp-wizard, the orgs API) is listed too, with its keys filled on that
+read.
+
 ## Build, format, test
 
 ```
