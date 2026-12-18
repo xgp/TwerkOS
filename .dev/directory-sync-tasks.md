@@ -675,12 +675,12 @@ Short facts a later run needs and the code does not say (newest first). Move any
     replaced by the SCIM requests Okta sends (OS2), on a new Okta directory;
     `OKTA_SCIM_TARGET=workos` against WorkOS's test directories. Fix what OS1 finds. Check: OS1 and
     OS2 green on WorkOS, OS1 green on the stack, `ScimRoutingTest`, `ScimAuthTest`.
-    — COMMIT: D-114 (WorkOS passes the SPEC file; TwerkOS fixed on WorkOS's URL: `application/json`
+    — 4b031c1: D-114 (WorkOS passes the SPEC file; TwerkOS fixed on WorkOS's URL: `application/json`
     writes, the user list's `schemas` in WorkOS's key order, WorkOS's 401 body; the Okta and Azure
     deactivation rules from `probe-dsync-deactivated-reads.mjs`); WorkOS OS1 and OS2 2/2; stack OS1
     passes, OS2 fails at the Okta deactivation (P6.3b); `ScimRoutingTest` 3/3 and `ScimAuthTest`
     4/4 (the 415 and the 401 body seen on the stack before the fix); SCIM and directory container
-    tests TESTS; Node `directory-sync` 7/7 on the restarted stack.
+    tests 93/0; Node `directory-sync` 7/7 on the restarted stack.
   - [ ] **P6.3b** An Okta directory's deactivation (PATCH with or without a path, PUT) removes the
     SCIM user as `DELETE` does (D-94's `removed`): `GET` 404, filters empty, PATCH 404, a create a
     new SCIM id. Probe first what WorkOS's API and events show for it (the directory user,
@@ -725,6 +725,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P6.3a 4b031c1: P6.3 split in three; Okta's SPEC and CRUD files ported (conformance/scim/okta-scim.test.mjs), WorkOS 2/2; stack fixed for plain JSON writes, list schemas, WorkOS's 401 body (D-114), SPEC passes, CRUD waits for the Okta deactivation rule (P6.3b); SCIM and directory tests 93/0, Node directory-sync 7/7.
 - 2026-12-18 P6.2c 74b5ff3: Okta directories take only `00u` + 17 letters or digits as externalId, Okta and Azure refuse a missing one (D-113, live probe); ScimProvisioningTest new case, SCIM and directory tests 85/0; Node directory-sync 7/7 on both sets, e2e 2/2; P6.2 done.
 
 - 2026-12-18 P6.2b f3f8c37: SCIM create takes an existing user who is a member of the organization or on its verified domain, profile untouched, others 409 (D-112, live probe and Directory Provisioning docs); ScimProvisioningTest new case, full suite 255/0; scim-bridge demo 20/0 then 18/0 with users taken back; P6.2c (Okta externalId rule) added.
