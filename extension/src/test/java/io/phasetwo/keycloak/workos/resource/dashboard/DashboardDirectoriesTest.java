@@ -656,7 +656,8 @@ class DashboardDirectoriesTest extends AbstractDashboardTest {
             ? List.of("urn:ietf:params:scim:schemas:core:2.0:User")
             : List.of("urn:ietf:params:scim:schemas:core:2.0:User", ext));
     u.put("userName", email);
-    u.put("externalId", "ext-" + email);
+    // an Okta user ID (00u and 17 letters or digits): a test makes its directory an Okta one
+    u.put("externalId", String.format("00u%017x", email.hashCode() & 0xffffffffL));
     u.put("name", Map.of("givenName", given, "familyName", given + " B"));
     u.put("emails", List.of(Map.of("value", email, "primary", true)));
     if (title != null) u.put("title", title);

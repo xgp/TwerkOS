@@ -50,6 +50,8 @@ test("directory sync: set up from Features, users and groups, a directory user, 
     const user = (email: string, given: string) => ({
       schemas: ["urn:ietf:params:scim:schemas:core:2.0:User"],
       userName: email,
+      // an Okta directory takes only an Okta user ID: 00u and 17 letters or digits (D-113)
+      externalId: `00u${(given + t).padEnd(17, "0").slice(0, 17)}`,
       name: { givenName: given, familyName: "Tester" },
       emails: [{ value: email, primary: true, type: "work" }],
       active: true,

@@ -21,13 +21,17 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P6.2c (D-113): Okta and Azure directories refuse a user without the IdP's own ID as `externalId`
+  (missing included). Any new test, fixture or script that writes users to an Okta directory needs
+  `00u` + 17 letters or digits, to an Azure one a GUID (the Node suite's `oktaId(email)`). The stack
+  runs this run's jar (`mvn -q package -DskipTests`, `bin/poc ui`). P6.3's Okta CRUD file sends
+  Okta's own users: check its `externalId`s against the rule when porting. Next is P6.3.
 - P6.2b (D-112): an existing user is taken by a SCIM create only when a member of the organization
   or on its verified domain; the adopting directory then writes `RAW` only (`Members.adopted`).
-  The stack runs this run's jar (`mvn install`, then `bin/poc ui`). env-c now has the "scim-bridge
+  env-c now has the "scim-bridge
   demo" organization, reused by every stack run of `scim-bridge-demo.mjs` (its directory deleted and
   made again; the Keycloak users kept). Earlier runs left "scim-bridge <tag>" organizations
-  (harmless). The WorkOS Directory Provisioning page was read with `curl` into `local/` (WebFetch
-  needed approval). P6.2c (Okta's `externalId` rule) is next; probe the exact format first.
+  (harmless).
 - P6.2a (D-111): `node stack/scripts/scim-bridge-demo.mjs [workos]` spawns the bridge itself
   (`local/scim-bridge`, installed and built: `npm install`, better-sqlite3's and esbuild's install
   scripts allowed through `npm install-scripts approve`, `npm run build`); env-prefixed commands
@@ -606,7 +610,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
     `ScimGroupsTest` 5/5 (1 new; fails with the identity check disabled, checked); `scim/` package,
     `DirectoryUserFieldsTest`, `RoleMappingTest`, `DashboardDirectoriesTest` 89/0. Full suite not
     run (no shared code touched).
-- [~] **P6.2** Phase 0.7: scim-bridge demo mode as a client against a directory on the stack.
+- [x] **P6.2** Phase 0.7: scim-bridge demo mode as a client against a directory on the stack.
   — Source in `local/scim-bridge/`; its `npm install` and run are approved.
   Split in three: the client run, the 409 it found for a second directory's users, and the Okta
   `externalId` rule P6.2b's probe found.
@@ -639,11 +643,21 @@ Short facts a later run needs and the code does not say (newest first). Move any
     off and with the profile guard off, both checked); full suite (`mvn install`) 255/0; on the
     restarted stack `scim-bridge-demo.mjs` without its Keycloak cleanup 20/0, then 18/0 with all 5
     seeded addresses already users, taken back by the new directory.
-  - [ ] **P6.2c** An `okta scim v2.0` directory refuses an `externalId` that is not an Okta user ID
+  - [x] **P6.2c** An `okta scim v2.0` directory refuses an `externalId` that is not an Okta user ID
     with WorkOS's 400 `invalidValue` and its text, as the azure GUID
     rule does (D-112's probe, `captures/dsync/workos-existing-users.json`; a 13-character `00u…` id
     was refused too, a 20-character one accepted; probe the exact rule first). Check: a `ScimProvisioningTest` case, the Okta replays and fixtures still
     green (their ids are Okta's).
+    — Approach: a live probe of the Okta test directory (`probe-dsync-okta-external-id.mjs`), then
+    the rule in `ScimUsers.refuse` beside the GUID rule.
+    — COMMIT: D-113 from the probe (`captures/dsync/workos-okta-external-id.json`: exactly
+    `^00u[A-Za-z0-9]{17}$`, a missing `externalId` refused, on create, PUT and PATCH; an Azure
+    directory refuses a missing one too, which TwerkOS let through); `ScimProvisioningTest` new case
+    (fails with the Okta check off, checked); the `scim/` package and `DirectoryUserFieldsTest`
+    79/0, `DashboardDirectoriesTest` 6/6 once its helper sent Okta ids to the directory it makes
+    an Okta one (it failed 400 before, as the rule should); on the
+    restarted stack Node `directory-sync` 7/7 on 12.3.0 and 7/7 on 12.4.0, e2e `directory-sync`
+    2/2. Full suite not run (no shared code touched).
 - [ ] **P6.3** Okta's SCIM 2.0 test files ported to `conformance/scim/` (`node:test`).
   — In `local/okta-scim-files/` (`Okta-SCIM-20-SPEC-Test.json`, `Okta-SCIM-20-CRUD-Test.json`),
   fetched 18 Dec. The SCIMFiles/ index page now 404s; the files are still served by name.
@@ -680,6 +694,8 @@ Short facts a later run needs and the code does not say (newest first). Move any
 ## Log
 
 One line per run, newest first: date, task, commit, result.
+
+- 2026-12-18 P6.2c COMMIT: Okta directories take only `00u` + 17 letters or digits as externalId, Okta and Azure refuse a missing one (D-113, live probe); ScimProvisioningTest new case, SCIM and directory tests 85/0; Node directory-sync 7/7 on both sets, e2e 2/2; P6.2 done.
 
 - 2026-12-18 P6.2b f3f8c37: SCIM create takes an existing user who is a member of the organization or on its verified domain, profile untouched, others 409 (D-112, live probe and Directory Provisioning docs); ScimProvisioningTest new case, full suite 255/0; scim-bridge demo 20/0 then 18/0 with users taken back; P6.2c (Okta externalId rule) added.
 - 2026-12-18 P6.2a 0477a0f: P6.2 split; scim-bridge's IdP simulator (bridge unchanged, PUBLIC_URL at a forwarder) against env-c and WorkOS's test directory, every step answered alike, end state matched (D-111); WorkOS coalesces events; a second directory's users refused (P6.2b).

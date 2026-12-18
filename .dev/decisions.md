@@ -2464,3 +2464,34 @@ Decisions:
   cleanup, D-111, is gone): from the second run on, its seeded users are taken back by the new
   directory. A second organization cannot take them, because `acme.test` is the fixture
   organization Acme's verified domain and domains are unique among organizations.
+
+## D-113 Okta and Azure directories require the IdP's own user ID as `externalId`
+
+P6.2c (Directory Sync plan §4.4, §5.3.3, D-112). D-112's probe saw an `okta scim v2.0` directory on
+WorkOS refuse an `externalId` that was not an Okta user ID. A second live probe
+(`stack/scripts/workos-live/probe-dsync-okta-external-id.mjs`,
+`captures/dsync/workos-okta-external-id.json`) pinned the rule down:
+
+- An Okta directory accepts exactly `00u` followed by 17 letters or digits (mixed case, all
+  digits, all lower case). It refuses 19 and 21 characters, 13 and 30, `00U…`, `0oa…`, `00g…`,
+  `01u…`, a hyphen or underscore, a leading space, `00u` alone, an email, a GUID, the empty string,
+  and **no `externalId` at all**. Every refusal is 400 `invalidValue` with
+  ``externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.``
+- The rule holds on PUT (a non-Okta value, and a body without `externalId`) and on PATCH (with a
+  path and pathless). A PATCH that leaves a valid stored ID alone (`active: false`) is accepted.
+- An Azure directory also refuses a create **without** `externalId` and with the empty string
+  (its GUID text); an upper-case GUID is accepted. TwerkOS let a missing `externalId` through on
+  Azure.
+
+Decisions:
+
+- `ScimUsers.refuse` checks the result of every create, PUT and PATCH (the IdP's view, `RAW` after
+  the PATCH): an Azure directory's `externalId` must be a GUID and an Okta directory's must match
+  `^00u[A-Za-z0-9]{17}$`, a missing one refused on both, with WorkOS's detail. Generic directories
+  take any `externalId`, or none.
+- A directory whose type changes to Okta or Azure (the dashboard's `PATCH`, or Okta's
+  `User-Agent` typing an `unlinked` generic directory, D-87) refuses later writes of users stored
+  without such an ID, as WorkOS's PUT without one shows. A type change itself was not probed on
+  WorkOS.
+- The tests, the Node `directory-sync` suite and the admin UI's e2e spec now send Okta user IDs to
+  their Okta directories (the Node suite derives one from the address).

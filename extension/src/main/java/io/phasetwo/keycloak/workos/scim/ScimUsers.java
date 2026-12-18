@@ -46,8 +46,9 @@ import org.keycloak.models.UserModel;
  * user, and never {@code active}: D-3 keeps the Keycloak user enabled and deletes or deactivates the
  * directory user and its membership instead; {@code DELETE} does the same and hides the resource
  * from SCIM. {@code externalId}, which Metatavu does not store, is TwerkOS's: its filter is answered
- * from {@code IDP_ID}, and an {@code azure scim v2.0} directory refuses one that is not a GUID, as
- * WorkOS does.
+ * from {@code IDP_ID}, and an {@code azure scim v2.0} directory refuses one that is not a GUID and
+ * an {@code okta scim v2.0} directory one that is not an Okta user ID, a missing one included, as
+ * WorkOS does (D-113).
  */
 final class ScimUsers {
   /** WorkOS's answer to an Entra ID create without an object ID ({@code entra-to-workos.json}). */
@@ -57,6 +58,17 @@ final class ScimUsers {
   private static final Pattern GUID =
       Pattern.compile(
           "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
+
+  /** WorkOS's answer to an Okta write without an Okta user ID ({@code workos-okta-external-id}). */
+  static final String OKTA_USER_ID_DETAIL =
+      "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.";
+
+  /** An Okta user ID as WorkOS checks it: {@code 00u} and 17 letters or digits (D-113). */
+  private static final Pattern OKTA_USER_ID = Pattern.compile("^00u[A-Za-z0-9]{17}$");
+
+  private static boolean matches(Pattern p, Object value) {
+    return value instanceof String s && p.matcher(s).matches();
+  }
 
   /** keycloak-scim-server 1.10.0.2: {@code UsersController.EMAILS_PATH}, written to the email. */
   private static final Pattern EMAILS_PATH =
@@ -500,7 +512,7 @@ final class ScimUsers {
   /**
    * The checks WorkOS makes before a write ({@code workos-scim-requirements.json}, D-108): the body's
    * JSON types (WorkOS's URL, which keeps the body), a {@code userName}, an email WorkOS can take
-   * ({@link DirectoryUserFields#hasUsableEmail}), and the azure GUID rule. WorkOS does not keep
+   * ({@link DirectoryUserFields#hasUsableEmail}), and the azure GUID and Okta user ID rules. WorkOS does not keep
    * {@code externalId} unique (D-94). Null when the write may go on.
    *
    * @param scimId the user's SCIM id, named in a PUT's 404
@@ -536,12 +548,15 @@ final class ScimUsers {
             : ScimErrors.error(Response.Status.NOT_FOUND, null, "User '" + scimId + "' not found");
       }
     }
-    if (!(raw.get("externalId") instanceof String externalId)) return null;
+    // the IdP's own user ID, required by the directory's type (D-113); a missing one is refused too
     ComponentModel c = new Directories(ctx(ctx)).component(ctx.getOrganizationId());
-    if (c != null
-        && Directories.AZURE.equals(c.get(Directories.TYPE))
-        && !GUID.matcher(externalId).matches()) {
+    String type = c == null ? null : c.get(Directories.TYPE);
+    Object externalId = raw.get("externalId");
+    if (Directories.AZURE.equals(type) && !matches(GUID, externalId)) {
       return ScimErrors.invalidValue(AZURE_GUID_DETAIL);
+    }
+    if (Directories.OKTA.equals(type) && !matches(OKTA_USER_ID, externalId)) {
+      return ScimErrors.invalidValue(OKTA_USER_ID_DETAIL);
     }
     return null;
   }

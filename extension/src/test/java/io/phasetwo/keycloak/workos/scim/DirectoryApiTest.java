@@ -172,7 +172,9 @@ class DirectoryApiTest extends AbstractDashboardTest {
                 .get("value");
     String email = "kept-" + tag() + "@example.com";
     String scimUser =
-        (String) read(scim(env, d, token, "Users").body(user(email)).post(), 201).get("id");
+        (String)
+            read(scim(env, d, token, "Users").body(user(email, "00udoomedOKTAuser001")).post(), 201)
+                .get("id");
     read(
         scim(env, d, token, "Groups")
             .body(
@@ -619,13 +621,17 @@ class DirectoryApiTest extends AbstractDashboardTest {
   }
 
   private static Map<String, Object> user(String email) {
+    return user(email, "ext-" + email);
+  }
+
+  private static Map<String, Object> user(String email, String externalId) {
     return Map.of(
         "schemas",
         List.of("urn:ietf:params:scim:schemas:core:2.0:User"),
         "userName",
         email,
         "externalId",
-        "ext-" + email,
+        externalId,
         "name",
         Map.of("givenName", "Kept", "familyName", "Member"),
         "emails",

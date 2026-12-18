@@ -132,7 +132,7 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   from the row and the IdP's `userName` and `emails` from `RAW`, and `/Users/{id}` is translated
   back; D-91, D-109), `ScimUsers` (create, PUT, PATCH and DELETE:
   `RAW` kept, only what Metatavu stores passed on and never `active`, `externalId eq` answered from
-  `IDP_ID`, the azure GUID rule; WorkOS's required attributes and JSON types, with its answers, and
+  `IDP_ID`, the azure GUID and Okta user ID rules, a missing `externalId` refused too, D-113; WorkOS's required attributes and JSON types, with its answers, and
   Metatavu's copy named by the directory user's email when `userName` is not an address, D-108;
   WorkOS's uniqueness of `userName` and of active users' emails (`taken`), Metatavu's copy without
   `emails`, D-109; a create naming an existing Keycloak user takes it (`adopt`) when the
@@ -285,7 +285,8 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   deleted ones not; an active user's chosen email unique, free once deactivated, refused on a
   reactivation; the email lowercased; D-109; an existing user taken by their organization or its
   verified domain, refused otherwise, the profile left to its owner, a directory made again taking
-  its members back; D-112), `DirectoryMembershipsTest`
+  its members back; D-112; an Okta directory's `externalId` an Okta user ID and an Azure one's a
+  GUID, missing refused, on create, PUT and PATCH; D-113), `DirectoryMembershipsTest`
   (`directory_managed` and the directory user's `custom_attributes` on the membership and its one
   `created` event, 422 `organization_membership_directory_managed` on delete, an API-made membership
   unchanged; D-95), `DsyncPayloadsTest` (`dsync.token.*`, `dsync.activated` once and first,

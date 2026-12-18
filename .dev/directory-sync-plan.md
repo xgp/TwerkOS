@@ -197,7 +197,10 @@ Summarised from the research notes; the details are in §6 and §7.
   `scimType` `invalidValue`, "externalId must be a Microsoft Entra object ID (a GUID) for Azure
   SCIM v2.0 directories." Entra's default mapping sends `mailNickname`, so every working WorkOS
   Entra directory has been remapped to `externalId` ← `objectId`, and `idp_id` is the Entra object
-  ID (Phase 0.8).
+  ID (Phase 0.8). A missing `externalId` is refused the same way (D-113).
+- **An `okta scim v2.0` directory refuses a user whose `externalId` is not an Okta user ID**
+  (`00u` and 17 letters or digits, missing included): 400 `invalidValue`, "externalId must be an
+  Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.", on create, PUT and PATCH (D-113).
 - **Reactivation mints a new directory user.** `active: false` deletes the directory user
   (`dsync.user.deleted`). A later `active: true` on the same SCIM id gives a new
   `directory_user_…` id and `dsync.user.created` (Phase 0.8, Entra).
@@ -355,7 +358,7 @@ directories of several organizations.
 
 | SCIM request | TwerkOS | Phase Two / Metatavu |
 |---|---|---|
-| `POST /Users` | Mint the id, store `RAW`. For an `azure scim v2.0` directory, refuse a non-GUID `externalId` with WorkOS's 400 | Creates the Keycloak user (grants `scim-managed`), adds the membership, links the IdP when `SCIM_LINK_IDP` |
+| `POST /Users` | Mint the id, store `RAW`. Refuse an `externalId` that is not the IdP's user ID (a GUID for `azure scim v2.0`, `00u…` for `okta scim v2.0`, missing included; also on PUT and PATCH) with WorkOS's 400 (D-113) | Creates the Keycloak user (grants `scim-managed`), adds the membership, links the IdP when `SCIM_LINK_IDP` |
 | `POST`, `PUT`, `PATCH` naming another user's `userName` (case-insensitive; deactivated users count, deleted ones do not) | 409 `uniqueness`, `Another user already exists with this username '…'`, before Metatavu (D-109) | Not called |
 | `POST`, `PUT`, `PATCH` or reactivation whose chosen email another **active** user has (case-insensitive) | 409 `uniqueness`, `Another user already exists with this email '…'`; a deactivated user's email is free (D-109) | Not called; its copy carries no `emails` |
 | `POST` whose `userName` or email already names one Keycloak user outside the directory, who is a member of the directory's organization (a deleted directory's user, an invited or signed-up member) or whose email is on one of its verified domains (another organization's directory user, a user who signed up) | The user is taken, as WorkOS's Directory Provisioning links a directory user to the user with its email: new ids and `RAW`, `scim-managed`, the membership added or made directory-managed and active, 201. The Keycloak user's profile and IdP links untouched; the membership marked `workos.directory_adopted`, so this directory's later writes reach only the directory user, unless a directory of the same organization made the user (`workos.directory_org`) (D-112) | Not called (Phase Two's own adoption of IdP-linked members still runs first) |

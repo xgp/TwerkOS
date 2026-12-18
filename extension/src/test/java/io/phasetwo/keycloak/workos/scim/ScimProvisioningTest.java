@@ -110,7 +110,7 @@ class ScimProvisioningTest extends AbstractDashboardTest {
   @Test
   void deactivationAndDeleteActOnTheDirectoryUserAndMembership() {
     Dir d = directory("okta scim v2.0");
-    Response a = scim(d, "Users").body(user("life@example.com", "ext-life")).post();
+    Response a = scim(d, "Users").body(user("life@example.com", "00ulifecycleUSER0001")).post();
     assertThat(a.asString(), a.statusCode(), is(201));
     String id = a.path("id");
     String userId = userId(d, "life@example.com");
@@ -132,7 +132,11 @@ class ScimProvisioningTest extends AbstractDashboardTest {
     assertThat(membershipStatus(d, "life@example.com"), is("inactive"));
     assertThat(users(d).get(userId).toRepresentation().isEnabled(), is(true));
     // a create for the same user is a 409, as on WorkOS
-    scim(d, "Users").body(user("life@example.com", "ext-life")).post().then().statusCode(409);
+    scim(d, "Users")
+        .body(user("life@example.com", "00ulifecycleUSER0001"))
+        .post()
+        .then()
+        .statusCode(409);
 
     Response on = scim(d, "Users/" + id).body(patch(op("replace", "active", true))).patch();
     assertThat(on.asString(), on.statusCode(), is(200));
@@ -150,12 +154,13 @@ class ScimProvisioningTest extends AbstractDashboardTest {
         .statusCode(404);
     scim(d, "Users/" + id).delete().then().statusCode(404);
     assertThat(scim(d, "Users").get().path("Resources.id"), not(hasItem(id)));
-    assertThat(byExternalId(d, "ext-life").path("totalResults"), is(0));
+    assertThat(byExternalId(d, "00ulifecycleUSER0001").path("totalResults"), is(0));
     assertThat(membershipStatus(d, "life@example.com"), is("inactive"));
     assertThat(users(d).get(userId).toRepresentation().isEnabled(), is(true));
 
     // a create after DELETE: a new SCIM resource for the same Keycloak user, membership active
-    Map<String, Object> again = new LinkedHashMap<>(user("life@example.com", "ext-life"));
+    Map<String, Object> again =
+        new LinkedHashMap<>(user("life@example.com", "00ulifecycleUSER0001"));
     again.put("name", Map.of("givenName", "Re", "familyName", "Created"));
     Response recreated = scim(d, "Users").body(again).post();
     assertThat(recreated.asString(), recreated.statusCode(), is(201));
@@ -169,7 +174,89 @@ class ScimProvisioningTest extends AbstractDashboardTest {
     assertThat(membershipStatus(d, "life@example.com"), is("active"));
     scim(d, "Users/" + newId).get().then().statusCode(200);
     scim(d, "Users/" + id).get().then().statusCode(404);
-    assertThat(byExternalId(d, "ext-life").path("Resources.id"), is(List.of(newId)));
+    assertThat(byExternalId(d, "00ulifecycleUSER0001").path("Resources.id"), is(List.of(newId)));
+  }
+
+  /**
+   * The IdP's own user ID as {@code externalId} ({@code workos-okta-external-id.json}, D-113): an
+   * Okta directory takes only {@code 00u} and 17 letters or digits, an Azure one only a GUID, and
+   * both refuse a write without one, on create, PUT and PATCH, with WorkOS's 400. A generic
+   * directory takes anything, or nothing.
+   */
+  @Test
+  void oktaAndAzureDirectoriesRequireTheirIdpsUserId() {
+    Dir okta = directory("okta scim v2.0");
+    String valid = "00uAbc123def456GHI78";
+    Map<String, Object> body = user("okta-id@example.com", valid);
+    Map<String, Object> absent = new LinkedHashMap<>(body);
+    absent.remove("externalId");
+    for (Map<String, Object> bad :
+        List.of(
+            absent,
+            with(body, "externalId", ""),
+            with(body, "externalId", "00uAbc123def456GHI7"), // 19 characters
+            with(body, "externalId", "00uAbc123def456GHI789"), // 21
+            with(body, "externalId", "00UAbc123def456GHI78"), // upper-case prefix
+            with(body, "externalId", "0oaAbc123def456GHI78"), // an app's ID
+            with(body, "externalId", "00uAbc123def456GHI7-"),
+            with(body, "externalId", "okta-id@example.com"))) {
+      refused(
+          scim(okta, "Users").body(bad).post(), 400, "invalidValue", ScimUsers.OKTA_USER_ID_DETAIL);
+    }
+    assertThat(users(okta).searchByUsername("okta-id@example.com", true), is(empty()));
+
+    Response created = scim(okta, "Users").body(body).post();
+    assertThat(created.asString(), created.statusCode(), is(201));
+    String id = created.path("id");
+    assertThat(directoryUser(okta, valid).get("email"), is("okta-id@example.com"));
+    refused(
+        scim(okta, "Users/" + id).body(with(body, "externalId", "not-okta")).put(),
+        400,
+        "invalidValue",
+        ScimUsers.OKTA_USER_ID_DETAIL);
+    refused(
+        scim(okta, "Users/" + id).body(absent).put(),
+        400,
+        "invalidValue",
+        ScimUsers.OKTA_USER_ID_DETAIL);
+    refused(
+        scim(okta, "Users/" + id).body(patch(op("replace", "externalId", "not-okta"))).patch(),
+        400,
+        "invalidValue",
+        ScimUsers.OKTA_USER_ID_DETAIL);
+    refused(
+        scim(okta, "Users/" + id)
+            .body(patch(op("replace", null, Map.of("externalId", "not-okta"))))
+            .patch(),
+        400,
+        "invalidValue",
+        ScimUsers.OKTA_USER_ID_DETAIL);
+    assertThat(byExternalId(okta, valid).path("Resources.id"), is(List.of(id)));
+    // a write that leaves the stored ID alone goes through
+    Response off = scim(okta, "Users/" + id).body(patch(op("replace", "active", false))).patch();
+    assertThat(off.asString(), off.statusCode(), is(200));
+
+    Dir azure = directory("azure scim v2.0");
+    Map<String, Object> entra = new LinkedHashMap<>(user("entra-id@example.com", "x"));
+    entra.remove("externalId");
+    refused(
+        scim(azure, "Users").body(entra).post(), 400, "invalidValue", ScimUsers.AZURE_GUID_DETAIL);
+    refused(
+        scim(azure, "Users").body(with(entra, "externalId", "")).post(),
+        400,
+        "invalidValue",
+        ScimUsers.AZURE_GUID_DETAIL);
+    Response upper =
+        scim(azure, "Users")
+            .body(with(entra, "externalId", "8F6C2E5A-3B1D-4C7E-9A2F-1D3E5B7C9A0B"))
+            .post();
+    assertThat(upper.asString(), upper.statusCode(), is(201));
+
+    Dir generic = directory("generic scim v2.0");
+    Map<String, Object> plain = new LinkedHashMap<>(user("plain-id@example.com", "x"));
+    plain.remove("externalId");
+    Response none = scim(generic, "Users").body(plain).post();
+    assertThat(none.asString(), none.statusCode(), is(201));
   }
 
   /** {@code dsync-inactive-users}: checked; {@code keep} deactivates the same way for SCIM. */

@@ -38,8 +38,8 @@ class ScimGroupsTest extends AbstractDashboardTest {
   @Test
   void oktasAndEntraIdsGroupRequestsAreAnsweredAsWorkOSAnswered() throws Exception {
     Dir d = directory("okta scim v2.0");
-    String alice = createUser(d, "alice@example.com", "ext-alice");
-    String bob = createUser(d, "bob@example.com", "ext-bob");
+    String alice = createUser(d, "alice@example.com", "00ualiceOKTAuser0001");
+    String bob = createUser(d, "bob@example.com", "00ubobOKTAuser000001");
 
     // Okta's group push: a POST with the member, then the same member by PATCH
     Map<String, Object> push = capture("okta-to-workos.json", "push group (Push Groups");

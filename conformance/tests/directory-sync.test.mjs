@@ -10,12 +10,15 @@
 // not deliver, are read from its Events API. Its failures are where the emulator differs.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { stack, TARGET, seedEmulator, closeEmulator } from '../lib/env.mjs';
 import { suite, fails, tag, kc } from '../lib/suite.mjs';
 import { receiver } from '../lib/hook-receiver.mjs';
 import { eventSchemas, SPEC_VERSION } from '../lib/event-schemas.mjs';
 
 const emu = TARGET === 'emulator';
+/** An Okta user ID for the address (`00u` and 17 letters or digits): an Okta directory takes no other externalId (D-113). */
+const oktaId = (email) => '00u' + createHash('sha256').update(email).digest('hex').slice(0, 17);
 const NO_SCIM = 'the emulator has no SCIM endpoint; its directories come only from its seed file';
 const T = tag();
 const EMAILS = ['a', 'b', 'c', 'd'].map((x) => `dsync-${x}-${T}@example.test`);
@@ -23,7 +26,7 @@ const EMAILS = ['a', 'b', 'c', 'd'].map((x) => `dsync-${x}-${T}@example.test`);
 function emulatorSeed() {
   const [ea, eb, ec, ed] = EMAILS;
   const eng = `Engineering ${T}`, sales = `Sales ${T}`;
-  const user = (email, groups) => ({ email, first_name: 'Dee', last_name: 'Sync', idp_id: `ext-${email}`, groups });
+  const user = (email, groups) => ({ email, first_name: 'Dee', last_name: 'Sync', idp_id: oktaId(email), groups });
   return {
     users: EMAILS.map((email) => ({ email })),
     organizations: [{ name: `Dsync ${T}`, memberships: EMAILS.map((email) => ({ email })) }, { name: `Dsync two ${T}` }],
@@ -63,7 +66,7 @@ async function scim(env, wire, d, method, path, body) {
   let parsed = text; try { parsed = JSON.parse(text); } catch { /* empty */ }
   return { status: res.status, body: parsed };
 }
-const scimUser = (email, first = 'Dee', last = 'Sync') => ({ schemas: ['urn:ietf:params:scim:schemas:core:2.0:User'], userName: email, externalId: `ext-${email}`,
+const scimUser = (email, first = 'Dee', last = 'Sync') => ({ schemas: ['urn:ietf:params:scim:schemas:core:2.0:User'], userName: email, externalId: oktaId(email),
   name: { givenName: first, familyName: last }, emails: [{ value: email, primary: true, type: 'work' }], active: true });
 const scimGroup = (name, externalId, members) => ({ schemas: ['urn:ietf:params:scim:schemas:core:2.0:Group'], displayName: name, externalId, members: members.map((value) => ({ value })) });
 const patch = (Operations) => ({ schemas: ['urn:ietf:params:scim:api:messages:2.0:PatchOp'], Operations });
@@ -198,7 +201,7 @@ test('DS3 directory users and groups: listDirectoryUsers/Groups and getDirectory
   assert.match(ua.id, /^directory_user_[0-9A-Z]{26}$/);
   assert.equal(ua.directoryId, d.id);
   assert.equal(ua.organizationId, ctx.org.id);
-  assert.equal(ua.idpId, `ext-${ea}`);
+  assert.equal(ua.idpId, oktaId(ea));
   assert.equal(ua.firstName, 'Dee');
   assert.equal(ua.lastName, 'Sync');
   assert.equal(ua.state, 'active');
@@ -207,7 +210,7 @@ test('DS3 directory users and groups: listDirectoryUsers/Groups and getDirectory
   assert.deepEqual(await ds.getDirectoryUser({ directoryId: d.id, userId: ua.id }), ua);
   assert.deepEqual(ids(await onePerPage((o) => ds.listDirectoryUsers({ directoryId: d.id, ...o }))), ids(users));
   // filters
-  assert.deepEqual(ids((await ds.listDirectoryUsers({ directoryId: d.id, idpId: `ext-${eb}` })).data), [by[eb].id]);
+  assert.deepEqual(ids((await ds.listDirectoryUsers({ directoryId: d.id, idpId: oktaId(eb) })).data), [by[eb].id]);
   assert.deepEqual(ids((await ds.listDirectoryUsers({ directoryId: d.id, email: ec.toUpperCase() })).data), [by[ec].id]);
 
   const groups = (await ds.listDirectoryGroups({ directoryId: d.id })).data;
