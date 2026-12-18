@@ -397,7 +397,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
     `RESULTS.md` (the Python evidence as it stands until the owner's run). Check: every suite green,
     or each failure explained as not this branch's. The latest set's app-driven suites moved to
     P4.4d (`SDK_SET=latest bin/poc apps` needed approval).
-    — (this commit): env-c failure not this branch's: the apps held API keys from before the 04:10
+    — 59d2a8c: env-c failure not this branch's: the apps held API keys from before the 04:10
     `bin/poc setup` (`invalid_client` at the callback); after `bin/poc apps` environments 8/8. Pins,
     all 15 suites: 134 passed, 0 failed, 2 skipped (enterprise-idps, owner's browser). Latest
     (12.4.0), the 8 suites that do not drive the apps (headless, enterprise-idps, groundwork,
@@ -453,7 +453,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P4.4c (this commit): env-c failure was stale app keys (bin/poc apps fixed it); pins 15 suites 134/0/2, latest 8 app-free suites 85/0/2; RESULTS.md regenerated; P4.4d added for the latest set's app-driven suites.
+- 2026-12-18 P4.4c 59d2a8c: env-c failure was stale app keys (bin/poc apps fixed it); pins 15 suites 134/0/2, latest 8 app-free suites 85/0/2; RESULTS.md regenerated; P4.4d added for the latest set's app-driven suites.
 - 2026-12-18 P4.4b 049fd03: Python cases fixed (GUID externalIds for the Azure directory) and checked by a Node replay of their requests on env-c, 52/52; Python still needs approval, so [owner] (needs-owner §19); P4.4c added for the Node evidence.
 - 2026-12-18 P4.4b (started): Python Directory Sync cases written, not run (Python needed approval); task left [~].
 - 2026-12-18 P4.4a f76e2ab: P4.4 split; Node acceptance suite `directory-sync` (SCIM through WorkOS's URL on the stack, every directorySync method, dsync webhooks); 7/7 on both SDK sets.
