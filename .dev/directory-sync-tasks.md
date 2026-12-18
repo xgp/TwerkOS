@@ -988,7 +988,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 - [x] **P8.1** Every row of §9 not already done with its feature.
   — Approach: read each §9 file for what earlier tasks left false or missing; write
   `docs/directory-sync.md` from the decisions and captures (D-87 to D-123, P6.4's real-IdP evidence).
-  — COMMIT: new `docs/directory-sync.md` (setup in the admin UI and the Admin Portal, endpoint and
+  — 5dffce3: new `docs/directory-sync.md` (setup in the admin UI and the Admin Portal, endpoint and
   tokens, Okta, Entra ID's `externalId` ← `objectId`, generic SCIM, existing users, roles from
   groups, custom attributes, inactive users, events, delete, migration, differences);
   `supported-operations.md` (the `/scim` segment, `/directories` no longer in the 501 sentence,
@@ -1008,7 +1008,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P8.1 COMMIT: the §9 docs: new docs/directory-sync.md, supported-operations, not-implemented, data-model, admin-ui-differences, docker, tutorials, README, site pages and llms summary; site builds, links resolve.
+- 2026-12-18 P8.1 5dffce3: the §9 docs: new docs/directory-sync.md, supported-operations, not-implemented, data-model, admin-ui-differences, docker, tutorials, README, site pages and llms summary; site builds, links resolve.
 
 - 2026-12-18 P7.6c 0ef23b4: Phase 7 gate; full suite 268/0; database matrix 6/0; stack on the gate's jar, e2e 5/0, Node directory-sync 7/7; progress.md entry, plan §11 Phase 7 done (P7.5c the owner's).
 - 2026-12-18 P7.6b 548df27: the Migration → Directories page lists the inferred group roles, the memberships count, and confirms the ticked ones; tsc clean, Vitest 42/0, e2e migration-directories 3/3 and directory-sync 2/2 on the stack; `run.mjs directories` confirms the rehearsal's mapping (runs at P7.5c).
