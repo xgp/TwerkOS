@@ -523,7 +523,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   settings page, the type lists), `organizations`, `users`, `authentication`, `shell` specs 18/0.
 - [x] **P5.4** Admin Portal `dsync` (§8.3): `Portal.SUPPORTED`, setup links, launch to the
   idp-wizard SCIM wizards.
-  — COMMIT: D-107 (the wizard by the directory's type, `okta`/`entraid`/`scim`, the provider list
+  — 1ee636c: D-107 (the wizard by the directory's type, `okta`/`entraid`/`scim`, the provider list
   before a directory); `PortalDsyncTest` 2/2, `DashboardOrganizationsTest`,
   `DashboardDeveloperTest`, `DashboardContractTest`, `SupportViewerWritesTest`, `WorkOSApiTest`
   with it 28/0; Node `portal` 4/4 (new P4: the link's target, and the wizard's provider list with
@@ -565,7 +565,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P5.4 COMMIT: Admin Portal `dsync` to idp-wizard's SCIM wizards by directory type, provider list before a directory (D-107); PortalDsyncTest 2/2, related 28/0, Node portal 4/4 and environments 8/8 on both sets, e2e 4/0.
+- 2026-12-18 P5.4 1ee636c: Admin Portal `dsync` to idp-wizard's SCIM wizards by directory type, provider list before a directory (D-107); PortalDsyncTest 2/2, related 28/0, Node portal 4/4 and environments 8/8 on both sets, e2e 4/0.
 - 2026-12-18 P5.3 cdb5510: Authentication → Directory Sync settings page, "Directory managed" badges with the directory's role read-only (D-106); DashboardDirectoriesTest 6/6, Vitest 37/0, e2e directory-sync 2/2.
 - 2026-12-18 P5.2c f68d928: Settings, Events (dsync.* of the directory's organization since its creation, D-105) and Delete tabs; Vitest 35/0, e2e directory-sync 1/1; P5.2 done.
 - 2026-12-18 P5.2b 7c7a99f: Role assignment, Attributes and Tokens tabs; Vitest 34/0, e2e directory-sync 1/1.
