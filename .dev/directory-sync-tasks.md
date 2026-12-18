@@ -21,6 +21,11 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P5.3 (D-106): the settings page is `directories/DirectorySyncSettingsPage.tsx` (route
+  `authentication/directory-sync`); `ManagedBadge.tsx` and `roleEditable` (`directory.ts`) serve
+  both membership tables. `e2e/directory-sync.spec.ts` is serial: its second test changes env-c's
+  Directory Sync settings and restores them in `finally`; wait on a PUT's response, not on the
+  "Saved" toast, before reading back or cleaning up (a late save once left mappings behind).
 - P5.2c (D-105): the Events page is now `EventsBrowser` with a `scope` (`prefix`,
   `organization_id`, `since`) in `developer/EventsPages.tsx`; P5.3's Events filters (§8.1) go there.
   Settings, Events and Delete are in `DirectoryConfigTabs.tsx` (routes `settings`, `events`,
@@ -499,7 +504,15 @@ Short facts a later run needs and the code does not say (newest first). Move any
     `e2e/directory-sync.spec.ts` 1/1 (rename and type, a switch off read back through the API, the
     tab's events all `dsync.*` with activated, user, group and token events, the typed delete back
     to "Set up", the directory 404, the unscoped Events page), `organizations` spec 2/0.
-- [ ] **P5.3** Environment settings page, membership badges, Users and Events filters (§8.1).
+- [x] **P5.3** Environment settings page, membership badges, Users and Events filters (§8.1).
+  — cdb5510: D-106 (`directory_id`, `role_from_directory` on the dashboard's membership lists; role
+  edit hidden when the directory maps groups; removal left to the server's 422; no new filter
+  needed, `dsync.*` already in the type lists); `DashboardDirectoriesTest` 6/6 (the new assertions
+  fail with the members route on `Members.json`, checked), `DashboardContractTest`,
+  `SupportViewerWritesTest`, `DashboardOrganizationsTest`, `DashboardUsersTest`,
+  `DirectoryMembershipsTest` with it: 24/0; admin UI `tsc -b` clean, Vitest 37/0; on the restarted
+  stack (`bin/poc ui`), `e2e/directory-sync.spec.ts` 2/2 (badges, role lock, refused removal, the
+  settings page, the type lists), `organizations`, `users`, `authentication`, `shell` specs 18/0.
 - [ ] **P5.4** Admin Portal `dsync` (§8.3): `Portal.SUPPORTED`, setup links, launch to the
   idp-wizard SCIM wizards.
 - [ ] **P5.5** Phase 5 gate: Playwright smoke of the directory page in `bin/poc test`; admin UI
@@ -537,6 +550,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P5.3 cdb5510: Authentication → Directory Sync settings page, "Directory managed" badges with the directory's role read-only (D-106); DashboardDirectoriesTest 6/6, Vitest 37/0, e2e directory-sync 2/2.
 - 2026-12-18 P5.2c f68d928: Settings, Events (dsync.* of the directory's organization since its creation, D-105) and Delete tabs; Vitest 35/0, e2e directory-sync 1/1; P5.2 done.
 - 2026-12-18 P5.2b 7c7a99f: Role assignment, Attributes and Tokens tabs; Vitest 34/0, e2e directory-sync 1/1.
 - 2026-12-18 P5.2a fc3ad5a: P5.2 split in three; Features card, directory page, Users and Groups tabs, directory user page; user and group counts on the API; e2e directory-sync 1/1.
