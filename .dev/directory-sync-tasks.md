@@ -70,8 +70,9 @@ Short facts a later run needs and the code does not say (newest first). Move any
 - P2.1 (D-86): `WOS_DIRECTORY_USER` has no unique index on `IDP_ID`, and duplicates are allowed
   (D-94). No `WorkOSEntityProvider`-listed table needs extra realm cleanup: the listener deletes
   every listed entity by `realmId`.
-- P1.5: the stack (`twerkos-keycloak-1`) still runs a server started before P1.3: none of P1.2 to
-  P1.4 has run there. `bin/poc up` needed approval in an unattended run. The first run that may
+- P1.5, P2.10: the stack (`twerkos-keycloak-1`) still runs a server started before P1.3: nothing
+  from P1.2 onward has run there. `bin/poc up` needed approval in both unattended gate runs (P4.4
+  needs the stack, so it will need the owner's approval or a run that has it). The first run that may
   restart it should check the log for `Organization SCIM server provider: twerkos` and `Turned on
   SCIM for environment …`, then create and delete a user through
   `https://env-a.localhost:8443/scim/v2.0/{orgId}/Users` (an organization made with
@@ -247,7 +248,9 @@ Short facts a later run needs and the code does not say (newest first). Move any
   Events API only; `event-schemas.mjs` already covers `dsync.*`); `DsyncPayloadsTest` 5/5 (4 fail
   with the user report cut off, checked), `PreviousAttributesTest` 5/5, `IdsTest` 5/5; full suite
   (`mvn install`) 220/0.
-- [ ] **P2.10** Phase 2 gate: full extension suite; `progress.md` entry.
+- [x] **P2.10** Phase 2 gate: full extension suite; `progress.md` entry.
+  — f7f05d8: full suite (`mvn install`) on f581d0e 220/0, first run; `progress.md` Phase 2 entry;
+  plan §11 Phase 2 done. Stack check not run (`bin/poc up` needed approval again).
 
 ## Phase 3: groups and roles (§11 Phase 3)
 
@@ -314,6 +317,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P2.10 f7f05d8: Phase 2 gate; full suite 220/0; progress.md entry, plan §11 Phase 2 done; stack not restarted (approval).
 - 2026-12-18 P2.9 48963cb: dsync.activated, dsync.user.*, dsync.token.* through core/Dsync (D-96); DsyncPayloadsTest 5/5, PreviousAttributesTest 5/5; full suite 220/0.
 - 2026-12-18 P2.8 bc7b5c5: directory-managed memberships, 422 on delete, SCIM membership events from ScimUsers (D-95); DirectoryMembershipsTest 2/2, ScimProvisioningTest 4/4; full suite 207/209 (2 setup errors, passed on rerun).
 - 2026-12-17 P2.7b 0e58abf: SCIM deactivation and DELETE act on the directory user and membership, externalId not unique (D-94, live probe); ScimProvisioningTest 4/4, related SCIM, directory and membership tests 89/0.
