@@ -421,7 +421,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
     — Done by the owner's session on 18 Dec: `SDK_SET=latest bin/poc apps`, the seven suites green
     (exit 0, no failures), `bin/poc apps` back to pins; `RESULTS.md` 134/0/2 on both sets.
 - [x] **P4.5** `bin/poc emulator directory-sync` as a differential check (§10.4).
-  — COMMIT: D-103 (the suite seeds the emulator with DS1's data, skips the SCIM steps, reads the
+  — e4d6744: D-103 (the suite seeds the emulator with DS1's data, skips the SCIM steps, reads the
   seed's events from the Events API); emulator 1 passed, 5 failed, 1 skipped, each failure where the
   emulator differs from WorkOS's captures (relative cursors, no `/directories/{id}/users|groups`,
   user fields, `groups` in `dsync.user.created`); the stack 7/7 on 12.3.0 and 7/7 on 12.4.0 after
@@ -473,7 +473,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P4.5 COMMIT: directory-sync against the seeded emulator (D-103); emulator 1/5/1, each failure an emulator difference from WorkOS's captures; stack 7/7 on both SDK sets.
+- 2026-12-18 P4.5 e4d6744: directory-sync against the seeded emulator (D-103); emulator 1/5/1, each failure an emulator difference from WorkOS's captures; stack 7/7 on both SDK sets.
 - 2026-12-18 P4.4d d27fb61: `SDK_SET=latest bin/poc apps` needed approval; [owner] (needs-owner §19); next P4.5.
 
 - 2026-12-18 P4.4c 59d2a8c: env-c failure was stale app keys (bin/poc apps fixed it); pins 15 suites 134/0/2, latest 8 app-free suites 85/0/2; RESULTS.md regenerated; P4.4d added for the latest set's app-driven suites.
