@@ -21,18 +21,16 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
-- P7.4a (D-122): the API for P7.4b's page is in `dashboard.yaml` (`MigrationDirectory`,
-  `MigrationDirectoryList` with `skipped`; `getMigrationDirectory`, `patchMigrationDirectory`,
-  `sendMigrationDirectoryMessage`, `enterMigrationDirectoryToken`). `MigrationDirectoriesPage` in
-  `admin-ui/src/app/pages/migration/MigrationPages.tsx` is an interim list on it (name, status,
-  skipped); P7.4b replaces it, modelled on `MigrationSsoPage`/`ConnectionDetail` (statuses
-  `not_started`, `sent`, `url_changed` settable; `verified` only computed, its button must not
-  exist), with an "enter token" form posting `{value}` (422 field errors, 409, 503) and the
-  admin UI's NOT_CARRIED text already updated. `e2e/migration.spec.ts` does not touch the
-  Directories page yet; the rehearsal's stub is P7.5's. The Tokens tab still only generates. The
-  stack was not rebuilt or restarted in P7.3a–P7.4a (`mvn -q package -DskipTests`, then `bin/poc
-  ui`, before any e2e run; `mvn install` of P7.4a rebuilt the jar). The new table's changelog
-  (20261221) has not run on the database matrix: run it at the Phase 7 gate (P7.6).
+- P7.4b: the Migration → Directories page (`MigrationDirectoriesPage`, `DirectoryDetail`) is
+  checked by `admin-ui/e2e/migration-directories.spec.ts` on routed tracker answers (env-a has no
+  migration); in `bin/poc test directory-ui`, so `RESULTS.md`'s directory-ui count rises to 4 at
+  the next run. P7.5 should make the rehearsal's WorkOS stand-in serve a SCIM directory and extend
+  `e2e/migration.spec.ts` to open its row on the real server. `migration.spec.ts` only passes inside
+  `rehearse.sh` (a fresh env-m from `run.mjs prepare` and the stack started with
+  `TWERKOS_MIGRATION_BASE_URL` at the emulator); on the stack as left it fails at "Connect a WorkOS
+  environment". The stack now runs P7.4a's jar with this UI (`bin/poc ui` in this run). The
+  directory Tokens tab still only generates. The changelog 20261221 has not run on the database
+  matrix: run it at the Phase 7 gate (P7.6).
 - P7.3c (D-121): `ScimIdMapping.running(realmId, orgId)` says whether a job is running on this
   node (the tracker's `mapping_running`). The stub's SCIM ids are `Env.scimId(map)`.
 - P7.2 (D-118): `verified` is `Directories.verified(component)`: the directory's
@@ -45,10 +43,8 @@ Short facts a later run needs and the code does not say (newest first). Move any
   SCIM id until P7.3c's mapping (D-121); P7.4 counts them. An
   imported directory is `linked` with no token; since P7.3a its SCIM URL learns the IdP's WorkOS
   token while the migration's window is open. The stub's
-  fixtures append `dsync.*` events (adds, updates, member changes, deletes since P7.2). The admin UI's
-  Migration → Directories route (`DashboardMigration.directories`) still says "not available yet"
-  and pages `/directories` without `order=asc` (wrong on WorkOS's absolute cursors past one page):
-  P7.4. Skipped (non-SCIM) directories are `skipped` items with "not supported", for P7.4's list.
+  fixtures append `dsync.*` events (adds, updates, member changes, deletes since P7.2). Skipped
+  (non-SCIM) directories are `skipped` items with "not supported".
   The stack was not restarted; `target/keycloak-workos-compat.jar` is from P7.1's `mvn install`,
   packaged before the index-7 changeset: rebuild (`mvn -q package -DskipTests`) before a stack run.
   The database matrix (P3.1's note) passed 6/0 in this run, `migrationTablesWork` included.
@@ -848,7 +844,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
     the `scim/` package, directory, dashboard directory and migration tests with them 127/0. Full
     suite not run (no shared code touched). The lists' paging past one page is checked live, not in
     a container test (100 imported users would slow the suite).
-- [~] **P7.4** Tracker, checklist and Migration → Directories page (§7.5, §8.1). Check:
+- [x] **P7.4** Tracker, checklist and Migration → Directories page (§7.5, §8.1). Check:
   `TrackerCutoverTest`, admin UI e2e.
   Split in two: the server's tracker and checklist, then the admin UI page.
   - [x] **P7.4a** `WOS_MIGRATION_DIRECTORY` and `core/migration/DirectoryTracker` (as `SsoTracker`):
@@ -866,13 +862,21 @@ Short facts a later run needs and the code does not say (newest first). Move any
     `DashboardDirectoriesTest`, `DirectoryTokensTest`, `ImportTest`, `SyncTest`, `FallbackTest`,
     `ScimAuthTest`, `MigrationUnitTest` with it 42/0; full suite (`mvn install`, new changelog
     20261221) 267/0; admin UI `tsc -b` clean, Vitest 38/0. Database matrix not run.
-  - [~] **P7.4b** The Migration → Directories page on P7.4a's API (modelled on `MigrationSsoPage`:
+  - [x] **P7.4b** The Migration → Directories page on P7.4a's API (modelled on `MigrationSsoPage`:
     URLs, IdP change, token status and "enter token", status, contact, message, send, CSV). Check:
     `tsc -b`, Vitest, the migration e2e spec on the stack.
     — Approach: `MigrationDirectoriesPage` as `MigrationSsoPage` (figures, `MasterDetail`,
     `DirectoryDetail` with the stepper without `verified`, contact and note dialog, token form);
-    labels and the CSV as pure helpers in `migration.ts` with Vitest cases; the rehearsal spec
-    visits the page (the rehearsal has no directories until P7.5).
+    labels and the CSV as pure helpers in `migration.ts` with Vitest cases; a new e2e spec (the
+    rehearsal has no directories until P7.5).
+    — 79e846a: admin UI `tsc -b` clean, Vitest 41/0 (3 new: steps without `verified`, every label,
+    CSV quoting); on the restarted stack (`bin/poc ui`) the new `e2e/migration-directories.spec.ts`
+    2/2 (env-a's real tracker empty; the page on routed tracker answers: IdP change, both URLs,
+    token, message, contact PATCH, send, status, WorkOS's 422 under the token field then 201 and
+    the token never shown, the exact requests sent, verified without a stepper, the CSV) with
+    `directory-sync.spec.ts` 4/0; the spec added to `bin/poc test directory-ui`. The rehearsal spec
+    `migration.spec.ts` was not run as a check: it fails at its first step on the stack as left by an
+    earlier rehearsal (env-m already migrated); it needs `rehearse.sh` (P7.5). No server change.
 - [ ] **P7.5** Rehearsal additions (§11 Phase 7) in `stack/scripts/migration-rehearsal/`; a live
   check script under `stack/scripts/workos-live/` against the WorkOS test directories.
 - [ ] **P7.6** Phase 7 gate; `progress.md` entry.
@@ -887,6 +891,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P7.4b 79e846a: the Migration → Directories tracker page (IdP change, URLs, token and its entry, status without verified, contact, message, send, CSV, skipped); tsc clean, Vitest 41/0, e2e migration-directories 2/2 and directory-sync 2/2 on the stack; P7.4 done.
 - 2026-12-18 P7.4a 29fb014: P7.4 split in two; the directory tracker (WOS_MIGRATION_DIRECTORY, DirectoryTracker, migration routes incl. token entry, verified from the IdP's first request, two checklist warnings, D-122); TrackerCutoverTest 2/2, related 42/0, full suite 267/0.
 
 - 2026-12-18 P7.3c 003f154: imported users and groups take WorkOS's SCIM ids, by a job after WorkOS accepts the token and lazily on the IdP's requests with its own WorkOS token (D-121, live read probe); ScimIdMappingTest 2/2, related tests 127/0; P7.3 done.
