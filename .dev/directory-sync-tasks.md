@@ -21,11 +21,15 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P6.3c (D-116): on an Azure directory a create whose `externalId` names a SCIM user (not
+  `removed`) is a PUT to it (`ScimUsers.sameAzureUser`/`replacedByCreate`), so a test that wants a
+  second user on an Azure directory needs a new GUID. The stack still runs 2d758b0's jar: P6.5's
+  gate should rebuild it (`mvn -q package -DskipTests` in `extension/`, then `bin/poc ui`) before
+  `bin/poc test`. Next is P6.5 (P6.4 is the owner's, done but for the Entra SCIM Validator).
 - P6.3b (D-115): an Okta directory's `active: false` now removes the user (`removed`), so any
   test that deactivates and then reads a user back as `active: false` must use a generic or Azure
   directory. `okta-scim` is in `bin/poc test`'s defaults; `RESULTS.md` has no column for it until
-  the next full `bin/poc test` (or `report.mjs`) run. The stack runs 2d758b0's jar. Next is P6.3c
-  (Azure's create reactivating a deactivated `userName`).
+  the next full `bin/poc test` (or `report.mjs`) run.
 - P6.3a (D-114): run the Okta port from `conformance/` as `node --env-file=../local/conformance.env
   --test scim/okta-scim.test.mjs` (the stack) or with `../local/okta-scim-workos.env` (git-ignored,
   only `OKTA_SCIM_TARGET=workos`; rewrites `captures/dsync/workos-okta-scim-files.json`).
@@ -669,7 +673,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
     an Okta one (it failed 400 before, as the rule should); on the
     restarted stack Node `directory-sync` 7/7 on 12.3.0 and 7/7 on 12.4.0, e2e `directory-sync`
     2/2. Full suite not run (no shared code touched).
-- [ ] **P6.3** Okta's SCIM 2.0 test files ported to `conformance/scim/` (`node:test`).
+- [x] **P6.3** Okta's SCIM 2.0 test files ported to `conformance/scim/` (`node:test`).
   — In `local/okta-scim-files/` (`Okta-SCIM-20-SPEC-Test.json`, `Okta-SCIM-20-CRUD-Test.json`),
   fetched 18 Dec. The SCIMFiles/ index page now 404s; the files are still served by name.
   Split in three (D-114): the port and what its SPEC half found, then the two deactivation rules
@@ -702,13 +706,20 @@ Short facts a later run needs and the code does not say (newest first). Move any
     `scim/` package, `DirectoryUserFieldsTest`, `RoleMappingTest`, `DashboardDirectoriesTest` 93/0;
     on the restarted stack Okta SCIM OS1 and OS2 2/2 and Node `directory-sync` 7/7; admin UI
     `tsc -b` clean. `okta-scim` in `bin/poc test`'s defaults. Full suite not run (no shared code).
-  - [~] **P6.3c** An Azure directory's create naming a deactivated user's `userName` reactivates
+  - [x] **P6.3c** An Azure directory's create naming a deactivated user's `userName` reactivates
     that user (201, the same SCIM id, `active: true`), where a generic directory answers 409. Probe
     the body it keeps (the create's or the old one), the `directory_user_…` id and the events first.
     Check: a `ScimProvisioningTest` case, the Entra replays.
     — Approach: a live probe of the Azure test directory (`probe-dsync-azure-reactivation.mjs`: the
     body kept, ids, groups, events, case and a create while active), then `ScimUsers`' create on an
     Azure directory turns into a reactivating write of the deactivated user.
+    — e28c34a: D-116 from the probe (`captures/dsync/workos-azure-reactivation.json`): the match is
+    by `externalId`, not `userName` (a new `externalId` still 409s); the create is a PUT to the
+    user, 201 with its SCIM id and the create's body, a deactivated user reactivated as a new
+    directory user in its groups, an active one updated; `ScimProvisioningTest` 12/12 (new case
+    fails with the rule off: 409, checked; the Entra replays green); the `scim/` package,
+    `DirectoryUserFieldsTest`, `RoleMappingTest`, `DashboardDirectoriesTest`, `DsyncPayloadsTest`,
+    `DirectoryApiTest` 94/0. Full suite not run (no shared code); the stack not rebuilt.
 - [owner] **P6.4** Real Okta and Entra ID runs, and the Entra SCIM Validator, through the owner's
   tunnel (`needs-owner.md` §19). Needs Chrome with the owner signed in; not for an unattended run.
   — Run by the owner's session on 18 Dec, evidence in
@@ -743,6 +754,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P6.3c e28c34a: an Azure create naming a user's externalId is a PUT to that user, 201 with its SCIM id, reactivating or updating it (D-116, live probe); ScimProvisioningTest 12/12, SCIM and directory tests 94/0; P6.3 done.
 - 2026-12-18 P6.3b 2d758b0: an Okta directory's deactivation removes the SCIM user as DELETE does, keep included (D-115, live probe of API and events); ScimProvisioningTest and DsyncPayloadsTest new cases, SCIM and directory tests 93/0; stack OS1/OS2 2/2, directory-sync 7/7; okta-scim in the default suites.
 - 2026-12-18 P6.3a 4b031c1: P6.3 split in three; Okta's SPEC and CRUD files ported (conformance/scim/okta-scim.test.mjs), WorkOS 2/2; stack fixed for plain JSON writes, list schemas, WorkOS's 401 body (D-114), SPEC passes, CRUD waits for the Okta deactivation rule (P6.3b); SCIM and directory tests 93/0, Node directory-sync 7/7.
 - 2026-12-18 P6.2c 74b5ff3: Okta directories take only `00u` + 17 letters or digits as externalId, Okta and Azure refuse a missing one (D-113, live probe); ScimProvisioningTest new case, SCIM and directory tests 85/0; Node directory-sync 7/7 on both sets, e2e 2/2; P6.2 done.
