@@ -303,7 +303,11 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `DashboardAuthorizationTest`, `ScimProviderOrderTest`, `DirectoryCleanupTest`, `ScimRoutingTest`,
   `ScimIdsTest`, `ScimAuthTest`, `DirectoryTokensTest` with them: 51/0. Full suite not run (no shared
   code touched).
-- [ ] **P3.4** `dsync.group.*` events. Check: `DsyncPayloadsTest` cases.
+- [x] **P3.4** `dsync.group.*` events. Check: `DsyncPayloadsTest` cases.
+  — f29a2bd: D-100 from a live probe (`captures/dsync/workos-group-events.json`: one event per real
+  change, no removals for a deactivated or deleted member or a deleted group, `user_added` after a
+  reactivation, `idp_id` fixed through renames); `DsyncPayloadsTest` 9/9 (3 fail with the member
+  events and the `idp_id` rule removed, checked); full suite (`mvn install`) 234/0.
 - [ ] **P3.5** Phase 3 gate: full extension suite; `progress.md` entry.
 
 ## Phase 4: WorkOS API (§11 Phase 4)
@@ -361,6 +365,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P3.4 f29a2bd: dsync.group.* events following a live WorkOS probe (D-100); DsyncPayloadsTest 9/9; full suite 234/0.
 - 2026-12-18 P3.3 5af449d: roles from directory group mappings, decided once the directory maps a group (D-99); RoleMappingTest 6/6, ScimGroupsTest 4/4 with token claims, related tests 51/0.
 - 2026-12-18 P3.2 9ab3e25: SCIM groups from TwerkOS's directory groups with WorkOS's rules (D-98, live probe); ScimGroupsTest 3/3, related SCIM tests 57/0.
 - 2026-12-18 P3.1 775e4d6: WOS_DIRECTORY_GROUP and _MEMBER with cleanup (D-97); DirectoryCleanupTest 3/3; full suite 220/0; matrix schema case green, migrationTablesWork failing on host forwarding (open).
