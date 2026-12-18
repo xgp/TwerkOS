@@ -21,6 +21,19 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P3.1 (D-97): groups are `WosDirectoryGroupEntity`, members `WosDirectoryGroupMemberEntity`
+  (composite key `Key(groupId, directoryUserId)`, with `REALM_ID`). Duplicate `displayName` and
+  `externalId` are P3.2's decision (no unique index); probe WorkOS with the generic directory's
+  token before choosing. `RAW` on a group excludes `members`. P3.2 should add group and member rows
+  to `DirectoryCleanupTest`'s cases and assert them gone once a reader exists.
+- P3.1, database matrix: `AbstractDbCompatibilityTest.migrationTablesWork` failed on all three
+  vendors in two full matrix runs (`PUT migration/source` → 400 `source_unreachable`, "could not be
+  read with this key (404)": something other than the stub, which serves `/organizations`,
+  answered on the forwarded host port), and passed twice on Postgres alone. One run also failed
+  in setup at Testcontainers' port-forwarding sshd ("Premature connection close"). The migration
+  path is untouched since P2.1's 6/0; this looks like the host forwarding, not the schema. Not
+  resolved: a run that can make a baseline worktree (needed approval here) should run the matrix
+  on `f670aa2` to confirm, and fix the harness if it fails there too.
 - P2.9 (D-96): `core/Dsync` has the directory user's API JSON (`userJson`, §6 order) for P4, and
   `reportUser(orgId, before, after)` decides the one user event of a write; P3.4's group events
   should follow the same snapshot-and-compare way (`dsync.group.updated` also has
@@ -254,10 +267,11 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 ## Phase 3: groups and roles (§11 Phase 3)
 
-- [~] **P3.1** `WOS_DIRECTORY_GROUP` and `_MEMBER` (§5.4), changelog, cleanup.
-  Approach: as P2.1; new changelog file; the member table gains `REALM_ID` (the realm removal
-  deletes every listed entity by it) and a composite key; cleanup removes members before groups
-  and directory users. Check: `DirectoryCleanupTest`, the database matrix.
+- [x] **P3.1** `WOS_DIRECTORY_GROUP` and `_MEMBER` (§5.4), changelog, cleanup.
+  — 775e4d6: D-97 (members carry `REALM_ID`; only the SCIM id unique); `DirectoryCleanupTest` 3/3
+  (2 fail with the group queries' fields misnamed, checked); full suite (`mvn install`) 220/0;
+  database matrix: the schema case passed on Postgres, MySQL and MariaDB in every run, but
+  `migrationTablesWork` failed in full matrix runs with `source_unreachable (404)` (see notes).
 - [ ] **P3.2** The six group methods served from TwerkOS's groups (D-1): ids, members (one per
   PATCH, pathless renames), filters, paging, 204 on PATCH. Check: `ScimGroupsTest`.
 - [ ] **P3.3** Role mappings and recomputation (§5.4): priority, multiple roles, default role.
@@ -320,6 +334,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P3.1 775e4d6: WOS_DIRECTORY_GROUP and _MEMBER with cleanup (D-97); DirectoryCleanupTest 3/3; full suite 220/0; matrix schema case green, migrationTablesWork failing on host forwarding (open).
 - 2026-12-18 P2.10 f7f05d8: Phase 2 gate; full suite 220/0; progress.md entry, plan §11 Phase 2 done; stack not restarted (approval).
 - 2026-12-18 P2.9 48963cb: dsync.activated, dsync.user.*, dsync.token.* through core/Dsync (D-96); DsyncPayloadsTest 5/5, PreviousAttributesTest 5/5; full suite 220/0.
 - 2026-12-18 P2.8 bc7b5c5: directory-managed memberships, 422 on delete, SCIM membership events from ScimUsers (D-95); DirectoryMembershipsTest 2/2, ScimProvisioningTest 4/4; full suite 207/209 (2 setup errors, passed on rerun).
