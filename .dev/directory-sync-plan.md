@@ -813,6 +813,9 @@ rewrite to Phase Two's path (D-84). Still to check on the stack after its next r
 
 ### Phase 2: directories and users
 
+**Done 18 Dec 2026** (`progress.md`, Directory Sync; D-86 to D-96). Not yet checked on the stack:
+see `progress.md`.
+
 - Component keys, tokens, `verifyPermissions`, states, `WOS_DIRECTORY_USER`, id translation, `RAW`
   and `ScimPatch`, the write table of §5.3.3, `directory_managed` memberships, D-3.
 - `dsync.activated`, `dsync.user.*`, `dsync.token.*`.

@@ -391,3 +391,30 @@ provider: twerkos` in the log, and a create and delete through `https://env-a.lo
 
 **Left for later phases:** the `external_key` segment is untested until P2.2 writes the rows. An
 unknown segment answers Keycloak's plain 404, not a SCIM error body (P2.5 or P6).
+
+## Phase 2: directories and users
+
+| Task | Built | Tests (container unless marked) | Decisions |
+|---|---|---|---|
+| P2.1 | `WOS_DIRECTORY_USER` and `jpa-changelog-workos-20261217.xml`, listed in `WorkOSEntityProvider`; rows removed with their realm, organization and user | `DirectoryCleanupTest` (3); the database matrix (Postgres, MySQL, MariaDB) 6/0 | D-86 |
+| P2.2 | `core/Directories`: the `workos.directory.*` keys on the SCIM component, filled after the first authenticated request (id, `external_key`, name, type with the Okta `User-Agent` rule, state, times); `WOS_ID_MAP` kinds `directory` and `directory_key`; `unlinked` → `validating` → `linked`; `POST`/`GET /dashboard/organizations/{id}/directory`, `GET /dashboard/directories/{id}`; 401 instead of Phase Two's 500 before the first token | `DirectoriesTest` (5), `DirectoriesUnitTest` (5, unit), `DashboardDirectoriesTest` (3), `DashboardContractTest`, `SupportViewerWritesTest` | D-87, D-88 |
+| P2.3 | Directory tokens: WorkOS's `se_` format and 3-character suffix, Phase Two's Argon2id encoder, at most two, revoke; checked in `verifyPermissions` before Phase Two's credential; dashboard token routes | `DirectoryTokensTest` (2), `ScimAuthTest` (4: wrong, revoked, disabled, other environment and organization) | D-89 |
+| P2.4 | `scim/ScimPatch`: RFC 7644 PATCH on the IdP's `RAW`, with Okta's and Entra ID's formats (case-insensitive `op`, pathless values, `"True"`/`"False"`, URN paths, value filters) | `ScimPatchTest` (12, unit) on the captured requests | D-90 |
+| P2.5 | `scim/ScimIds`: `scim_user_…`/`directory_user_…` minted and translated both ways; `meta` and `Location` rebuilt | `ScimIdsTest` (4): no SCIM response carries a Keycloak ID | D-91 |
+| P2.6 | Directory user fields from `RAW` in WorkOS's order: email, names, `idp_id`, `custom_attributes` through environment and per-directory mappings, deprecated fields empty | `DirectoryUserFieldsTest` (9) against WorkOS's captured answers | D-92 |
+| P2.7 | `scim/ScimUsers`: `RAW` on create, PUT and PATCH; the PATCH split (Metatavu sees only what it stores, never `active`); `externalId eq` from `IDP_ID`; the azure GUID rule; D-3 on `active:false` and `DELETE` (row deleted or `inactive`, membership deactivated, the organization's sessions revoked); a new `directory_user_…` id after a delete | `ScimProvisioningTest` (4) replaying Okta's and Entra ID's captured requests; a live probe against WorkOS (`probe-dsync-lifecycle.mjs`) | D-93, D-94 |
+| P2.8 | Directory-managed memberships (`workos.directory_managed`, `workos.directory_id`), 422 `organization_membership_directory_managed` on delete; SCIM membership events from `ScimUsers`, not the listener | `DirectoryMembershipsTest` (2) | D-95 |
+| P2.9 | `core/Dsync`: `dsync.activated`, `dsync.user.created/updated/deleted` (one per write, by what the API shows, with `previous_attributes`), `dsync.token.*` (Events API only); monotonic event ids | `DsyncPayloadsTest` (5), `PreviousAttributesTest` (5), `IdsTest` (5) | D-96 |
+
+Gate (P2.10): the full extension suite (`mvn install`): **220 passed, 0 failed**, in 17.5 minutes,
+on the first run (the database matrix included). P2.8's setup error in `DirectoryMembershipsTest`
+did not recur.
+
+**Left for later phases:** groups still name members by Keycloak ID and come from Phase Two's
+server (P3.2); `roles`/`role` in the user payloads are the membership's until P3.3. Nothing reads
+directory users through the WorkOS API yet, so the new id after a delete and the row cleanup are
+asserted only from P4.1 (`DirectoryCleanupTest`). `dsync.deleted` has no webhook sample (P4.1).
+
+**Still not verified on the stack.** `bin/poc up` needed approval in this run too, so nothing from
+P1.3 onward has run on the stack's server; Phase 1's checks above still apply, plus a directory
+made through the dashboard, a token, and a create and DELETE through WorkOS's SCIM URL.
