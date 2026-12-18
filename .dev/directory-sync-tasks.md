@@ -468,7 +468,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
     directory), the page's header and details card, the Users tab (search, state, group filter), the
     Groups tab (members link to the Users tab filtered to the group, mapped role read-only), the
     directory user page (profile, user link, groups, custom attributes, SCIM record).
-    — COMMIT: `user_count`/`group_count` on the dashboard directory; `DashboardDirectoriesTest` 6/6,
+    — fc3ad5a: `user_count`/`group_count` on the dashboard directory; `DashboardDirectoriesTest` 6/6,
     `DashboardContractTest` 1/1; admin UI `tsc -b` clean, Vitest 32/0 (`directory.test.ts` 3 new);
     on the restarted stack (`bin/poc ui`), `e2e/directory-sync.spec.ts` 1/1 (set up, SCIM users and a
     group, both tabs, the group filter, the directory user, the card's counts), `organizations` and
@@ -516,7 +516,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P5.2a COMMIT: P5.2 split in three; Features card, directory page, Users and Groups tabs, directory user page; user and group counts on the API; e2e directory-sync 1/1.
+- 2026-12-18 P5.2a fc3ad5a: P5.2 split in three; Features card, directory page, Users and Groups tabs, directory user page; user and group counts on the API; e2e directory-sync 1/1.
 - 2026-12-18 P5.1 92fab52: dashboard directory PATCH/DELETE, users and groups lists, user detail, Directory Sync settings (D-104); DashboardDirectoriesTest 6/6, related tests 58/0.
 - 2026-12-18 P4.6 be879f4: Phase 4 gate; full suite 243/0; Node suites on pins green (134/0/2); progress.md entry, plan §11 Phase 4 done.
 - 2026-12-18 P4.5 e4d6744: directory-sync against the seeded emulator (D-103); emulator 1/5/1, each failure an emulator difference from WorkOS's captures; stack 7/7 on both SDK sets.
