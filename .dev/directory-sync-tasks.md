@@ -27,7 +27,10 @@ Short facts a later run needs and the code does not say (newest first). Move any
   sign-in works with issuer validation on") failed on the pinned SDK set (the account page at
   `localhost:3004/account` lacked the email); the run summary's latest set showed 127/0. Not
   investigated: P4.4 should rerun it (it may need `bin/poc apps`) and find whether this server
-  broke it. A SCIM create and delete through the stack's URL is still unchecked.
+  broke it. A SCIM create and delete through the stack's URL is still unchecked. The suite runs
+  rewrote files under `conformance/evidence/` and they were left uncommitted (discarding them
+  needed approval): they are partial-run output, not unfinished work. P4.4 regenerates them with
+  the full suites and commits them.
 - P4.2 (D-102): `core/DsyncApi` serves `/directories/{id}/users|groups[/{id}]` (in
   `DirectoriesResource`) and the deprecated `/directory_users|groups[/{id}]`
   (`resource/DeprecatedDsyncResource`, mounted twice). The Node SDK's `directorySync.listUsers`,
@@ -339,7 +342,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   back through `/directory_users/{id}` and `/directory_groups/{id}`; the environment case has no API
   left to ask, log check only), `KeysetTest` 8/8; full suite (`mvn install`) 243/0.
 - [x] **P4.3** Flip the 501 checks (`WorkOSApiTest.unsupportedOperationsSaySo` and §10.4's list).
-  — COMMIT: Node R4 and Python K3 now expect WorkOS's 404 `entity_not_found` (`Directory not found:
+  — 42655f4: Node R4 and Python K3 now expect WorkOS's 404 `entity_not_found` (`Directory not found:
   'directory_x'.`) for an unknown directory; `/sync` and the portal's `dsync` intent stay 501 (§6,
   P5.4); `WorkOSApiTest` and `roles.test.mjs` already had only those. On the restarted stack:
   `bin/poc test environments` 7/8 (R4 passes; env-c hosted sign-in fails, unrelated, see notes),
@@ -392,7 +395,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P4.3 COMMIT: 501 checks flipped to WorkOS's 404 for an unknown directory (Node R4, Python K3); stack restarted; environments 7/8 (env-c sign-in, unrelated), python 6/6.
+- 2026-12-18 P4.3 42655f4: 501 checks flipped to WorkOS's 404 for an unknown directory (Node R4, Python K3); stack restarted; environments 7/8 (env-c sign-in, unrelated), python 6/6.
 - 2026-12-18 P4.2 5d4a7fc: directory users and groups, current and deprecated routes, from a live probe (D-102); DirectoryApiTest 4/4, DirectoryCleanupTest 3/3; full suite 243/0.
 - 2026-12-18 P4.1 6414506: GET/DELETE /directories with WorkOS's absolute cursors from a live probe (D-101), dsync.deleted, members kept unmanaged; DirectoryApiTest 3/3; full suite 240/0.
 - 2026-12-18 P3.5 f04a5bd: Phase 3 gate; full suite 234/0; progress.md entry, plan §11 Phase 3 done; stack not restarted (approval).
