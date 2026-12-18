@@ -1936,3 +1936,39 @@ unknown keys). On WorkOS's URL, `WorkOSScimResource` reads group bodies as JSON 
 session attribute for `ScimGroups`. On Phase Two's URL only `displayName` and `members` arrive: a
 group created there has no `externalId` (its `idp_id` is its name, as Okta's), and a PUT there
 keeps the stored one. Upstream change for §12: `additionalProperties` on `Group`, as `User` has.
+
+## D-99 Roles from directory groups: decided by the directory only once it maps a group
+
+Directory Sync P3.3 (plan §5.4). WorkOS's group-to-role mapping is set in its dashboard and has no
+API, so it could not be probed; the rules below take the plan's account of WorkOS (§4.4: the
+highest-priority mapped role, all of them with multiple roles, the default role otherwise) and
+choose where it is silent. `needs-owner.md` §19 asks the owner to check them on WorkOS.
+
+- **A directory decides roles only once it maps a group.** Until then, roles of its memberships are
+  the API's and the admin UI's, as for any membership, and group writes leave them alone. Mapping
+  the first group recomputes every directory user of the directory, so users in no mapped group go
+  to the default role. Clearing the last mapping leaves the roles as they are. (Alternative not
+  taken: always enforce, which would reset to the default role every role an application set on a
+  directory-managed membership of a directory that never used role assignment.)
+- **When roles are recomputed:** a SCIM group write that adds or removes members of a mapped group
+  (for those members), the deletion of a mapped group (for its members), a mapping change through
+  the admin UI (for the group's members, or every directory user on the first mapping), and every
+  SCIM user write (create, PUT, PATCH, a create after `DELETE`), whose one membership event
+  reports the result. A `DELETE`d user is not recomputed: its membership is inactive and it has
+  left its groups; a create after it starts with none, so the default role.
+- **Not recomputed on their own:** a change of the priority list, of multiple roles, or of the
+  default role; the next recomputation of each member applies it. Turning multiple roles off
+  already keeps each membership's highest-priority role (D-59), which is what a recomputation
+  gives. A role deleted after it was mapped no longer counts; its holders moved to the default role
+  with its deletion.
+- **The API may still set a role** on a directory-managed membership; the next recomputation
+  replaces it while the directory maps groups.
+- **Events:** one `organization_membership.updated` per changed membership. No `dsync.user.updated`
+  for a role change alone (P3.4 may revisit with `dsync.group.*`).
+- **The mapping is TwerkOS's**: `ROLE_SLUG` on the group row, not part of `RAW`; it does not move the
+  group's `updated_at` (D-98: that follows the IdP's writes). A mapped slug must be an environment
+  role or a role of the organization.
+- **Admin UI routes now** (plan §8.2, P5.1's list): `GET /dashboard/directories/{id}/groups`
+  (every group with its mapping and member count, not paged yet) and `PUT …/groups/{groupId}/role`
+  (`{role_slug}` or `null`; `manage_identity_providers`, D-5), so the mapping can be set and tested
+  before Phase 5.

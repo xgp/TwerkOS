@@ -2179,6 +2179,92 @@ paths:
                   value: { type: string, description: "se_ then 25 letters and digits, as WorkOS's" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+  /dashboard/directories/{id}/groups:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: The directory's directory_… id
+        schema: { type: string }
+    get:
+      operationId: listDirectoryGroups
+      summary: The directory's groups, oldest first, with their mapped roles
+      description: view_identity_providers. Every group (not paged yet).
+      responses:
+        "200":
+          description: Groups
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, data]
+                properties:
+                  object: { type: string, const: list }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        [object, id, directory_id, idp_id, name, role_slug, members, created_at, updated_at]
+                      properties:
+                        object: { type: string, const: directory_group }
+                        id: { type: string, description: "directory_group_…" }
+                        directory_id: { type: string }
+                        idp_id: { type: [string, "null"] }
+                        name: { type: [string, "null"] }
+                        role_slug: { type: [string, "null"] }
+                        members: { type: integer }
+                        created_at: { type: string }
+                        updated_at: { type: string }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /dashboard/directories/{id}/groups/{groupId}/role:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: The directory's directory_… id
+        schema: { type: string }
+      - name: groupId
+        in: path
+        required: true
+        description: The group's directory_group_… id
+        schema: { type: string }
+    put:
+      operationId: mapDirectoryGroupRole
+      summary: Map a directory group to a role, or to none
+      description: >-
+        manage_identity_providers. Once the directory maps any group, it decides the roles of the
+        memberships it manages: the highest-priority mapped role of the user's groups (all of them
+        with multiple roles), else the default role. Mapping the first group recomputes every
+        directory user; clearing the last mapping leaves roles as they are. Each changed membership
+        emits organization_membership.updated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role_slug]
+              properties:
+                role_slug:
+                  type: [string, "null"]
+                  description: An environment role or a role of the organization; null for none
+      responses:
+        "200":
+          description: The group's mapping
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, group_id, name, role_slug, memberships_updated]
+                properties:
+                  object: { type: string, const: directory_group_role }
+                  group_id: { type: string }
+                  name: { type: [string, "null"] }
+                  role_slug: { type: [string, "null"] }
+                  memberships_updated: { type: integer }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
   /dashboard/directories/{id}/tokens/{tokenId}:
     parameters:
       - name: id

@@ -41,7 +41,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
     `DashboardError`, `DashboardCall` for error mapping, rollback and admin events; one class per
     area: `DashboardOrganizations`, `DashboardInvitations`, `DashboardUsers`, `DashboardApplications`,
     `DashboardApiKeys`, `DashboardBranding`, `DashboardEvents`, `DashboardWebhooks`,
-    `DashboardConnections`, `DashboardDirectories` (Directory Sync's `directories/{id}` and its tokens; creation is
+    `DashboardConnections`, `DashboardDirectories` (Directory Sync's `directories/{id}`, its tokens, its groups and their role
+    mappings; creation is
     `organizations/{id}/directory` in `DashboardOrganizations`), `DashboardEmails`, `DashboardAdminPortal`, `DashboardTeam` (the master
     realm's `team/…`), `DashboardAuthorization`
     and `DashboardAuthentication`, which extends it (mounted with `@Path("")`: roles, permissions,
@@ -66,7 +67,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   their custom attribute mappings; states and transitions, `dsync-inactive-users`, D-94),
   `DirectoryGroups` (the rows of `WOS_DIRECTORY_GROUP` and `_MEMBER`: ids, `IDP_ID` from
   `externalId` or the name, the `externalId` uniqueness of D-98, members that move with a
-  reactivated directory user and leave with a deleted one), `DirectoryUserFields` (pure: a directory user's WorkOS fields
+  reactivated directory user and leave with a deleted one; the admin UI's group list),
+  `DirectoryRoles` (roles from group-to-role mappings: the resolver, and recomputation of
+  directory-managed memberships once the directory maps a group, D-99), `DirectoryUserFields` (pure: a directory user's WorkOS fields
   and `custom_attributes` from `RAW`, the `dsync-custom-attributes` mappings, D-92), `Dsync`
   (Directory Sync's events: `dsync.activated`, `dsync.user.*` with `previous_attributes`, one per
   SCIM write by what the API shows, `dsync.token.*` on the Events API only; the directory user's API
@@ -185,7 +188,8 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   state, type, key and request-time rules), `scim/ScimPatchTest` (PATCH on `RAW`, fixtures read
   from `../.dev/captures/dsync/`), `core/DirectoryUserFieldsTest` (`RAW` → fields and
   `custom_attributes`, against WorkOS's captured answers; mappings and overrides),
-  `core/PreviousAttributesTest` (`previous_attributes` of `dsync.user.updated`, D-96).
+  `core/PreviousAttributesTest` (`previous_attributes` of `dsync.user.updated`, D-96),
+  `core/RoleMappingTest` (roles from mapped groups: priority, multiple roles, default role, D-99).
 - Migration container tests (`migration/`): `BcryptImportTest` (keycloak-bcrypt, Phase 0.1),
   `FoundationsTest`, `ImportTest`, `SyncTest`, `FallbackTest`, `SamlLegacyAcsTest`,
   `TrackerCutoverTest`, on `support/WorkOSStub` (a WorkOS API stand-in following the live behaviour of
@@ -220,7 +224,9 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   D-97; a removed user's group membership gone through SCIM), `ScimGroupsTest` (Okta's and Entra
   ID's captured group requests; WorkOS's rules of D-98: names repeat, `externalId` 409, unknown
   members dropped, filters, paging, attribute selection, 204, PUT, DELETE, deactivated and deleted
-  members; isolation; Phase Two's URL), `ScimAuthTest` (tokens then Phase Two's
+  members; isolation; Phase Two's URL; group-to-role mappings of D-99 through the dashboard's
+  group routes: priority, multiple roles, default role, first and last mapping, membership events
+  and the access token's `role`/`roles`), `ScimAuthTest` (tokens then Phase Two's
   secret on both URLs: wrong, missing, revoked, disabled, other organization, other environment),
   `ScimIdsTest` (no user response carries a Keycloak ID; `meta` and `Location`; a SCIM id only in its
   own directory; a user without a row, and a Keycloak ID still accepted, D-91; the

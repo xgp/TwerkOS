@@ -38,6 +38,15 @@ public final class DirectoryGroups {
         .orElse(null);
   }
 
+  /** The organization's group with this {@code directory_group_…} id, or null. */
+  public WosDirectoryGroupEntity byId(String orgId, String id) {
+    if (orgId == null || id == null) return null;
+    WosDirectoryGroupEntity e = ctx.em.find(WosDirectoryGroupEntity.class, id);
+    return e != null && ctx.realm.getId().equals(e.getRealmId()) && orgId.equals(e.getOrgId())
+        ? e
+        : null;
+  }
+
   /**
    * The organization's groups, oldest first, as WorkOS lists them; {@code name}, {@code idpId} and
    * {@code scimId} narrow to exact matches when not null.
@@ -57,6 +66,28 @@ public final class DirectoryGroups {
         .setFirstResult(first)
         .setMaxResults(max)
         .getResultList();
+  }
+
+  /**
+   * The organization's groups for the admin UI, oldest first: ids, name, {@code idp_id}, the mapped
+   * role (plan §5.4) and the member count. Every group; P5.1 pages it.
+   */
+  public List<Map<String, Object>> view(String orgId) {
+    List<Map<String, Object>> out = new java.util.ArrayList<>();
+    for (WosDirectoryGroupEntity g : list(orgId, null, null, null, 0, Integer.MAX_VALUE)) {
+      Map<String, Object> j = new java.util.LinkedHashMap<>();
+      j.put("object", "directory_group");
+      j.put("id", g.getId());
+      j.put("directory_id", g.getDirectoryId());
+      j.put("idp_id", g.getIdpId());
+      j.put("name", g.getName());
+      j.put("role_slug", g.getRoleSlug());
+      j.put("members", members(g).size());
+      j.put("created_at", Json.iso(g.getCreatedAt()));
+      j.put("updated_at", Json.iso(g.getUpdatedAt()));
+      out.add(j);
+    }
+    return out;
   }
 
   /** How many groups {@link #list} would give without paging. */

@@ -2,17 +2,23 @@ package io.phasetwo.keycloak.workos.resource.dashboard;
 
 import io.phasetwo.keycloak.workos.core.Directories;
 import io.phasetwo.keycloak.workos.core.Directory;
+import io.phasetwo.keycloak.workos.core.DirectoryGroups;
+import io.phasetwo.keycloak.workos.core.DirectoryRoles;
 import io.phasetwo.keycloak.workos.util.Json;
 import io.phasetwo.keycloak.workos.util.WorkOSException;
 import io.phasetwo.service.model.OrganizationModel;
+import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import java.util.List;
+import java.util.Map;
 import org.keycloak.events.admin.OperationType;
 
 /**
@@ -93,6 +99,57 @@ public class DashboardDirectories {
           if (!dirs.revokeToken(o.getId(), tokenId))
             throw WorkOSException.notFound("Directory token", tokenId);
           return null;
+        });
+  }
+
+  /** The directory's groups, oldest first, with their mapped roles (not paged yet: P5.1). */
+  @GET
+  @Path("{id}/groups")
+  public Response groups(@PathParam("id") String id) {
+    perms.requireViewIdentityProviders();
+    return call.read(
+        () -> {
+          Directories dirs = new Directories(call.ctx);
+          OrganizationModel o = org(dirs, id);
+          return Json.obj()
+              .with("object", "list")
+              .with("data", new DirectoryGroups(call.ctx).view(o.getId()));
+        });
+  }
+
+  /**
+   * Maps a directory group to a role ({@code role_slug}), or to none ({@code null}): the members'
+   * roles follow (Directory Sync plan §5.4, D-99). 422 for a role the organization does not have.
+   */
+  @PUT
+  @Path("{id}/groups/{groupId}/role")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response mapGroupRole(
+      @PathParam("id") String id, @PathParam("groupId") String groupId, String raw) {
+    perms.requireManageIdentityProviders();
+    return call.write(
+        OperationType.UPDATE,
+        200,
+        () -> {
+          Directories dirs = new Directories(call.ctx);
+          OrganizationModel o = org(dirs, id);
+          Map<String, Object> b = call.body(raw);
+          Object slug = b.get("role_slug");
+          if (!b.containsKey("role_slug")
+              || (slug != null && !(slug instanceof String s && !s.isBlank())))
+            throw DashboardError.invalid(
+                List.of(
+                    new DashboardError.FieldError(
+                        "role_slug", "required", "Choose a role, or null for none")));
+          Map<String, Object> out;
+          try {
+            out = new DirectoryRoles(call.ctx).mapGroup(o, groupId, (String) slug);
+          } catch (DirectoryRoles.InvalidRole e) {
+            throw DashboardError.invalid(
+                List.of(new DashboardError.FieldError("role_slug", "invalid", e.getMessage())));
+          }
+          if (out == null) throw WorkOSException.notFound("Directory group", groupId);
+          return out;
         });
   }
 

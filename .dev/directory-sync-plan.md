@@ -414,6 +414,12 @@ Tables `WOS_DIRECTORY_GROUP` (`ID` = `directory_group_…`, `SCIM_ID` = `scim_gr
   allows multiple roles, else the default role. Roles are granted as today, through the Phase Two
   organization roles with the same name (`Members`), so tokens and `organization_membership.role`
   work unchanged. The directory user's `role`/`roles` are the same values.
+  P3.3 (D-99, `core/DirectoryRoles`): a directory decides roles only once it maps a group (the
+  first mapping recomputes every directory user; clearing the last leaves roles as they are), and
+  recomputes on member changes and deletes of mapped groups, mapping changes and every SCIM user
+  write; one `organization_membership.updated` per change. The mapping is set through
+  `PUT /dashboard/directories/{id}/groups/{groupId}/role`, built ahead of P5.1 with
+  `GET …/groups`.
 - **D-1 alternative**, if the owner chooses PR 544: drop the override and the tables, read groups
   from organization roles, show `directory_group_…` ids through `WOS_ID_MAP`, and hide TwerkOS's
   environment-role copies from SCIM (they are not among PR 544's hidden defaults). Role mapping is

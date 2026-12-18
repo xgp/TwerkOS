@@ -285,8 +285,12 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `DirectoryMembershipsTest`, `ScimIdsTest`, `ScimAuthTest`, `DirectoriesTest`,
   `DashboardDirectoriesTest`, `DirectoryTokensTest`, `ScimPatchTest`, `ScimRealmSetupTest`,
   `DashboardContractTest` 45/0. Full suite not run (no shared code touched).
-- [ ] **P3.3** Role mappings and recomputation (§5.4): priority, multiple roles, default role.
+- [~] **P3.3** Role mappings and recomputation (§5.4): priority, multiple roles, default role.
   Check: `RoleMappingTest` and token claims in `ScimGroupsTest`.
+  Approach: `core/DirectoryRoles` (pure resolver plus recomputation of directory-managed
+  memberships, only once the directory maps a group), hooked into `ScimGroups` member changes and
+  deletes and `ScimUsers` writes; the mapping set through `PUT /dashboard/directories/{id}/groups/
+  {groupId}/role` (P5.1's route, built now for the tests).
 - [ ] **P3.4** `dsync.group.*` events. Check: `DsyncPayloadsTest` cases.
 - [ ] **P3.5** Phase 3 gate: full extension suite; `progress.md` entry.
 

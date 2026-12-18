@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test;
  */
 class ScimGroupsTest extends AbstractDashboardTest {
   /** {@code orgId} is WorkOS's {@code org_…}; {@code p2OrgId} Phase Two's organization ID. */
-  record Dir(Env env, String orgId, String p2OrgId, String key, String token) {}
+  record Dir(Env env, String id, String orgId, String p2OrgId, String key, String token) {}
 
   @Test
   void oktasAndEntraIdsGroupRequestsAreAnsweredAsWorkOSAnswered() throws Exception {
@@ -278,7 +278,208 @@ class ScimGroupsTest extends AbstractDashboardTest {
     assertThat(made.path("externalId"), nullValue());
   }
 
+  /**
+   * Group-to-role mappings (plan §5.4, D-99): once the directory maps a group, its members hold the
+   * highest-priority mapped role, all of them with multiple roles, and members of no mapped group
+   * the default role; memberships, their events and the access token follow every change.
+   */
+  @Test
+  void groupRoleMappingsDecideTheMembersRoles() throws Exception {
+    Dir d = directory("generic scim v2.0");
+    String admin = getAdminAccessToken();
+    String realm = d.env().realm();
+    for (String slug : List.of("admin", "owner")) {
+      dashboard(admin, realm, "roles")
+          .body(Map.of("name", slug, "slug", slug))
+          .post()
+          .then()
+          .statusCode(201);
+    }
+    dashboard(admin, realm, "roles-priority")
+        .body(Map.of("slugs", List.of("owner", "admin", "member")))
+        .put()
+        .then()
+        .statusCode(200);
+    dashboard(admin, realm, "settings/roles")
+        .body(Map.of("multiple_roles", false))
+        .put()
+        .then()
+        .statusCode(200);
+    String t = tag();
+    String aliceEmail = "alice-" + t + "@example.com";
+    String alice = createUser(d, aliceEmail, "alice-" + t);
+    String bobEmail = "bob-" + t + "@example.com";
+    String bob = createUser(d, bobEmail, "bob-" + t);
+    String carolEmail = "carol-" + t + "@example.com";
+    createUser(d, carolEmail, "carol-" + t);
+
+    // no group mapped: roles are the API's, and group writes leave them alone
+    workos(
+            d.env(),
+            "user_management/organization_memberships/" + membership(d, carolEmail).get("id"))
+        .body(Map.of("role_slug", "admin"))
+        .put()
+        .then()
+        .statusCode(200);
+    String eng = createGroup(d, group("Engineers", "eng", alice), 201).path("id");
+    String ops = createGroup(d, group("Ops", "ops", alice, bob), 201).path("id");
+    assertThat(roleSlugs(d, carolEmail), contains("admin"));
+    assertThat(roleSlugs(d, aliceEmail), contains("member"));
+    List<Map<String, Object>> groups =
+        dashboard(admin, realm, "directories/" + d.id() + "/groups")
+            .get()
+            .then()
+            .statusCode(200)
+            .extract()
+            .path("data");
+    assertThat(groups.stream().map(g -> g.get("name")).toList(), contains("Engineers", "Ops"));
+    assertThat(groups.get(1).get("members"), is(2));
+    assertThat(groups.get(1).get("role_slug"), nullValue());
+    String engId = (String) groups.get(0).get("id");
+    String opsId = (String) groups.get(1).get("id");
+    assertThat(engId, startsWith("directory_group_"));
+
+    // the first mapping recomputes every directory user: carol, in no mapped group, gets the
+    // default role
+    Map<String, Object> mapped = mapRole(admin, d, opsId, "admin", 200);
+    assertThat(mapped.get("role_slug"), is("admin"));
+    assertThat(mapped.get("memberships_updated"), is(3));
+    assertThat(roleSlugs(d, aliceEmail), contains("admin"));
+    assertThat(roleSlugs(d, bobEmail), contains("admin"));
+    assertThat(roleSlugs(d, carolEmail), contains("member"));
+    // the change is reported on the membership
+    Object bobMembership = membership(d, bobEmail).get("id");
+    List<Object> bobRoles = new ArrayList<>();
+    for (Map<String, Object> e : membershipEvents(d)) {
+      if (bobMembership.equals(e.get("id"))) bobRoles.add(((Map<?, ?>) e.get("role")).get("slug"));
+    }
+    assertThat(bobRoles, hasItem("admin"));
+
+    // a higher-priority mapping wins for the members of both groups; only they change
+    assertThat(mapRole(admin, d, engId, "owner", 200).get("memberships_updated"), is(1));
+    assertThat(roleSlugs(d, aliceEmail), contains("owner"));
+    assertThat(roleSlugs(d, bobEmail), contains("admin"));
+    // the access token carries the mapped role
+    String clientId = application(d.env());
+    setPassword(d, aliceEmail);
+    Map<String, Object> claims = claims(passwordSignIn(d.env(), clientId, aliceEmail));
+    assertThat(claims.get("role"), is("owner"));
+    assertThat(claims.get("roles"), is(List.of("owner")));
+
+    // with multiple roles, every mapped role, highest first, from the next change on
+    dashboard(admin, realm, "settings/roles")
+        .body(Map.of("multiple_roles", true))
+        .put()
+        .then()
+        .statusCode(200);
+    patchGroup(d, ops, 204, op("remove", "members[value eq \"" + alice + "\"]", null));
+    assertThat(roleSlugs(d, aliceEmail), contains("owner"));
+    patchGroup(d, ops, 204, op("Add", "members", List.of(Map.of("value", alice))));
+    assertThat(roleSlugs(d, aliceEmail), contains("owner", "admin"));
+    claims = claims(passwordSignIn(d.env(), clientId, aliceEmail));
+    assertThat(claims.get("role"), is("owner"));
+    assertThat(claims.get("roles"), is(List.of("owner", "admin")));
+
+    // leaving the only mapped group gives the default role
+    patchGroup(d, ops, 204, op("remove", "members[value eq \"" + bob + "\"]", null));
+    assertThat(roleSlugs(d, bobEmail), contains("member"));
+    // a deleted group's role goes with it
+    scim(d, "Groups/" + eng).delete().then().statusCode(204);
+    assertThat(roleSlugs(d, aliceEmail), contains("admin"));
+    // a role mapping the directory no longer has a group for answers 404; an unknown role 422
+    mapRole(admin, d, engId, "owner", 404);
+    mapRole(admin, d, opsId, "no-such-role", 422);
+    dashboard(admin, realm, "directories/" + d.id() + "/groups/" + opsId + "/role")
+        .body(Map.of())
+        .put()
+        .then()
+        .statusCode(422);
+    // clearing the last mapping leaves the roles as they are, and the API decides again
+    assertThat(mapRole(admin, d, opsId, null, 200).get("memberships_updated"), is(0));
+    assertThat(roleSlugs(d, aliceEmail), contains("admin"));
+    patchGroup(d, ops, 204, op("remove", "members[value eq \"" + alice + "\"]", null));
+    assertThat(roleSlugs(d, aliceEmail), contains("admin"));
+    // another environment's group is not found
+    Dir other = directory("generic scim v2.0");
+    mapRole(getAdminAccessToken(), other, opsId, "member", 404);
+  }
+
   // helpers
+
+  private Map<String, Object> mapRole(
+      String admin, Dir d, String groupId, String slug, int status) {
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("role_slug", slug);
+    return read(
+        dashboard(admin, d.env().realm(), "directories/" + d.id() + "/groups/" + groupId + "/role")
+            .body(body)
+            .put(),
+        status);
+  }
+
+  /** The user's active membership in the directory's organization, through the WorkOS API. */
+  private Map<String, Object> membership(Dir d, String email) {
+    String userId =
+        workos(d.env(), "user_management/users")
+            .queryParam("email", email)
+            .get()
+            .then()
+            .statusCode(200)
+            .extract()
+            .path("data[0].id");
+    List<Map<String, Object>> data =
+        workos(d.env(), "user_management/organization_memberships")
+            .queryParam("organization_id", d.orgId())
+            .queryParam("user_id", userId)
+            .get()
+            .then()
+            .statusCode(200)
+            .extract()
+            .path("data");
+    assertThat(data.size(), is(1));
+    return data.get(0);
+  }
+
+  @SuppressWarnings("unchecked")
+  private List<String> roleSlugs(Dir d, String email) {
+    Map<String, Object> m = membership(d, email);
+    List<String> slugs =
+        ((List<Map<String, Object>>) m.get("roles"))
+            .stream().map(r -> (String) r.get("slug")).toList();
+    assertThat(((Map<String, Object>) m.get("role")).get("slug"), is(slugs.get(0)));
+    return slugs;
+  }
+
+  /** The organization's {@code organization_membership.updated} events' data, oldest first. */
+  private List<Map<String, Object>> membershipEvents(Dir d) {
+    return workos(d.env(), "events")
+        .queryParam("events", "organization_membership.updated")
+        .queryParam("organization_id", d.orgId())
+        .queryParam("limit", 100)
+        .get()
+        .then()
+        .statusCode(200)
+        .extract()
+        .path("data.data");
+  }
+
+  private void setPassword(Dir d, String email) {
+    String userId = (String) membership(d, email).get("user_id");
+    workos(d.env(), "user_management/users/" + userId)
+        .body(Map.of("password", USER_PASSWORD, "email_verified", true))
+        .put()
+        .then()
+        .statusCode(200);
+  }
+
+  private static Map<String, Object> claims(Response signIn) {
+    assertThat(signIn.asString(), signIn.statusCode(), is(200));
+    String jwt = signIn.path("access_token");
+    return Json.read(
+        new String(
+            java.util.Base64.getUrlDecoder().decode(jwt.split("\\.")[1]),
+            java.nio.charset.StandardCharsets.UTF_8));
+  }
 
   private Dir directory(String type) {
     Env env = environment();
@@ -313,7 +514,8 @@ class ScimGroupsTest extends AbstractDashboardTest {
         orgs.stream().filter(o -> name.equals(o.get("name"))).toList();
     assertThat(named.size(), is(1));
     String p2OrgId = (String) named.get(0).get("id");
-    return new Dir(env, orgId, p2OrgId, (String) d.get("external_key"), token);
+    return new Dir(
+        env, (String) d.get("id"), orgId, p2OrgId, (String) d.get("external_key"), token);
   }
 
   private static String base(Dir d) {

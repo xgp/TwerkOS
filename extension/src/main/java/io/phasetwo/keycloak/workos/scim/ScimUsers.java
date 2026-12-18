@@ -12,6 +12,7 @@ import fi.metatavu.keycloak.scim.server.organization.OrganizationScimContext;
 import fi.metatavu.keycloak.scim.server.organization.OrganizationScimServer;
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.Directories;
+import io.phasetwo.keycloak.workos.core.DirectoryRoles;
 import io.phasetwo.keycloak.workos.core.DirectoryUsers;
 import io.phasetwo.keycloak.workos.core.Dsync;
 import io.phasetwo.keycloak.workos.core.Members;
@@ -91,6 +92,8 @@ final class ScimUsers {
     UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), u.getId());
     Members members = new Members(ctx(ctx));
     boolean managed = members.manage(o, user, directoryId(ctx));
+    // an adopted member's roles become the directory's when it maps groups (plan §5.4)
+    managed |= mapRoles(ctx, u.getId());
     if (!wasMember) members.emitCreated(o, user);
     else if (managed) members.emitUpdated(o, user);
     lifecycle(ctx, u.getId(), raw);
@@ -119,6 +122,8 @@ final class ScimUsers {
     users(ctx).write(ctx.getOrganizationId(), userId, raw);
     Members members = new Members(ctx(ctx));
     boolean managed = members.manage(org(ctx), user, directoryId(ctx));
+    // the deleted directory user left its groups: the default role, when the directory maps groups
+    managed |= mapRoles(ctx, userId);
     boolean changed = members.setStatus(org(ctx), user, true);
     changed |= lifecycle(ctx, userId, raw);
     if (managed && !changed) members.emitUpdated(org(ctx), user);
@@ -163,9 +168,19 @@ final class ScimUsers {
     UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), userId);
     Members members = new Members(ctx(ctx));
     boolean managed = members.manage(org(ctx), user, directoryId(ctx));
+    managed |= mapRoles(ctx, userId);
     boolean changed = lifecycle(ctx, userId, raw);
     if (managed && !changed) members.emitUpdated(org(ctx), user);
     report(ctx, userId, before);
+  }
+
+  /**
+   * The membership's roles from the directory's group mappings (plan §5.4), before the write's one
+   * membership event, which reports them. Returns true when they changed.
+   */
+  private static boolean mapRoles(OrganizationScimContext ctx, String userId) {
+    return new DirectoryRoles(ctx(ctx))
+        .recompute(org(ctx), users(ctx).byUser(ctx.getOrganizationId(), userId));
   }
 
   /** The user's directory user as the WorkOS API showed it before a write (plan §5.7), or null. */

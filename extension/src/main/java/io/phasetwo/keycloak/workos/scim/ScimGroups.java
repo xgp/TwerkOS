@@ -13,6 +13,7 @@ import fi.metatavu.keycloak.scim.server.organization.OrganizationScimContext;
 import fi.metatavu.keycloak.scim.server.users.ScimManagedUsers;
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.DirectoryGroups;
+import io.phasetwo.keycloak.workos.core.DirectoryRoles;
 import io.phasetwo.keycloak.workos.core.DirectoryUsers;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryGroupEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
@@ -61,6 +62,7 @@ final class ScimGroups {
   private final String orgId;
   private final DirectoryGroups groups;
   private final DirectoryUsers users;
+  private final DirectoryRoles roles;
 
   ScimGroups(OrganizationScimContext ctx) {
     this.ctx = ctx;
@@ -68,6 +70,7 @@ final class ScimGroups {
     Ctx c = new Ctx(ctx.getSession(), ctx.getRealm());
     this.groups = new DirectoryGroups(c);
     this.users = new DirectoryUsers(c);
+    this.roles = new DirectoryRoles(c);
   }
 
   Response create(Group request) {
@@ -168,7 +171,7 @@ final class ScimGroups {
     Response refused = refuse(raw, g.getId());
     if (refused != null) return refused;
     groups.write(g, raw);
-    if (body.get(MEMBERS) != null) setMembers(g, resolve(body.get(MEMBERS)));
+    if (body.get(MEMBERS) != null) mapped(g, setMembers(g, resolve(body.get(MEMBERS))));
     return Response.ok(json(g, AttributeSelection.DEFAULT)).build();
   }
 
@@ -201,7 +204,7 @@ final class ScimGroups {
     Response refused = refuse(raw, g.getId());
     if (refused != null) return refused;
     if (!raw.equals(stored)) groups.write(g, raw);
-    setMembers(g, resolve(members));
+    mapped(g, setMembers(g, resolve(members)));
     if (!selection.isExplicit()) return Response.noContent().build();
     return Response.ok(json(g, selection)).build();
   }
@@ -209,20 +212,40 @@ final class ScimGroups {
   Response delete(String id) {
     WosDirectoryGroupEntity g = groups.byScimId(orgId, id);
     if (g == null) return notFound();
+    List<WosDirectoryUserEntity> members = g.getRoleSlug() == null ? List.of() : groups.members(g);
     groups.delete(g);
+    // its members lose the role it mapped to (plan §5.4)
+    roles.recomputeAndReport(org(), members);
     return Response.noContent().build();
   }
 
   // ---- members
 
+  /** The directory users a write added to a group and removed from it. */
+  record Changes(List<WosDirectoryUserEntity> added, List<WosDirectoryUserEntity> removed) {
+    List<WosDirectoryUserEntity> all() {
+      List<WosDirectoryUserEntity> out = new ArrayList<>(added);
+      out.addAll(removed);
+      return out;
+    }
+  }
+
   /** The group's members become exactly these directory users. */
-  private void setMembers(WosDirectoryGroupEntity g, List<WosDirectoryUserEntity> wanted) {
+  private Changes setMembers(WosDirectoryGroupEntity g, List<WosDirectoryUserEntity> wanted) {
     Set<String> keep = new LinkedHashSet<>();
     for (WosDirectoryUserEntity u : wanted) keep.add(u.getId());
+    List<WosDirectoryUserEntity> removed = new ArrayList<>();
     for (WosDirectoryUserEntity u : groups.members(g)) {
-      if (!keep.contains(u.getId())) groups.removeMember(g, u);
+      if (!keep.contains(u.getId()) && groups.removeMember(g, u)) removed.add(u);
     }
-    for (WosDirectoryUserEntity u : wanted) groups.addMember(g, u);
+    List<WosDirectoryUserEntity> added = new ArrayList<>();
+    for (WosDirectoryUserEntity u : wanted) if (groups.addMember(g, u)) added.add(u);
+    return new Changes(added, removed);
+  }
+
+  /** The members a write added or removed get the roles their groups now map to (plan §5.4). */
+  private void mapped(WosDirectoryGroupEntity g, Changes changes) {
+    if (g.getRoleSlug() != null) roles.recomputeAndReport(org(), changes.all());
   }
 
   /**

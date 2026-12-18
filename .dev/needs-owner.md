@@ -407,3 +407,13 @@ delete or fill roles such as `admin`.
   `phasetwo-keycloak:26.8.2` has 0.200 and 1.7.0.1; the newest builds (17 Dec 2026) have 0.205
   (26.8.2) and 0.207 (26.8.3), still with 1.7.0.1. [Default taken in P1.1: both Dockerfiles swap the
   two jars, pinned by SHA-256. When a release ships them, move the base digest and drop the swap.]
+- **How WorkOS applies group-to-role mappings** (P3.3, D-99). WorkOS's role assignment has no API,
+  so it was not probed, and the documentation could not be read from the unattended run. Three
+  questions for a WorkOS dashboard check on a test directory: (1) does a directory that maps no
+  group still set its users' roles (to the default role), or leave them to the API; (2) is a role
+  set through `PUT /user_management/organization_memberships/{id}` on a directory-managed
+  membership overwritten at the next group change, or refused; (3) does a mapping change alone
+  (no IdP request) update the memberships at once and emit `organization_membership.updated`, and
+  does it also emit `dsync.user.updated`. [Defaults taken in D-99: (1) left to the API until the
+  first mapping; (2) accepted, then overwritten at the next recomputation; (3) at once, with
+  `organization_membership.updated` only.]
