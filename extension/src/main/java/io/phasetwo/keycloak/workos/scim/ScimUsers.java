@@ -98,7 +98,10 @@ final class ScimUsers {
   Response create(OrganizationScimContext ctx, User request) {
     Map<String, Object> raw = raw(request);
     Response refused = refuse(ctx, raw, Write.CREATE, null);
-    if (refused == null) refused = taken(ctx, raw, null);
+    if (refused != null) return refused;
+    WosDirectoryUserEntity same = sameAzureUser(ctx, raw);
+    if (same != null) return replacedByCreate(ctx, same.getUserId(), request);
+    refused = taken(ctx, raw, null);
     if (refused != null) return refused;
     namedByEmail(ctx, request, raw);
     WosDirectoryUserEntity deleted = removedRow(ctx, request);
@@ -135,6 +138,39 @@ final class ScimUsers {
     lifecycle(ctx, u.getId(), raw);
     report(ctx, u.getId(), shown);
     return ScimIds.outbound(ctx, r);
+  }
+
+  /**
+   * On an {@code azure scim v2.0} directory, the SCIM user a create names by its {@code externalId}
+   * (Entra ID's object ID), active or deactivated, not deleted by the IdP; null elsewhere or when
+   * there is none. WorkOS answers such a create as a PUT to that user (D-116).
+   */
+  private static WosDirectoryUserEntity sameAzureUser(
+      OrganizationScimContext ctx, Map<String, Object> raw) {
+    if (!Directories.AZURE.equals(type(ctx)) || !(raw.get("externalId") instanceof String id))
+      return null;
+    for (WosDirectoryUserEntity e : users(ctx).byIdpId(ctx.getOrganizationId(), id)) {
+      if (!ScimIds.removed(e)) return e;
+    }
+    return null;
+  }
+
+  /**
+   * An Azure create for a user the directory has (D-116): the body replaces the user's as a PUT
+   * does, with a PUT's checks, events and reactivation (a deactivated user active again, with a new
+   * {@code directory_user_…} id, back in its groups), and WorkOS's 201 with the same SCIM id.
+   */
+  private Response replacedByCreate(OrganizationScimContext ctx, String userId, User request) {
+    request.setId(null);
+    Response r = replace(ctx, userId, request);
+    if (r.getStatus() != 200 || !(r.getEntity() instanceof User u)) return ScimIds.outbound(ctx, r);
+    // the location is rebuilt by ScimIds
+    Response created =
+        Response.status(Response.Status.CREATED)
+            .location(ctx.getServerBaseUri().resolve("Users/" + userId))
+            .entity(u)
+            .build();
+    return ScimIds.outbound(ctx, created);
   }
 
   /**
@@ -381,6 +417,11 @@ final class ScimUsers {
   }
 
   Response update(OrganizationScimContext ctx, String userId, User request) {
+    return ScimIds.outbound(ctx, replace(ctx, userId, request));
+  }
+
+  /** A PUT, its response not yet rewritten by {@link ScimIds#outbound}. */
+  private Response replace(OrganizationScimContext ctx, String userId, User request) {
     Map<String, Object> raw = raw(request);
     WosDirectoryUserEntity row = users(ctx).byUser(ctx.getOrganizationId(), userId);
     String scimId = row != null && row.getScimId() != null ? row.getScimId() : userId;
@@ -398,7 +439,7 @@ final class ScimUsers {
             ? phasetwo.findUser(ctx, userId)
             : phasetwo.updateUser(ctx, userId, request);
     if (r.getStatus() / 100 == 2) written(ctx, userId, raw);
-    return ScimIds.outbound(ctx, r);
+    return r;
   }
 
   /**

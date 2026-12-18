@@ -702,10 +702,13 @@ Short facts a later run needs and the code does not say (newest first). Move any
     `scim/` package, `DirectoryUserFieldsTest`, `RoleMappingTest`, `DashboardDirectoriesTest` 93/0;
     on the restarted stack Okta SCIM OS1 and OS2 2/2 and Node `directory-sync` 7/7; admin UI
     `tsc -b` clean. `okta-scim` in `bin/poc test`'s defaults. Full suite not run (no shared code).
-  - [ ] **P6.3c** An Azure directory's create naming a deactivated user's `userName` reactivates
+  - [~] **P6.3c** An Azure directory's create naming a deactivated user's `userName` reactivates
     that user (201, the same SCIM id, `active: true`), where a generic directory answers 409. Probe
     the body it keeps (the create's or the old one), the `directory_user_…` id and the events first.
     Check: a `ScimProvisioningTest` case, the Entra replays.
+    — Approach: a live probe of the Azure test directory (`probe-dsync-azure-reactivation.mjs`: the
+    body kept, ids, groups, events, case and a create while active), then `ScimUsers`' create on an
+    Azure directory turns into a reactivating write of the deactivated user.
 - [owner] **P6.4** Real Okta and Entra ID runs, and the Entra SCIM Validator, through the owner's
   tunnel (`needs-owner.md` §19). Needs Chrome with the owner signed in; not for an unattended run.
   — Run by the owner's session on 18 Dec, evidence in

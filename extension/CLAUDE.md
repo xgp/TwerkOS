@@ -141,7 +141,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   user (`workos.directory_adopted` on the membership, `workos.directory_org` on the user), D-112;
   `active` and `DELETE` act on the directory user's state and the
   membership (`Members.setStatus`), never the Keycloak user; D-3, D-93, D-94; an Okta directory's
-  deactivation removes the user as `DELETE` does, D-115; every write marks the
+  deactivation removes the user as `DELETE` does, D-115; an Azure directory's create naming a
+  user's `externalId` is a PUT to that user, answered 201, D-116; every write marks the
   membership `workos.directory_managed` (`Members.manage`) and `ScimUsers` emits its
   `organization_membership.*` events, which the listener leaves to it, D-95 (the admin UI's rows
   add the managing directory through `Members.dashboardJson`, D-106); and one `dsync.user.*`
@@ -290,7 +291,8 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   verified domain, refused otherwise, the profile left to its owner, a directory made again taking
   its members back; D-112; an Okta directory's `externalId` an Okta user ID and an Azure one's a
   GUID, missing refused, on create, PUT and PATCH; D-113; an Okta directory's deactivation by
-  PATCH or PUT a removal, `keep` included, and Okta's create after it new ids; D-115), `DirectoryMembershipsTest`
+  PATCH or PUT a removal, `keep` included, and Okta's create after it new ids; D-115; an Azure
+  create naming a user's `externalId` a PUT to it: reactivated in its groups, or updated; D-116), `DirectoryMembershipsTest`
   (`directory_managed` and the directory user's `custom_attributes` on the membership and its one
   `created` event, 422 `organization_membership_directory_managed` on delete, an API-made membership
   unchanged; D-95), `DsyncPayloadsTest` (`dsync.token.*`, `dsync.activated` once and first,

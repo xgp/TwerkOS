@@ -262,6 +262,96 @@ class ScimProvisioningTest extends AbstractDashboardTest {
   }
 
   /**
+   * An Azure directory's create naming an existing SCIM user by {@code externalId} is a PUT to that
+   * user ({@code workos-azure-reactivation.json}, D-116): 201 with the same SCIM id and the create's
+   * body. A deactivated user is reactivated, as a new directory user back in its groups; an active
+   * one updated. A create with a new {@code externalId} still meets the {@code userName} rule's 409.
+   */
+  @Test
+  void anAzureCreateNamingAUsersExternalIdReplacesThatUser() {
+    Dir d = directory("azure scim v2.0");
+    String guidA = "1a2b3c4d-0000-4000-a000-00000000000a";
+    String guidB = "1a2b3c4d-0000-4000-a000-00000000000b";
+    Response a = scim(d, "Users").body(user("azure-a@example.com", guidA)).post();
+    assertThat(a.asString(), a.statusCode(), is(201));
+    String id = a.path("id");
+    String userId = userId(d, "azure-a@example.com");
+    Response b = scim(d, "Users").body(user("azure-b@example.com", guidB)).post();
+    assertThat(b.asString(), b.statusCode(), is(201));
+    Response g =
+        scim(d, "Groups")
+            .body(
+                Map.of(
+                    "schemas",
+                    List.of("urn:ietf:params:scim:schemas:core:2.0:Group"),
+                    "displayName",
+                    "Azure group",
+                    "externalId",
+                    "1a2b3c4d-0000-4000-a000-0000000000ff",
+                    "members",
+                    List.of(Map.of("value", id), Map.of("value", (String) b.path("id")))))
+            .post();
+    assertThat(g.asString(), g.statusCode(), is(201));
+    String groupId = g.path("id");
+    String first = (String) directoryUser(d, guidA).get("id");
+
+    // Entra ID's deactivation
+    Response off = scim(d, "Users/" + id).body(patch(op("Replace", "active", "False"))).patch();
+    assertThat(off.asString(), off.statusCode(), is(200));
+    assertThat(membershipStatus(d, "azure-a@example.com"), is("inactive"));
+
+    // another externalId: the deactivated user's userName is taken, as on a generic directory
+    refused(
+        scim(d, "Users")
+            .body(user("azure-a@example.com", "1a2b3c4d-0000-4000-a000-0000000000aa"))
+            .post(),
+        409,
+        "uniqueness",
+        "Another user already exists with this username 'azure-a@example.com'");
+
+    // the same externalId, userName in another case, a new name: the user, reactivated
+    Map<String, Object> again =
+        with(user("AZURE-A@EXAMPLE.COM", guidA), "name", Map.of("givenName", "Second"));
+    Response back = scim(d, "Users").body(again).post();
+    assertThat(back.asString(), back.statusCode(), is(201));
+    assertThat(back.path("id"), is(id));
+    assertThat(back.header("Location"), endsWith("/Users/" + id));
+    assertThat(back.path("active"), is(true));
+    assertThat(back.path("userName"), is("AZURE-A@EXAMPLE.COM"));
+    assertThat(back.path("name.givenName"), is("Second"));
+    assertThat(userId(d, "azure-a@example.com"), is(userId));
+    assertThat(membershipStatus(d, "azure-a@example.com"), is("active"));
+    Map<String, Object> second = directoryUser(d, guidA);
+    assertThat(second.get("id"), not(is(first)));
+    assertThat(second.get("first_name"), is("Second"));
+    assertThat(scim(d, "Groups/" + groupId).get().path("members.value"), hasItem(id));
+    assertThat(byExternalId(d, guidA).path("Resources.id"), is(List.of(id)));
+
+    // while active, a create with its externalId and another userName: updated in place
+    Response renamed = scim(d, "Users").body(user("azure-c@example.com", guidA)).post();
+    assertThat(renamed.asString(), renamed.statusCode(), is(201));
+    assertThat(renamed.path("id"), is(id));
+    assertThat(renamed.path("userName"), is("azure-c@example.com"));
+    Map<String, Object> third = directoryUser(d, guidA);
+    assertThat(third.get("id"), is(second.get("id")));
+    assertThat(third.get("email"), is("azure-c@example.com"));
+    assertThat(scim(d, "Users").get().path("totalResults"), is(2));
+
+    // a create with active false for the deactivated user: it stays deactivated
+    scim(d, "Users/" + id)
+        .body(patch(op("Replace", "active", "False")))
+        .patch()
+        .then()
+        .statusCode(200);
+    Response stillOff =
+        scim(d, "Users").body(with(user("azure-c@example.com", guidA), "active", false)).post();
+    assertThat(stillOff.asString(), stillOff.statusCode(), is(201));
+    assertThat(stillOff.path("id"), is(id));
+    assertThat(stillOff.path("active"), is(false));
+    assertThat(membershipStatus(d, "azure-c@example.com"), is("inactive"));
+  }
+
+  /**
    * The IdP's own user ID as {@code externalId} ({@code workos-okta-external-id.json}, D-113): an
    * Okta directory takes only {@code 00u} and 17 letters or digits, an Azure one only a GUID, and
    * both refuse a write without one, on create, PUT and PATCH, with WorkOS's 400. A generic

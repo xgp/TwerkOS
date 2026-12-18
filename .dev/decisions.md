@@ -2527,7 +2527,7 @@ ways (pathless PATCH, PATCH `path: active`, PUT), and on the Okta directory with
 |---|---|---|---|
 | `GET /Users/{id}` | 200, `active: false` | 404 | 200, `active: false` |
 | `userName` / `externalId` filter | finds it | `totalResults` 0 | finds it |
-| create with the same `userName` | 409 `uniqueness` | 201, a new SCIM id | 201, **the same SCIM id**, active again |
+| create with the same `userName` (and `externalId`, D-116) | 409 `uniqueness` | 201, a new SCIM id | 201, **the same SCIM id**, active again |
 | PATCH `active: true` on the id | 200 | 404 | 200 |
 
 So D-94's table holds for generic directories only. On an Okta directory a deactivation removes
@@ -2579,3 +2579,40 @@ That is TwerkOS's `DELETE` (D-94's `removed`) in every point. Decisions:
   (`workos-user-lifecycle.json`, `workos-deactivated-reads.json`) show those rules. The Okta rules
   have their own case.
 - `okta-scim` is now in `bin/poc test`'s default suites.
+
+## D-116 An Azure directory's create naming a user's `externalId` is a PUT to that user
+
+P6.3c (Directory Sync plan §5.3.3). D-114's table said an Azure directory's create "with the same
+`userName`" as a deactivated user reactivates it. Its probe sent the same `externalId` too, so it
+could not tell the two apart. A second probe
+(`stack/scripts/workos-live/probe-dsync-azure-reactivation.mjs`,
+`captures/dsync/workos-azure-reactivation.json`) did, on the Azure test directory, with users A and
+B in a group and A deactivated by Entra ID's PATCH:
+
+- A create with A's `userName` and a **new** `externalId`: 409 `uniqueness`, the generic rule
+  (D-109). The same while A is active.
+- A create with A's `externalId` (its `userName` upper-cased, or with new names, title and a second
+  email): 201, A's SCIM id, `active: true`, and the create's body in full (the upper-cased
+  `userName`, the new names and emails). The API: a new `directory_user_…` id, back in A's group;
+  events `dsync.user.created` and `dsync.group.user_added`. That is a PUT with `active: true` on a
+  deleted directory user (D-94, D-100).
+- A create with A's `externalId` and **another** `userName` while A is active: 201, A's SCIM id, A
+  renamed; the same directory user, `dsync.user.updated` with `previous_attributes.email`.
+- A create with the `externalId` of deactivated B and a new `userName`: B reactivated under the new
+  name (same SCIM id, new directory user).
+- A create with `active: false` for deactivated A: 201, A's id, still deactivated, the body
+  replaced, no event.
+
+So the match is by `externalId` (Entra ID's object ID), not `userName`, and the create is answered
+as a PUT. Decisions:
+
+- `ScimUsers.create`: on an `azure scim v2.0` directory, after the request checks of D-108/D-113
+  and before the uniqueness check, a create whose `externalId` is the `IDP_ID` of a directory user
+  of the directory that the IdP has not deleted (`removed`) is a PUT to that user (`replace`: the
+  PUT's uniqueness, adoption and lifecycle rules and events), answered 201 with the user's SCIM id
+  and `Location`. With several such rows (possible from before this rule) the oldest is taken.
+- Generic directories keep D-94 (a duplicate `externalId` is a new user); an Okta directory's
+  deactivated user is `removed` (D-115), so its re-create is a new user, as WorkOS's probe showed.
+  Whether an Okta directory's create matching an **active** user's `externalId` also updates it is
+  unprobed.
+- D-114's table row for Azure reads "create with the same `userName` and `externalId`".
