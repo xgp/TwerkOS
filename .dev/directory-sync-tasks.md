@@ -612,6 +612,11 @@ Short facts a later run needs and the code does not say (newest first). Move any
     — Approach: the simulator drives only the demo directory and only while both its legs are the
     bundled fakes, but it sends to `PUBLIC_URL`'s `/scim/v2`; so the bridge runs with `PUBLIC_URL`
     at a forwarder that sends each request to the target directory.
+    — 0477a0f: D-111; stack (env-c, jar of d5a8181) 20/0 and 18/0 back to back (fixed run: every
+    step answered as WorkOS answered it, error bodies WorkOS's, one event per change; 15 s of churn
+    all 2xx; the API's users, groups and members the simulator's); WorkOS 10/0. Found: WorkOS
+    coalesces events; a second directory's users refused (P6.2b). `environments` 8/0 after env-c's
+    fixture user was restored. No extension code changed.
   - [ ] **P6.2b** A SCIM `POST /Users` whose `userName` or email already has a Keycloak user in the
     environment outside this directory (another directory's user, a deleted directory's, a user who
     signed up): WorkOS answers 201 (a new directory user), TwerkOS Metatavu's 409 (D-111). Probe
@@ -659,7 +664,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P6.2a COMMIT: P6.2 split; scim-bridge's IdP simulator (bridge unchanged, PUBLIC_URL at a forwarder) against env-c and WorkOS's test directory, every step answered alike, end state matched (D-111); WorkOS coalesces events; a second directory's users refused (P6.2b).
+- 2026-12-18 P6.2a 0477a0f: P6.2 split; scim-bridge's IdP simulator (bridge unchanged, PUBLIC_URL at a forwarder) against env-c and WorkOS's test directory, every step answered alike, end state matched (D-111); WorkOS coalesces events; a second directory's users refused (P6.2b).
 - 2026-12-18 P6.1c d5a8181: group identity (current externalId, else current name) unique on create, renames unchecked, WorkOS's schema errors and 413, from a live probe (D-110); ScimGroupsTest 5/5, SCIM and directory tests 89/0; P6.1 done.
 - 2026-12-18 P6.1b 6dbbe47: WorkOS's userName and active-email uniqueness from a live probe (D-109), lookup columns, RAW's userName/emails in SCIM responses; ScimProvisioningTest 8/8, SCIM and directory tests 82/0; full suite 253/0.
 - 2026-12-18 P6.1a 503151d: P6.1 split in three; scim-bridge's user rules from a live probe (D-108): required userName and email, JSON types, WorkOS's email choice; ScimProvisioningTest 6/6, SCIM and directory tests 87/0.
