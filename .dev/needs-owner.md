@@ -394,6 +394,9 @@ delete or fill roles such as `admin`.
   All of it is test data and can be deleted after the TwerkOS runs below, which reuse the two apps
   with a new Tenant URL and token.
 - **Okta and Entra ID provisioning runs** against a deployed TwerkOS environment (the tenants of §1–2):
+  **done (2026-12-18)** except the SCIM Validator, which failed in its own page before sending a
+  request (P6.4 in `directory-sync-tasks.md`). The Okta app and the Entra app now point at TwerkOS
+  directories on env-a; the Entra app's mapping is back to `objectId`.
   - Okta's "SCIM 2.0 Test App (OAuth Bearer Token)";
   - an Entra ID non-gallery app, once with Entra's default attribute mapping (`externalId` ←
     `mailNickname`) and once with WorkOS's (`objectId`);

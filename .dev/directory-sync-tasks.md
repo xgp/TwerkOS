@@ -557,6 +557,14 @@ Short facts a later run needs and the code does not say (newest first). Move any
   fetched 18 Dec. The SCIMFiles/ index page now 404s; the files are still served by name.
 - [owner] **P6.4** Real Okta and Entra ID runs, and the Entra SCIM Validator, through the owner's
   tunnel (`needs-owner.md` §19). Needs Chrome with the owner signed in; not for an unattended run.
+  — Run by the owner's session on 18 Dec, evidence in
+  `conformance/evidence/twerkos/directory-sync/P6.4-real-idps.json`. Okta (assign, group push,
+  rename, member removal, unassign) and Entra ID with `objectId` (group on demand, deactivation) give
+  the event sequences WorkOS gave in `.dev/captures/dsync/`; Entra's default `mailNickname` mapping
+  is refused per user with WorkOS's 400 `invalidValue` and its text. One case not seen on WorkOS: an
+  on-demand run that re-sends unchanged attributes emits `dsync.user.updated`. Still open: the Entra
+  SCIM Validator failed in its own page (`reading 'split'`, its backend answered 500) before sending
+  any request, with the real token and with a dummy one; retry it later.
 - [ ] **P6.5** Phase 6 gate; `progress.md` entry.
 
 ## Phase 7: migration (§11 Phase 7)
