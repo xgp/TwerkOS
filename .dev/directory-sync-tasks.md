@@ -368,7 +368,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
     and deprecated, filters, paging, 404s, `dsync.*` webhooks verified by the SDK and their data
     keys against `event-schemas.mjs`, delete; in `bin/poc test`'s default suites. Check: `bin/poc
     test directory-sync` green on both SDK sets.
-    — (this commit): DS1–DS7 7/7 on 12.3.0 and 7/7 on 12.4.0 against the stack (the suite run
+    — f76e2ab: DS1–DS7 7/7 on 12.3.0 and 7/7 on 12.4.0 against the stack (the suite run
     directly with `node --test`, as `bin/poc test` does, which needed approval); every `dsync.*`
     delivery verified by `constructEvent`, data keys matching `@workos/openapi-spec`, counts one
     per change. No server change was needed.
@@ -422,7 +422,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P4.4a (see P4.4a's tick): P4.4 split; Node acceptance suite `directory-sync` (SCIM through WorkOS's URL on the stack, every directorySync method, dsync webhooks); 7/7 on both SDK sets.
+- 2026-12-18 P4.4a f76e2ab: P4.4 split; Node acceptance suite `directory-sync` (SCIM through WorkOS's URL on the stack, every directorySync method, dsync webhooks); 7/7 on both SDK sets.
 - 2026-12-18 P4.3 42655f4: 501 checks flipped to WorkOS's 404 for an unknown directory (Node R4, Python K3); stack restarted; environments 7/8 (env-c sign-in, unrelated), python 6/6.
 - 2026-12-18 P4.2 5d4a7fc: directory users and groups, current and deprecated routes, from a live probe (D-102); DirectoryApiTest 4/4, DirectoryCleanupTest 3/3; full suite 243/0.
 - 2026-12-18 P4.1 6414506: GET/DELETE /directories with WorkOS's absolute cursors from a live probe (D-101), dsync.deleted, members kept unmanaged; DirectoryApiTest 3/3; full suite 240/0.
