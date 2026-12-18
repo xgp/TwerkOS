@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { count, directoryState, directoryUserName } from "./directory";
+import { count, directoryState, directoryUserName, effectiveMappings, overrideRows, overridesBody } from "./directory";
 
 describe("directory", () => {
   it("shows a disabled directory as inactive whatever its stored state", () => {
@@ -18,5 +18,28 @@ describe("directory", () => {
   it("counts", () => {
     expect(count(1, "user")).toBe("1 user");
     expect(count(0, "group")).toBe("0 groups");
+  });
+
+  it("round-trips a directory's overrides through the editor's rows", () => {
+    const stored = [{ name: "department", path: "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:department" }, { name: "job_title" }, { name: "cost_center", path: null }];
+    const rows = overrideRows(stored);
+    expect(rows).toEqual([
+      { name: "department", path: "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:department", remove: false },
+      { name: "job_title", path: "", remove: false },
+      { name: "cost_center", path: "", remove: true },
+    ]);
+    expect(overridesBody(rows)).toEqual(stored);
+    expect(overridesBody([{ name: "  ", path: "x", remove: false }, { name: " team ", path: " title ", remove: false }])).toEqual([{ name: "team", path: "title" }]);
+  });
+
+  it("applies a directory's overrides to the environment's mappings as the server does", () => {
+    const env = [{ name: "department", path: "department" }, { name: "cost_center", path: "costCenter" }, { name: "job_title" }];
+    const overrides = [{ name: "department", path: "urn:x:department" }, { name: "cost_center", path: null }, { name: "employee_id", path: "employeeNumber" }, { name: "unmapped", path: null }];
+    expect(effectiveMappings(env, overrides, { job_title: "title" })).toEqual([
+      { name: "department", path: "urn:x:department", source: "directory" },
+      { name: "job_title", path: "title", source: "environment" },
+      { name: "employee_id", path: "employeeNumber", source: "directory" },
+    ]);
+    expect(effectiveMappings(env, [], {})).toHaveLength(3);
   });
 });

@@ -19,7 +19,7 @@ async function scim(key: string, token: string, path: string, body: unknown) {
   return r.json();
 }
 
-test("directory sync: set up from Features, users and groups, a directory user", async ({ page }) => {
+test("directory sync: set up from Features, users and groups, a directory user, roles, attributes, tokens", async ({ page }) => {
   test.setTimeout(120_000);
   const t = Date.now().toString(36);
   const org = await kc("POST", `${D}/organizations`, { name: `PW Dsync ${t}` });
@@ -88,6 +88,47 @@ test("directory sync: set up from Features, users and groups, a directory user",
     await expect(page.getByTestId("directory-user-count")).toHaveText("2 users");
     await expect(page.getByTestId("directory-group-count")).toHaveText("1 group");
     await page.screenshot({ path: "test-results/dsync-features.png", fullPage: true });
+
+    // Role assignment: the default role shown; mapping the group gives its member the role
+    const roles = await kc("GET", `${D}/organizations/${org.id}/roles`);
+    const defaultRole = roles.data.find((r: { default: boolean }) => r.default);
+    const other = roles.data.find((r: { default: boolean }) => !r.default);
+    await page.goto(`${base}/directories/${dirId}/roles`);
+    await expect(page.getByTestId("default-role")).toHaveText(defaultRole.name);
+    await page.getByTestId("group-role-select").selectOption(other.slug);
+    await expect(page.getByTestId("toast").filter({ hasText: "1 membership updated" })).toBeVisible();
+    const groups = await kc("GET", `${D}/directories/${dirId}/groups`);
+    expect(groups.data[0].role_slug).toBe(other.slug);
+    await page.getByRole("tab", { name: "Groups · 1" }).click();
+    await expect(page.getByTestId("table-row")).toContainText(other.slug);
+
+    // Attributes: an override of this directory, saved and shown among the mappings it applies
+    const dept = "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:department";
+    await page.getByRole("tab", { name: "Attributes" }).click();
+    await page.getByTestId("add-override").click();
+    await page.getByTestId("override-name").fill("department");
+    await page.getByTestId("override-path").fill(dept);
+    await page.getByTestId("save-overrides").click();
+    await expect(page.getByTestId("toast").filter({ hasText: "Attribute mappings saved" })).toBeVisible();
+    await expect(page.getByTestId("table-row").filter({ hasText: "department" })).toContainText("This directory");
+    expect((await kc("GET", `${D}/directories/${dirId}`)).custom_attributes).toEqual([{ name: "department", path: dept }]);
+
+    // Tokens: the one the spec made, a second shown once, the limit of two, a revoke
+    await page.getByRole("tab", { name: "Tokens" }).click();
+    await expect(page.getByTestId("table-row")).toHaveCount(1);
+    await expect(page.getByTestId("masked-secret")).toHaveText(`se_…${token.slice(-3)}`);
+    await page.getByTestId("generate-token").click();
+    await expect(page.getByTestId("secret-value")).toHaveText(/^se_[A-Za-z0-9]{25}$/);
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(page.getByTestId("table-row")).toHaveCount(2);
+    await expect(page.getByTestId("generate-token")).toBeDisabled();
+    await expect(page.getByTestId("token-limit")).toBeVisible();
+    await page.getByTestId("table-row").first().getByTestId("row-menu").click();
+    await page.getByRole("menuitem", { name: "Revoke" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Revoke" }).click();
+    await expect(page.getByTestId("table-row")).toHaveCount(1);
+    await expect(page.getByTestId("generate-token")).toBeEnabled();
+    expect((await kc("GET", `${D}/directories/${dirId}/tokens`)).data).toHaveLength(1);
   } finally {
     await kc("DELETE", `${D}/organizations/${org.id}`, { confirm: "DELETE ORGANIZATION" }, { ok: [204, 404] });
   }

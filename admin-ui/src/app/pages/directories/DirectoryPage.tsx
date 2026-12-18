@@ -67,6 +67,9 @@ export function DirectoryPage() {
         tabs={[
           { label: `Users · ${d.user_count}`, to: "." },
           { label: `Groups · ${d.group_count}`, to: "groups" },
+          { label: "Role assignment", to: "roles" },
+          { label: "Attributes", to: "attributes" },
+          { label: "Tokens", to: "tokens" },
         ]}
       />
       <Outlet context={d} />

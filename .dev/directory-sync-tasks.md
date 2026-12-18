@@ -21,8 +21,14 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P5.2b: Role assignment, Attributes and Tokens are in `DirectoryConfigTabs.tsx` (routes `roles`,
+  `attributes`, `tokens`); put P5.2c's Settings, Events and Delete there too. The Attributes tab
+  reads `/dashboard/directory-sync/settings` with query key `["directory-sync-settings", realm]`
+  (P5.3's settings page should use the same key). The Role assignment tab's roles come from
+  `useOrgRoles` (needs `view_users`). The stored overrides round-trip as sent: `"path": null` is
+  "removed here", a left-out path the predefined default (`overrideRows`/`overridesBody`).
 - P5.2a: the directory pages are in `admin-ui/src/app/pages/directories/` (`DirectoryPage.tsx`
-  holds the layout, the two tabs and the user page; `useDirectory()` gives the tabs the directory;
+  holds the layout, the Users and Groups tabs and the user page; `useDirectory()` gives the tabs the directory;
   `dirKeys` the query keys). Add P5.2b/c's tabs to its `RouteTabs` and to `App.tsx`. The e2e spec
   seeds through env-c's plain-HTTP SCIM URL with a token from `kc` (`stack/setup/kc.mjs`). To show
   UI or extension changes on the stack: `mvn -q package -DskipTests` in `extension/`, then `bin/poc
@@ -473,9 +479,14 @@ Short facts a later run needs and the code does not say (newest first). Move any
     on the restarted stack (`bin/poc ui`), `e2e/directory-sync.spec.ts` 1/1 (set up, SCIM users and a
     group, both tabs, the group filter, the directory user, the card's counts), `organizations` and
     `authorization` specs 3/0.
-  - [ ] **P5.2b** Role assignment (group → role through `PUT …/groups/{groupId}/role`, the default
+  - [x] **P5.2b** Role assignment (group → role through `PUT …/groups/{groupId}/role`, the default
     role shown from the environment), Attributes (the directory's overrides, `PATCH`), Tokens
     (generate, shown once with `SecretOnceDialog`; revoke; at most 2; source and suffix) tabs.
+    — COMMIT: `DirectoryConfigTabs.tsx` on the API of P5.1 (no server change); admin UI `tsc -b`
+    clean, Vitest 34/0 (`directory.test.ts` 2 new: the overrides' round trip, the merge as the
+    server's); on the restarted stack (`bin/poc ui`), `e2e/directory-sync.spec.ts` 1/1 (a group
+    mapped and its member's membership updated, an override saved and read back, a second token
+    shown once, the limit, a revoke), `organizations` spec 2/0.
   - [ ] **P5.2c** Settings tab (name, type, Phase Two's five switches), Events tab (the Events page
     filtered to `dsync.*` and this directory), Delete (`DELETE DIRECTORY`, back to the organization).
 - [ ] **P5.3** Environment settings page, membership badges, Users and Events filters (§8.1).
@@ -516,6 +527,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P5.2b COMMIT: Role assignment, Attributes and Tokens tabs; Vitest 34/0, e2e directory-sync 1/1.
 - 2026-12-18 P5.2a fc3ad5a: P5.2 split in three; Features card, directory page, Users and Groups tabs, directory user page; user and group counts on the API; e2e directory-sync 1/1.
 - 2026-12-18 P5.1 92fab52: dashboard directory PATCH/DELETE, users and groups lists, user detail, Directory Sync settings (D-104); DashboardDirectoriesTest 6/6, related tests 58/0.
 - 2026-12-18 P4.6 be879f4: Phase 4 gate; full suite 243/0; Node suites on pins green (134/0/2); progress.md entry, plan §11 Phase 4 done.
