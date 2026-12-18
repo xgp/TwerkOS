@@ -15,21 +15,21 @@ It covers part of WorkOS, not all of it. Read [what is not implemented](#what-is
 
 ## Who it suits
 
-- Teams that use AuthKit sign-in, User Management, Organizations, roles and permissions, invitations and SSO, and want them on their own servers.
+- Teams that use AuthKit sign-in, User Management, Organizations, roles and permissions, invitations, SSO and Directory Sync from SCIM identity providers, and want them on their own servers.
 - Teams that want their users, credentials and signing keys in their own database, in a region they choose.
 - Teams that already run Keycloak, or are ready to run it: TwerkOS is Keycloak with extensions, hosted the way Keycloak is hosted.
 - Teams that want to extend sign-in themselves. Every part of Keycloak can be extended through its service-provider interfaces (SPIs).
 
 ## Who it does not suit
 
-- Teams that rely on Directory Sync, Audit Logs, Fine-Grained Authorization, Vault, Radar or another WorkOS product that TwerkOS does not implement (the list is below).
+- Teams that rely on Google Workspace or HRIS directories, Audit Logs, Fine-Grained Authorization, Vault, Radar or another WorkOS product that TwerkOS does not implement (the list is below).
 - Teams that want a managed service with an uptime SLA and a support plan. TwerkOS is software you operate. Nobody runs it for you.
 - Teams that do not want to run a database and a Java service, or keep them patched and backed up.
 - Apps built on SDKs that have not been tested against it (see below). They may work, but nobody has checked.
 
 ## What works unchanged
 
-TwerkOS covers AuthKit sign-in and the Organizations, User Management, roles, invitations, Admin Portal link, Events and webhook operations. Acceptance suites run these unchanged SDKs against it:
+TwerkOS covers AuthKit sign-in and the Organizations, User Management, roles, invitations, Directory Sync, Admin Portal link, Events and webhook operations. Directory Sync takes SCIM from Okta, Entra ID and other SCIM clients on WorkOS's own SCIM URLs ([Directory Sync](docs/directory-sync.md)). Acceptance suites run these unchanged SDKs against it:
 
 | SDK | Version |
 |---|---|
@@ -47,7 +47,7 @@ The full list, operation by operation, is in [Supported operations](docs/support
 
 These WorkOS products have no routes in TwerkOS. Calls to them answer `501 unsupported_operation`, so an app gets one clear error, not a partial result.
 
-- Directory Sync
+- Directory Sync from Google Workspace and HRIS systems (SCIM directories are implemented)
 - Audit Logs
 - Fine-Grained Authorization (resource-scoped checks and role assignments). Roles and permissions (RBAC) are implemented.
 - Groups
@@ -69,13 +69,13 @@ Some dashboard features have no counterpart either, among them JWT templates, Ac
 You run it from the admin UI's Migration section.
 
 1. **Connect.** Paste a WorkOS API key. TwerkOS only reads with it: it lists objects and follows the Events API. It writes nothing to WorkOS.
-2. **Import.** Organizations, users, memberships, roles, domains, pending invitations, SSO connections and webhook endpoints come across with their IDs. Imports send no email, invitation or webhook. Imported webhook endpoints stay disabled until cutover.
+2. **Import.** Organizations, users, memberships, roles, domains, pending invitations, SSO connections, SCIM directories and webhook endpoints come across with their IDs. Imports send no email, invitation or webhook. Imported webhook endpoints stay disabled until cutover.
 3. **Sync.** TwerkOS follows the WorkOS Events API, so changes made on WorkOS keep arriving until you are ready.
 4. **Cut over.** Work through a checklist built from live state, then move DNS. The sync keeps following WorkOS for a day by default. Until then, rolling back is moving DNS back.
 
-Passwords move as exported bcrypt, argon2id or PBKDF2 hashes. Without a hash, a user's first sign-in checks the password with WorkOS once. An SSO connection on a hostname you own moves with DNS. Any other needs one URL added by the customer's IdP admin, and TwerkOS writes the message for them.
+Passwords move as exported bcrypt, argon2id or PBKDF2 hashes. Without a hash, a user's first sign-in checks the password with WorkOS once. An SSO connection on a hostname you own moves with DNS. Any other needs one URL added by the customer's IdP admin, and TwerkOS writes the message for them. A SCIM directory's IdP changes its base URL; TwerkOS learns the IdP's existing token by checking it with WorkOS the first time the IdP uses it.
 
-Some things do not move, because WorkOS does not release them: sessions and refresh tokens, TOTP factors, OIDC client secrets, SCIM tokens, Audit Logs and event history. Users sign in again and enroll in MFA again. Directory Sync stays on WorkOS.
+Some things do not move, because WorkOS does not release them: sessions and refresh tokens, TOTP factors, OIDC client secrets, Audit Logs and event history. Users sign in again and enroll in MFA again. Google Workspace and HRIS directories stay on WorkOS.
 
 You can try the import first against a spare environment. It needs only an API key and changes nothing on WorkOS. See [Try it first](docs/migrating-from-workos.md#try-it-first).
 

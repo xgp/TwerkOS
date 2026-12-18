@@ -8,7 +8,13 @@ imported from WorkOS ([migrating-from-workos.md](migrating-from-workos.md)). It 
 
 - Keycloak's own organizations turned off (Phase Two's replace them);
 - the health endpoints on port 9000;
-- the email providers that apply an environment's branding.
+- the email providers that apply an environment's branding;
+- TwerkOS's organization SCIM server for Directory Sync
+  (`spi-organization-scim-server-provider--provider=twerkos`). Keycloak then loads only that
+  provider of the SPI, so overriding the option with another provider turns Directory Sync off.
+
+Directory Sync needs keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2, newer than the base
+image ships, so the build swaps those two JARs in from Maven Central, pinned by SHA-256.
 
 There is no admin account, no environment, no HTTP-only mode and no demo data. Every deployment sets
 those itself. To try it on a laptop, follow the [quickstart](quickstart.md).

@@ -71,6 +71,10 @@ Also outside what is covered:
 | Roles | Deleting an environment role through the API | `DELETE /authorization/roles/{slug}` | 501. WorkOS has no such route either (404). The admin UI deletes roles (D-59) |
 | Admin Portal | Intents `audit_logs`, `log_streams`, `certificate_renewal` | `POST /portal/generate_link` | 501. Only `sso`, `dsync` and `domain_verification` |
 | Admin Portal | `revokeLink` | `POST /portal/revoke_link` | 501 (D-44) |
+| Directory Sync | Starting a Google Workspace sync | `POST /directories/{id}/sync` | 501. Only SCIM directories exist here |
+| Directory Sync | Google Workspace, HRIS (BambooHR, Workday, Rippling and others) and file directories | (set up in WorkOS's dashboard) | None. A migration lists them as staying on WorkOS |
+| Directory Sync | Several directories in one organization | (dashboard) | One SCIM directory per organization (Phase Two's SCIM server has one endpoint each); a second is refused with 409 |
+| Directory Sync | SCIM authentication by OAuth client credentials | (dashboard) | Bearer tokens only: the directory's own (`se_…`), or, for a migrated directory, the IdP's WorkOS token checked against WorkOS ([directory-sync.md](directory-sync.md)) |
 
 ## 3. Accepted, with no effect
 
@@ -123,7 +127,6 @@ dashboard is in [admin-ui-differences.md](admin-ui-differences.md).
 | Custom email providers and custom emails by event (send your own) | Keycloak's SMTP settings and the three templates of this extension |
 | Session settings in the dashboard (lifetimes, inactivity) | The settings `access-token-seconds` and `session-max-seconds` |
 | Configurable redirect URIs, sign-out redirects and CORS origins in the dashboard | The application call of the operator API |
-| HRIS and other non-SCIM directory connectors | None |
 | Domain policies set in the dashboard (who may join by domain, which sign-in methods a domain allows) | One fixed rule: a verified domain routes sign-in to the organization's connection, and a person who signs in through that connection becomes a member (D-14). Nobody joins by domain through password or social sign-in |
 | WorkOS's hosted Admin Portal screens | Phase Two's idp-wizard and admin portal, opened by the portal link |
 

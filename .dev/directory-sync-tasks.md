@@ -21,10 +21,13 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P8.1: the docs are written; P8.2 is the final gate. `docs/directory-sync.md`'s Okta and Entra ID
+  steps come from P6.4's evidence and the captures, not from the consoles; the owner may want to
+  check the console wording. `bin/poc python` needs the owner (P4.4b's note), so P8.2 may have to
+  record it `[owner]` if Python still needs approval.
 - P7.6c: the stack runs the Phase 7 gate's jar (`mvn install` then `bin/poc ui`). The Node
   `directory-sync` run rewrote `conformance/evidence/twerkos/directory-sync/DS*.json` (committed);
-  `RESULTS.md` and the junit files were not regenerated (`report.mjs` not run). Next is Phase 8
-  (P8.1, the docs rows of plan §9).
+  `RESULTS.md` and the junit files were not regenerated (`report.mjs` not run).
 - P7.6b: `run.mjs directories` gained two records (inferred Admins → admin; confirmed): they first
   run at P7.5c.
 - P7.6a (D-123): `GET /dashboard/migration/directories/{id}` carries `inferred_roles`
@@ -982,13 +985,30 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 ## Phase 8: documentation (§11 Phase 8)
 
-- [ ] **P8.1** Every row of §9 not already done with its feature.
+- [x] **P8.1** Every row of §9 not already done with its feature.
+  — Approach: read each §9 file for what earlier tasks left false or missing; write
+  `docs/directory-sync.md` from the decisions and captures (D-87 to D-123, P6.4's real-IdP evidence).
+  — COMMIT: new `docs/directory-sync.md` (setup in the admin UI and the Admin Portal, endpoint and
+  tokens, Okta, Entra ID's `externalId` ← `objectId`, generic SCIM, existing users, roles from
+  groups, custom attributes, inactive users, events, delete, migration, differences);
+  `supported-operations.md` (the `/scim` segment, `/directories` no longer in the 501 sentence,
+  four leak rows incl. D-2 and one directory per organization); `not-implemented.md` (`/sync`,
+  Google Workspace and HRIS, several directories, OAuth client credentials); `data-model.md` §6b
+  (component keys, `WOS_ID_MAP` kinds, membership and realm keys); `admin-ui-differences.md` (8
+  directory rows); `docker.md` (the SPI option, the swapped JARs); the four tutorials; `README.md`
+  (concept row, migration paragraph, docs table); the three `site/pages` and `build.mjs` (LLMS
+  summary, sidebar group, description). Already true from earlier tasks: `migrating-from-workos.md`,
+  `user-guide.md`, `extension/README.md`, `extension/CLAUDE.md`. `quickstart.md`, `production.md`:
+  nothing users see. `node site/build.mjs` builds 16 docs; every relative link and anchor in the
+  changed docs resolves (a throwaway `node -e` check). No code changed, so no tests run.
 - [ ] **P8.2** Final gate: full extension suite, `bin/poc test`, `bin/poc python`; `progress.md`
   summary; plan §11 phases marked done; `Status: done`.
 
 ## Log
 
 One line per run, newest first: date, task, commit, result.
+
+- 2026-12-18 P8.1 COMMIT: the §9 docs: new docs/directory-sync.md, supported-operations, not-implemented, data-model, admin-ui-differences, docker, tutorials, README, site pages and llms summary; site builds, links resolve.
 
 - 2026-12-18 P7.6c 0ef23b4: Phase 7 gate; full suite 268/0; database matrix 6/0; stack on the gate's jar, e2e 5/0, Node directory-sync 7/7; progress.md entry, plan §11 Phase 7 done (P7.5c the owner's).
 - 2026-12-18 P7.6b 548df27: the Migration → Directories page lists the inferred group roles, the memberships count, and confirms the ticked ones; tsc clean, Vitest 42/0, e2e migration-directories 3/3 and directory-sync 2/2 on the stack; `run.mjs directories` confirms the rehearsal's mapping (runs at P7.5c).

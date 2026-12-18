@@ -51,6 +51,7 @@ top of that, it adds one extension, an admin UI and a sign-in theme:
 | Users, organizations, memberships, roles | Keycloak users, Phase Two organizations and their roles, with WorkOS IDs and fields stored as attributes ([data-model.md](docs/data-model.md)) |
 | AuthKit hosted sign-in | Keycloak authentication flows and a Keycloakify sign-in theme, bridged to WorkOS's `authorize` / `authenticate`. Codes use PKCE, and tokens are signed with the realm's keys |
 | SSO connections, Admin Portal | Keycloak identity providers (SAML and OIDC), set up through Phase Two's idp-wizard and Admin Portal |
+| Directory Sync (SCIM) | Phase Two's organization SCIM endpoint, on WorkOS's `/scim/v2.0/…` URL, with the extension's directory users, groups, group-to-role mappings, tokens and `dsync.*` events ([directory-sync.md](docs/directory-sync.md)) |
 | Applications, API keys | Keycloak clients with `client_…` IDs; hashed `sk_…` keys in the extension's tables |
 | Sessions, events, webhooks | The extension's own tables, fed by Keycloak's event listener; webhooks go through an outbox with retries |
 | Dashboard and team | A React admin UI served by Keycloak from the master realm. Team members are master-realm users; their team roles grant Keycloak admin permissions on each environment |
@@ -78,13 +79,14 @@ operations in [supported-operations.md](docs/supported-operations.md); the last 
 ## Migrating from WorkOS
 
 The admin UI's **Migration** section moves one WorkOS environment into a TwerkOS environment:
-organizations, users, memberships, roles, domains, invitations, SSO connections and webhook endpoints,
-**keeping every WorkOS ID**, then follows the WorkOS Events API until you move DNS. Users keep their
-passwords (imported bcrypt, argon2id or PBKDF2 hashes, and a check against WorkOS at first sign-in).
-SSO connections keep their SP entity ID and keep working on an ACS URL on a hostname you own; the
-others need one URL added by their IdP admin, with a prepared message. Apps keep their client ID,
-stored IDs and, optionally, their API key. Sessions, MFA factors, OIDC client secrets and Directory
-Sync do not move. The guide is [docs/migrating-from-workos.md](docs/migrating-from-workos.md).
+organizations, users, memberships, roles, domains, invitations, SSO connections, SCIM directories and
+webhook endpoints, **keeping every WorkOS ID**, then follows the WorkOS Events API until you move DNS.
+Users keep their passwords (imported bcrypt, argon2id or PBKDF2 hashes, and a check against WorkOS at
+first sign-in). SSO connections keep their SP entity ID and keep working on an ACS URL on a hostname
+you own; the others need one URL added by their IdP admin, with a prepared message. A SCIM
+directory's IdP changes only its base URL when TwerkOS learns its WorkOS token. Apps keep their client
+ID, stored IDs and, optionally, their API key. Sessions, MFA factors, OIDC client secrets and
+non-SCIM directories do not move. The guide is [docs/migrating-from-workos.md](docs/migrating-from-workos.md).
 
 **Try it before you decide.** A WorkOS API key is all it needs, and TwerkOS only reads with it: it
 lists objects and follows the Events API, and writes nothing to WorkOS. Imports send no email,
@@ -107,6 +109,7 @@ then delete the environment ([Try it first](docs/migrating-from-workos.md#try-it
 | [docs/templates.md](docs/templates.md) | Environment templates: environments, users and team members from a JSON file |
 | [docs/migrating-from-workos.md](docs/migrating-from-workos.md), [docs/migration-connection-file.md](docs/migration-connection-file.md) | Moving a WorkOS environment in, with its IDs; the SSO connection file and its JSON Schema |
 | [docs/supported-operations.md](docs/supported-operations.md), [docs/not-implemented.md](docs/not-implemented.md) | What the WorkOS API covers, and what it does not |
+| [docs/directory-sync.md](docs/directory-sync.md) | Directory Sync: setting up a SCIM directory, Okta and Entra ID, roles from groups, events |
 | [docs/admin-ui-differences.md](docs/admin-ui-differences.md) | Where the admin UI differs from WorkOS's dashboard |
 | [docs/data-model.md](docs/data-model.md) | What the extension stores, and what stays in Keycloak |
 | [extension/README.md](extension/README.md) | The extension: settings, operator API, configuration keys |

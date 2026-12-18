@@ -21,12 +21,14 @@ Any other path under a WorkOS API root (`/user_management`, `/sso`, `/organizati
 `/authorization`, `/widgets`, `/vault`, `/passwordless`, `/feature-flags`, `/sdk`, `/radar`,
 `/agents`, `/connect`, `/data-integrations`, `/x`, `/oauth2`, `/authkit`, `/flag_rules`,
 `/flag_targets`) answers **501** `{"code":"unsupported_operation","message":"<METHOD> <path> is not supported by this server. …"}`.
-That covers the Directory Sync routes not listed below, Audit Logs, Widgets, Fine-Grained Authorization (resources, role
+That covers `POST /directories/{id}/sync`, Audit Logs, Widgets, Fine-Grained Authorization (resources, role
 assignments, `check`, groups), Vault, Radar, feature flags, and Admin Portal intents other than `sso`,
 `dsync` and `domain_verification`. 501 is not in the SDKs' retry lists, so the caller sees one clear failure.
-`/scim` is different: `/scim/v2.0/{organization ID}/…` on the environment's hostname is the
-organization's SCIM endpoint (keycloak-orgs' SCIM server, the same one as at
-`/realms/{realm}/scim/v2/organizations/{organization ID}/`), and other `/scim` paths answer 404.
+`/scim` is different: `/scim/v2.0/{segment}/…` on the environment's hostname, where the segment is
+the directory's `external_key` (the URL WorkOS gives an IdP) or the organization ID, is the
+organization's SCIM endpoint for its directory (the same server as Phase Two's
+`/realms/{realm}/scim/v2/organizations/{organization ID}/`). Other `/scim` paths answer 404. Setting
+up a directory and what its IdP sends are in [directory-sync.md](directory-sync.md).
 
 Auth column: **key** = environment API key as `Authorization: Bearer`; **public** = no key;
 **key or public** = `client_id` plus PKCE without a key, or with the key as `client_secret`.
@@ -235,4 +237,8 @@ about. None was promoted to keycloak-orgs.
 | Session organization | `WOS_SESSION` | Phase Two's active-organization attribute and mapper are unrelated and never read |
 | Events for Phase Two changes | `WOS_EVENT`, through the listener | Phase Two paths that raise no Keycloak admin event are not heard (appendix C §A10): member attribute changes, IdP link and unlink, individual domain add or remove, organization config, invitation resend. Invitation acceptance through Phase Two is heard through its user event and settled just after the request |
 | SCIM-provisioned members | Phase Two SCIM | They appear as members with `directory_managed: true`, the default role unless the directory maps groups to roles (then the highest-priority role their groups map to, all of them with multiple roles, else the default role; set in the admin UI's API, `PUT /dashboard/directories/{id}/groups/{groupId}/role`) and their directory user's `custom_attributes`; deleting such a membership answers 422 `organization_membership_directory_managed`, as on WorkOS. A member the IdP first writes after being added another way becomes directory-managed too. A SCIM `active:false` or `DELETE` makes the membership `inactive` and ends the user's sessions in the organization; the Keycloak user stays enabled. A SCIM create for an address that already has a user links to that user when they are a member of the organization (a directory set up again finds its members) or their email is on one of its verified domains, as WorkOS's Directory Provisioning links by email; their names and email stay theirs. Anyone else is refused with 409, where WorkOS would invite them |
+| Directory users are users (D-2) | `WOS_DIRECTORY_USER`, a Keycloak user each | Keycloak has no user outside the environment's users, so every directory user is also a user with a `directory_managed` membership, as on WorkOS with Directory Provisioning on. An application that used Directory Sync without AuthKit sees them in `GET /user_management/users`; they cannot sign in until they have a credential or an SSO connection |
+| One directory per organization | The organization's SCIM component | WorkOS allows several directories in one organization; Phase Two's SCIM server has one endpoint per organization, so a second directory is refused (409) |
+| Directory groups and their role mappings | `WOS_DIRECTORY_GROUP`, `WOS_DIRECTORY_GROUP_MEMBER` | They are not organization roles or Keycloak groups: Phase Two's portal, API and token mappers see only the roles the mappings give members. Phase Two's own SCIM URL answers groups from the same tables |
+| Directory user state, `RAW`, custom attributes | `WOS_DIRECTORY_USER` | The Keycloak user holds only what Metatavu's server stores (the address and the names); a deactivated directory user's Keycloak user stays enabled |
 | Admin Portal `return_url`, `success_url` | `WOS_PORTAL_LINK` | idp-wizard and the admin portal have no such links |
