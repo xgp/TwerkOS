@@ -13,6 +13,7 @@ import fi.metatavu.keycloak.scim.server.organization.OrganizationScimServer;
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.Directories;
 import io.phasetwo.keycloak.workos.core.DirectoryUsers;
+import io.phasetwo.keycloak.workos.core.Dsync;
 import io.phasetwo.keycloak.workos.core.Members;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import io.phasetwo.keycloak.workos.util.Json;
@@ -82,6 +83,7 @@ final class ScimUsers {
       return r;
     // the new user's directory user, whose RAW is the request (D-91); a row it already had (an
     // adopted member seen before) takes the request as the IdP's write
+    Dsync.Before shown = before(ctx, u.getId());
     users(ctx).write(ctx.getOrganizationId(), u.getId(), raw);
     // the membership Phase Two's create made is reported here, directory-managed and with the
     // directory user's custom attributes; the listener leaves SCIM's own admin event alone (D-95)
@@ -92,6 +94,7 @@ final class ScimUsers {
     if (!wasMember) members.emitCreated(o, user);
     else if (managed) members.emitUpdated(o, user);
     lifecycle(ctx, u.getId(), raw);
+    report(ctx, u.getId(), shown);
     return ScimIds.outbound(ctx, r);
   }
 
@@ -119,6 +122,8 @@ final class ScimUsers {
     boolean changed = members.setStatus(org(ctx), user, true);
     changed |= lifecycle(ctx, userId, raw);
     if (managed && !changed) members.emitUpdated(org(ctx), user);
+    // the API did not show the removed directory user: the new one is created
+    report(ctx, userId, null);
     // the location is rebuilt by ScimIds
     Response created =
         Response.status(Response.Status.CREATED)
@@ -153,12 +158,32 @@ final class ScimUsers {
    * organization_membership.updated} either way.
    */
   private void written(OrganizationScimContext ctx, String userId, Map<String, Object> raw) {
+    Dsync.Before before = before(ctx, userId);
     users(ctx).write(ctx.getOrganizationId(), userId, raw);
     UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), userId);
     Members members = new Members(ctx(ctx));
     boolean managed = members.manage(org(ctx), user, directoryId(ctx));
     boolean changed = lifecycle(ctx, userId, raw);
     if (managed && !changed) members.emitUpdated(org(ctx), user);
+    report(ctx, userId, before);
+  }
+
+  /** The user's directory user as the WorkOS API showed it before a write (plan §5.7), or null. */
+  private static Dsync.Before before(OrganizationScimContext ctx, String userId) {
+    return new Dsync(ctx(ctx)).before(users(ctx).byUser(ctx.getOrganizationId(), userId));
+  }
+
+  /**
+   * After a successful write: the directory is linked first, so that {@code dsync.activated} comes
+   * before the first user's event, as on WorkOS; then the user's one {@code dsync.user.*} event
+   * ({@link Dsync#reportUser}, D-96).
+   */
+  private static void report(OrganizationScimContext ctx, String userId, Dsync.Before before) {
+    String agent = ctx.getSession().getContext().getRequestHeaders().getHeaderString("User-Agent");
+    new Directories(ctx(ctx)).seen(ctx.getOrganizationId(), agent, true);
+    new Dsync(ctx(ctx))
+        .reportUser(
+            ctx.getOrganizationId(), before, users(ctx).byUser(ctx.getOrganizationId(), userId));
   }
 
   /** The directory's {@code directory_…} id, filled on the request's first sight (D-87). */
@@ -193,9 +218,11 @@ final class ScimUsers {
     DirectoryUsers users = users(ctx);
     WosDirectoryUserEntity e = users.ensure(ctx.getOrganizationId(), userId, null, null);
     if (e == null) return current;
+    Dsync.Before before = new Dsync(ctx(ctx)).before(e);
     users.remove(e);
     UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), userId);
     new Members(ctx(ctx)).setStatus(org(ctx), user, false);
+    report(ctx, userId, before);
     return Response.noContent().build();
   }
 

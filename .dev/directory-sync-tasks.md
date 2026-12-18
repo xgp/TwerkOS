@@ -21,8 +21,16 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P2.9 (D-96): `core/Dsync` has the directory user's API JSON (`userJson`, §6 order) for P4, and
+  `reportUser(orgId, before, after)` decides the one user event of a write; P3.4's group events
+  should follow the same snapshot-and-compare way (`dsync.group.updated` also has
+  `previous_attributes`: `Dsync.previousAttributes` works on any JSON). `roles`/`role` in the
+  payload are the membership's until P3.3. Token events never reach webhooks
+  (`Events.EVENTS_API_ONLY`). Event ids are monotonic (`Ids.monotonicId`); other ids are not.
+  P4.1's `dsync.deleted` has no webhook sample yet: add one to `workos/webhook-samples.json` with
+  its name in `Events.TYPES`.
 - P2.8 (D-95): SCIM membership events come from `ScimUsers` (`Members.emitCreated`/`emitUpdated`
-  after `Members.manage`), never the listener; P2.9's `dsync.user.*` go in the same places. The
+  after `Members.manage`), never the listener; the `dsync.user.*` events also come from there. The
   directory delete (P4.1) must clear `workos.directory_managed`/`workos.directory_id` and leave the
   memberships active (§5.5). The full suite once failed `DirectoryMembershipsTest` at `createRealm`
   (404 on the admin token right after the container start); a rerun passed. If it recurs, look at
@@ -30,34 +38,27 @@ Short facts a later run needs and the code does not say (newest first). Move any
 - P2.7b (D-94): `WOS_DIRECTORY_USER.STATE` has two internal values besides `active`/`inactive`:
   `deleted` (deactivated with `delete`; the WorkOS API must hide it, as `GET /directory_users` does
   on WorkOS) and `removed` (SCIM `DELETE`; hidden everywhere). P4's lists and gets show only
-  `active` and `inactive` rows. P2.9 emits from the transitions in `ScimUsers` (`lifecycle`,
-  `delete`, `createAgain`): `dsync.user.deleted` when a row becomes `deleted` or `removed` (not
-  from `inactive`/`deleted` again), `dsync.user.created` when `DirectoryUsers.reactivate` or
-  `recreate` returns a new row, `dsync.user.updated` for `keep`. `Members.setStatus(org, user,
-  active)` already emits `organization_membership.updated`. The new `directory_user_…` id on
-  reactivation is untested until there is a reader (P2.9's events or P4). The probe
-  `stack/scripts/workos-live/probe-dsync-lifecycle.mjs` can be extended for more ground truth.
+  `active` and `inactive` rows. `Members.setStatus(org, user, active)` already emits
+  `organization_membership.updated`. The probe `stack/scripts/workos-live/probe-dsync-lifecycle.mjs`
+  can be extended for more ground truth.
 - P2.7a (D-93): `scim/ScimUsers` (made per request with Metatavu's user attributes) holds the user
   writes; every write goes through `DirectoryUsers.write(orgId, userId, raw)`. No test reads `RAW`
   directly yet (no reader until P2.9/P4).
 - P2.6 (D-92): `DirectoryUsers.fields(entity)` gives `idp_id` … `custom_attributes` in WorkOS's
-  order (`state` and `raw_attributes` go between `emails` and `custom_attributes`: P2.9/P4 insert
-  them). No test reads the stored `CUSTOM_ATTRIBUTES` yet: `DsyncPayloadsTest` or
-  `DirectoryApiTest` should assert a mapped value end to end.
+  order (`state` and `raw_attributes` go between `emails` and `custom_attributes`:
+  `Dsync.userJson` inserts them).
 - P2.5 (D-91): `scim/ScimIds` wraps the user methods: `inbound` (null means answer 404),
   `created`, `outbound`; `meta.lastModified` comes from `UPDATED_AT`. Tests read the Keycloak user ID
   by username (`users().searchByUsername(email, true)`); SCIM responses no longer carry it. Groups
   still name members by Keycloak ID until P3.2.
 - P2.3 (D-89): tokens live in `core/Directories` (`generateToken`, `addToken(orgId, value,
-  source)` for P7.3's `entered`/`workos`, `tokens`, `revokeToken`, `tokenMatches`). P2.9 emits
-  `dsync.token.created`/`revoked` from the dashboard routes in `DashboardDirectories` (WorkOS's
-  `data`: `id, object, created_at, directory_id, token_suffix, organization_id`, the capture). Tests
+  source)` for P7.3's `entered`/`workos`, `tokens`, `revokeToken`, `tokenMatches`); `addToken`
+  and `revokeToken` emit `dsync.token.*` themselves (D-96). Tests
   get a token with `POST /dashboard/directories/{id}/tokens` (`value`); `ScimAuthTest` has the
   helpers. The dashboard mount needs `view-realm` besides the area's roles.
 - P2.2a (D-87): `core/Directories` owns the directory keys. `seen(orgId, userAgent, write)` is
   called from `TwerkOSScimServer.verifyPermissions` (after Phase Two's check) and after every
-  2xx write; it returns true on the request that linked the directory, where P2.9 emits
-  `dsync.activated`. `hasCredential` already counts `workos.directory.token` values, so P2.3's
+  2xx write; on the request that links the directory it emits `dsync.activated` and returns true. `hasCredential` already counts `workos.directory.token` values, so P2.3's
   first generated token should set `validating` on an `unlinked` directory itself. Keycloak's
   admin component endpoint hides TwerkOS's keys: tests read a directory through
   `GET /dashboard/organizations/{id}/directory` (`DirectoriesTest` has the helpers). Always copy a
@@ -239,9 +240,13 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `ScimProvisioningTest` 4/4; full suite (`mvn install`) 209 run, 207 passed, 2 errors: both
   `DirectoryMembershipsTest` cases at `createRealm` (token request 404 one second after the container
   start), which pass on a rerun with `DirectoriesTest`, `ScimIdsTest`, `DashboardContractTest` (12/0).
-- [ ] **P2.9** Events (§5.7): `core/Dsync`, `dsync.activated`, `dsync.user.*`, `dsync.token.*`,
+- [x] **P2.9** Events (§5.7): `core/Dsync`, `dsync.activated`, `dsync.user.*`, `dsync.token.*`,
   `previous_attributes`, `Events.TYPES`, `conformance/lib/event-schemas.mjs`. Check:
   `DsyncPayloadsTest`, `PreviousAttributesTest`.
+  — HASH: D-96 (one user event per write by what the API shows; monotonic event ids; token events
+  Events API only; `event-schemas.mjs` already covers `dsync.*`); `DsyncPayloadsTest` 5/5 (4 fail
+  with the user report cut off, checked), `PreviousAttributesTest` 5/5, `IdsTest` 5/5; full suite
+  (`mvn install`) 220/0.
 - [ ] **P2.10** Phase 2 gate: full extension suite; `progress.md` entry.
 
 ## Phase 3: groups and roles (§11 Phase 3)
@@ -309,6 +314,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P2.9 HASH: dsync.activated, dsync.user.*, dsync.token.* through core/Dsync (D-96); DsyncPayloadsTest 5/5, PreviousAttributesTest 5/5; full suite 220/0.
 - 2026-12-18 P2.8 bc7b5c5: directory-managed memberships, 422 on delete, SCIM membership events from ScimUsers (D-95); DirectoryMembershipsTest 2/2, ScimProvisioningTest 4/4; full suite 207/209 (2 setup errors, passed on rerun).
 - 2026-12-17 P2.7b 0e58abf: SCIM deactivation and DELETE act on the directory user and membership, externalId not unique (D-94, live probe); ScimProvisioningTest 4/4, related SCIM, directory and membership tests 89/0.
 - 2026-12-17 P2.7a 2a46c03: P2.7 split; SCIM user writes keep RAW, Metatavu sees only what it stores (D-93); ScimProvisioningTest 2/2, related SCIM and directory tests 51/0.

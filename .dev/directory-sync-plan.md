@@ -501,7 +501,12 @@ cleaned up on realm, organization and user removal (`core/Cleanup`, `WorkOSEvent
   parses `orgs/{id}/…`. Phase 2 teaches the listener the `organizations/{id}/members[/{uid}]` path.
   `{orgId}` is the Phase Two organization ID (a UUID); the WorkOS `org_…` ID is its `workos.id`
   attribute.
-- Add the names to `Events.TYPES` and their schemas to `conformance/lib/event-schemas.mjs`.
+- Add the names to `Events.TYPES`. `conformance/lib/event-schemas.mjs` already reads their schemas
+  from `@workos/openapi-spec`.
+- P2.9 (D-96): one `dsync.user.*` event per SCIM write, decided by whether the WorkOS API shows the
+  directory user before and after (`active`/`inactive`); `dsync.activated` from
+  `Directories.seen`, ahead of the first user's event; token events from `Directories`, on the
+  Events API only; event ids monotonic so that events of one request keep their order.
 
 ## 6. The WorkOS API
 

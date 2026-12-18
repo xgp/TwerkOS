@@ -22,6 +22,18 @@ class IdsTest {
   }
 
   @Test
+  void monotonicIdsSortInTheOrderTheyWereMade() {
+    String last = Ids.monotonicId("event");
+    assertTrue(last.matches("event_[0-9A-HJKMNP-TV-Z]{26}"), last);
+    // thousands within a few milliseconds: many share one
+    for (int i = 0; i < 5000; i++) {
+      String next = Ids.monotonicId("event");
+      assertTrue(last.compareTo(next) < 0, last + " then " + next);
+      last = next;
+    }
+  }
+
+  @Test
   void s256MatchesRfc7636Example() {
     assertEquals(
         "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",

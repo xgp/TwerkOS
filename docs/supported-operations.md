@@ -147,7 +147,9 @@ Events produced: `user.created/updated/deleted`, `organization.created/updated/d
 `permission.created/updated/deleted`, `session.created/revoked`,
 `authentication.password_succeeded/_failed`, `authentication.magic_auth_succeeded/_failed`,
 `authentication.sso_succeeded`, `authentication.oauth_succeeded`, `authentication.passkey_succeeded`,
-`connection.deleted`.
+`connection.deleted`, and from Directory Sync's SCIM writes `dsync.activated` and
+`dsync.user.created/updated/deleted`, plus `dsync.token.created/revoked` on the Events API only (not
+on webhooks, as WorkOS).
 
 Sealed sessions (`loadSealedSession`, `authenticate`, `refresh`, `getLogoutUrl`, and
 `session: { sealSession }` on every grant) need no extra endpoint.

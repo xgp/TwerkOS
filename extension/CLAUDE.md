@@ -64,7 +64,10 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `directory` and `directory_key` id-map kinds, states, bearer tokens, D-87 to D-89),
   `DirectoryUsers` (the rows of `WOS_DIRECTORY_USER`, made on a SCIM create or on first sight, D-91;
   their custom attribute mappings; states and transitions, `dsync-inactive-users`, D-94), `DirectoryUserFields` (pure: a directory user's WorkOS fields
-  and `custom_attributes` from `RAW`, the `dsync-custom-attributes` mappings, D-92)),
+  and `custom_attributes` from `RAW`, the `dsync-custom-attributes` mappings, D-92), `Dsync`
+  (Directory Sync's events: `dsync.activated`, `dsync.user.*` with `previous_attributes`, one per
+  SCIM write by what the API shows, `dsync.token.*` on the Events API only; the directory user's API
+  JSON, D-96)),
   plus `Keyset` (cursor pagination), `Background` (after-commit jobs), `Emails`, `Reconcile`,
   `Cleanup`, `Purge`.
 - `core/migration/` — migration from WorkOS (`.dev/migration-implementation-plan.md`, D-69 onward):
@@ -107,7 +110,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `IDP_ID`, the azure GUID rule; `active` and `DELETE` act on the directory user's state and the
   membership (`Members.setStatus`), never the Keycloak user; D-3, D-93, D-94; every write marks the
   membership `workos.directory_managed` (`Members.manage`) and `ScimUsers` emits its
-  `organization_membership.*` events, which the listener leaves to it, D-95)
+  `organization_membership.*` events, which the listener leaves to it, D-95; and one `dsync.user.*`
+  event per write through `core/Dsync`, D-96)
   and `ScimPatch` (RFC 7644 PATCH on a resource's JSON, `RAW`, with Okta's and Entra ID's formats,
   D-90; `ScimPatch.read` reads a path for custom attribute mappings).
 - `events/` — `WorkOSEventListenerFactory` (id `ext-event-workos`) and `WorkOSEventListener`.
@@ -174,7 +178,8 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `JwtTemplateTest`, `core/migration/MigrationUnitTest`, `core/DirectoriesUnitTest` (directory
   state, type, key and request-time rules), `scim/ScimPatchTest` (PATCH on `RAW`, fixtures read
   from `../.dev/captures/dsync/`), `core/DirectoryUserFieldsTest` (`RAW` → fields and
-  `custom_attributes`, against WorkOS's captured answers; mappings and overrides).
+  `custom_attributes`, against WorkOS's captured answers; mappings and overrides),
+  `core/PreviousAttributesTest` (`previous_attributes` of `dsync.user.updated`, D-96).
 - Migration container tests (`migration/`): `BcryptImportTest` (keycloak-bcrypt, Phase 0.1),
   `FoundationsTest`, `ImportTest`, `SyncTest`, `FallbackTest`, `SamlLegacyAcsTest`,
   `TrackerCutoverTest`, on `support/WorkOSStub` (a WorkOS API stand-in following the live behaviour of
@@ -216,7 +221,9 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   membership's status; `dsync-inactive-users`; D-93, D-94), `DirectoryMembershipsTest`
   (`directory_managed` and the directory user's `custom_attributes` on the membership and its one
   `created` event, 422 `organization_membership_directory_managed` on delete, an API-made membership
-  unchanged; D-95). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
+  unchanged; D-95), `DsyncPayloadsTest` (`dsync.token.*`, `dsync.activated` once and first,
+  `dsync.user.*` through create, PATCH, deactivation, reactivation, `keep` and `DELETE`, field order
+  and `previous_attributes`, a refused write emitting nothing; D-96). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
   the login theme (`../login-theme/dist_keycloak`), and selects the stack's email providers. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.

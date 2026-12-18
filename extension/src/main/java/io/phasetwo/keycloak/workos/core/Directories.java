@@ -134,8 +134,8 @@ public final class Directories {
    * Records an authenticated SCIM request to the organization's directory: fills its keys on first
    * sight, turns it {@code linked} on its first successful write, corrects a generic directory to
    * Okta's type while it is not yet linked (D-6), and notes the time of the request (D-87). Writes
-   * the component only when something changed. Returns true when this request linked it (P2.9
-   * emits {@code dsync.activated} there).
+   * the component only when something changed. Returns true when this request linked it, and then
+   * emits {@code dsync.activated} (plan §5.7).
    */
   public boolean seen(String orgId, String userAgent, boolean write) {
     ComponentModel cached = component(orgId);
@@ -150,7 +150,9 @@ public final class Directories {
           "Directory %s of organization %s in %s: %s",
           c.get(ID), orgId, ctx.realm.getName(), changed ? "filled" : ch);
     }
-    return ch == Change.LINKED;
+    if (ch != Change.LINKED) return false;
+    new Dsync(ctx).activated(new Directory(ctx).orgs().getOrganizationById(ctx.realm, orgId), c);
+    return true;
   }
 
   /**
@@ -203,7 +205,11 @@ public final class Directories {
    */
   public Map<String, Object> json(OrganizationModel o) {
     ComponentModel c = ensure(o.getId());
-    if (c == null) return null;
+    return c == null ? null : json(o, c);
+  }
+
+  /** As {@link #json(OrganizationModel)}, from a component with its keys filled. */
+  Map<String, Object> json(OrganizationModel o, ComponentModel c) {
     return Json.obj()
         .with("object", "directory")
         .with("id", c.get(ID))
@@ -378,7 +384,9 @@ public final class Directories {
     log.debugf(
         "Token %s made for directory %s in %s (%s)",
         token.get("id"), c.get(ID), ctx.realm.getName(), source);
-    return new GeneratedToken(tokenJson(c, token), value);
+    Map<String, Object> json = tokenJson(c, token);
+    new Dsync(ctx).token(Dsync.TOKEN_CREATED, orgId, json);
+    return new GeneratedToken(json, value);
   }
 
   /** The directory's tokens as the admin UI shows them (no hash), oldest first. */
@@ -388,20 +396,29 @@ public final class Directories {
     return storedTokens(c).stream().map(t -> tokenJson(c, t)).toList();
   }
 
-  /** Removes one token by its {@code directory_token_…} id; false when there is none. */
+  /**
+   * Removes one token by its {@code directory_token_…} id, with {@code dsync.token.revoked}; false
+   * when there is none.
+   */
   public boolean revokeToken(String orgId, String tokenId) {
     ComponentModel cached = component(orgId);
     if (cached == null) return false;
+    Map<String, Object> revoked =
+        storedTokens(cached).stream()
+            .filter(t -> tokenId.equals(t.get("id")))
+            .findFirst()
+            .orElse(null);
+    if (revoked == null) return false;
     List<String> stored = cached.getConfig().getOrDefault(TOKEN, List.of());
     List<String> kept =
         stored.stream().filter(s -> !tokenId.equals(Json.read(s).get("id"))).toList();
-    if (kept.size() == stored.size()) return false;
     ComponentModel c = new ComponentModel(cached);
     if (kept.isEmpty()) c.getConfig().remove(TOKEN);
     else c.getConfig().put(TOKEN, new ArrayList<>(kept));
     c.put(UPDATED_AT, Json.iso(ctx.now()));
     ctx.realm.updateComponent(c);
     log.debugf("Token %s of directory %s in %s revoked", tokenId, c.get(ID), ctx.realm.getName());
+    new Dsync(ctx).token(Dsync.TOKEN_REVOKED, orgId, tokenJson(c, revoked));
     return true;
   }
 

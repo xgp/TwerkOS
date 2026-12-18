@@ -1836,3 +1836,42 @@ Directory Sync P2.8 (plan §5.3.3, §5.7).
   (`@workos/emulate` 0.x `routes/memberships.js`); production's was not captured. The dashboard's
   delete goes through the same code. Deactivation through the API is still allowed, as WorkOS does
   not refuse it as far as is known.
+
+## D-96 Directory Sync events: one per SCIM write, judged by what the API shows
+
+Directory Sync P2.9 (plan §5.7). `core/Dsync` builds and emits `dsync.activated`, `dsync.user.*`
+and `dsync.token.*`.
+
+- **One user event per write, from the API's view.** `ScimUsers` takes a snapshot of the directory
+  user before each successful create, PUT, PATCH and `DELETE` and compares it with the row after.
+  The WorkOS API shows rows in states `active` and `inactive` (D-94). Not shown before and shown
+  after: `dsync.user.created` (a new user, a user made on first sight by an earlier list, a deleted
+  user reactivated with a new id, a create after `DELETE`). Shown before and not after:
+  `dsync.user.deleted`, with the write's fields and the state it had (`active`, as WorkOS sent it,
+  or `inactive` under `keep`). Shown both times: `dsync.user.updated` with `previous_attributes`
+  when `RAW` or a field changed; nothing when the write changed nothing, as WorkOS sent nothing for
+  Okta's repeated identical rename. Deactivation therefore emits only `deleted`, as Okta's capture
+  shows; with `keep` it is an `updated` with `previous_attributes: {state: "active"}`. A create with
+  `active: false` under `delete` emits nothing, since the API never shows the user (not observed on
+  WorkOS).
+- **`previous_attributes`**: the earlier value of each root field that changed (`null` when the
+  earlier snapshot lacked it), and the changed custom attributes one by one under
+  `custom_attributes`; `updated_at` and `raw_attributes` never count. A change WorkOS does not map
+  (Okta's `title`) gives `{}`, as captured.
+- **`dsync.activated`** is emitted by `Directories.seen` on the write that links the directory, so
+  any write path reports it. `ScimUsers` links the directory before it reports the user, so
+  `activated` comes first, as on WorkOS. Its `state` is `active`; `domains` is
+  `[{object, id, domain}]`.
+- **Order of events in one request.** Event ids are now monotonic ULIDs (`Ids.monotonicId`): the
+  Events API lists by time then id, and two events of one request often share a millisecond, which
+  random ULIDs listed in either order.
+- **Token events** are emitted by `Directories.addToken` and `revokeToken`, so P7.3's `entered` and
+  `workos` tokens emit them too (an import emits nothing, as every import). Their payload is the
+  token without `source`. They are on the Events API only (plan §5.5): `Events.EVENTS_API_ONLY`
+  queues no webhook delivery, and the webhook dialog does not offer them.
+- **Roles** in the payload are the membership's until P3.3 computes them from groups; a user who
+  is not a member shows the environment's default role. `Dsync.userJson` is the directory user's
+  API JSON for P4.
+- `conformance/lib/event-schemas.mjs` reads every event schema from `@workos/openapi-spec`, which
+  already defines the `dsync.*` events: nothing to add there. The webhook test samples gain
+  synthesized `dsync.activated` and `dsync.user.*` payloads.
