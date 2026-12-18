@@ -1,14 +1,21 @@
 package io.phasetwo.keycloak.workos.core;
 
 import io.phasetwo.keycloak.workos.WorkOS;
+import io.phasetwo.keycloak.workos.core.migration.ImportConflict;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import io.phasetwo.keycloak.workos.util.Ids;
 import io.phasetwo.keycloak.workos.util.Json;
+import io.phasetwo.keycloak.workos.util.Params;
+import io.phasetwo.service.model.DomainModel;
+import io.phasetwo.service.model.OrganizationModel;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import lombok.extern.jbosslog.JBossLog;
 import org.keycloak.component.ComponentModel;
+import org.keycloak.models.RoleModel;
+import org.keycloak.models.UserModel;
 
 /**
  * Directory users, the rows of {@code WOS_DIRECTORY_USER} (Directory Sync plan §5.3). Each has two
@@ -159,6 +166,7 @@ public final class DirectoryUsers {
     n.setUserName(e.getUserName());
     n.setEmail(e.getEmail());
     n.setCustomAttributes(e.getCustomAttributes());
+    if (scimId.equals(e.getScimId())) n.setImported(e.getImported());
     long now = ctx.now();
     n.setCreatedAt(now);
     n.setUpdatedAt(now);
@@ -194,6 +202,8 @@ public final class DirectoryUsers {
     e.setIdpId(raw.get("externalId") instanceof String s ? s : null);
     e.setCustomAttributes(Json.write(DirectoryUserFields.customAttributes(raw, mappings(c))));
     e.setUpdatedAt(Math.max(ctx.now(), e.getUpdatedAt() == null ? 0 : e.getUpdatedAt()));
+    // an imported user the IdP wrote through TwerkOS holds the SCIM id TwerkOS answered (D-117)
+    if (UNMAPPED.equals(e.getImported())) e.setImported(null);
     ctx.em.flush();
     return e;
   }
@@ -232,6 +242,166 @@ public final class DirectoryUsers {
         "Directory user %s (%s) for user %s in directory %s of %s",
         e.getId(), e.getScimId(), userId, e.getDirectoryId(), ctx.realm.getName());
     return e;
+  }
+
+  // ------------------------------------------------------------------ migration import
+
+  /** {@code IMPORTED}: an imported row whose SCIM id is a placeholder (D-117). */
+  public static final String UNMAPPED = "unmapped";
+
+  /** {@code IMPORTED}: an imported row whose SCIM id is WorkOS's (plan §7.3). */
+  public static final String MAPPED = "mapped";
+
+  /**
+   * Imports a WorkOS directory user ({@code GET /directories/{id}/users}, plan §7.2) with its id,
+   * {@code idp_id}, state, times and {@code custom_attributes}. The environment user is the one
+   * with its email (Directory Provisioning made it an AuthKit user, which the {@code users} step
+   * imported) when the organization has it as a member or the email is on one of its verified
+   * domains, as a SCIM create takes an existing user (D-112); otherwise a new user, whose profile
+   * the directory owns (D-2). The membership is granted when missing (inactive for an inactive
+   * directory user, with WorkOS's roles), made {@code directory_managed}, and the user gets {@code
+   * scim-managed}. {@code RAW} is a SCIM user built from WorkOS's fields until WorkOS's SCIM record is
+   * read (§7.3), and the SCIM id a placeholder ({@link #UNMAPPED}). No event.
+   *
+   * @return notes (roles the environment does not have)
+   * @throws io.phasetwo.keycloak.workos.core.migration.ImportConflict when the email belongs to a
+   *     user the directory may not take, or the id or user is another directory user's
+   */
+  public List<String> importUser(Map<String, Object> w) {
+    String id = Params.str(w, "id");
+    String directoryId = Params.str(w, "directory_id");
+    if (id == null || directoryId == null)
+      throw new IllegalArgumentException("a directory user needs an id and a directory_id");
+    Directory dir = new Directory(ctx);
+    String orgId = new Directories(ctx).orgIdForId(directoryId);
+    OrganizationModel o = orgId == null ? null : dir.orgs().getOrganizationById(ctx.realm, orgId);
+    if (o == null) throw new IllegalArgumentException("directory " + directoryId + " not imported");
+    WosDirectoryUserEntity e = ctx.em.find(WosDirectoryUserEntity.class, id);
+    if (e != null && !(ctx.realm.getId().equals(e.getRealmId()) && orgId.equals(e.getOrgId())))
+      throw new ImportConflict("directory user " + id + " belongs to another directory");
+    String email = lower(Params.str(w, "email"));
+    UserModel u = e == null ? null : ctx.session.users().getUserById(ctx.realm, e.getUserId());
+    boolean made = false;
+    if (u == null) {
+      if (email == null)
+        throw new IllegalArgumentException("a directory user without an email has no user (D-2)");
+      u = dir.userByEmail(email);
+      if (u == null) u = ctx.session.users().getUserByUsername(ctx.realm, email);
+      if (u != null && !takeable(o, u))
+        throw new ImportConflict(
+            "the email " + email + " belongs to a user outside organization " + dir.orgId(o));
+      if (u == null) {
+        u = ctx.session.users().addUser(ctx.realm, email);
+        u.setEnabled(true);
+        u.setEmail(email);
+        u.setFirstName(Params.str(w, "first_name"));
+        u.setLastName(Params.str(w, "last_name"));
+        // the organization whose directory made the user owns its profile (D-112)
+        u.setSingleAttribute(Directory.DIRECTORY_ORG_ATTR, orgId);
+        made = true;
+      }
+    }
+    WosDirectoryUserEntity other = byUser(orgId, u.getId());
+    if (other != null && !other.getId().equals(id))
+      throw new ImportConflict(
+          "user " + email + " is directory user " + other.getId() + " of this directory already");
+    List<String> notes = new ArrayList<>();
+    boolean active = !INACTIVE.equals(Params.str(w, "state"));
+    if (!o.hasMembership(u)) {
+      o.grantMembership(u);
+      dir.membershipId(o, u);
+      List<String> slugs = new ArrayList<>();
+      if (w.get("roles") instanceof List<?> rs)
+        for (Object r : rs)
+          if (r instanceof Map<?, ?> rm && rm.get("slug") != null)
+            slugs.add(String.valueOf(rm.get("slug")));
+      if (slugs.isEmpty()) slugs.add(new Roles(ctx).defaultRole());
+      List<String> missing = new Roles(ctx).importMemberRoles(o, u, slugs);
+      if (!missing.isEmpty())
+        notes.add("roles not in this environment: " + String.join(", ", missing));
+      if (!active) o.getMembershipDetails(u).setSingleAttribute(Directory.STATUS_ATTR, INACTIVE);
+    }
+    RoleModel scimManaged = ctx.realm.getRole(Environment.SCIM_MANAGED_ROLE);
+    if (scimManaged != null && !u.hasRole(scimManaged)) u.grantRole(scimManaged);
+    Members members = new Members(ctx);
+    members.setAdopted(o, u, !orgId.equals(u.getFirstAttribute(Directory.DIRECTORY_ORG_ATTR)));
+    members.manage(o, u, directoryId);
+    boolean fresh = e == null;
+    if (fresh) {
+      e = new WosDirectoryUserEntity();
+      e.setId(id);
+      e.setScimId(Ids.id(SCIM_PREFIX));
+      e.setRealmId(ctx.realm.getId());
+      e.setOrgId(orgId);
+      e.setDirectoryId(directoryId);
+      e.setUserId(u.getId());
+      e.setImported(UNMAPPED);
+    }
+    e.setState(active ? ACTIVE : INACTIVE);
+    e.setIdpId(Params.str(w, "idp_id"));
+    // WorkOS's SCIM record, once read (§7.3), describes the user better than its REST fields
+    if (!MAPPED.equals(e.getImported())) {
+      Map<String, Object> raw = scimUser(w, email, active);
+      e.setRaw(Json.write(raw));
+      keys(e, raw);
+    }
+    e.setCustomAttributes(
+        Json.write(w.get("custom_attributes") instanceof Map<?, ?> m ? m : Map.of()));
+    long now = ctx.now();
+    e.setCreatedAt(epoch(Params.str(w, "created_at"), fresh ? now : e.getCreatedAt()));
+    e.setUpdatedAt(epoch(Params.str(w, "updated_at"), now));
+    if (fresh) ctx.em.persist(e);
+    ctx.em.flush();
+    log.debugf(
+        "Directory user %s imported for user %s (%s) in %s",
+        id, u.getId(), made ? "made" : "matched", ctx.realm.getName());
+    return notes;
+  }
+
+  /**
+   * Whether an import may take an existing user as a directory user (D-112's rule): a member of the
+   * organization, or a user whose email is on one of its verified domains. Never a service account.
+   */
+  private static boolean takeable(OrganizationModel o, UserModel u) {
+    if (u.getServiceAccountClientLink() != null) return false;
+    if (o.hasMembership(u)) return true;
+    String email = u.getEmail();
+    int at = email == null ? -1 : email.lastIndexOf('@');
+    if (at < 0) return false;
+    DomainModel d = o.getDomain(email.substring(at + 1).toLowerCase(Locale.ROOT));
+    return d != null && d.isVerified();
+  }
+
+  /**
+   * A SCIM user for {@code RAW} from WorkOS's REST fields (D-117): {@code externalId}, {@code
+   * userName} (WorkOS's {@code username}, else the email), {@code name}, the email as the primary
+   * work email, {@code title} and {@code active}, so that the API shows what WorkOS showed.
+   */
+  static Map<String, Object> scimUser(Map<String, Object> w, String email, boolean active) {
+    Map<String, Object> raw = new java.util.LinkedHashMap<>();
+    raw.put("schemas", List.of("urn:ietf:params:scim:schemas:core:2.0:User"));
+    if (Params.str(w, "idp_id") != null) raw.put("externalId", Params.str(w, "idp_id"));
+    String userName = Params.str(w, "username");
+    raw.put("userName", userName != null ? userName : email);
+    Map<String, Object> name = new java.util.LinkedHashMap<>();
+    if (Params.str(w, "first_name") != null) name.put("givenName", Params.str(w, "first_name"));
+    if (Params.str(w, "last_name") != null) name.put("familyName", Params.str(w, "last_name"));
+    if (Params.str(w, "name") != null) name.put("formatted", Params.str(w, "name"));
+    if (!name.isEmpty()) raw.put("name", name);
+    if (email != null)
+      raw.put("emails", List.of(Map.of("value", email, "primary", true, "type", "work")));
+    if (Params.str(w, "job_title") != null) raw.put("title", Params.str(w, "job_title"));
+    raw.put("active", active);
+    return raw;
+  }
+
+  static long epoch(String iso, Long fallback) {
+    try {
+      if (iso != null) return java.time.Instant.parse(iso).toEpochMilli();
+    } catch (RuntimeException ex) {
+      // WorkOS's own timestamps; a bad one falls back
+    }
+    return fallback == null ? 0 : fallback;
   }
 
   /**

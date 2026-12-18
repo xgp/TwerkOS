@@ -49,6 +49,12 @@ public final class WorkOSStub implements AutoCloseable {
     public final List<Map<String, Object>> connections = new CopyOnWriteArrayList<>();
     public final List<Map<String, Object>> webhookEndpoints = new CopyOnWriteArrayList<>();
     public final List<Map<String, Object>> directories = new CopyOnWriteArrayList<>();
+    public final List<Map<String, Object>> directoryUsers = new CopyOnWriteArrayList<>();
+    public final List<Map<String, Object>> directoryGroups = new CopyOnWriteArrayList<>();
+
+    /** directory group id -> its members' directory user ids, in the order they joined. */
+    public final Map<String, List<String>> groupMembers = new ConcurrentHashMap<>();
+
     public final List<Map<String, Object>> events = new CopyOnWriteArrayList<>();
     public final Map<String, List<Map<String, Object>>> orgRoles = new ConcurrentHashMap<>();
     public final Map<String, List<String>> itContacts = new ConcurrentHashMap<>();
@@ -233,6 +239,88 @@ public final class WorkOSStub implements AutoCloseable {
       w.put("events", List.of(eventNames));
       webhookEndpoints.add(w);
       return w;
+    }
+
+    // Directory Sync, with the fields and order of captures/dsync/ (workos-directories.json,
+    // workos-directory-users.json)
+
+    /** A directory of the organization: {@code type} e.g. {@code okta scim v2.0}, state linked. */
+    public Map<String, Object> addDirectory(Map<String, Object> org, String type, String name) {
+      Map<String, Object> d = new LinkedHashMap<>();
+      d.put("object", "directory");
+      d.put("id", id("directory"));
+      d.put("organization_id", org.get("id"));
+      d.put("name", name);
+      d.put("external_key", "ext" + SEQ.incrementAndGet() + "ABCDEFGH");
+      d.put("type", type);
+      d.put("state", "linked");
+      d.put("created_at", now());
+      d.put("updated_at", now());
+      directories.add(d);
+      event("dsync.activated", d);
+      return d;
+    }
+
+    /** A directory user, {@code state} active or inactive, with the organization's roles. */
+    public Map<String, Object> addDirectoryUser(
+        Map<String, Object> directory,
+        String email,
+        String first,
+        String last,
+        String idpId,
+        String state,
+        Map<String, Object> customAttributes) {
+      Map<String, Object> u = new LinkedHashMap<>();
+      u.put("object", "directory_user");
+      u.put("id", id("directory_user"));
+      u.put("directory_id", directory.get("id"));
+      u.put("organization_id", directory.get("organization_id"));
+      u.put("idp_id", idpId);
+      u.put("email", email);
+      u.put("first_name", first);
+      u.put("last_name", last);
+      u.put("name", null);
+      u.put("job_title", null);
+      u.put("username", null);
+      u.put("emails", List.of());
+      u.put("state", state);
+      u.put("raw_attributes", Map.of());
+      u.put("custom_attributes", customAttributes == null ? Map.of() : customAttributes);
+      u.put("created_at", now());
+      u.put("updated_at", now());
+      u.put("roles", List.of(Map.of("slug", "member")));
+      u.put("role", Map.of("slug", "member"));
+      directoryUsers.add(u);
+      event("dsync.user.created", u);
+      return u;
+    }
+
+    public Map<String, Object> addDirectoryGroup(
+        Map<String, Object> directory, String name, String idpId) {
+      Map<String, Object> g = new LinkedHashMap<>();
+      g.put("object", "directory_group");
+      g.put("id", id("directory_group"));
+      g.put("idp_id", idpId);
+      g.put("directory_id", directory.get("id"));
+      g.put("organization_id", directory.get("organization_id"));
+      g.put("name", name);
+      g.put("created_at", now());
+      g.put("updated_at", now());
+      g.put("raw_attributes", Map.of());
+      directoryGroups.add(g);
+      event("dsync.group.created", g);
+      return g;
+    }
+
+    public void addGroupMember(Map<String, Object> group, Map<String, Object> user) {
+      groupMembers
+          .computeIfAbsent(String.valueOf(group.get("id")), k -> new CopyOnWriteArrayList<>())
+          .add(String.valueOf(user.get("id")));
+      Map<String, Object> data = new LinkedHashMap<>();
+      data.put("directory_id", group.get("directory_id"));
+      data.put("user", user);
+      data.put("group", group);
+      event("dsync.group.user_added", data);
     }
 
     /** Appends an event for an object, as WorkOS's Events API would list it. */
@@ -436,10 +524,108 @@ public final class WorkOSStub implements AutoCloseable {
                   "This endpoint is part of the Connections API migration capabilities, which are not enabled for your environment. Contact support@workos.com to enable them."));
       }
       case "webhook_endpoints" -> list(x, env.webhookEndpoints, q, w -> true);
-      case "directories" -> list(x, env.directories, q, d -> true);
+      case "directories" -> directories(x, env, p, q);
+      case "directory_users" -> {
+        if (p.length == 2) {
+          one(x, env.directoryUsers, p[1], "Directory User");
+          return;
+        }
+        String dir = first(q, "directory"), group = first(q, "group");
+        if (dir == null && group == null) {
+          send(x, 422, Map.of("message", "Validation failed", "code", "invalid_request"));
+          return;
+        }
+        list(
+            x,
+            env.directoryUsers,
+            q,
+            u -> (dir == null || dir.equals(u.get("directory_id"))) && inGroup(env, group, u));
+      }
+      case "directory_groups" -> {
+        if (p.length == 2) {
+          for (Map<String, Object> g : env.directoryGroups)
+            if (p[1].equals(g.get("id"))) {
+              send(x, 200, g);
+              return;
+            }
+          send(x, 404, Map.of("message", "Not Found"));
+          return;
+        }
+        String dir = first(q, "directory"), user = first(q, "user");
+        if (dir == null && user == null) {
+          send(x, 422, Map.of("message", "Validation failed", "code", "invalid_request"));
+          return;
+        }
+        list(
+            x,
+            env.directoryGroups,
+            q,
+            g -> (dir == null || dir.equals(g.get("directory_id"))) && hasMember(env, user, g));
+      }
       case "events" -> events(x, env, q);
       default -> send(x, 404, Map.of("message", "Not Found"));
     }
+  }
+
+  /**
+   * {@code /directories[/{id}[/users|groups[/{id}]]]}. The stub's cursors are relative; WorkOS's
+   * are absolute (D-101, D-102), which agree for {@code order=asc}, the import's order.
+   */
+  private void directories(HttpExchange x, Env env, String[] p, Map<String, List<String>> q)
+      throws IOException {
+    if (p.length == 1) {
+      list(x, env.directories, q, d -> true);
+      return;
+    }
+    String dir = p[1];
+    if (env.directories.stream().noneMatch(d -> dir.equals(d.get("id")))) {
+      send(
+          x,
+          404,
+          Map.of("message", "Directory not found: '" + dir + "'.", "code", "entity_not_found"));
+      return;
+    }
+    if (p.length == 2) one(x, env.directories, dir, "Directory");
+    else if ("users".equals(p[2]) && p.length == 3) {
+      String group = first(q, "group"), idp = first(q, "idp_id"), email = first(q, "email");
+      list(
+          x,
+          env.directoryUsers,
+          q,
+          u ->
+              dir.equals(u.get("directory_id"))
+                  && inGroup(env, group, u)
+                  && (idp == null || idp.equals(u.get("idp_id")))
+                  && (email == null || email.equalsIgnoreCase(String.valueOf(u.get("email")))));
+    } else if ("users".equals(p[2]))
+      one(
+          x,
+          env.directoryUsers.stream().filter(u -> dir.equals(u.get("directory_id"))).toList(),
+          p[3],
+          "Directory User");
+    else if ("groups".equals(p[2]) && p.length == 3) {
+      String user = first(q, "user");
+      list(
+          x,
+          env.directoryGroups,
+          q,
+          g -> dir.equals(g.get("directory_id")) && hasMember(env, user, g));
+    } else if ("groups".equals(p[2]))
+      one(
+          x,
+          env.directoryGroups.stream().filter(g -> dir.equals(g.get("directory_id"))).toList(),
+          p[3],
+          "Directory Group");
+    else send(x, 404, Map.of("message", "Not Found"));
+  }
+
+  private static boolean inGroup(Env env, String group, Map<String, Object> u) {
+    return group == null || env.groupMembers.getOrDefault(group, List.of()).contains(u.get("id"));
+  }
+
+  private static boolean hasMember(Env env, String user, Map<String, Object> g) {
+    return user == null
+        || env.groupMembers.getOrDefault(String.valueOf(g.get("id")), List.of()).contains(user);
   }
 
   private void orgRoles(HttpExchange x, Env env, String orgId) throws IOException {

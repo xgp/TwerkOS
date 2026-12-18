@@ -595,22 +595,28 @@ Remove `directories`, `directory_users` and `directory_groups` from `not-impleme
 
 ### 7.2 Import and sync
 
-- **Import step `directories`**, after `memberships` (`Importer.STEPS`):
-  1. `GET /directories`. For each SCIM-type directory: create the organization's SCIM component
-     with the §5.5 keys and WorkOS's id, name, type, state, `external_key` and timestamps;
-     `ENABLED=true`; no token yet. Provider-API and file directories are listed in the tracker as
-     "not supported" and skipped.
-  2. `GET /directories/{id}/users` (all states). Match each to the environment user by email in
-     that organization (Directory Provisioning made them AuthKit users, already imported by the
-     `users` step); create the Keycloak user and membership when there is none (D-2). Grant
-     `scim-managed`. Write the row with WorkOS's id, `idp_id`, state and `custom_attributes`; mark
-     the membership `directory_managed`.
-  3. `GET /directories/{id}/groups`, then `GET /directories/{id}/users?group=…` for members. Rows
-     keep WorkOS's ids.
-  4. `SCIM_ID` stays empty until the token is known (§7.3).
-- Through `core/` import entry points (`Directories.importDirectory`, `importUser`, `importGroup`),
-  idempotent with the source hash, as the other kinds. Imports emit no events (the migration plan's
-  O-1).
+- **Import steps `directories`, `directory_users`, `directory_groups`**, after `memberships`
+  (`Importer.STEPS`; three steps, each paged with its own cursor, D-117):
+  1. `directories`: `GET /directories`. For each SCIM-type directory (a type ending in `scim
+     v2.0`): create the organization's SCIM component with the §5.5 keys and WorkOS's id, name,
+     type, state, `external_key` and timestamps; `ENABLED=true`; no token yet. Provider-API and
+     file directories are recorded as skipped "not supported" for the tracker (P7.4).
+  2. `directory_users`: `GET /directories/{id}/users` (every user the API shows: active, and
+     inactive under WorkOS's `keep`). Match each to the environment user by email (Directory
+     Provisioning made them AuthKit users, already imported by the `users` step) when the
+     organization has the user as a member or the email is on one of its verified domains, D-112's
+     rule; another user with that email fails the item as a conflict. Create the Keycloak user and
+     membership when there is none (D-2). Grant `scim-managed`. Write the row with WorkOS's id,
+     `idp_id`, state, times and `custom_attributes`, and `RAW` built from the REST fields; mark the
+     membership `directory_managed`.
+  3. `directory_groups`: `GET /directories/{id}/groups`, then `GET /directories/{id}/users?group=…`
+     for members. Rows keep WorkOS's ids; members exactly as WorkOS lists them.
+  4. `SCIM_ID` is NOT NULL and unique, so it holds a placeholder `scim_user_…`/`scim_group_…`
+     with `IMPORTED = unmapped` until the token is known and §7.3 sets WorkOS's id (`mapped`). An
+     IdP write through TwerkOS clears `unmapped` (the IdP then holds TwerkOS's id).
+- Through `core/` import entry points (`Directories.importDirectory`, `DirectoryUsers.importUser`,
+  `DirectoryGroups.importGroup`), idempotent with the source hash, as the other kinds. Imports emit
+  no events (the migration plan's O-1).
 - **Live sync** (`EventSync`): a `dsync` family. `dsync.activated` and `dsync.deleted` re-read the
   directory; `dsync.user.*` and `dsync.group.*` re-read the user or group (404 = deleted);
   `user_added`/`user_removed` re-read the group's members. **A directory stops following WorkOS

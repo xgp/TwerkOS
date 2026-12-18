@@ -70,6 +70,13 @@ public class WosDirectoryUserEntity {
   @Column(name = "CUSTOM_ATTRIBUTES", length = 1000000)
   protected String customAttributes;
 
+  /**
+   * null for a row TwerkOS's SCIM made or the IdP wrote; {@code unmapped} for a row the migration
+   * imported whose SCIM id is a placeholder; {@code mapped} once it is WorkOS's (D-117).
+   */
+  @Column(name = "IMPORTED", length = 16)
+  protected String imported;
+
   @Column(name = "CREATED_AT")
   protected Long createdAt;
 

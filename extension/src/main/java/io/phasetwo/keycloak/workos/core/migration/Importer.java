@@ -2,7 +2,10 @@ package io.phasetwo.keycloak.workos.core.migration;
 
 import io.phasetwo.keycloak.workos.WorkOS;
 import io.phasetwo.keycloak.workos.core.Ctx;
+import io.phasetwo.keycloak.workos.core.Directories;
 import io.phasetwo.keycloak.workos.core.Directory;
+import io.phasetwo.keycloak.workos.core.DirectoryGroups;
+import io.phasetwo.keycloak.workos.core.DirectoryUsers;
 import io.phasetwo.keycloak.workos.core.Invitations;
 import io.phasetwo.keycloak.workos.core.Members;
 import io.phasetwo.keycloak.workos.core.Orgs;
@@ -50,12 +53,18 @@ public final class Importer {
           "users",
           "identities",
           "memberships",
+          "directories",
+          "directory_users",
+          "directory_groups",
           "invitations",
           "webhook_endpoints");
 
   /** Steps that read one list per imported organization. */
   private static final List<String> PER_ORG =
       List.of("organization_roles", "it_contacts", "memberships");
+
+  /** Steps that read one list per imported SCIM directory (Directory Sync plan §7.2). */
+  private static final List<String> PER_DIRECTORY = List.of("directory_users", "directory_groups");
 
   private Importer() {}
 
@@ -197,31 +206,45 @@ public final class Importer {
           out[0] =
               PER_ORG.contains(step)
                   ? perOrg(ctx, c, step, cursor)
-                  : switch (step) {
-                    case "roles" -> roles(c, cursor);
-                    case "organizations" ->
-                        list(c, "/organizations", Map.of("order", "asc"), "organization", cursor);
-                    case "connections" ->
-                        list(c, "/connections", Map.of("order", "asc"), "connection", cursor);
-                    case "users" ->
-                        list(c, "/user_management/users", Map.of("order", "asc"), "user", cursor);
-                    case "identities" -> identities(ctx, c, cursor);
-                    case "invitations" ->
-                        list(
-                            c,
-                            "/user_management/invitations",
-                            Map.of("order", "asc"),
-                            "invitation",
-                            cursor);
-                    case "webhook_endpoints" ->
-                        list(
-                            c,
-                            "/webhook_endpoints",
-                            Map.of("order", "asc"),
-                            "webhook_endpoint",
-                            cursor);
-                    default -> throw new IllegalStateException("unknown step " + step);
-                  };
+                  : PER_DIRECTORY.contains(step)
+                      ? perDirectory(ctx, c, step, cursor)
+                      : switch (step) {
+                        case "roles" -> roles(c, cursor);
+                        case "organizations" ->
+                            list(
+                                c,
+                                "/organizations",
+                                Map.of("order", "asc"),
+                                "organization",
+                                cursor);
+                        case "connections" ->
+                            list(c, "/connections", Map.of("order", "asc"), "connection", cursor);
+                        case "users" ->
+                            list(
+                                c,
+                                "/user_management/users",
+                                Map.of("order", "asc"),
+                                "user",
+                                cursor);
+                        case "identities" -> identities(ctx, c, cursor);
+                        case "directories" ->
+                            list(c, "/directories", Map.of("order", "asc"), "directory", cursor);
+                        case "invitations" ->
+                            list(
+                                c,
+                                "/user_management/invitations",
+                                Map.of("order", "asc"),
+                                "invitation",
+                                cursor);
+                        case "webhook_endpoints" ->
+                            list(
+                                c,
+                                "/webhook_endpoints",
+                                Map.of("order", "asc"),
+                                "webhook_endpoint",
+                                cursor);
+                        default -> throw new IllegalStateException("unknown step " + step);
+                      };
         });
     return out[0];
   }
@@ -331,6 +354,60 @@ public final class Importer {
     String nextCursor = org + "|" + (nextAfter == null ? "" : nextAfter);
     boolean lastOrg = orgs.isEmpty() || org.equals(orgs.get(orgs.size() - 1));
     return new Batch(items, nextCursor, nextAfter == null && lastOrg);
+  }
+
+  /** Imported SCIM directories' WorkOS IDs, in order (skipped ones, not SCIM, left out). */
+  static List<String> importedDirectories(Ctx ctx) {
+    return ctx.em
+        .createQuery(
+            "select i.workosId from WosMigrationItemEntity i where i.realmId = :r and i.kind = 'directory' and i.status in ('ok','note') order by i.workosId",
+            String.class)
+        .setParameter("r", ctx.realm.getId())
+        .getResultList();
+  }
+
+  /**
+   * A page of one imported directory's users or groups (Directory Sync plan §7.2), oldest first;
+   * the cursor is {@code directory|after}, as {@link #perOrg}'s. Each group carries {@code
+   * member_ids}, its members' {@code directory_user_…} ids read with {@code ?group=}.
+   */
+  private static Batch perDirectory(Ctx ctx, WorkOSClient c, String step, String cursor) {
+    List<String> dirs = importedDirectories(ctx);
+    String d = null, after = null;
+    if (cursor != null) {
+      int bar = cursor.indexOf('|');
+      d = cursor.substring(0, bar);
+      after = emptyToNull(cursor.substring(bar + 1));
+    }
+    if (d == null) {
+      if (dirs.isEmpty()) return new Batch(List.of(), null, true);
+      d = dirs.get(0);
+    } else if (after == null) {
+      String done = d;
+      d = dirs.stream().filter(x -> x.compareTo(done) > 0).findFirst().orElse(null);
+      if (d == null) return new Batch(List.of(), cursor, true);
+    }
+    boolean users = "directory_users".equals(step);
+    WorkOSClient.Page p =
+        c.page("/directories/" + d + (users ? "/users" : "/groups"), Map.of("order", "asc"), after);
+    List<Item> items = new ArrayList<>();
+    for (Map<String, Object> o : p.data()) {
+      if (users) {
+        items.add(new Item("directory_user", String.valueOf(o.get("id")), o));
+        continue;
+      }
+      List<Object> members = new ArrayList<>();
+      for (Map<String, Object> u :
+          c.all("/directories/" + d + "/users", Map.of("group", String.valueOf(o.get("id")))))
+        members.add(String.valueOf(u.get("id")));
+      Map<String, Object> g = new java.util.LinkedHashMap<>(o);
+      g.put("member_ids", members);
+      items.add(new Item("directory_group", String.valueOf(o.get("id")), g));
+    }
+    String nextAfter = p.data().isEmpty() ? null : p.after();
+    String nextCursor = d + "|" + (nextAfter == null ? "" : nextAfter);
+    boolean lastDir = d.equals(dirs.get(dirs.size() - 1));
+    return new Batch(items, nextCursor, nextAfter == null && lastDir);
   }
 
   /** Identities of imported users, 20 users a batch; only users that have any are recorded. */
@@ -474,6 +551,23 @@ public final class Importer {
                   + o.get("organization_id")
                   + ": carried by its invitation");
         return Result.note(notes);
+      }
+      case "directory" -> {
+        String type = String.valueOf(o.get("type"));
+        if (!Directories.scimType(type))
+          return new Result(
+              "skipped", "not supported: a " + type + " directory stays on WorkOS (not SCIM)");
+        OrganizationModel org =
+            new Directory(ctx).orgByPublicId(String.valueOf(o.get("organization_id")));
+        if (org == null) throw new IllegalArgumentException("organization not imported");
+        new Directories(ctx).importDirectory(org, o);
+        return Result.ok();
+      }
+      case "directory_user" -> {
+        return Result.note(new DirectoryUsers(ctx).importUser(o));
+      }
+      case "directory_group" -> {
+        return Result.note(new DirectoryGroups(ctx).importGroup(o));
       }
       case "invitation" -> {
         if (!"pending".equals(o.get("state")))

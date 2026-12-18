@@ -1,8 +1,10 @@
 package io.phasetwo.keycloak.workos.core;
 
 import fi.metatavu.keycloak.scim.server.authentication.ExternalSharedSecretVerifier;
+import io.phasetwo.keycloak.workos.core.migration.ImportConflict;
 import io.phasetwo.keycloak.workos.util.Ids;
 import io.phasetwo.keycloak.workos.util.Json;
+import io.phasetwo.keycloak.workos.util.Params;
 import io.phasetwo.service.model.OrganizationModel;
 import io.phasetwo.service.util.Argon2idEncoder;
 import java.time.Instant;
@@ -163,8 +165,73 @@ public final class Directories {
    * means the organization's name; {@code type} is one of {@link #TYPES}.
    */
   public ComponentModel create(OrganizationModel o, String name, String type) {
+    if (ctx.realm.getComponent(o.getId()) != null) return null;
+    ComponentModel c = component(o, name, type);
+    c.put(STATE, UNLINKED);
+    fill(c, o.getId(), ctx.now());
+    ctx.realm.addComponentModel(c);
+    log.debugf(
+        "Directory %s made for organization %s in %s", c.get(ID), o.getId(), ctx.realm.getName());
+    return c;
+  }
+
+  /** Whether a WorkOS directory type is one TwerkOS serves: the SCIM types (plan §7.2). */
+  public static boolean scimType(String type) {
+    return type != null && type.endsWith("scim v2.0");
+  }
+
+  /**
+   * Imports a WorkOS directory (migration, plan §7.2) as the organization's SCIM component, with
+   * WorkOS's id, {@code external_key}, name, type, state and times, Phase Two's settings as {@link
+   * #create} gives them, enabled, and no token (§7.3 learns it). A re-run updates the name, type,
+   * state and times. No event. Only SCIM types: the caller skips the others.
+   *
+   * @throws io.phasetwo.keycloak.workos.core.migration.ImportConflict when the organization has
+   *     another SCIM configuration, or the id or key names another directory
+   */
+  public ComponentModel importDirectory(OrganizationModel o, Map<String, Object> w) {
+    String id = Params.str(w, "id");
+    String key = Params.str(w, "external_key");
+    if (id == null || key == null)
+      throw new IllegalArgumentException("a directory needs an id and an external_key");
     String orgId = o.getId();
-    if (ctx.realm.getComponent(orgId) != null) return null;
+    String byId = orgIdForId(id), byKey = orgIdForKey(key);
+    if ((byId != null && !byId.equals(orgId)) || (byKey != null && !byKey.equals(orgId)))
+      throw new ImportConflict(
+          "directory " + id + " or its external_key belongs to another organization");
+    ComponentModel cached = ctx.realm.getComponent(orgId);
+    boolean made = cached == null;
+    ComponentModel c;
+    if (made) c = component(o, null, null);
+    else if (PROVIDER_ID.equals(cached.getProviderId()) && id.equals(cached.get(ID)))
+      c = new ComponentModel(cached);
+    else throw new ImportConflict("the organization already has another SCIM configuration");
+    c.put(ID, id);
+    c.put(EXTERNAL_KEY, key);
+    String name = Params.str(w, "name");
+    c.put(NAME, name != null ? name : new Directory(ctx).orgName(o));
+    c.put(TYPE, Params.str(w, "type"));
+    String state = Params.str(w, "state");
+    c.put(STATE, List.of(UNLINKED, VALIDATING, LINKED).contains(state) ? state : LINKED);
+    String created = Params.str(w, "created_at");
+    String updated = Params.str(w, "updated_at");
+    if (created != null) c.put(CREATED_AT, created);
+    if (updated != null) c.put(UPDATED_AT, updated);
+    // indexes the id and the key (both set)
+    fill(c, orgId, ctx.now());
+    if (made) ctx.realm.addComponentModel(c);
+    else ctx.realm.updateComponent(c);
+    // the id map's keys are global: another environment may hold WorkOS's id already
+    if (!orgId.equals(orgIdForId(id)) || !orgId.equals(orgIdForKey(key)))
+      throw new ImportConflict(
+          "directory " + id + " or its external_key is used by another environment");
+    log.debugf("Directory %s imported for organization %s in %s", id, orgId, ctx.realm.getName());
+    return c;
+  }
+
+  /** The SCIM component {@link #create} and {@link #importDirectory} make, without TwerkOS's ids. */
+  private ComponentModel component(OrganizationModel o, String name, String type) {
+    String orgId = o.getId();
     ComponentModel c = new ComponentModel();
     // keycloak-orgs 0.211: the component's id is the organization's, its parent the realm
     c.setId(orgId);
@@ -182,11 +249,6 @@ public final class Directories {
     c.put(P2_ADOPT_FEDERATED_USERS, "true");
     if (name != null && !name.isBlank()) c.put(NAME, name.trim());
     c.put(TYPE, type != null ? type : GENERIC);
-    c.put(STATE, UNLINKED);
-    fill(c, orgId, ctx.now());
-    ctx.realm.addComponentModel(c);
-    log.debugf(
-        "Directory %s made for organization %s in %s", c.get(ID), orgId, ctx.realm.getName());
     return c;
   }
 

@@ -2616,3 +2616,46 @@ as a PUT. Decisions:
   Whether an Okta directory's create matching an **active** user's `externalId` also updates it is
   unprobed.
 - D-114's table row for Azure reads "create with the same `userName` and `externalId`".
+
+## D-117 Importing WorkOS directories: three steps, placeholder SCIM ids, D-112's rule for existing users
+
+P7.1 (Directory Sync plan §7.2). Plan §7.2 had one import step `directories` and `SCIM_ID` "empty
+until the token is known". The code showed otherwise:
+
+- **Three steps.** `Importer` pages one list per step with one cursor, so the import is
+  `directories`, `directory_users`, `directory_groups` after `memberships`. The last two read one
+  list per imported SCIM directory (`Importer.perDirectory`, cursor `directory|after`, as the
+  per-organization steps). A group's item carries `member_ids` from `?group=`, so a change of
+  members changes its source hash and is applied on a re-run.
+- **SCIM ids.** `WOS_DIRECTORY_USER.SCIM_ID` and `WOS_DIRECTORY_GROUP.SCIM_ID` are NOT NULL and
+  unique in their directory (P2.1, P3.1); a nullable unique column counts two NULLs as a duplicate
+  on some vendors (the reason D-86 gave for `IDP_ID`). So an imported row gets a placeholder
+  `scim_user_…`/`scim_group_…` and a new column `IMPORTED` (changelog 20261220): null for a row
+  TwerkOS's SCIM made, `unmapped` for an imported row whose SCIM id is the placeholder, `mapped`
+  once §7.3 sets WorkOS's id. An IdP write through TwerkOS clears `unmapped`, since the IdP then
+  holds the id TwerkOS answered. P7.3's mapping and P7.4's "mapped / total" read this column.
+- **`RAW`.** WorkOS's REST API shows `raw_attributes: {}`, so until §7.3 reads WorkOS's SCIM
+  record, `RAW` is a SCIM user built from the REST fields (`externalId`, `userName` from `username`
+  else the email, `name`, the email as primary work email, `title`, `active`), so the API shows
+  what WorkOS showed. `custom_attributes` are stored as WorkOS computed them. A group's `RAW` has
+  its `displayName`, and its `idp_id` as `externalId` only when it is not the name (WorkOS uses the
+  name for a group sent without one, Phase 0.8). A `mapped` row keeps its `RAW` on a re-run.
+- **Existing users.** Plan §7.2 said "match by email in that organization". The import takes the
+  user with the email when the organization has the user as a member or the email is on one of
+  its verified domains, as a SCIM create does (D-112), and marks the membership adopted unless the
+  directory made the user; another user with the email fails the item as a conflict, as the other
+  kinds' conflicts do. A user with no match is created, owned by the directory (D-2, D-112).
+- **Types.** A type ending in `scim v2.0` is imported with WorkOS's type as it is (OneLogin,
+  JumpCloud and others included, served as generic); any other type is recorded as skipped "not
+  supported" and its users and groups are not read. The directory keeps WorkOS's state (`linked`)
+  but has no token, so its SCIM URL answers 401 (D-88) until §7.3 learns one.
+- **Ids across environments.** `WOS_ID_MAP`'s public id is global: a WorkOS directory id already
+  held by another environment fails the item as a conflict rather than leaving the directory
+  unreachable by id.
+- The stub serves `/directories[/{id}]`, its `users` and `groups` (with `group`, `idp_id`, `email`,
+  `user` filters), the deprecated `/directory_users` and `/directory_groups`, and appends the
+  `dsync.*` events WorkOS would list for its fixtures (for P7.2). Its cursors are relative; WorkOS's
+  are absolute (D-101, D-102); the two agree for `order=asc`, the only order the import uses.
+- Found on the way: changelog 20261219 named its `USER_NAME` index `IDX_P2_WOS_DIRECTORY_USER_5`,
+  the name 20261217 had already given the `(REALM_ID, ORG_ID)` index, so its precondition marked it
+  ran without creating it. Changelog 20261220 creates it as `IDX_P2_WOS_DIRECTORY_USER_7`.

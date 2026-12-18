@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.5.xsd">
+  <!-- WHY: the migration's import of WorkOS directories (.dev/directory-sync-plan.md 7.2, D-117).
+       An imported directory user or group keeps WorkOS's directory_user_/directory_group_ id, but
+       its SCIM id is a placeholder until WorkOS's own is read with the directory's token (7.3),
+       since SCIM_ID stays NOT NULL and unique in its directory. IMPORTED says which: null for a row
+       TwerkOS's SCIM made or the IdP wrote, 'unmapped' for an imported row whose SCIM id is not
+       WorkOS's yet, 'mapped' once it is. -->
+  <changeSet author="phasetwo" id="workos-wos-directory-imported-columns">
+    <addColumn tableName="WOS_DIRECTORY_USER">
+      <column name="IMPORTED" type="VARCHAR(16)"/>
+    </addColumn>
+    <addColumn tableName="WOS_DIRECTORY_GROUP">
+      <column name="IMPORTED" type="VARCHAR(16)"/>
+    </addColumn>
+  </changeSet>
+  <!-- 20261219's USER_NAME lookup index reused the name IDX_P2_WOS_DIRECTORY_USER_5, which
+       20261217 had given the (REALM_ID, ORG_ID) index, so its precondition marked it ran without
+       making it. Made here under a free name. -->
+  <changeSet author="phasetwo" id="workos-wos-directory-user-index-7">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_DIRECTORY_USER_7"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_DIRECTORY_USER_7" tableName="WOS_DIRECTORY_USER"><column name="DIRECTORY_ID"/><column name="USER_NAME"/></createIndex>
+  </changeSet>
+</databaseChangeLog>

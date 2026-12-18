@@ -21,10 +21,19 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P7.1 (D-117): imported directory users and groups have `IMPORTED = unmapped` and a placeholder
+  SCIM id; P7.3's mapping sets WorkOS's `SCIM_ID` and `RAW` and `IMPORTED = mapped` (match by
+  `externalId` = `IDP_ID`, then `userName`/email, groups by `displayName`), P7.4 counts them. An
+  imported directory is `linked` with no token, so SCIM answers 401 until P7.3. The stub's
+  fixtures (`addDirectory`, `addDirectoryUser`, `addDirectoryGroup`, `addGroupMember`) already
+  append `dsync.*` events for P7.2; P7.3 still needs the stub's SCIM endpoint. The admin UI's
+  Migration → Directories route (`DashboardMigration.directories`) still says "not available yet"
+  and pages `/directories` without `order=asc` (wrong on WorkOS's absolute cursors past one page):
+  P7.4. Skipped (non-SCIM) directories are `skipped` items with "not supported", for P7.4's list.
 - P6.5: the stack runs the gate's jar (9bab9ba's code), restarted with `bin/poc ui`; `bin/poc test`
   (all defaults, in the background) and `node stack/scripts/scim-bridge-demo.mjs` ran without
   approval in this run. `okta-scim` and `directory-ui` have no latest-set run (`RESULTS.md` "not
-  run"). Next is Phase 7 (P7.1).
+  run").
 - P6.3c (D-116): on an Azure directory a create whose `externalId` names a SCIM user (not
   `removed`) is a PUT to it (`ScimUsers.sameAzureUser`/`replacedByCreate`), so a test that wants a
   second user on an Azure directory needs a new GUID.
@@ -743,7 +752,10 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 ## Phase 7: migration (§11 Phase 7)
 
-- [ ] **P7.1** Import step for directories, users and groups, ids kept (§7.2). Check: `ImportTest`.
+- [~] **P7.1** Import step for directories, users and groups, ids kept (§7.2). Check: `ImportTest`.
+  — Approach: three `Importer` steps (`directories`, `directory_users`, `directory_groups`) through
+  `Directories.importDirectory`, `DirectoryUsers.importUser`, `DirectoryGroups.importGroup`; a
+  placeholder SCIM id marked by a new `IMPORTED` column (D-117); the stub's Directory Sync routes.
 - [ ] **P7.2** The `dsync` `EventSync` family, stopping after `verified`. Check: `SyncTest`.
 - [ ] **P7.3** Token methods (§7.3) including the WorkOS check (D-4), and the SCIM id mapping
   through WorkOS's SCIM endpoint; `WorkOSStub` gains a SCIM endpoint. Check: `ScimTokenCheckTest`.

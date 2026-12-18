@@ -1,13 +1,19 @@
 package io.phasetwo.keycloak.workos.core;
 
+import io.phasetwo.keycloak.workos.core.migration.ImportConflict;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryGroupEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryGroupMemberEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import io.phasetwo.keycloak.workos.util.Ids;
 import io.phasetwo.keycloak.workos.util.Json;
+import io.phasetwo.keycloak.workos.util.Params;
 import jakarta.persistence.TypedQuery;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import lombok.extern.jbosslog.JBossLog;
 import org.keycloak.component.ComponentModel;
 
@@ -73,7 +79,7 @@ public final class DirectoryGroups {
    * count (members the API shows). The list pages through {@link DsyncApi#dashboardGroups}.
    */
   public Map<String, Object> view(WosDirectoryGroupEntity g) {
-    Map<String, Object> j = new java.util.LinkedHashMap<>();
+    Map<String, Object> j = new LinkedHashMap<>();
     j.put("object", "directory_group");
     j.put("id", g.getId());
     j.put("directory_id", g.getDirectoryId());
@@ -188,10 +194,78 @@ public final class DirectoryGroups {
     return e;
   }
 
-  /** The IdP wrote the group: {@code RAW}, {@code NAME} and {@code IDP_ID} follow it. */
+  /**
+   * The IdP wrote the group: {@code RAW}, {@code NAME} and {@code IDP_ID} follow it. An imported
+   * group the IdP wrote through TwerkOS holds the SCIM id TwerkOS answered (D-117).
+   */
   public void write(WosDirectoryGroupEntity e, Map<String, Object> raw) {
     fill(e, raw, Math.max(ctx.now(), e.getUpdatedAt() == null ? 0 : e.getUpdatedAt()));
+    if (DirectoryUsers.UNMAPPED.equals(e.getImported())) e.setImported(null);
     ctx.em.flush();
+  }
+
+  /**
+   * Imports a WorkOS directory group ({@code GET /directories/{id}/groups}, plan §7.2) with its id,
+   * {@code idp_id}, name and times, and its members exactly as {@code member_ids} lists them
+   * (WorkOS's {@code directory_user_…} ids, read with {@code ?group=}). {@code RAW} is a SCIM group
+   * built from the name, with the {@code idp_id} as {@code externalId} when it is not the name
+   * (WorkOS uses the name for a group sent without one), and the SCIM id a placeholder until §7.3
+   * maps it (D-117). No event.
+   *
+   * @return notes (members not imported)
+   */
+  public List<String> importGroup(Map<String, Object> w) {
+    String id = Params.str(w, "id");
+    String directoryId = Params.str(w, "directory_id");
+    if (id == null || directoryId == null)
+      throw new IllegalArgumentException("a directory group needs an id and a directory_id");
+    String orgId = new Directories(ctx).orgIdForId(directoryId);
+    if (orgId == null)
+      throw new IllegalArgumentException("directory " + directoryId + " not imported");
+    WosDirectoryGroupEntity e = ctx.em.find(WosDirectoryGroupEntity.class, id);
+    if (e != null && !(ctx.realm.getId().equals(e.getRealmId()) && orgId.equals(e.getOrgId())))
+      throw new ImportConflict("directory group " + id + " belongs to another directory");
+    boolean fresh = e == null;
+    long now = ctx.now();
+    if (fresh) {
+      e = new WosDirectoryGroupEntity();
+      e.setId(id);
+      e.setScimId(Ids.id(SCIM_PREFIX));
+      e.setRealmId(ctx.realm.getId());
+      e.setOrgId(orgId);
+      e.setDirectoryId(directoryId);
+      e.setImported(DirectoryUsers.UNMAPPED);
+    }
+    String name = Params.str(w, "name");
+    String idpId = Params.str(w, "idp_id");
+    e.setName(name);
+    e.setIdpId(idpId != null ? idpId : name);
+    if (!DirectoryUsers.MAPPED.equals(e.getImported())) {
+      Map<String, Object> raw = new LinkedHashMap<>();
+      raw.put("schemas", List.of("urn:ietf:params:scim:schemas:core:2.0:Group"));
+      if (idpId != null && !idpId.equals(name)) raw.put("externalId", idpId);
+      raw.put("displayName", name);
+      e.setRaw(Json.write(raw));
+    }
+    e.setCreatedAt(
+        DirectoryUsers.epoch(Params.str(w, "created_at"), fresh ? now : e.getCreatedAt()));
+    e.setUpdatedAt(DirectoryUsers.epoch(Params.str(w, "updated_at"), now));
+    if (fresh) ctx.em.persist(e);
+    ctx.em.flush();
+    List<String> notes = new ArrayList<>();
+    Set<String> wanted = new LinkedHashSet<>();
+    if (w.get("member_ids") instanceof List<?> l) for (Object m : l) wanted.add(String.valueOf(m));
+    for (WosDirectoryUserEntity m : members(e)) if (!wanted.contains(m.getId())) removeMember(e, m);
+    List<String> missing = new ArrayList<>();
+    for (String m : wanted) {
+      WosDirectoryUserEntity u = ctx.em.find(WosDirectoryUserEntity.class, m);
+      if (u == null || !ctx.realm.getId().equals(u.getRealmId()) || !orgId.equals(u.getOrgId()))
+        missing.add(m);
+      else addMember(e, u);
+    }
+    if (!missing.isEmpty()) notes.add("members not imported: " + String.join(", ", missing));
+    log.debugf("Directory group %s imported in %s", id, ctx.realm.getName());
+    return notes;
   }
 
   /** Marks the group changed (its members), as WorkOS's {@code meta.lastModified} does. */

@@ -95,7 +95,10 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `PasswordImport`, `ConnectionFile`, `ConnectionImport`, `SpKeys`, `SsoTracker`, `AppInventory`,
   `Cutover`. Services gain import entry points (`Users.importUser`, `Orgs.importOrg`,
   `Members.importMembership`, `Roles.importEnvRole`/`importOrgRole`/`importPermission`,
-  `Invitations.importInvitation`, `Webhooks.importEndpoint`, `ApiKeys.importKey`); `Events.emit`
+  `Invitations.importInvitation`, `Webhooks.importEndpoint`, `ApiKeys.importKey`, and Directory
+  Sync's `Directories.importDirectory`, `DirectoryUsers.importUser`, `DirectoryGroups.importGroup`
+  for the steps `directories`, `directory_users`, `directory_groups`: WorkOS's ids kept, SCIM ids
+  placeholders marked `IMPORTED = unmapped` until the token maps them, D-117); `Events.emit`
   writes nothing while the session carries `workos.import`. `core/Hostnames`: hostname aliases and the
   issuer host.
 - `broker/` — `workos-saml` and `workos-oidc` identity providers (Keycloak's, answering on WorkOS's
@@ -221,9 +224,12 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `core/PreviousAttributesTest` (`previous_attributes` of `dsync.user.updated`, D-96),
   `core/RoleMappingTest` (roles from mapped groups: priority, multiple roles, default role, D-99).
 - Migration container tests (`migration/`): `BcryptImportTest` (keycloak-bcrypt, Phase 0.1),
-  `FoundationsTest`, `ImportTest`, `SyncTest`, `FallbackTest`, `SamlLegacyAcsTest`,
+  `FoundationsTest`, `ImportTest` (also Directory Sync's directories, users and groups with WorkOS's
+  ids, D-117), `SyncTest`, `FallbackTest`, `SamlLegacyAcsTest`,
   `TrackerCutoverTest`, on `support/WorkOSStub` (a WorkOS API stand-in following the live behaviour of
-  D-70; each API key is its own WorkOS environment) and `support/SamlIdp` (signed SAML responses).
+  D-70; each API key is its own WorkOS environment; Directory Sync's directories, directory users
+  and groups, current and deprecated routes, with their `dsync.*` events) and `support/SamlIdp`
+  (signed SAML responses).
   `AbstractTestBase` starts the stub before the container and passes it as the server's
   `migration-base-url`; it also loads the jars of `target/test-providers` (keycloak-bcrypt, fetched by
   the build with its digest pinned). Live checks against a real WorkOS account are scripts, not

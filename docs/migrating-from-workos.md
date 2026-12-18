@@ -62,7 +62,8 @@ You can see what a migration would do before you commit to anything, without cha
 | Linked OAuth identities | Linked when the environment has the same social provider |
 | Password hashes | bcrypt (`$2a$`, `$2b$`, `$2y$`), argon2id and PBKDF2 (SHA-256, SHA-512) are stored as they are and rehashed to TwerkOS's algorithm at the first sign-in. Other formats rely on the fallback |
 | Sessions and refresh tokens, TOTP factors, OIDC client secrets, SCIM tokens, Audit Logs, events history | **Not carried over**: WorkOS does not release them. Users sign in again and enrol again in MFA |
-| Directory Sync | Not available yet; directories stay on WorkOS |
+| Directory Sync: SCIM directories, their directory users and groups | Imported with their `directory_`, `directory_user_` and `directory_group_` IDs, each directory user linked to the user with its email (or a new user) with a directory-managed membership. A directory answers SCIM requests only once it has a token, and the IdP's SCIM IDs are carried over only with that token: this part of the migration is not finished yet |
+| Directory Sync: other directory types (Google Workspace, HRIS, file) | Not carried over; they stay on WorkOS |
 
 Imports and the sync write no TwerkOS events and send no email or webhook. WorkOS already
 announced those changes, and your receivers would otherwise get each one twice.

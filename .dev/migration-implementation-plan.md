@@ -169,6 +169,9 @@ WorkOS's `after` cursor (`limit=100`) and saves the cursor after each page.
 | `users` | `GET /user_management/users` | `Users` | `workos.id` | email_verified, names, external_id, metadata, locale, timestamps; password from staging if present |
 | `identities` | `GET /user_management/users/{id}/identities` | federated identity links | | Only for social providers configured in the environment; otherwise a note |
 | `memberships` | `GET /user_management/organization_memberships` | `Members` | `workos.org_membership_id`, `WOS_ID_MAP` | role and roles, **status** (active, inactive, pending) |
+| `directories` | `GET /directories` | `Directories.importDirectory` | the SCIM component, `WOS_ID_MAP` | SCIM types only; others skipped "not supported". No token (Directory Sync plan §7.2, D-117) |
+| `directory_users` | `GET /directories/{id}/users` | `DirectoryUsers.importUser` | `WOS_DIRECTORY_USER.ID` | Matched to the user by email when the organization may take it (D-112), else a new user; membership `directory_managed`; SCIM id a placeholder until §7.3 |
+| `directory_groups` | `GET /directories/{id}/groups`, members by `?group=` | `DirectoryGroups.importGroup` | `WOS_DIRECTORY_GROUP.ID` | Members exactly as WorkOS lists them |
 | `invitations` | `GET /user_management/invitations` (pending only) | `Invitations` | new IDs | No emails (O-3) |
 | `webhook_endpoints` | `GET /webhook_endpoints` | `Webhooks` | new IDs | Disabled (O-2), new secrets |
 

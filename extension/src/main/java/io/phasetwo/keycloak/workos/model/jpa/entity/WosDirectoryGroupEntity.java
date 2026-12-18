@@ -58,6 +58,10 @@ public class WosDirectoryGroupEntity {
   @Column(name = "ROLE_SLUG", length = 255)
   protected String roleSlug;
 
+  /** As {@link WosDirectoryUserEntity#getImported}: null, {@code unmapped} or {@code mapped}. */
+  @Column(name = "IMPORTED", length = 16)
+  protected String imported;
+
   @Column(name = "CREATED_AT")
   protected Long createdAt;
 
