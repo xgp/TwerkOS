@@ -2352,3 +2352,45 @@ Decisions:
   own limit. Phase Two's URL keeps Phase Two's behaviour.
 - A group body that Metatavu's `Group` cannot read (a `members` that is no array of objects) is
   passed on empty, and `ScimGroups` refuses it from the kept body, as `ScimUsers` does (D-108).
+
+## D-111 scim-bridge's IdP simulator as a client: run through `PUBLIC_URL`; WorkOS's event stream coalesces; a second directory's users refused
+
+P6.2 (Directory Sync plan Phase 0.7, §10.3). scim-bridge 0.4.5 in `DEMO_MODE`, unchanged, drives
+its bundled demo directory with an IdP simulator. Phase 0.7 asked whether that simulator can act as
+an IdP against a TwerkOS directory.
+
+- **Not by repointing the demo directory.** The simulator drives only the demo directory, and only
+  while both of its legs are the bridge's bundled fakes (`drivableDemoDirectory`, a safety check
+  against provisioning a real directory without panel credentials); the proxy checks the row again
+  on every simulator request. **It does through `PUBLIC_URL`**: the simulator sends to
+  `PUBLIC_URL` + `/scim/v2`, not to the proxy's loopback address, so
+  `stack/scripts/scim-bridge-demo.mjs` starts the bridge with `PUBLIC_URL` at a forwarder of its own
+  that sends each request to the target directory's SCIM URL with the target's token. The bridge's
+  proxy is never in the path; the bridge's own migration modes are not exercised (they need an
+  imported directory and the panel).
+- **The same run on both targets** (the simulator's seed, then each of its verbs once, and on the
+  stack 15 s of its random churn): every request answered as WorkOS answered it, the error bodies
+  WorkOS's, the API's users, groups and members the simulator's
+  (`conformance/evidence/twerkos/directory-sync/P6.2-scim-bridge.json`, 20 checks;
+  `captures/dsync/scim-bridge-demo-workos.json`). The simulator names a group's `externalId` after
+  its display name, so its churn re-creates a renamed group's old name with the renamed group's
+  `externalId`; WorkOS and TwerkOS both refuse it with 409 (D-110). The fixed run now includes it.
+- **WorkOS's event stream coalesces changes made seconds apart.** The fixed run makes 20 changes.
+  WorkOS published one event per change in the first of three runs, the same counts TwerkOS emits
+  (D-96, D-100). In the second it left out one `dsync.group.user_added`, and in the third five events
+  (a user's create, `user_added` and deactivation, another user's `updated` and `user_removed`).
+  These were missing for good, read minutes later, not late. **Decision:** TwerkOS keeps one event per
+  change. An application that applies events to a store ends in the same state either way. The
+  script checks TwerkOS against the one-per-change counts and records WorkOS's without checking
+  them.
+- **A second directory's users are refused.** The second stack run made a new organization and
+  directory in env-c, and every seeded user got Metatavu's 409 `User already exists with username`:
+  the first run's directory had made Keycloak users with those addresses. Keycloak usernames and
+  emails are unique in the environment. D-109 left this check as it is, for users outside the
+  directory. On WorkOS, directory users belong to their directory, and the same person in two
+  directories is two directory users. The case is common: one IdP provisioning two organizations'
+  directories, and a directory deleted and set up again, since P4.1 keeps the Keycloak users and
+  their now-unmanaged memberships. **Open, task P6.2b:** what a SCIM create does when the address
+  already has a Keycloak user in the environment. Metatavu's own adoption (`adoptFederatedUsers`)
+  covers only users linked to an identity provider. Until P6.2b, the script's stack run removes the
+  Keycloak users it made (exactly the `userName`s its 201 creates sent), so reruns start clean.

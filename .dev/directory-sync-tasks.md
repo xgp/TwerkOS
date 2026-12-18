@@ -21,12 +21,23 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P6.2a (D-111): `node stack/scripts/scim-bridge-demo.mjs [workos]` spawns the bridge itself
+  (`local/scim-bridge`, installed and built: `npm install`, better-sqlite3's and esbuild's install
+  scripts allowed through `npm install-scripts approve`, `npm run build`); env-prefixed commands
+  need approval, plain `node` does not. The stack target makes a new organization and directory in
+  env-c each run and deletes the Keycloak users it made at the end (remove that cleanup in P6.2b's
+  check). The WorkOS target deletes its users and groups; WorkOS's test directory still holds an
+  older "Engineering" group from earlier probes (the script counts only what the run made). The stack
+  runs the jar of d5a8181 (rebuilt and restarted with `bin/poc ui` in this run). Never match env-c
+  users by `@acme.test`: the fixture user `dana@acme.test` lives there. This run deleted her by such a
+  match and recreated her as `setup.mjs` does (memberships, roles, the `globex-oidc` link; new id in
+  `local/stack.json`); `environments` passed 8/8 after, env-c sign-in included.
 - P6.1c (D-110): WorkOS's group identity index lags its writes by several seconds; a probe that
   checks a collision right after a rename or delete sees the old state (the three runs of
-  `probe-dsync-group-identity.mjs` differ there; its "settled" steps wait 8 s). P6.2/P6.3 against
-  the stack need no waits. The 413 is read from `Content-Length` on WorkOS's URL only. `mvn test`
-  does not rebuild the jar: before P6.2 runs scim-bridge against the stack, rebuild it (`mvn -q
-  package -DskipTests` in `extension/`) and restart Keycloak (`bin/poc ui` did it in P5.2a).
+  `probe-dsync-group-identity.mjs` differ there; its "settled" steps wait 8 s). The 413 is read from
+  `Content-Length` on WorkOS's URL only. `mvn test` does not rebuild the jar: before an acceptance
+  run on the stack, rebuild it (`mvn -q package -DskipTests` in `extension/`) and restart Keycloak
+  (`bin/poc ui`).
 - P6.1b (D-109): SCIM user responses now show `RAW`'s `userName` and `emails` (`ScimIds.rewrite`),
   and Metatavu's copy of a create or PUT never carries `emails`. P6.2/P6.3's clients may still find
   SCIM answers that are Metatavu's, not the IdP's view (a `RAW` without `emails`, the name
@@ -594,6 +605,23 @@ Short facts a later run needs and the code does not say (newest first). Move any
     run (no shared code touched).
 - [ ] **P6.2** Phase 0.7: scim-bridge demo mode as a client against a directory on the stack.
   — Source in `local/scim-bridge/`; its `npm install` and run are approved.
+  Split in two: the client run, and the 409 it found for a second directory's users.
+  - [x] **P6.2a** scim-bridge's IdP simulator, the bridge unchanged in `DEMO_MODE`, against a new
+    directory on env-c and against WorkOS's generic test directory. Check: `node
+    stack/scripts/scim-bridge-demo.mjs` (and `… workos`) with no failed check.
+    — Approach: the simulator drives only the demo directory and only while both its legs are the
+    bundled fakes, but it sends to `PUBLIC_URL`'s `/scim/v2`; so the bridge runs with `PUBLIC_URL`
+    at a forwarder that sends each request to the target directory.
+  - [ ] **P6.2b** A SCIM `POST /Users` whose `userName` or email already has a Keycloak user in the
+    environment outside this directory (another directory's user, a deleted directory's, a user who
+    signed up): WorkOS answers 201 (a new directory user), TwerkOS Metatavu's 409 (D-111). Probe
+    first what WorkOS does with User Management for such a user (a dsync user whose email an AuthKit
+    user has: linked, membership added?), then decide which existing users the create may adopt
+    (membership in the directory's organization, `scim-managed`, the directory user row on the
+    existing Keycloak user) and which stay refused (security: an IdP must not claim any user of the
+    environment by email; Metatavu adopts only IdP-linked users). A question only the owner can
+    settle goes to `needs-owner.md` §19 with the default used. Check: a `ScimProvisioningTest` case
+    for each answer, and `scim-bridge-demo.mjs` passing with its Keycloak cleanup removed.
 - [ ] **P6.3** Okta's SCIM 2.0 test files ported to `conformance/scim/` (`node:test`).
   — In `local/okta-scim-files/` (`Okta-SCIM-20-SPEC-Test.json`, `Okta-SCIM-20-CRUD-Test.json`),
   fetched 18 Dec. The SCIMFiles/ index page now 404s; the files are still served by name.
@@ -631,6 +659,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P6.2a COMMIT: P6.2 split; scim-bridge's IdP simulator (bridge unchanged, PUBLIC_URL at a forwarder) against env-c and WorkOS's test directory, every step answered alike, end state matched (D-111); WorkOS coalesces events; a second directory's users refused (P6.2b).
 - 2026-12-18 P6.1c d5a8181: group identity (current externalId, else current name) unique on create, renames unchecked, WorkOS's schema errors and 413, from a live probe (D-110); ScimGroupsTest 5/5, SCIM and directory tests 89/0; P6.1 done.
 - 2026-12-18 P6.1b 6dbbe47: WorkOS's userName and active-email uniqueness from a live probe (D-109), lookup columns, RAW's userName/emails in SCIM responses; ScimProvisioningTest 8/8, SCIM and directory tests 82/0; full suite 253/0.
 - 2026-12-18 P6.1a 503151d: P6.1 split in three; scim-bridge's user rules from a live probe (D-108): required userName and email, JSON types, WorkOS's email choice; ScimProvisioningTest 6/6, SCIM and directory tests 87/0.
