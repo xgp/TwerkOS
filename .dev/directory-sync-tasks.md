@@ -254,7 +254,10 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 ## Phase 3: groups and roles (§11 Phase 3)
 
-- [ ] **P3.1** `WOS_DIRECTORY_GROUP` and `_MEMBER` (§5.4), changelog, cleanup.
+- [~] **P3.1** `WOS_DIRECTORY_GROUP` and `_MEMBER` (§5.4), changelog, cleanup.
+  Approach: as P2.1; new changelog file; the member table gains `REALM_ID` (the realm removal
+  deletes every listed entity by it) and a composite key; cleanup removes members before groups
+  and directory users. Check: `DirectoryCleanupTest`, the database matrix.
 - [ ] **P3.2** The six group methods served from TwerkOS's groups (D-1): ids, members (one per
   PATCH, pathless renames), filters, paging, 204 on PATCH. Check: `ScimGroupsTest`.
 - [ ] **P3.3** Role mappings and recomputation (§5.4): priority, multiple roles, default role.

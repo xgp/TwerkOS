@@ -1875,3 +1875,22 @@ and `dsync.token.*`.
 - `conformance/lib/event-schemas.mjs` reads every event schema from `@workos/openapi-spec`, which
   already defines the `dsync.*` events: nothing to add there. The webhook test samples gain
   synthesized `dsync.activated` and `dsync.user.*` payloads.
+
+## D-97 `WOS_DIRECTORY_GROUP[_MEMBER]`: members carry `REALM_ID`; names and `externalId` not unique
+
+Directory Sync P3.1 (plan §5.4). Two departures from the plan's tables:
+
+- **`WOS_DIRECTORY_GROUP_MEMBER` has `REALM_ID`.** The plan gave it `GROUP_ID`,
+  `DIRECTORY_USER_ID` and `CREATED_AT` only, but the environment's removal deletes every entity of
+  `WorkOSEntityProvider` by `realmId` (`WorkOSEventListenerFactory`), and `core/Cleanup` scopes
+  every delete by it. The key stays the pair (`@IdClass`, the first composite key in the extension).
+- **Only (`DIRECTORY_ID`, `SCIM_ID`) is a unique index on groups.** (`DIRECTORY_ID`, `NAME`) and
+  (`DIRECTORY_ID`, `IDP_ID`) are plain indexes: `IDP_ID` is nullable (D-86's reason), and whether a
+  duplicate `displayName` is refused, and with what comparison, is the SCIM write's decision (P3.2,
+  against WorkOS's behaviour), which an index would freeze.
+
+Cleanup: a removed user takes its directory users' group memberships before the directory users
+(by subquery on `WOS_DIRECTORY_USER`); a removed organization takes its groups' memberships, then
+its groups. `DirectoryCleanupTest` runs these queries on every case (it fails when a query names a
+wrong field, checked); the group rows arrive with P3.2, which should add group and member rows to
+its cases. `RAW` on a group is the group without `members`: the members are the member rows.

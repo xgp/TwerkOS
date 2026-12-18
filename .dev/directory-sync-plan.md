@@ -396,8 +396,9 @@ the Keycloak user realm-wide, which D-3 replaces.
 
 Tables `WOS_DIRECTORY_GROUP` (`ID` = `directory_group_…`, `SCIM_ID` = `scim_group_…`, `REALM_ID`, `ORG_ID`,
 `DIRECTORY_ID`, `IDP_ID` = `externalId`, `NAME` = `displayName`, `RAW`, `ROLE_SLUG` nullable,
-`CREATED_AT`, `UPDATED_AT`) and `WOS_DIRECTORY_GROUP_MEMBER` (`GROUP_ID`, `DIRECTORY_USER_ID`,
-`CREATED_AT`; PK on both).
+`CREATED_AT`, `UPDATED_AT`; unique on (`DIRECTORY_ID`, `SCIM_ID`), plain indexes on `NAME` and
+`IDP_ID`, D-97) and `WOS_DIRECTORY_GROUP_MEMBER` (`GROUP_ID`, `DIRECTORY_USER_ID`, `REALM_ID`,
+`CREATED_AT`; PK on the first two; `jpa-changelog-workos-20261218.xml`).
 
 - The six group methods are overridden and served from these tables. The behaviour follows
   Metatavu's and PR 544's rules, which match what Entra ID and Okta expect: `displayName eq` and

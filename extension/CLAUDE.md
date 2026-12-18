@@ -209,8 +209,9 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   groups, delete, locations, 404s, isolation), `DirectoriesTest` (keys filled on the first
   authenticated request or the admin UI's read, `external_key` routing, `linked`, Okta's type,
   disabled, a configuration made again, isolation; read through
-  `GET /dashboard/organizations/{id}/directory`), `DirectoryCleanupTest` (`WOS_DIRECTORY_USER` removed
-  with its user, organization and environment, D-86), `ScimAuthTest` (tokens then Phase Two's
+  `GET /dashboard/organizations/{id}/directory`), `DirectoryCleanupTest` (`WOS_DIRECTORY_USER`,
+  `WOS_DIRECTORY_GROUP` and `_MEMBER` removed with their user, organization and environment, D-86,
+  D-97), `ScimAuthTest` (tokens then Phase Two's
   secret on both URLs: wrong, missing, revoked, disabled, other organization, other environment),
   `ScimIdsTest` (no user response carries a Keycloak ID; `meta` and `Location`; a SCIM id only in its
   own directory; a user without a row, and a Keycloak ID still accepted, D-91; the

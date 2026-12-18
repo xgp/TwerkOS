@@ -472,12 +472,15 @@ until details arrive, `workos.needs_idp_details`.
 ## 6b. Directory Sync
 
 A directory is its organization's SCIM component; its users are rows of their own, because one user
-can be in the directories of several organizations (`jpa-changelog-workos-20261217.xml`). Rows are
-removed with their user, their organization and the realm.
+can be in the directories of several organizations (`jpa-changelog-workos-20261217.xml`), and so are
+its groups and their members (`jpa-changelog-workos-20261218.xml`). Rows are removed with their
+user, their organization and the realm.
 
 | Table | Key | What it holds |
 |---|---|---|
 | `WOS_DIRECTORY_USER` | `directory_user_…` | A user as one directory provisions it: the SCIM id the IdP holds (`scim_user_…`, unique in the directory), the organization, directory and Keycloak user, the `externalId`, the state (`active` or `inactive`, and internally `deleted` and `removed` for a user the IdP deactivated or deleted), the SCIM user as the IdP last sent it, and the computed custom attributes |
+| `WOS_DIRECTORY_GROUP` | `directory_group_…` | A group as one directory provisions it: the SCIM id the IdP holds (`scim_group_…`, unique in the directory), the organization and directory, the `externalId`, the name, the SCIM group as the IdP last sent it (without members), and the role it maps to |
+| `WOS_DIRECTORY_GROUP_MEMBER` | group and directory user | A directory user in a directory group |
 
 ## 7. Known gaps
 

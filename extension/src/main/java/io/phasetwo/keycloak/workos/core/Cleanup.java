@@ -25,7 +25,7 @@ public final class Cleanup {
     return q.executeUpdate();
   }
 
-  /** Everything of a user: sessions and their refresh tokens, pending steps, codes, resets, factors, challenges, hosted state, directory users, ID-map rows. */
+  /** Everything of a user: sessions and their refresh tokens, pending steps, codes, resets, factors, challenges, hosted state, directory users and their group memberships, ID-map rows. */
   public void userRemoved(String userId) {
     List<String> sessions =
         ctx.em
@@ -40,6 +40,12 @@ public final class Cleanup {
           .createQuery("delete from WosRefreshTokenEntity t where t.sessionId in :s")
           .setParameter("s", sessions)
           .executeUpdate();
+    // the directory users' group memberships go before the directory users they name (D-97)
+    del(
+        "WosDirectoryGroupMemberEntity",
+        "e.directoryUserId in (select d.id from WosDirectoryUserEntity d where d.realmId = :r and d.userId = :u)",
+        "u",
+        userId);
     for (String e :
         List.of(
             "WosSessionEntity",
@@ -54,7 +60,7 @@ public final class Cleanup {
     del("WosIdMapEntity", "e.kind = 'membership' and e.internalId like :p", "p", "%:" + userId);
   }
 
-  /** Everything of an organization: its shadow, domain and role rows, portal links, directory users, ID-map rows; its invitations are revoked and its sessions ended. */
+  /** Everything of an organization: its shadow, domain and role rows, portal links, directory users, groups and group memberships, ID-map rows; its invitations are revoked and its sessions ended. */
   public void organizationRemoved(String orgId) {
     Sessions sessions = new Sessions(ctx);
     for (WosSessionEntity s :
@@ -78,13 +84,20 @@ public final class Cleanup {
       i.setUpdatedAt(ctx.now());
       i.setP2InvitationId(null);
     }
+    // the directory's group memberships go before the groups they name (D-97)
+    del(
+        "WosDirectoryGroupMemberEntity",
+        "e.groupId in (select g.id from WosDirectoryGroupEntity g where g.realmId = :r and g.orgId = :o)",
+        "o",
+        orgId);
     for (String e :
         List.of(
             "WosOrgEntity",
             "WosOrgDomainEntity",
             "WosOrgRoleEntity",
             "WosPortalLinkEntity",
-            "WosDirectoryUserEntity")) del(e, "e.orgId = :o", "o", orgId);
+            "WosDirectoryUserEntity",
+            "WosDirectoryGroupEntity")) del(e, "e.orgId = :o", "o", orgId);
     del("WosIdMapEntity", "e.kind = 'membership' and e.internalId like :p", "p", orgId + ":%");
     // the directory's id and external_key (core/Directories)
     del(

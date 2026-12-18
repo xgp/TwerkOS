@@ -13,8 +13,11 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@code WOS_DIRECTORY_USER} (plan §5.3) is cleaned up with the user, the organization and the
- * environment that its rows point at ({@code core/Cleanup}, {@code WorkOSEventListenerFactory}).
+ * {@code WOS_DIRECTORY_USER} (plan §5.3), {@code WOS_DIRECTORY_GROUP} and {@code
+ * WOS_DIRECTORY_GROUP_MEMBER} (§5.4, D-97) are cleaned up with the user, the organization and the
+ * environment that their rows point at ({@code core/Cleanup}, {@code WorkOSEventListenerFactory}).
+ * Group rows arrive with P3.2; until then the group queries run on empty tables, which still fails
+ * the case when a query names an unmapped entity or field.
  *
  * <p>The listener catches and logs a failed cleanup, so a query on an unmapped entity or a wrong
  * field would not fail the deletion: each case checks the server log for the listener's warning.
