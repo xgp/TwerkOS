@@ -45,7 +45,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
     `DashboardApiKeys`, `DashboardBranding`, `DashboardEvents`, `DashboardWebhooks`,
     `DashboardConnections`, `DashboardDirectories` (Directory Sync's `directories/{id}`: settings
     (`PATCH`: name, type, Phase Two's switches, custom attribute overrides), delete, its directory
-    users and groups (paged), the groups' role mappings, its tokens; creation is
+    users and groups (paged), the groups' role mappings, its tokens (generated, or the IdP's
+    entered with `value` and checked against WorkOS first, D-120); creation is
     `organizations/{id}/directory` in `DashboardOrganizations`), `DashboardDirectorySync`
     (`directory-sync/settings`: `dsync-inactive-users` and `dsync-custom-attributes`), `DashboardEmails`, `DashboardAdminPortal`, `DashboardTeam` (the master
     realm's `team/…`), `DashboardAuthorization`
@@ -95,7 +96,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   points, ignored for a directory once `Directories.verified`, D-118), `ScimTokenCheck` (a migrated
   directory's unknown bearer token checked once against its WorkOS SCIM URL while the password
   fallback's window is open, `Migration.fallbackOpen`; stored with `source: workos`; refusals
-  cached, checks rate-limited per directory, 503 when WorkOS cannot answer, D-119), `MigrationJobs` (the timer and the row lock), `PasswordHashes`,
+  cached, checks rate-limited per directory, 503 when WorkOS cannot answer, D-119; `enter`, the
+  operator's entered token checked the same way at any time and stored with `source: entered`,
+  D-120), `MigrationJobs` (the timer and the row lock), `PasswordHashes`,
   `PasswordImport`, `ConnectionFile`, `ConnectionImport`, `SpKeys`, `SsoTracker`, `AppInventory`,
   `Cutover`. Services gain import entry points (`Users.importUser`, `Orgs.importOrg`,
   `Members.importMembership`, `Roles.importEnvRole`/`importOrgRole`/`importPermission`,
@@ -234,7 +237,9 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   followed, a user WorkOS made again, deletions, and nothing followed once the directory is
   verified, D-118), `FallbackTest`, `ScimTokenCheckTest` (a migrated directory's WorkOS token
   checked once and stored, refusals cached, 503 while WorkOS fails, the rate limit, the window
-  closed by the cutover, a directory made in TwerkOS never asking WorkOS; D-119), `SamlLegacyAcsTest`,
+  closed by the cutover, a directory made in TwerkOS never asking WorkOS; D-119; an entered token
+  refused, 503, stored as `entered` without echoing it, 409 twice and over the limit, 422
+  `not_migrated` on a directory made in TwerkOS; D-120), `SamlLegacyAcsTest`,
   `TrackerCutoverTest`, on `support/WorkOSStub` (a WorkOS API stand-in following the live behaviour of
   D-70; each API key is its own WorkOS environment; Directory Sync's directories, directory users
   and groups, current and deprecated routes, with their `dsync.*` events for adds, updates,

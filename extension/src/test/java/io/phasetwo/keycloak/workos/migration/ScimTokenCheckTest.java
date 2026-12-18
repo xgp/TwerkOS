@@ -117,6 +117,82 @@ class ScimTokenCheckTest extends AbstractMigrationTest {
     assertThat(tokens(env, dir).size(), is(1));
   }
 
+  Response enter(Env env, String dir, Object value) {
+    return admin(env.realm(), "dashboard", "directories", dir, "tokens")
+        .body(Map.of("value", value))
+        .post();
+  }
+
+  @Test
+  void anEnteredTokenIsCheckedAgainstWorkOSBeforeItIsStored() {
+    WorkOSStub.Env src = source();
+    var acme = src.addOrganization("Acme", null, List.of());
+    var entra = src.addDirectory(acme, "azure scim v2.0", "Acme Entra");
+    String token = src.scimToken(entra);
+    Object key = entra.get("external_key");
+    String dir = String.valueOf(entra.get("id"));
+
+    Env env = createEnvironment();
+    connect(env, src, false);
+    startImport(env);
+    awaitState(env, "syncing", Duration.ofSeconds(120));
+
+    // not a token: refused without asking WorkOS
+    enter(env, dir, "  ").then().statusCode(422).body("errors[0].field", is("value"));
+    enter(env, dir, "se_has a space").then().statusCode(422).body("errors[0].code", is("invalid"));
+    enter(env, dir, 42).then().statusCode(422);
+    assertThat(checks(src, key), is(0L));
+
+    // WorkOS refuses it: 422, nothing stored; asked again on a retry (no cache for the operator)
+    enter(env, dir, "se_WRONGwrongWRONGwrong00002")
+        .then()
+        .statusCode(422)
+        .body("errors[0].field", is("value"))
+        .body("errors[0].code", is("invalid"));
+    enter(env, dir, "se_WRONGwrongWRONGwrong00002").then().statusCode(422);
+    assertThat(checks(src, key), is(2L));
+
+    // WorkOS unreachable: 503, nothing stored
+    src.failWhen = "/scim/v2.0/" + key;
+    enter(env, dir, token).then().statusCode(503).body("code", is("workos_unavailable"));
+    src.failWhen = null;
+    assertThat(checks(src, key), is(3L));
+    assertThat(tokens(env, dir).size(), is(0));
+
+    // the IdP's token: stored with source entered, the value never echoed
+    @SuppressWarnings("unchecked")
+    Map<String, Object> made =
+        enter(env, dir, token).then().statusCode(201).extract().as(Map.class);
+    assertThat(checks(src, key), is(4L));
+    assertThat(made.containsKey("value"), is(false));
+    @SuppressWarnings("unchecked")
+    Map<String, Object> t = (Map<String, Object>) made.get("token");
+    assertThat(t.get("source"), is("entered"));
+    assertThat(t.get("directory_id"), is(dir));
+    assertThat(t.get("token_suffix"), is(token.substring(token.length() - 3)));
+    List<Map<String, Object>> stored = tokens(env, dir);
+    assertThat(stored.size(), is(1));
+    assertThat(stored.get(0).get("id"), is(t.get("id")));
+
+    // the IdP's SCIM requests now pass on the stored hash, without WorkOS
+    scim(env, key, token).then().statusCode(200);
+    assertThat(checks(src, key), is(4L));
+    // entered twice: 409, WorkOS not asked
+    enter(env, dir, token).then().statusCode(409).body("code", is("directory_token_exists"));
+    assertThat(checks(src, key), is(4L));
+
+    // a second token (WorkOS rotated it), then the limit: 409 without asking WorkOS
+    String second = src.scimToken(entra);
+    enter(env, dir, second).then().statusCode(201);
+    assertThat(tokens(env, dir).size(), is(2));
+    long before = checks(src, key);
+    enter(env, dir, "se_THIRDthirdTHIRDthird0003")
+        .then()
+        .statusCode(409)
+        .body("code", is("directory_token_limit"));
+    assertThat(checks(src, key), is(before));
+  }
+
   @Test
   void aDirectoryMadeInTwerkOSNeverAsksWorkOS() {
     WorkOSStub.Env src = source();
@@ -141,6 +217,15 @@ class ScimTokenCheckTest extends AbstractMigrationTest {
     long before = src.requests.stream().filter(r -> r.startsWith("GET /scim/")).count();
     scim(env, made.get("external_key"), token).then().statusCode(401);
     assertThat(src.requests.stream().filter(r -> r.startsWith("GET /scim/")).count(), is(before));
+    // nor does entering the IdP's token: 422 not_migrated, nothing stored
+    String here = String.valueOf(made.get("id"));
+    enter(env, here, token)
+        .then()
+        .statusCode(422)
+        .body("errors[0].field", is("value"))
+        .body("errors[0].code", is("not_migrated"));
+    assertThat(src.requests.stream().filter(r -> r.startsWith("GET /scim/")).count(), is(before));
+    assertThat(tokens(env, here).size(), is(0));
   }
 
   List<Map<String, Object>> tokens(Env env, String dir) {

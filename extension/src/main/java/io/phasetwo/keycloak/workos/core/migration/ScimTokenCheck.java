@@ -101,6 +101,46 @@ public final class ScimTokenCheck {
     return Result.REFUSED;
   }
 
+  /**
+   * The first way (plan §7.3, D-120): the operator enters the token the IdP holds. It is checked
+   * with the same {@code GET {workos_scim_url}/Users?count=1}, whatever the migration's window, and
+   * stored ({@code source: entered}) only on WorkOS's 200. Neither cache answers it (an operator
+   * who retries is asked again), but the directory's rate applies. {@link Result#NOT_APPLICABLE}
+   * for a directory made in TwerkOS, which has no WorkOS URL to check against.
+   *
+   * @throws Directories.TokenLimitException when the directory already has two tokens
+   */
+  public Result enter(String orgId, String token) {
+    Directories dirs = new Directories(ctx);
+    String url = dirs.workosScimUrl(orgId);
+    if (url == null) return Result.NOT_APPLICABLE;
+    if (dirs.tokenCount(orgId) >= Directories.TOKEN_LIMIT)
+      throw new Directories.TokenLimitException();
+    long now = System.currentTimeMillis();
+    if (!allowed(ctx.realm.getId() + "\n" + orgId, now)) return Result.UNAVAILABLE;
+    int status = WorkOSClient.scimTokenStatus(ctx.session, url, token);
+    if (status == 0 || status == 429 || status >= 500) {
+      log.warnf(
+          "Directory of organization %s in %s: WorkOS could not check an entered token (%s)",
+          orgId, ctx.realm.getName(), status == 0 ? "unreachable" : String.valueOf(status));
+      return Result.UNAVAILABLE;
+    }
+    if (status != 200) {
+      log.debugf(
+          "Directory of organization %s in %s: WorkOS refused an entered token (%d)",
+          orgId, ctx.realm.getName(), status);
+      return Result.REFUSED;
+    }
+    String key = digest(ctx.realm.getId() + "\n" + orgId + "\n" + token);
+    refused.remove(key);
+    remember(accepted, key, now);
+    dirs.addToken(orgId, token, Directories.ENTERED);
+    log.infof(
+        "Directory of organization %s in %s: an entered token was checked against WorkOS and stored",
+        orgId, ctx.realm.getName());
+    return Result.ACCEPTED;
+  }
+
   private static boolean fresh(Map<String, Long> m, String key, long now) {
     Long until = m.get(key);
     if (until == null) return false;

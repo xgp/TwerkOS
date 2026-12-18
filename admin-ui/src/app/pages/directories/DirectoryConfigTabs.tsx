@@ -434,7 +434,7 @@ export function DirectoryTokensTab() {
                 data-testid="generate-token"
                 onClick={() => {
                   setError(null);
-                  generate.mutate(undefined, { onSuccess: (r) => setSecret(r.value), onError: (e) => setError(e.message) });
+                  generate.mutate(undefined, { onSuccess: (r) => setSecret(r.value ?? null), onError: (e) => setError(e.message) });
                 }}
               >
                 Generate token

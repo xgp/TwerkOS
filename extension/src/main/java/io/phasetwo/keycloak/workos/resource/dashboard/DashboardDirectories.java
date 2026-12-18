@@ -6,6 +6,7 @@ import io.phasetwo.keycloak.workos.core.DirectoryGroups;
 import io.phasetwo.keycloak.workos.core.DirectoryRoles;
 import io.phasetwo.keycloak.workos.core.Dsync;
 import io.phasetwo.keycloak.workos.core.DsyncApi;
+import io.phasetwo.keycloak.workos.core.migration.ScimTokenCheck;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import io.phasetwo.keycloak.workos.util.Json;
 import io.phasetwo.keycloak.workos.util.WorkOSException;
@@ -211,13 +212,20 @@ public class DashboardDirectories {
         });
   }
 
+  /** The longest token the operator may enter; WorkOS's are 28 characters. */
+  static final int ENTERED_TOKEN_MAX = 512;
+
   /**
    * Generates a token; the response is the only place its value appears. 409 {@code
    * directory_token_limit} when the directory already has two, as WorkOS allows.
+   *
+   * <p>With {@code value} in the body, stores the token the IdP already holds instead (plan §7.3,
+   * method 1, D-120): only on a directory imported from WorkOS, and only once WorkOS's SCIM URL for
+   * the directory accepts it ({@code source: entered}); the value is not echoed back.
    */
   @POST
   @Path("{id}/tokens")
-  public Response generateToken(@PathParam("id") String id) {
+  public Response generateToken(@PathParam("id") String id, String raw) {
     perms.requireManageIdentityProviders();
     return call.write(
         OperationType.CREATE,
@@ -225,14 +233,56 @@ public class DashboardDirectories {
         () -> {
           Directories dirs = new Directories(call.ctx);
           OrganizationModel o = org(dirs, id);
-          Directories.GeneratedToken t;
+          Map<String, Object> b = call.body(raw);
           try {
-            t = dirs.generateToken(o.getId());
+            if (b.containsKey("value")) return Json.obj().with("token", enter(dirs, o, b));
+            Directories.GeneratedToken t = dirs.generateToken(o.getId());
+            return Json.obj().with("token", t.json()).with("value", t.value());
           } catch (Directories.TokenLimitException e) {
             throw DashboardError.conflict("directory_token_limit", e.getMessage());
           }
-          return Json.obj().with("token", t.json()).with("value", t.value());
         });
+  }
+
+  private Map<String, Object> enter(Directories dirs, OrganizationModel o, Map<String, Object> b) {
+    if (!(b.get("value") instanceof String v) || v.isBlank())
+      throw DashboardError.invalid(
+          List.of(new DashboardError.FieldError("value", "required", "Enter the IdP's token")));
+    String value = v.strip();
+    if (value.length() > ENTERED_TOKEN_MAX || !value.chars().allMatch(c -> c > 32 && c < 127))
+      throw DashboardError.invalid(
+          List.of(
+              new DashboardError.FieldError(
+                  "value", "invalid", "A bearer token is printable characters without spaces")));
+    if (dirs.tokenMatches(o.getId(), value))
+      throw DashboardError.conflict(
+          "directory_token_exists", "The directory already has this token");
+    ScimTokenCheck.Result r = new ScimTokenCheck(call.ctx).enter(o.getId(), value);
+    return switch (r) {
+      case ACCEPTED ->
+          dirs.tokens(o.getId()).stream()
+              .reduce((first, last) -> last)
+              .orElseThrow(() -> new IllegalStateException("entered token not stored"));
+      case REFUSED ->
+          throw DashboardError.invalid(
+              List.of(
+                  new DashboardError.FieldError(
+                      "value", "invalid", "WorkOS does not accept this token for the directory")));
+      case UNAVAILABLE ->
+          throw DashboardError.of(
+              503,
+              "workos_unavailable",
+              "WorkOS could not check the token; try again in a minute",
+              null);
+      case NOT_APPLICABLE ->
+          throw DashboardError.invalid(
+              List.of(
+                  new DashboardError.FieldError(
+                      "value",
+                      "not_migrated",
+                      "Only a directory imported from WorkOS takes the IdP's token; generate one"
+                          + " instead")));
+    };
   }
 
   /** Revokes a token: the IdP that holds it is refused from the next request on. */

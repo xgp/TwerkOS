@@ -2737,3 +2737,30 @@ directory made in TwerkOS has no such key and never asks WorkOS.
 - `WorkOSStub` serves `/scim/v2.0/{external_key}/Users` with a token per directory
   (`Env.scimToken`), WorkOS's SCIM 401 body for any other, and records each request without its
   token. Its list is empty for now; P7.3c's mapping needs its users and groups.
+
+## D-120 The operator's entered token: checked against WorkOS at any time, only for an imported directory
+
+P7.3b (Directory Sync plan §7.3, method 1). `POST /dashboard/directories/{id}/tokens` with a
+`value` stores the bearer token the IdP already holds, as scim-bridge's "Existing IdP bearer token"
+does; without a body the route generates a token as before.
+
+- **Checked first.** `ScimTokenCheck.enter` sends the same `GET {workos_scim_url}/Users?count=1`
+  as method 3 (D-119). WorkOS's 200 stores the hash with `source: entered` (and
+  `dsync.token.created`); the response is the stored token's JSON, never the value. Any other 4xx
+  is 422 on `value`; a network error, 429, 5xx or the directory's 10 checks a minute (shared with
+  method 3) is 503 `workos_unavailable`. A token the directory already holds is 409
+  `directory_token_exists`, and a directory with two tokens 409 `directory_token_limit`, both
+  without asking WorkOS.
+- **No window.** Method 3's window (the password fallback's) limits what an unattended IdP request
+  can teach TwerkOS. An operator entering a token is an admin action with
+  `manage_identity_providers`, and WorkOS itself is the check, so it works whenever WorkOS still
+  serves the directory, before or after the cutover.
+- **No caches.** An operator who retries a refused token is asked again (the rate still applies);
+  an accepted one is put in method 3's accepted cache and taken off its refused one, so a SCIM
+  request racing the commit neither stores it twice nor gets a stale 401.
+- **A directory made in TwerkOS** has no WorkOS SCIM URL to check against. Storing an unchecked
+  operator-chosen secret would let a weak or reused value become a SCIM credential, which WorkOS
+  never allows (its tokens are always minted). Such a directory answers 422 `not_migrated` on
+  `value`: generate a token instead.
+- Value rules: a string of printable ASCII without spaces, at most 512 characters (WorkOS's are 28);
+  surrounding whitespace stripped, since a pasted token often carries it.

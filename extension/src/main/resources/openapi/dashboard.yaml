@@ -2327,24 +2327,48 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
     post:
       operationId: createDirectoryToken
-      summary: Generate a bearer token; the response is the only place its value appears
+      summary: Generate a bearer token, or store the token the IdP already holds
       description: >-
         manage_identity_providers. Stored as an Argon2id hash. An unlinked directory becomes
         validating. 409 directory_token_limit when the directory already has two, as WorkOS allows.
+        Without a body, a new token is generated and the response is the only place its value
+        appears. With value (Directory Sync plan §7.3, method 1), the token the IdP holds for a
+        directory imported from WorkOS is checked with one GET on the directory's WorkOS SCIM URL
+        and stored with source entered only when WorkOS answers 200; the value is not echoed. 422
+        on value when WorkOS refuses it or the directory was made in TwerkOS (not_migrated), 409
+        directory_token_exists when the directory already has it, 503 workos_unavailable when
+        WorkOS cannot answer or the directory's checks are over 10 a minute.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                value:
+                  type: string
+                  description: The bearer token the IdP holds for the directory on WorkOS
       responses:
         "201":
-          description: The token and its value
+          description: The token, and its value when generated
           content:
             application/json:
               schema:
                 type: object
-                required: [token, value]
+                required: [token]
                 properties:
                   token:
                     $ref: "#/components/schemas/DirectoryToken"
-                  value: { type: string, description: "se_ then 25 letters and digits, as WorkOS's" }
+                  value: { type: string, description: "se_ then 25 letters and digits, as WorkOS's; only for a generated token" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503":
+          description: WorkOS could not check the entered token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /dashboard/directories/{id}/groups:
     parameters:
       - name: id

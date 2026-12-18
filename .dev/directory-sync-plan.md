@@ -633,7 +633,10 @@ Remove `directories`, `directory_users` and `directory_groups` from `not-impleme
 
 1. **Entered.** The operator, or the IT admin through a tracker link, pastes the token the IdP
    holds. TwerkOS checks it against WorkOS's SCIM URL (as in 3) before storing it. This is the
-   method WorkOS's own `scim-bridge` uses ("Existing IdP bearer token").
+   method WorkOS's own `scim-bridge` uses ("Existing IdP bearer token"). Built in P7.3b (D-120):
+   `POST /dashboard/directories/{id}/tokens` with `value`, `ScimTokenCheck.enter`, stored with
+   `source: entered`; no window, refusals not cached, the directory's rate shared with method 3;
+   a directory made in TwerkOS answers 422 `not_migrated` (nothing to check against).
 2. **Generated.** A new TwerkOS token, which the IdP admin enters with the new URL.
 3. **Checked against WorkOS on first use** (D-4). A migrated directory in its window that receives
    a bearer token matching no stored hash sends one `GET {workos_scim_url}/Users?count=1` with that

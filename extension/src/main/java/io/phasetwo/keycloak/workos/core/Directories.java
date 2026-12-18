@@ -621,7 +621,7 @@ public final class Directories {
 
   /** Thrown when a directory already has {@link #TOKEN_LIMIT} tokens. */
   public static final class TokenLimitException extends RuntimeException {
-    TokenLimitException() {
+    public TokenLimitException() {
       super("A directory has two tokens at most: revoke one first");
     }
   }
