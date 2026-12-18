@@ -958,6 +958,10 @@ there.
 
 ### Phase 7: migration
 
+**Done 18 Dec 2026** (`progress.md`, Directory Sync; D-117 to D-123), except the rehearsal's run
+with a directory (P7.5c, the owner's: it needs the stack restarted with the stand-in as WorkOS).
+Inferred group-to-role mappings (§7.1) are confirmed by the operator, never applied on import.
+
 - §7: import step, `dsync` sync family, token methods, tracker, checklist, the Migration →
   Directories page, `WorkOSStub` additions.
 - Rehearsal, added to the migration plan's §10: seed the stub with a SCIM directory (users,

@@ -533,3 +533,34 @@ verified domains (D-112: no invitations), and `keep` for Okta directories (D-115
 `userName eq` filters still go to Metatavu (D-109, unchecked). An on-demand Entra run that re-sends
 unchanged attributes emits `dsync.user.updated` (P6.4; not seen on WorkOS). SCIM through Phase
 Two's URL is still checked only in container tests.
+
+## Phase 7: migration
+
+What the migration reads from WorkOS was checked live first: `check-dsync-migration-reads.mjs` on
+the three test directories (58/0, capture `workos-migration-reads.json`) and the SCIM read probe
+(`workos-scim-reads.json`); `WorkOSStub` and the rehearsal's stand-in serve the same keys.
+
+| Task | Built | Tests (container unless marked) | Decisions |
+|---|---|---|---|
+| P7.1 | Import steps `directories`, `directory_users`, `directory_groups` with WorkOS's ids; placeholder SCIM ids marked `IMPORTED = unmapped` (changelog 20261220); D-112's rule for existing users; non-SCIM directories skipped | `ImportTest` (5); database matrix | D-117 |
+| P7.2 | The ten `dsync.*` events in the live sync (`EventSync`), through the import's entry points; a directory stops following WorkOS once `verified` (its first authenticated SCIM request at TwerkOS) | `SyncTest` (3) | D-118 |
+| P7.3 | Token methods: the IdP's WorkOS token checked on first use against the directory's WorkOS SCIM URL while the fallback's window is open (refusals cached, 503 when WorkOS cannot answer); the operator's entered token checked before it is stored; the SCIM id mapping, a job after WorkOS accepts the token and a lazy read on unknown ids | `ScimTokenCheckTest` (3), `ScimIdMappingTest` (2) | D-119, D-120, D-121 |
+| P7.4 | `WOS_MIGRATION_DIRECTORY` and `DirectoryTracker` (changelog 20261221): URLs, the IdP change, token status and sources, mapped counts, status, contact, message, send; two checklist warnings; the Migration → Directories page | `TrackerCutoverTest`; admin UI Vitest; e2e `migration-directories` | D-122 |
+| P7.5 | The rehearsal's WorkOS stand-in (`workos-standin.mjs`: the emulator plus per-directory routes, a SCIM endpoint, an IdP control route), a SCIM directory in the seed, `run.mjs directories`; the live check of the migration's reads; `migration.spec.ts` opens the directory's tracker row | stand-in checked on its own; live check 58/0 | |
+| P7.6 | Group-to-role mappings inferred from the imported memberships (one common role per group, explained groups left out), shown on the tracker with the memberships they would change and confirmed together | `TrackerCutoverTest` (3); e2e `migration-directories` 3/3 | D-123 |
+
+Gate (P7.6c): the full extension suite (`mvn install`): **268 passed, 0 failed**, in 20.2 minutes,
+on the first run (the `OptimisticLockException` seen once in P7.6a did not recur). The database
+matrix (Postgres, MySQL, MariaDB) with changelogs 20261220 and 20261221: **6 passed, 0 failed**.
+On the stack restarted on the gate's jar (`bin/poc ui`): e2e `directory-sync` and
+`migration-directories` **5 passed**, Node `directory-sync` **7/7** on the pins (evidence
+refreshed). Admin UI `tsc -b` clean, Vitest 42/0 (P7.6b).
+
+**Verified on the stack.** The Migration → Directories page against routed tracker answers, and
+Directory Sync as before. Not verified end to end: the rehearsal with a directory (P7.5c, the
+owner's: restarting the stack with the stand-in as WorkOS needs approval), so the import, live sync,
+token check on first use and cutover have run only in container tests against `WorkOSStub`.
+
+**Left for later phases:** P7.5c (`rehearse.sh` with `3-directories`) and the Entra SCIM Validator
+(P6.4), both the owner's. The SCIM id mapping's paging past one page is checked live, not in a
+container test. Inferred roles are never applied without the operator's confirmation (D-123).

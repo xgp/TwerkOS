@@ -21,16 +21,17 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
-- P7.6b: `bin/poc ui` rebuilt the UI and restarted Keycloak on the jar already in
-  `extension/target`, not rebuilt in this run (the e2e case routes the tracker's answers, so it
-  does not need P7.6a's server). P7.6c's `mvn install` rebuilds the jar. `run.mjs directories` gained two
-  records (inferred Admins → admin; confirmed): they first run at P7.5c.
+- P7.6c: the stack runs the Phase 7 gate's jar (`mvn install` then `bin/poc ui`). The Node
+  `directory-sync` run rewrote `conformance/evidence/twerkos/directory-sync/DS*.json` (committed);
+  `RESULTS.md` and the junit files were not regenerated (`report.mjs` not run). Next is Phase 8
+  (P8.1, the docs rows of plan §9).
+- P7.6b: `run.mjs directories` gained two records (inferred Admins → admin; confirmed): they first
+  run at P7.5c.
 - P7.6a (D-123): `GET /dashboard/migration/directories/{id}` carries `inferred_roles`
   (`mappings`: `group_id`, `name`, `role_slug`, `members`; `memberships_changed`); the list does not.
   `POST …/role-mappings` with `group_ids` answers the detail plus `memberships_updated`; 400
-  `not_inferred`/`invalid_group_ids`. One `TrackerCutoverTest` run logged a 500 with an
-  `OptimisticLockException` on `COMPONENT_CONFIG` during `trackerAppsAndCutover` (the test passed;
-  no stack frames logged; not seen on the rerun). Watch for it in P7.6c's full suite.
+  `not_inferred`/`invalid_group_ids`. An `OptimisticLockException` on `COMPONENT_CONFIG` seen once
+  in a `TrackerCutoverTest` run did not recur in P7.6c's full suite.
 - P7.5a: the rehearsal's WorkOS is `workos-standin.mjs` (emulator on port+1, its store shared;
   `local/migration-rehearsal/scim-tokens.json` holds each directory's token, mode 600). Its phase
   is `run.mjs directories` (results under `3-directories`), between `sync` and `signin`. Not yet
@@ -970,9 +971,12 @@ Short facts a later run needs and the code does not say (newest first). Move any
     directories` now checks the seed's inferred Admins → admin and confirms it (memberships updated
     equal to the tracker's count, the group's role read back); parses, not run (P7.5c). No server
     change.
-  - [ ] **P7.6c** The gate: full extension suite, the database matrix (changelog 20261221 has not
+  - [~] **P7.6c** The gate: full extension suite, the database matrix (changelog 20261221 has not
     run on it), `progress.md` Phase 7 entry, plan §11 Phase 7 done (P7.5c and P6.4's validator
     still the owner's).
+    — Approach: `mvn install` in the background (it rebuilds the jar the stack mounts; no stack
+    test running), then the database matrix, then `bin/poc ui` to put the gate's jar on the stack
+    and the directory-ui e2e specs; `progress.md` entry, plan §11.
 
 ## Phase 8: documentation (§11 Phase 8)
 
