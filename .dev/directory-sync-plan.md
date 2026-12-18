@@ -406,9 +406,12 @@ Tables `WOS_DIRECTORY_GROUP` (`ID` = `directory_group_…`, `SCIM_ID` = `scim_gr
   behaviour follows WorkOS's (a live probe, `captures/dsync/workos-groups.json`, D-98), and
   Metatavu's where WorkOS was not probed: `displayName eq` (exact), `externalId eq` and `id eq`
   filters, 1-based paging, `attributes`/`excludedAttributes`, PATCH answers 204, all-or-nothing
-  PATCH through `ScimPatch`, members only from this directory's users. A duplicate name is
-  accepted and a duplicate `externalId` answers 409, as on WorkOS (not Metatavu's 409 on a name);
-  an unknown member is dropped, not a 400. On Phase Two's URL Metatavu's `Group` drops
+  PATCH through `ScimPatch`, members only from this directory's users. A new group may not take
+  another's identity, its current `externalId` else its current `displayName` (409, D-110), so a
+  name repeats only among groups with an `externalId`; renames are not checked; a PUT or PATCH
+  with another group's `externalId` answers 409 (not Metatavu's 409 on a name). A `displayName` and
+  member values are non-empty strings, and a body over 2,000 KB answers 413 (D-110). An unknown
+  member is dropped, not a 400. On Phase Two's URL Metatavu's `Group` drops
   `externalId` (D-98). `IDP_ID` without an `externalId` keeps the create's name through renames,
   as WorkOS's `idp_id` does (D-100).
 - **Role mappings.** A group maps to one role slug (`ROLE_SLUG`). A directory-managed membership's

@@ -2304,3 +2304,51 @@ Decisions:
   `userName`, and a new user with that email and another non-address `userName`), Metatavu's 409
   `User already exists with username` stands. So does its check against users outside the
   directory (another organization's, or the environment's own), which WorkOS cannot see.
+
+## D-110 SCIM group identity: the current `externalId`, else the current `displayName`; WorkOS's schema errors and 413
+
+P6.1c (Directory Sync plan §5.4, §10.3). scim-bridge's `workos-scim-requirements.md` says WorkOS
+identifies a group by `externalId`, else `displayName`, refuses a collision with 409, and keeps the
+identity "sticky across renames", which looked at odds with D-98's "names repeat". D-98's duplicate
+names all had `externalId`s. A probe of the generic test directory
+(`stack/scripts/workos-live/probe-dsync-group-identity.mjs`, `captures/dsync/workos-group-identity.json`,
+run three times) settled it; with `workos-scim-requirements.json` (P6.1a's run):
+
+| Request | WorkOS |
+|---|---|
+| Create without `displayName` | 400 `invalidValue`, `'displayName' is required` |
+| Create with `displayName: ""` | 400 `invalidValue`, `'displayName' is string must contain at least 1 character(s)` |
+| Create with `displayName: " "` | 201 |
+| Create without `externalId`, named as another such group | 409 `uniqueness`, `Another group already exists with this ID '<name>'` |
+| The same name in another case | 201 (exact comparison) |
+| Create with an `externalId` equal to a name-only group's name, or named as another group's `externalId` (no `externalId` of its own) | 409, the same text: one identity space |
+| Create named as a group that has an `externalId` | 201 |
+| Create with a name-only group's name after its rename, waiting 8 s | 201; its new name 409 |
+| The same, at once after the rename | 409 on the old name in some runs: WorkOS's index lags its writes by seconds |
+| Create after the group's `DELETE` (8 s) | 201 |
+| PATCH or PUT renaming a name-only group onto another's name | 204 / 200: renames are not checked |
+| PATCH `externalId` onto another group's | 409 `uniqueness`, `Another group already exists with this external ID '…'` |
+| Create with a group's former `externalId` (8 s after the change) | 201 |
+| A member `value` of `""`, a number, missing | 400 `invalidValue` `'members.0.value' is string must contain at least 1 character(s)`; `invalidSyntax` `'members.0.value' is expected string, received number`; `invalidValue` `'members.0.value' is required` |
+| A body over 2,000 KB | 413, body `{"message":"Payload Too Large"}` |
+
+Decisions:
+
+- **A group's identity is its current `externalId`, else its current `displayName`**, compared
+  exactly (`DirectoryGroups.withIdentity`, `identity`). A create that takes a live group's identity
+  is refused with WorkOS's 409 and text. The "sticky" rename of scim-bridge's doc is the lag above,
+  which TwerkOS does not reproduce: it answers as WorkOS does once settled. The identity is not
+  `IDP_ID`, which keeps the create's name through renames (D-100).
+- **Renames are not checked**; a PUT or PATCH is checked only on `externalId`, against other groups'
+  `externalId`s, now with WorkOS's "external ID" text (D-98's PATCH 409 had "ID"). PUT was not
+  probed; it answers as PATCH.
+- **Schema errors are WorkOS's**: `displayName` missing, not a string (`invalidSyntax`, the
+  `expected …, received …` text of D-108) or empty; `externalId` not a string; on a create or PUT,
+  `members` an array of objects whose `value` is a non-empty string. A PATCH's member values are
+  not checked (unprobed): a value naming no user is dropped (D-98).
+- **413 for a body over 2,000 KB** (2,048,000 bytes, as Node's body parser reads "2000kb") on every
+  SCIM write of WorkOS's URL, read from `Content-Length` before the token is looked at
+  (`WorkOSScimResource.tooLarge`). A chunked body without a length is not limited beyond Quarkus's
+  own limit. Phase Two's URL keeps Phase Two's behaviour.
+- A group body that Metatavu's `Group` cannot read (a `members` that is no array of objects) is
+  passed on empty, and `ScimGroups` refuses it from the kept body, as `ScimUsers` does (D-108).

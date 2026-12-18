@@ -74,7 +74,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   lowercased `USER_NAME` and `EMAIL` lookups of WorkOS's uniqueness rules, back-filled at start-up,
   D-109),
   `DirectoryGroups` (the rows of `WOS_DIRECTORY_GROUP` and `_MEMBER`: ids, `IDP_ID` from
-  `externalId` or the name, the `externalId` uniqueness of D-98, members that move with a
+  `externalId` or the name, the `externalId` uniqueness of D-98, a group's identity of D-110
+  (current `externalId`, else current name, unique on a create), members that move with a
   reactivated directory user and leave with a deleted one; `IDP_ID` kept through a rename, D-100;
   the admin UI's group list),
   `DirectoryRoles` (roles from group-to-role mappings: the resolver, and recomputation of
@@ -125,7 +126,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   events through `core/Dsync`, D-100), `WorkOSScimResource` (WorkOS's
   `/scim/v2.0/{segment}/…`, mounted by `WorkOSRoot#scim`, calling Metatavu's `ScimResources`; D-84;
   group bodies read as JSON and kept for `ScimGroups`, since Metatavu's `Group` drops `externalId`;
-  user bodies too, for `ScimUsers`' type checks, D-108),
+  user bodies too, for `ScimUsers`' type checks, D-108; WorkOS's 413 for a write body over
+  2,000 KB, D-110),
   `ScimIds` (every user response names the directory user's `scim_user_…` id, with `meta` rebuilt
   from the row and the IdP's `userName` and `emails` from `RAW`, and `/Users/{id}` is translated
   back; D-91, D-109), `ScimUsers` (create, PUT, PATCH and DELETE:
@@ -256,7 +258,9 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   its users and groups 404, a new directory after it; D-101; the directory's users and groups on
   the current and deprecated routes: field order, filters, cursors, 422s, 404s, `groups`, a
   deactivated user hidden, isolation; D-102), `ScimGroupsTest` (Okta's and Entra
-  ID's captured group requests; WorkOS's rules of D-98: names repeat, `externalId` 409, unknown
+  ID's captured group requests; scim-bridge's group rules as WorkOS answers them, D-110: required
+  non-empty `displayName`, identity unique on a create, renames unchecked, member values, 413 over
+  2,000 KB; WorkOS's rules of D-98: names repeat among groups with an `externalId`, `externalId` 409, unknown
   members dropped, filters, paging, attribute selection, 204, PUT, DELETE, deactivated and deleted
   members; isolation; Phase Two's URL; group-to-role mappings of D-99 through the dashboard's
   group routes: priority, multiple roles, default role, first and last mapping, membership events

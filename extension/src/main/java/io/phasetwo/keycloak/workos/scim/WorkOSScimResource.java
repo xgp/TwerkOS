@@ -18,6 +18,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import java.util.LinkedHashMap;
@@ -73,6 +74,8 @@ public class WorkOSScimResource {
   @Consumes(SCIM)
   @Produces(SCIM)
   public Response createUser(Map<String, Object> body) {
+    Response big = tooLarge();
+    if (big != null) return big;
     return scim.createOrganizationUser(session, segment, user(body));
   }
 
@@ -118,6 +121,8 @@ public class WorkOSScimResource {
   @Consumes(SCIM)
   @Produces(SCIM)
   public Response updateUser(@PathParam("id") String id, Map<String, Object> body) {
+    Response big = tooLarge();
+    if (big != null) return big;
     return scim.updateOrganizationUser(session, id, segment, user(body));
   }
 
@@ -126,6 +131,8 @@ public class WorkOSScimResource {
   @Consumes(SCIM)
   @Produces(SCIM)
   public Response patchUser(@PathParam("id") String id, PatchRequest body) {
+    Response big = tooLarge();
+    if (big != null) return big;
     return scim.patchOrganizationUser(session, id, segment, body);
   }
 
@@ -143,6 +150,8 @@ public class WorkOSScimResource {
   @Consumes(SCIM)
   @Produces(SCIM)
   public Response createGroup(Map<String, Object> body) {
+    Response big = tooLarge();
+    if (big != null) return big;
     return scim.createOrganizationGroup(session, segment, group(body));
   }
 
@@ -156,7 +165,29 @@ public class WorkOSScimResource {
     // read-only, and its times would have to parse
     Map<String, Object> copy = new LinkedHashMap<>(body);
     copy.remove("meta");
-    return Json.MAPPER.convertValue(copy, Group.class);
+    try {
+      return Json.MAPPER.convertValue(copy, Group.class);
+    } catch (IllegalArgumentException e) {
+      // a members value that is no array of objects: ScimGroups refuses it from the kept body
+      return new Group();
+    }
+  }
+
+  /**
+   * WorkOS refuses a request body over 2,000 KB with a bare 413 ({@code
+   * workos-scim-requirements.json}, D-110), before it looks at the token. Read from {@code
+   * Content-Length}, which the IdPs send; JAX-RS has read the body by then, within Quarkus's own
+   * limit.
+   */
+  static final long MAX_BODY = 2000L * 1024;
+
+  private Response tooLarge() {
+    long length = session.getContext().getRequestHeaders().getLength();
+    if (length <= MAX_BODY) return null;
+    return Response.status(413)
+        .type(MediaType.APPLICATION_JSON_TYPE)
+        .entity(Map.of("message", "Payload Too Large"))
+        .build();
   }
 
   @GET
@@ -187,6 +218,8 @@ public class WorkOSScimResource {
   @Consumes(SCIM)
   @Produces(SCIM)
   public Response updateGroup(@PathParam("id") String id, Map<String, Object> body) {
+    Response big = tooLarge();
+    if (big != null) return big;
     return scim.updateOrganizationGroup(session, id, segment, group(body));
   }
 
@@ -196,6 +229,8 @@ public class WorkOSScimResource {
   @Produces(SCIM)
   public Response patchGroup(
       @PathParam("id") String id, @QueryParam("attributes") String attributes, PatchRequest body) {
+    Response big = tooLarge();
+    if (big != null) return big;
     return scim.patchOrganizationGroup(session, id, segment, attributes, body);
   }
 

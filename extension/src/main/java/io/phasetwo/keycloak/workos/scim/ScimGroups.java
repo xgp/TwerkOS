@@ -41,9 +41,12 @@ import org.keycloak.models.UserModel;
  * body of a create or PUT, or the stored view with a PATCH applied by {@link ScimPatch} (members are
  * patched in the same document, then written to the member table).
  *
- * <p>The rules are WorkOS's, from a live probe ({@code captures/dsync/workos-groups.json}, D-98): a
- * duplicate {@code displayName} is accepted, also by a rename; a duplicate {@code externalId}
- * answers 409 {@code uniqueness}; a member id that names no user of this directory is dropped, on a
+ * <p>The rules are WorkOS's, from live probes ({@code captures/dsync/workos-groups.json}, D-98;
+ * {@code workos-group-identity.json}, D-110): a new group may not take another's identity, its
+ * {@code externalId} else its {@code displayName} (so names repeat only among groups with an {@code
+ * externalId}), while a rename is never refused; another group's {@code externalId} answers 409
+ * {@code uniqueness} on a PUT or PATCH too; a {@code displayName} and member values are non-empty
+ * strings; a member id that names no user of this directory is dropped, on a
  * create and on a PATCH; removing a member who is not one succeeds; a member the IdP deactivated
  * stays listed; PATCH answers 204 unless {@code attributes} is given. The {@code displayName} filter
  * is exact (case-sensitive), as on WorkOS.
@@ -81,7 +84,7 @@ final class ScimGroups {
   Response create(Group request) {
     Map<String, Object> body = body(request);
     Map<String, Object> raw = raw(body);
-    Response refused = refuse(raw, null);
+    Response refused = refuse(raw, body, null);
     if (refused != null) return refused;
     WosDirectoryGroupEntity g = groups.create(orgId, raw);
     if (g == null) return ScimErrors.notFound("Directory not found");
@@ -179,7 +182,7 @@ final class ScimGroups {
       Object stored = stored(g).get("externalId");
       if (stored != null) raw.put("externalId", stored);
     }
-    Response refused = refuse(raw, g.getId());
+    Response refused = refuse(raw, body, g.getId());
     if (refused != null) return refused;
     Dsync.GroupBefore before = dsync.before(g);
     // an unchanged PUT keeps updated_at, as on WorkOS (D-100)
@@ -219,7 +222,7 @@ final class ScimGroups {
     }
     Object members = patched.remove(MEMBERS);
     Map<String, Object> raw = ScimUsers.withoutNulls(patched);
-    Response refused = refuse(raw, g.getId());
+    Response refused = refuse(raw, null, g.getId());
     if (refused != null) return refused;
     Dsync.GroupBefore before = dsync.before(g);
     if (!raw.equals(stored)) groups.write(g, raw);
@@ -382,24 +385,77 @@ final class ScimGroups {
   }
 
   /**
-   * A group without a {@code displayName}, or with another group's {@code externalId} (WorkOS's 409
-   * and message, D-98), or null when it may be written.
+   * WorkOS's checks before a group is written ({@code workos-scim-requirements.json}, {@code
+   * workos-group-identity.json}, D-110), with its answers; null when it may be written. A {@code
+   * displayName} is required and may not be empty (a blank one is accepted); {@code externalId} is a
+   * string. A new group may not take a group's identity: its {@code externalId}, else its {@code
+   * displayName}, so two groups without {@code externalId} may not share a name, while a group with
+   * one may take any name. A PUT or PATCH is checked only on {@code externalId} (renames are not
+   * checked, as on WorkOS).
+   *
+   * @param body a create's or PUT's body, whose {@code members} are checked ({@link
+   *     #membersRefused}); null for a PATCH
+   * @param exceptId the group written; null on a create
    */
-  private Response refuse(Map<String, Object> raw, String exceptId) {
-    if (!(raw.get("displayName") instanceof String name) || name.isBlank()) {
-      return ScimErrors.invalidValue("Missing displayName");
-    }
+  private Response refuse(Map<String, Object> raw, Map<String, Object> body, String exceptId) {
+    Object name = raw.get("displayName");
+    if (name == null) return ScimErrors.invalidValue("'displayName' is required");
+    if (!(name instanceof String s))
+      return syntax(ScimUsers.expected("displayName", "string", name));
+    if (s.isEmpty()) return ScimErrors.invalidValue(tooShort("displayName"));
     Object ext = raw.get("externalId");
     if (ext != null && !(ext instanceof String)) {
-      return ScimErrors.invalidValue("externalId must be a string");
+      return syntax(ScimUsers.expected("externalId", "string", ext));
     }
-    if (groups.otherWithExternalId(orgId, (String) ext, exceptId) != null) {
-      return ScimErrors.error(
-          Response.Status.CONFLICT,
-          "uniqueness",
-          "Another group already exists with this ID '" + ext + "'");
+    Response members = body == null ? null : membersRefused(body);
+    if (members != null) return members;
+    if (exceptId == null) {
+      String identity = ext != null ? (String) ext : s;
+      if (groups.withIdentity(orgId, identity) != null) {
+        return conflict("Another group already exists with this ID '" + identity + "'");
+      }
+    } else if (groups.otherWithExternalId(orgId, (String) ext, exceptId) != null) {
+      return conflict("Another group already exists with this external ID '" + ext + "'");
     }
     return null;
+  }
+
+  /**
+   * WorkOS's checks of a create's or PUT's {@code members}: an array of objects, each with a {@code
+   * value} that is a non-empty string ({@code workos-group-identity.json}, D-110). Null when they
+   * hold or the body has no members.
+   */
+  private static Response membersRefused(Map<String, Object> body) {
+    Object members = body.get(MEMBERS);
+    if (members == null) return null;
+    if (!(members instanceof List<?> list)) {
+      return syntax(ScimUsers.expected(MEMBERS, "array", members));
+    }
+    for (int i = 0; i < list.size(); i++) {
+      String path = MEMBERS + "." + i;
+      if (!(list.get(i) instanceof Map<?, ?> m)) {
+        return syntax(ScimUsers.expected(path, "object", list.get(i)));
+      }
+      Object value = m.get("value");
+      if (value == null) return ScimErrors.invalidValue("'" + path + ".value' is required");
+      if (!(value instanceof String v)) {
+        return syntax(ScimUsers.expected(path + ".value", "string", value));
+      }
+      if (v.isEmpty()) return ScimErrors.invalidValue(tooShort(path + ".value"));
+    }
+    return null;
+  }
+
+  private static String tooShort(String path) {
+    return "'" + path + "' is string must contain at least 1 character(s)";
+  }
+
+  private static Response syntax(String detail) {
+    return ScimErrors.error(Response.Status.BAD_REQUEST, "invalidSyntax", detail);
+  }
+
+  private static Response conflict(String detail) {
+    return ScimErrors.error(Response.Status.CONFLICT, "uniqueness", detail);
   }
 
   // ---- responses

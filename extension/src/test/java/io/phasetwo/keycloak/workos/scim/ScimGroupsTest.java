@@ -224,6 +224,130 @@ class ScimGroupsTest extends AbstractDashboardTest {
     patchGroup(d, g1, 404, op("replace", "displayName", "Gone"));
   }
 
+  /**
+   * scim-bridge's group rules as WorkOS answers them ({@code workos-scim-requirements.json}, {@code
+   * workos-group-identity.json}, D-110): a non-empty {@code displayName}; a group's identity, its
+   * {@code externalId} else its current {@code displayName}, unique on a create; renames unchecked;
+   * member values non-empty strings; a body over 2,000 KB refused with 413.
+   */
+  @Test
+  void groupRequirementsAreAnsweredAsWorkOSAnswers() {
+    Dir d = directory("generic scim v2.0");
+    String a = createUser(d, "req-a@example.com", "req-a");
+
+    // displayName: required, a string, not empty; a blank one is accepted
+    error(
+        createGroup(d, Map.of("schemas", List.of(ScimPatch.CORE_GROUP), "externalId", "g-no"), 400),
+        "invalidValue",
+        "'displayName' is required");
+    error(
+        createGroup(d, group("", "g-empty"), 400),
+        "invalidValue",
+        "'displayName' is string must contain at least 1 character(s)");
+    Map<String, Object> numbered = group(null, "g-num");
+    numbered.put("displayName", 7);
+    error(
+        createGroup(d, numbered, 400),
+        "invalidSyntax",
+        "'displayName' is expected string, received number");
+    assertThat(createGroup(d, group(" ", "g-blank"), 201).path("displayName"), is(" "));
+
+    // identity: the externalId, else the displayName, compared exactly
+    String req = createGroup(d, group("Req", null), 201).path("id");
+    error(
+        createGroup(d, group("Req", null), 409),
+        "uniqueness",
+        "Another group already exists with this ID 'Req'");
+    String lower = createGroup(d, group("req", null), 201).path("id");
+    String ext = createGroup(d, group("Req", "g-ext"), 201).path("id");
+    error(
+        createGroup(d, group("Other", "Req"), 409),
+        "uniqueness",
+        "Another group already exists with this ID 'Req'");
+    error(
+        createGroup(d, group("g-ext", null), 409),
+        "uniqueness",
+        "Another group already exists with this ID 'g-ext'");
+    createGroup(d, group("Ext case", "G-EXT"), 201);
+
+    // a rename moves a name-only group's identity, and is not checked itself
+    patchGroup(d, req, 204, op("replace", "displayName", "Req new"));
+    String again = createGroup(d, group("Req", null), 201).path("id");
+    createGroup(d, group("Req new", null), 409);
+    patchGroup(d, again, 204, op("replace", "displayName", "Req new"));
+    Response put = scim(d, "Groups/" + lower).body(group("Req new", null)).put();
+    assertThat(put.asString(), put.statusCode(), is(200));
+    // another group's externalId is refused on PATCH and PUT, with WorkOS's other text
+    error(
+        scim(d, "Groups/" + again).body(patch(op("replace", "externalId", "g-ext"))).patch(),
+        "uniqueness",
+        "Another group already exists with this external ID 'g-ext'");
+    error(
+        scim(d, "Groups/" + again).body(group("Req new", "g-ext")).put(),
+        "uniqueness",
+        "Another group already exists with this external ID 'g-ext'");
+    // a changed externalId frees the old one; a deleted group frees its identity
+    patchGroup(d, ext, 204, op("replace", "externalId", "g-ext2"));
+    createGroup(d, group("Ext reused", "g-ext"), 201);
+    createGroup(d, group("Other", "g-ext2"), 409);
+    scim(d, "Groups/" + req).delete().then().statusCode(204);
+    scim(d, "Groups/" + again).delete().then().statusCode(204);
+    scim(d, "Groups/" + lower).delete().then().statusCode(204);
+    createGroup(d, group("Req new", null), 201);
+
+    // members: an array of objects whose value is a non-empty string, on a create and a PUT
+    error(
+        createGroup(d, group("Empty member", null, ""), 400),
+        "invalidValue",
+        "'members.0.value' is string must contain at least 1 character(s)");
+    Map<String, Object> num = group("Number member", null);
+    num.put("members", List.of(Map.of("value", a), Map.of("value", 7)));
+    error(
+        createGroup(d, num, 400),
+        "invalidSyntax",
+        "'members.1.value' is expected string, received number");
+    Map<String, Object> noValue = group("No value", null);
+    noValue.put("members", List.of(Map.of("display", "x")));
+    error(createGroup(d, noValue, 400), "invalidValue", "'members.0.value' is required");
+    Map<String, Object> notList = group("Not a list", null);
+    notList.put("members", "x");
+    error(
+        createGroup(d, notList, 400),
+        "invalidSyntax",
+        "'members' is expected array, received string");
+    error(
+        scim(d, "Groups/" + ext).body(group("Req", "g-ext2", "")).put(),
+        "invalidValue",
+        "'members.0.value' is string must contain at least 1 character(s)");
+    assertThat(filter(d, "displayName eq \"Empty member\"").path("totalResults"), is(0));
+    assertThat(filter(d, "displayName eq \"Number member\"").path("totalResults"), is(0));
+
+    // a body over 2,000 KB: a bare 413, before the token is looked at, and nothing written
+    Map<String, Object> big = group("Big", "g-big");
+    big.put("pad", "x".repeat(2_100_000));
+    Response tooLarge = scim(d, "Groups").body(big).post();
+    assertThat(tooLarge.statusCode(), is(413));
+    assertThat(body(tooLarge), is(Map.of("message", "Payload Too Large")));
+    workos(d.env().host(), null, "scim/v2.0/" + d.key() + "/Groups")
+        .contentType("application/scim+json")
+        .header("Authorization", "Bearer wrong")
+        .body(big)
+        .post()
+        .then()
+        .statusCode(413);
+    scim(d, "Groups/" + ext).body(big).put().then().statusCode(413);
+    assertThat(filter(d, "externalId eq \"g-big\"").path("totalResults"), is(0));
+    // a large body under the limit is taken
+    Map<String, Object> under = group("Under", "g-under");
+    under.put("pad", "x".repeat(1_900_000));
+    createGroup(d, under, 201);
+  }
+
+  private static void error(Response r, String scimType, String detail) {
+    assertThat(r.asString(), r.path("scimType"), is(scimType));
+    assertThat(r.asString(), r.path("detail"), is(detail));
+  }
+
   /** A directory's groups and members are its own; Phase Two's URL serves the same groups. */
   @Test
   void groupsAreIsolatedAndServedOnBothUrls() {

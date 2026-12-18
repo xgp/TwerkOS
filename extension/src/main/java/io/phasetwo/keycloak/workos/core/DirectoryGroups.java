@@ -133,6 +133,27 @@ public final class DirectoryGroups {
     return null;
   }
 
+  /**
+   * A group of the organization whose identity is this one, or null: WorkOS refuses a new group
+   * with another's identity with 409 (D-110). A group's identity is its current {@code externalId},
+   * else its current {@code displayName}, compared exactly. Unlike {@code IDP_ID}, it follows a
+   * rename.
+   */
+  public WosDirectoryGroupEntity withIdentity(String orgId, String identity) {
+    if (identity == null) return null;
+    for (WosDirectoryGroupEntity e :
+        query("(e.idpId = :i or e.name = :i)", orgId).setParameter("i", identity).getResultList()) {
+      if (identity.equals(identity(e))) return e;
+    }
+    return null;
+  }
+
+  /** The group's identity: its {@code externalId}, else its name (D-110). */
+  public static String identity(WosDirectoryGroupEntity e) {
+    Map<String, Object> raw = e.getRaw() == null ? Map.of() : Json.read(e.getRaw());
+    return raw.get("externalId") instanceof String s ? s : e.getName();
+  }
+
   private TypedQuery<WosDirectoryGroupEntity> query(String cond, String orgId) {
     return ctx.em
         .createQuery(

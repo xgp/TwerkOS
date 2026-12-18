@@ -480,7 +480,8 @@ final class ScimUsers {
     return null;
   }
 
-  private static String expected(String path, String type, Object value) {
+  /** WorkOS's detail for a value of the wrong JSON type, {@code scimType} {@code invalidSyntax}. */
+  static String expected(String path, String type, Object value) {
     String received =
         value instanceof String
             ? "string"
