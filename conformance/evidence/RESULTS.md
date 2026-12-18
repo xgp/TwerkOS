@@ -1,10 +1,10 @@
 # Acceptance results
 
-Generated 2026-12-18T08:18:23.304Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
+Generated 2026-12-18T08:21:49.822Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
 
 | Run | Passed | Failed | Skipped |
 |---|---|---|---|
-| Regression pins: @workos-inc/node 12.3.0, authkit-nextjs 4.6.3 (`evidence/twerkos/`) | 135 | 0 | 2 |
+| Regression pins: @workos-inc/node 12.3.0, authkit-nextjs 4.6.3 (`evidence/twerkos/`) | 137 | 0 | 2 |
 | Latest: @workos-inc/node 12.4.0, authkit-nextjs 4.6.3 (`evidence/twerkos-latest/`) | 135 | 0 | 2 |
 | Python: workos 10.9.0 (`evidence/python/`) | 9 | 0 | 0 |
 
@@ -38,6 +38,13 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 | DS5 the IdP's changes: an update, a deactivation (hidden from the API, D-3), a member removed, a group renamed and deleted | passed | passed | skipped: the emulator has no SCIM endpoint; its directories come only from its seed file |
 | DS6 dsync.* webhooks: each verified by the SDK, the ones the writes call for, data keys as in WorkOS's OpenAPI document; the same events on the Events API | passed | passed | FAILED: dsync event data against @workos/openapi-spec 0.164.0 + actual - expected  + [ +   'dsync.user.created: not in the schema groups; required but absent -', +   'd |
 | DS7 deleteDirectory: dsync.deleted, the directory and its users gone from the API and from SCIM, the member kept | passed | passed | FAILED: expected 404 entity_not_found, got 404 not_found "Not Found" |
+
+## directory-ui
+
+| Check | Pins (12.3.0) | Latest (12.4.0) |
+|---|---|---|
+| directory sync: set up from Features, users and groups, a directory user, roles, attributes, tokens, settings, events, delete | passed | not run |
+| directory sync: the environment's settings page, and dsync.* among the event types | passed | not run |
 
 ## enterprise-idps
 

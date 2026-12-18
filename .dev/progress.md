@@ -475,3 +475,29 @@ delete.
 directory whose organization has a domain is unchecked on WorkOS (plan §6). The SDKs'
 `autoPagination()` returns only the first page on WorkOS's absolute cursors, as on WorkOS (D-101,
 D-102). The database matrix's `migrationTablesWork` failure of P3.1 is still open.
+
+## Phase 5: admin UI and Admin Portal
+
+| Task | Built | Tests (container unless marked) | Decisions |
+|---|---|---|---|
+| P5.1 | Dashboard API for directories (§8.2): `PATCH`/`DELETE` (typed confirmation), paged users and groups lists, the directory user, environment settings `GET/PUT /dashboard/directory-sync/settings`; `dashboard.yaml`, D-5 permissions | `DashboardDirectoriesTest` (6), `DashboardContractTest`, `SupportViewerWritesTest` | D-104 |
+| P5.2 | Organization → Features card; `directories/:directoryId` with Users, Groups, Role assignment, Attributes, Tokens, Settings, Events and Delete tabs; the directory user page | admin UI Vitest; `e2e/directory-sync.spec.ts` on the stack | D-105 |
+| P5.3 | Authentication → Directory Sync settings page; "Directory managed" badges and the directory's role read-only on membership tables; `dsync.*` in the event type lists | `DashboardDirectoriesTest`, `DashboardUsersTest`, `DirectoryMembershipsTest`; e2e `directory-sync` 2/2 | D-106 |
+| P5.4 | Admin Portal `dsync` intent: links open idp-wizard's SCIM wizard for the directory's type, or the provider list before a directory | `PortalDsyncTest` (2); Node `portal` 4/4 on both SDK sets | D-107 |
+
+Gate (P5.5): the full extension suite (`mvn install`): **248 passed, 0 failed**, in 19.6 minutes, on
+the first run. `bin/poc test` gains the `directory-ui` suite, the Playwright smoke of the directory
+pages (`admin-ui/e2e/directory-sync.spec.ts` on env-c): **2 passed** on the stack, evidence in
+`conformance/evidence/twerkos/directory-ui.junit.xml`; `RESULTS.md` pins 137/0/2. Admin UI: `tsc -b`
+clean, Vitest **38 passed**.
+
+**Verified on the stack.** Every page of §8.1 except Migration, through the e2e spec: a directory set
+up from the Features card, users and a group provisioned through WorkOS's SCIM URL and shown, a group
+mapped to a role, an attribute override, tokens generated and revoked, settings changed, the
+directory's events, the typed delete; the environment settings page; the Admin Portal's `dsync` link
+into idp-wizard (Node `portal`).
+
+**Left for later phases:** the `directory-ui` suite has not run under `SDK_SET=latest` (the command
+needed approval); it uses no SDK, so its latest column in `RESULTS.md` reads "not run" until a full
+latest run. Python's changed K3 portal case (P5.4) waits for the owner's `bin/poc python`. The
+Migration → Directories page and the migration routes are P7.4.

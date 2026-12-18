@@ -885,6 +885,9 @@ there.
 
 ### Phase 5: admin UI and Admin Portal
 
+**Done 18 Dec 2026** (`progress.md`, Directory Sync; D-104 to D-107). The Playwright smoke is
+`bin/poc test directory-ui`.
+
 - §8.1 (except Migration), §8.2 (except migration routes), §8.3.
 - Tests: dashboard tests per area, `DashboardContractTest`, `SupportViewerWritesTest`, Playwright
   smoke of the directory page in `bin/poc test`.

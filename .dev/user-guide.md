@@ -323,6 +323,7 @@ Suites:
 | `portal` | Admin Portal links into Phase Two's idp-wizard and admin portal |
 | `events` | The event log, webhook endpoints, signed delivery, retries, restart |
 | `directory-sync` | Directory Sync: a directory provisioned through WorkOS's SCIM URL, every `directorySync` method (current and deprecated), the `dsync.*` webhooks, delete |
+| `directory-ui` | Playwright smoke of the admin UI's Directory Sync pages on env-c (`admin-ui/e2e/directory-sync.spec.ts`; no SDK, so the same on both sets; needs `bin/poc ui` after a UI change) |
 | `extras` | Standalone SSO API, passkeys, hosted emailed code, social provider routing |
 | `matrix` | Which SDK versions the suites and the apps actually loaded |
 
