@@ -277,7 +277,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `migrationTablesWork` failed in full matrix runs with `source_unreachable (404)` (see notes).
 - [x] **P3.2** The six group methods served from TwerkOS's groups (D-1): ids, members (one per
   PATCH, pathless renames), filters, paging, 204 on PATCH. Check: `ScimGroupsTest`.
-  — COMMIT: D-98 from a live probe (names repeat, `externalId` 409, unknown members dropped,
+  — 9ab3e25: D-98 from a live probe (names repeat, `externalId` 409, unknown members dropped,
   deactivated members listed; `captures/dsync/workos-groups.json`); `ScimGroupsTest` 3/3 (all 3
   fail when WorkOS's URL stops keeping the group body, checked), `DirectoryCleanupTest` 3/3 (group
   rows; a removed user's membership gone through SCIM), `ScimProviderOrderTest` 3/3 (groups no
@@ -345,7 +345,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P3.2 COMMIT: SCIM groups from TwerkOS's directory groups with WorkOS's rules (D-98, live probe); ScimGroupsTest 3/3, related SCIM tests 57/0.
+- 2026-12-18 P3.2 9ab3e25: SCIM groups from TwerkOS's directory groups with WorkOS's rules (D-98, live probe); ScimGroupsTest 3/3, related SCIM tests 57/0.
 - 2026-12-18 P3.1 775e4d6: WOS_DIRECTORY_GROUP and _MEMBER with cleanup (D-97); DirectoryCleanupTest 3/3; full suite 220/0; matrix schema case green, migrationTablesWork failing on host forwarding (open).
 - 2026-12-18 P2.10 f7f05d8: Phase 2 gate; full suite 220/0; progress.md entry, plan §11 Phase 2 done; stack not restarted (approval).
 - 2026-12-18 P2.9 48963cb: dsync.activated, dsync.user.*, dsync.token.* through core/Dsync (D-96); DsyncPayloadsTest 5/5, PreviousAttributesTest 5/5; full suite 220/0.
