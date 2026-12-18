@@ -328,7 +328,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 - [x] **P4.1** `DirectoriesResource`: list (filters, paging), get, delete, `POST …/sync` 501,
   field order (§6). Check: `DirectoryApiTest`; `DirectoryCleanupTest`'s three cases assert the
   directory user is gone (moved from P2.7b, which had no reader).
-  — see the Log: D-101 from a read-only live probe (absolute cursors, `limit` above 100 accepted,
+  — 6414506: D-101 from a read-only live probe (absolute cursors, `limit` above 100 accepted,
   `search` on name or type); `DirectoryApiTest` 3/3 (the delete case fails with the unmanage step
   removed, checked), `KeysetTest` 6/6 with the probe's cases, `IdsTest` 6/6, `DirectoryCleanupTest`
   3/3 (the organization case now checks the directory is gone; the user rows need P4.2's routes,
@@ -386,7 +386,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P4.1: GET/DELETE /directories with WorkOS's absolute cursors from a live probe (D-101), dsync.deleted, members kept unmanaged; DirectoryApiTest 3/3; full suite 240/0.
+- 2026-12-18 P4.1 6414506: GET/DELETE /directories with WorkOS's absolute cursors from a live probe (D-101), dsync.deleted, members kept unmanaged; DirectoryApiTest 3/3; full suite 240/0.
 - 2026-12-18 P3.5 f04a5bd: Phase 3 gate; full suite 234/0; progress.md entry, plan §11 Phase 3 done; stack not restarted (approval).
 - 2026-12-18 P3.4 f29a2bd: dsync.group.* events following a live WorkOS probe (D-100); DsyncPayloadsTest 9/9; full suite 234/0.
 - 2026-12-18 P3.3 5af449d: roles from directory group mappings, decided once the directory maps a group (D-99); RoleMappingTest 6/6, ScimGroupsTest 4/4 with token claims, related tests 51/0.
