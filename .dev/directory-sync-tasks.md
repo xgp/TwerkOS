@@ -21,29 +21,26 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
-- P7.3b (D-120): the token is in clear in two places, `TwerkOSScimServer.verifyPermissions`
-  (`ScimTokenCheck.check`, method 3) and `DashboardDirectories.enter` (`ScimTokenCheck.enter`,
-  method 1); P7.3c's mapping job starts from both on `ACCEPTED` (the job must run after commit,
-  `Background.afterCommit`, holding the value only in memory). The plan's §8.2 migration route
-  `POST /dashboard/migration/directories/{id}/token` (P7.4) should call the same `enter`. The admin
-  UI has no "enter token" field yet (P7.4's Migration → Directories page); the Tokens tab still
-  only generates. The stub's `/scim/v2.0/{key}/Users` answers an empty `ListResponse`: P7.3c needs
-  its users and groups (1-based `startIndex`, `count`, `/Users/{id}`, `/Groups`). The stack was not
-  rebuilt or restarted in P7.3a or P7.3b.
+- P7.3c (D-121): P7.4's "users and groups mapped / total" is the `IMPORTED` column:
+  `DirectoryUsers.unmappedCount`/`DirectoryGroups.unmappedCount` give the unmapped ones (rows with
+  `IMPORTED` `mapped` or `unmapped` are the imported total; `unmapped` is cleared to null when the
+  IdP writes the row through TwerkOS). `ScimIdMapping.running(realmId, orgId)` says whether a job
+  is running on this node. The mapping starts inside `ScimTokenCheck.check`/`enter` on WorkOS's
+  200, so the plan's §8.2 route `POST /dashboard/migration/directories/{id}/token` (P7.4) gets it by
+  calling `enter`. The admin UI has no "enter token" field yet (P7.4's Migration → Directories
+  page); the Tokens tab still only generates. The stub's SCIM ids are `Env.scimId(map)`. The stack
+  was not rebuilt or restarted in P7.3a–c.
 - P7.2 (D-118): `verified` is `Directories.verified(component)`: the directory's
   `last_request_at`, written only by an authenticated SCIM request (`Directories.seen`). P7.3's
   WorkOS token check (method 3) authenticates the request, so the directory turns `verified` on
-  it and the live sync stops following WorkOS for it: P7.3's id mapping must not rely on the sync.
-  P7.4's tracker status `verified` should read or agree with it (the plan's §7.5 says so). An
+  it and the live sync stops following WorkOS for it. P7.4's tracker status `verified` should read or agree with it (the plan's §7.5 says so). An
   `EventSync` handler may return `"ignored: <why>"`; the reason lands in the event row's
   `message`. The stack was not rebuilt or restarted in this run.
 - P7.1 (D-117): imported directory users and groups have `IMPORTED = unmapped` and a placeholder
-  SCIM id; P7.3's mapping sets WorkOS's `SCIM_ID` and `RAW` and `IMPORTED = mapped` (match by
-  `externalId` = `IDP_ID`, then `userName`/email, groups by `displayName`), P7.4 counts them. An
+  SCIM id until P7.3c's mapping (D-121); P7.4 counts them. An
   imported directory is `linked` with no token; since P7.3a its SCIM URL learns the IdP's WorkOS
   token while the migration's window is open. The stub's
-  fixtures append `dsync.*` events (adds, updates, member changes, deletes since P7.2); P7.3
-  still needs the stub's SCIM endpoint. The admin UI's
+  fixtures append `dsync.*` events (adds, updates, member changes, deletes since P7.2). The admin UI's
   Migration → Directories route (`DashboardMigration.directories`) still says "not available yet"
   and pages `/directories` without `order=asc` (wrong on WorkOS's absolute cursors past one page):
   P7.4. Skipped (non-SCIM) directories are `skipped` items with "not supported", for P7.4's list.
@@ -797,7 +794,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `DirectoryApiTest`, `DirectoryCleanupTest`, `ScimProvisioningTest`, `ScimGroupsTest`,
   `DirectoriesTest`, `DirectoriesUnitTest` with `SyncTest`: 43/0. Full suite not run (no shared
   code touched).
-- [~] **P7.3** Token methods (§7.3) including the WorkOS check (D-4), and the SCIM id mapping
+- [x] **P7.3** Token methods (§7.3) including the WorkOS check (D-4), and the SCIM id mapping
   through WorkOS's SCIM endpoint; `WorkOSStub` gains a SCIM endpoint. Check: `ScimTokenCheckTest`.
   Split in three: the check on first use (method 3), the entered token (method 1, the dashboard
   route), and the SCIM id mapping (job and lazy path).
@@ -828,7 +825,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
     `DirectoryTokensTest` 2/2, `DashboardDirectoriesTest`, `ScimAuthTest`, `DirectoryApiTest`,
     `DsyncPayloadsTest` 24/0; admin UI `tsc -b` clean on the regenerated types. Full suite not run
     (no shared code touched). Not checked live against WorkOS (method 3's request, Phase 0.3).
-  - [~] **P7.3c** SCIM id mapping while the token is held: the background job pages WorkOS's
+  - [x] **P7.3c** SCIM id mapping while the token is held: the background job pages WorkOS's
     `/Users` and `/Groups` and sets `SCIM_ID`, `RAW`, `IMPORTED = mapped`; a request naming an
     unknown `scim_user_…`/`scim_group_…` resolves it with `GET …/Users/{id}` first. Check:
     `ScimTokenCheckTest` (or a `ScimIdMappingTest`).
@@ -837,6 +834,15 @@ Short facts a later run needs and the code does not say (newest first). Move any
     run after commit with the token in memory only, one page per transaction; the lazy path in
     the SCIM user and group lookups with the request's bearer when it matched a learned token;
     the stub's SCIM endpoint serves its directory users and groups.
+    — 003f154: D-121 from the probe (`captures/dsync/workos-scim-reads.json`: 1-based
+    `startIndex`, 0 read as 1, `count` 1000 accepted, single reads and 404s; REST `username` null);
+    `ScimIdMappingTest` 2/2 (an entered token maps three users and two groups, `RAW` WorkOS's
+    record, the IdP's ids served; the lazy path with WorkOS's lists failing: a user, a group and a
+    member read and mapped, a 404 asked once, never with a generated token; both fail with the
+    mapping off, checked); `ScimTokenCheckTest` 3/3 (its `checks` now counts only token checks);
+    the `scim/` package, directory, dashboard directory and migration tests with them 127/0. Full
+    suite not run (no shared code touched). The lists' paging past one page is checked live, not in
+    a container test (100 imported users would slow the suite).
 - [ ] **P7.4** Tracker, checklist and Migration → Directories page (§7.5, §8.1). Check:
   `TrackerCutoverTest`, admin UI e2e.
 - [ ] **P7.5** Rehearsal additions (§11 Phase 7) in `stack/scripts/migration-rehearsal/`; a live
@@ -853,6 +859,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P7.3c 003f154: imported users and groups take WorkOS's SCIM ids, by a job after WorkOS accepts the token and lazily on the IdP's requests with its own WorkOS token (D-121, live read probe); ScimIdMappingTest 2/2, related tests 127/0; P7.3 done.
 - 2026-12-18 P7.3b 7b88616: the operator's entered token (`value` on the token route) checked against the imported directory's WorkOS SCIM URL and stored as `entered`, 422 for a directory made in TwerkOS (D-120); ScimTokenCheckTest 3/3, related tests 28/0, tsc clean.
 - 2026-12-18 P7.3a f34e323: P7.3 split in three; a migrated directory's unknown bearer token checked once against its WorkOS SCIM URL in the fallback's window and stored, refusals cached, 503 when WorkOS cannot answer (D-119); ScimTokenCheckTest 2/2, related tests 53/0.
 - 2026-12-18 P7.2 e603dfc: the live sync follows `dsync.*` through the import entry points and stops for a directory once it is verified (its first authenticated SCIM request at TwerkOS, D-118); SyncTest 3/3, ImportTest 5/5, related tests 43/0.
