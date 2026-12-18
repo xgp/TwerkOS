@@ -243,7 +243,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 - [x] **P2.9** Events (§5.7): `core/Dsync`, `dsync.activated`, `dsync.user.*`, `dsync.token.*`,
   `previous_attributes`, `Events.TYPES`, `conformance/lib/event-schemas.mjs`. Check:
   `DsyncPayloadsTest`, `PreviousAttributesTest`.
-  — HASH: D-96 (one user event per write by what the API shows; monotonic event ids; token events
+  — 48963cb: D-96 (one user event per write by what the API shows; monotonic event ids; token events
   Events API only; `event-schemas.mjs` already covers `dsync.*`); `DsyncPayloadsTest` 5/5 (4 fail
   with the user report cut off, checked), `PreviousAttributesTest` 5/5, `IdsTest` 5/5; full suite
   (`mvn install`) 220/0.
@@ -314,7 +314,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P2.9 HASH: dsync.activated, dsync.user.*, dsync.token.* through core/Dsync (D-96); DsyncPayloadsTest 5/5, PreviousAttributesTest 5/5; full suite 220/0.
+- 2026-12-18 P2.9 48963cb: dsync.activated, dsync.user.*, dsync.token.* through core/Dsync (D-96); DsyncPayloadsTest 5/5, PreviousAttributesTest 5/5; full suite 220/0.
 - 2026-12-18 P2.8 bc7b5c5: directory-managed memberships, 422 on delete, SCIM membership events from ScimUsers (D-95); DirectoryMembershipsTest 2/2, ScimProvisioningTest 4/4; full suite 207/209 (2 setup errors, passed on rerun).
 - 2026-12-17 P2.7b 0e58abf: SCIM deactivation and DELETE act on the directory user and membership, externalId not unique (D-94, live probe); ScimProvisioningTest 4/4, related SCIM, directory and membership tests 89/0.
 - 2026-12-17 P2.7a 2a46c03: P2.7 split; SCIM user writes keep RAW, Metatavu sees only what it stores (D-93); ScimProvisioningTest 2/2, related SCIM and directory tests 51/0.
