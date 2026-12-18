@@ -606,9 +606,10 @@ Short facts a later run needs and the code does not say (newest first). Move any
     `ScimGroupsTest` 5/5 (1 new; fails with the identity check disabled, checked); `scim/` package,
     `DirectoryUserFieldsTest`, `RoleMappingTest`, `DashboardDirectoriesTest` 89/0. Full suite not
     run (no shared code touched).
-- [ ] **P6.2** Phase 0.7: scim-bridge demo mode as a client against a directory on the stack.
+- [~] **P6.2** Phase 0.7: scim-bridge demo mode as a client against a directory on the stack.
   — Source in `local/scim-bridge/`; its `npm install` and run are approved.
-  Split in two: the client run, and the 409 it found for a second directory's users.
+  Split in three: the client run, the 409 it found for a second directory's users, and the Okta
+  `externalId` rule P6.2b's probe found.
   - [x] **P6.2a** scim-bridge's IdP simulator, the bridge unchanged in `DEMO_MODE`, against a new
     directory on env-c and against WorkOS's generic test directory. Check: `node
     stack/scripts/scim-bridge-demo.mjs` (and `… workos`) with no failed check.
@@ -620,7 +621,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
     all 2xx; the API's users, groups and members the simulator's); WorkOS 10/0. Found: WorkOS
     coalesces events; a second directory's users refused (P6.2b). `environments` 8/0 after env-c's
     fixture user was restored. No extension code changed.
-  - [~] **P6.2b** A SCIM `POST /Users` whose `userName` or email already has a Keycloak user in the
+  - [x] **P6.2b** A SCIM `POST /Users` whose `userName` or email already has a Keycloak user in the
     environment outside this directory (another directory's user, a deleted directory's, a user who
     signed up): WorkOS answers 201 (a new directory user), TwerkOS Metatavu's 409 (D-111). Probe
     first what WorkOS does with User Management for such a user (a dsync user whose email an AuthKit
@@ -633,6 +634,11 @@ Short facts a later run needs and the code does not say (newest first). Move any
     — Approach: a live probe (`probe-dsync-existing-users.mjs`) and AuthKit's Directory Provisioning
     page; take the user when a member of the organization or on its verified domain, profile
     untouched, others refused; the demo reuses one organization and makes its directory again.
+    — f3f8c37: D-112 (WorkOS links by email under Directory Provisioning; outsiders it invites stay
+    refused here, owner question in §19); `ScimProvisioningTest` new case 1/1 (fails with adoption
+    off and with the profile guard off, both checked); full suite (`mvn install`) 255/0; on the
+    restarted stack `scim-bridge-demo.mjs` without its Keycloak cleanup 20/0, then 18/0 with all 5
+    seeded addresses already users, taken back by the new directory.
   - [ ] **P6.2c** An `okta scim v2.0` directory refuses an `externalId` that is not an Okta user ID
     with WorkOS's 400 `invalidValue` and its text, as the azure GUID
     rule does (D-112's probe, `captures/dsync/workos-existing-users.json`; a 13-character `00u…` id
@@ -675,6 +681,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P6.2b f3f8c37: SCIM create takes an existing user who is a member of the organization or on its verified domain, profile untouched, others 409 (D-112, live probe and Directory Provisioning docs); ScimProvisioningTest new case, full suite 255/0; scim-bridge demo 20/0 then 18/0 with users taken back; P6.2c (Okta externalId rule) added.
 - 2026-12-18 P6.2a 0477a0f: P6.2 split; scim-bridge's IdP simulator (bridge unchanged, PUBLIC_URL at a forwarder) against env-c and WorkOS's test directory, every step answered alike, end state matched (D-111); WorkOS coalesces events; a second directory's users refused (P6.2b).
 - 2026-12-18 P6.1c d5a8181: group identity (current externalId, else current name) unique on create, renames unchecked, WorkOS's schema errors and 413, from a live probe (D-110); ScimGroupsTest 5/5, SCIM and directory tests 89/0; P6.1 done.
 - 2026-12-18 P6.1b 6dbbe47: WorkOS's userName and active-email uniqueness from a live probe (D-109), lookup columns, RAW's userName/emails in SCIM responses; ScimProvisioningTest 8/8, SCIM and directory tests 82/0; full suite 253/0.
