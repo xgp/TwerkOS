@@ -432,7 +432,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   directory-sync. Run as `node --env-file=../local/conformance-emulator.env --test …`, as `bin/poc
   emulator` does.
 - [x] **P4.6** Phase 4 gate: full extension suite and `bin/poc test`; `progress.md` entry.
-  — HASH: full suite (`mvn install`) 243/0, first run, 18.9 minutes; the 15 Node suites on pins
+  — be879f4: full suite (`mvn install`) 243/0, first run, 18.9 minutes; the 15 Node suites on pins
   against the stack all green (`RESULTS.md` 134/0/2, latest 134/0/2 from P4.4c/d, Python 9/0);
   `progress.md` Phase 4 entry and the emulator's directory-sync differences; plan §11 Phase 4 done.
 
@@ -479,7 +479,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P4.6 HASH: Phase 4 gate; full suite 243/0; Node suites on pins green (134/0/2); progress.md entry, plan §11 Phase 4 done.
+- 2026-12-18 P4.6 be879f4: Phase 4 gate; full suite 243/0; Node suites on pins green (134/0/2); progress.md entry, plan §11 Phase 4 done.
 - 2026-12-18 P4.5 e4d6744: directory-sync against the seeded emulator (D-103); emulator 1/5/1, each failure an emulator difference from WorkOS's captures; stack 7/7 on both SDK sets.
 - 2026-12-18 P4.4d d27fb61: `SDK_SET=latest bin/poc apps` needed approval; [owner] (needs-owner §19); next P4.5.
 
