@@ -65,6 +65,61 @@ export function connectionTone(status: string): Tone {
   return "neutral";
 }
 
+type Dir = components["schemas"]["MigrationDirectory"];
+
+/** The tracker statuses an operator sets; `verified` comes only from the IdP's first request here. */
+export const DIRECTORY_STEPS = [
+  { id: "not_started", label: "Not started" },
+  { id: "sent", label: "Sent" },
+  { id: "url_changed", label: "URL changed" },
+] as const;
+
+export function directoryTone(status: string): Tone {
+  if (status === "verified") return "success";
+  if (status === "sent" || status === "url_changed") return "warning";
+  return "neutral";
+}
+
+/** The row of the Directory Sync plan's §7.4 table that applies: what the IdP admin changes. */
+export function idpChangeLabel(change: Dir["idp_change"]): string {
+  return (
+    {
+      none: "Nothing: the SCIM URL's host moves here with DNS",
+      base_url: "The base URL only",
+      base_url_new_token_full_sync: "The base URL, a new token, and a full sync",
+    }[change] ?? change
+  );
+}
+
+export function tokenStatusLabel(status: Dir["token_status"]): string {
+  return (
+    {
+      known: "Known: the IdP's WorkOS token is accepted here",
+      checked_on_first_use: "Checked against WorkOS on the IdP's first request",
+      generated: "Only a token generated here: the IdP needs it",
+      unknown: "Unknown: enter the IdP's token, or give it a new one",
+    }[status] ?? status
+  );
+}
+
+export function tokenTone(status: Dir["token_status"]): Tone {
+  return status === "known" ? "success" : status === "unknown" ? "danger" : "warning";
+}
+
+function csvCell(v: unknown): string {
+  const s = v == null ? "" : String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** The tracker as CSV, one row per directory (never a token). */
+export function directoriesCsv(rows: Dir[]): string {
+  const head = ["directory_id", "organization", "type", "workos_url", "new_url", "idp_change", "token_status", "users_mapped", "users_total", "groups_mapped", "groups_total", "status", "contact_email"];
+  return [
+    head.join(","),
+    ...rows.map((r) => [r.id, r.organization_name, r.type, r.workos_url, r.new_url, r.idp_change, r.token_status, r.users_mapped, r.users_total, r.groups_mapped, r.groups_total, r.status, r.contact_email].map(csvCell).join(",")),
+  ].join("\n");
+}
+
 /** Percentages of a step's results for its bar (unchanged objects are not drawn). */
 export function stepTotals(s: Step) {
   const total = Math.max(1, s.ok + s.note + s.failed);

@@ -866,9 +866,13 @@ Short facts a later run needs and the code does not say (newest first). Move any
     `DashboardDirectoriesTest`, `DirectoryTokensTest`, `ImportTest`, `SyncTest`, `FallbackTest`,
     `ScimAuthTest`, `MigrationUnitTest` with it 42/0; full suite (`mvn install`, new changelog
     20261221) 267/0; admin UI `tsc -b` clean, Vitest 38/0. Database matrix not run.
-  - [ ] **P7.4b** The Migration → Directories page on P7.4a's API (modelled on `MigrationSsoPage`:
+  - [~] **P7.4b** The Migration → Directories page on P7.4a's API (modelled on `MigrationSsoPage`:
     URLs, IdP change, token status and "enter token", status, contact, message, send, CSV). Check:
     `tsc -b`, Vitest, the migration e2e spec on the stack.
+    — Approach: `MigrationDirectoriesPage` as `MigrationSsoPage` (figures, `MasterDetail`,
+    `DirectoryDetail` with the stepper without `verified`, contact and note dialog, token form);
+    labels and the CSV as pure helpers in `migration.ts` with Vitest cases; the rehearsal spec
+    visits the page (the rehearsal has no directories until P7.5).
 - [ ] **P7.5** Rehearsal additions (§11 Phase 7) in `stack/scripts/migration-rehearsal/`; a live
   check script under `stack/scripts/workos-live/` against the WorkOS test directories.
 - [ ] **P7.6** Phase 7 gate; `progress.md` entry.

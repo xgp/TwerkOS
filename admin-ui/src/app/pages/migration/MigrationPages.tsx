@@ -5,9 +5,10 @@ import { Button, Card, Checkbox, ConfirmDialog, CopyChip, FormDialog, MasterDeta
 import { Can } from "../../permissions";
 import { check, formatDateTime, useEnvApi, useWrite, type Schemas } from "../../api";
 import { PageHeader } from "../PageHeader";
-import { PHASES, appTone, connectionTone, countBy, phaseStates, stateLabel, stateTone, stepTotals } from "./migration";
+import { DIRECTORY_STEPS, PHASES, appTone, connectionTone, countBy, directoriesCsv, directoryTone, idpChangeLabel, phaseStates, stateLabel, stateTone, stepTotals, tokenStatusLabel, tokenTone } from "./migration";
 
 type Status = Schemas["MigrationStatus"];
+type MigDir = Schemas["MigrationDirectory"];
 type Step = Schemas["MigrationStep"];
 type App = Schemas["MigrationApp"];
 type Conn = Schemas["MigrationConnection"];
@@ -665,34 +666,203 @@ function ConnectionDetail({ c, onWrite, onCopied }: { c: Conn; onWrite: (fn: () 
 
 // ------------------------------------------------------------------ Directories
 
-/** Directories: the directories imported from WorkOS and their status (the tracker page is P7.4b). */
+/**
+ * Directories (Directory Sync plan §7.4, §7.5): per directory imported from WorkOS the change its IdP
+ * admin makes, the token, the message for them, and verification by the IdP's first request here.
+ */
 export function MigrationDirectoriesPage() {
   const { api, realm } = useEnvApi();
+  const toast = useToast();
   const d = useQuery({ queryKey: keys.part(realm, "directories"), enabled: !!realm, queryFn: async () => check(await api.GET("/dashboard/migration/directories")) });
+  const rows = d.data?.data ?? [];
+  const skipped = d.data?.skipped ?? [];
+  const counts = countBy(rows, (r) => r.status);
+  const unknownTokens = rows.filter((r) => r.token_status === "unknown").length;
+  const write = useWrite(async (fn: () => Promise<unknown>) => fn(), { invalidate: [keys.part(realm, "directories"), keys.status(realm)] });
+  const exportCsv = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([directoriesCsv(rows)], { type: "text/csv" }));
+    a.download = "directories.csv";
+    a.click();
+  };
   return (
     <>
-      <PageHeader title="Directories" description="Directories imported from WorkOS: their IdP sends SCIM here once its admin changes the base URL." />
-      <Card title="Imported directories">
-        <ul className="divide-y divide-line border-t border-line text-sm" data-testid="directories">
-          {(d.data?.data ?? []).length === 0 && <li className="px-5 py-3 text-muted">None.</li>}
-          {(d.data?.data ?? []).map((x) => (
-            <li key={x.id} className="flex justify-between px-5 py-2">
-              <span>{x.organization_name ?? x.name ?? x.id}</span>
-              <span className="text-xs text-muted">{x.type} · {x.status.replace("_", " ")}</span>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      {(d.data?.skipped ?? []).length > 0 && (
-        <Card title="Not migrated" description="Not SCIM: these directories stay on WorkOS.">
-          <ul className="divide-y divide-line border-t border-line text-sm">
-            {(d.data?.skipped ?? []).map((x) => (
-              <li key={x.id} className="px-5 py-2">{x.id} <span className="text-xs text-muted">{x.message}</span></li>
-            ))}
-          </ul>
-        </Card>
+      <PageHeader
+        title="Directories"
+        description="Directories imported from WorkOS: their IdP sends SCIM here once its admin changes the base URL. Users, groups and their IDs are already here."
+        actions={<Button onClick={exportCsv} disabled={rows.length === 0}>Export CSV</Button>}
+      />
+      <div className="mb-4 grid grid-cols-5 gap-2" data-testid="directory-counts">
+        {DIRECTORY_STEPS.map((s) => (
+          <Figure key={s.id} label={s.label} value={counts[s.id] ?? 0} />
+        ))}
+        <Figure label="Verified" value={counts.verified ?? 0} />
+        <Figure label="Token unknown" value={unknownTokens} />
+      </div>
+      <MasterDetail<MigDir>
+        items={rows}
+        idOf={(x) => x.id}
+        param="directory"
+        renderRow={(x) => (
+          <div className="flex items-center justify-between gap-2">
+            <span>
+              <span className="font-medium">{x.organization_name ?? x.name ?? x.id}</span>
+              <span className="ml-2 text-xs text-muted">{x.type ?? "directory"} · {x.users_total ?? 0} users</span>
+            </span>
+            <StatusBadge tone={directoryTone(x.status)}>{x.status.replace("_", " ")}</StatusBadge>
+          </div>
+        )}
+        renderDetail={(x) => <DirectoryDetail d={x} onWrite={(fn) => write.mutateAsync(fn)} onCopied={() => toast.show("Copied")} />}
+        empty="No directories imported."
+      />
+      {skipped.length > 0 && (
+        <div className="mt-4">
+          <Card title="Not migrated" description="Not SCIM: these directories stay on WorkOS.">
+            <ul className="divide-y divide-line border-t border-line text-sm" data-testid="skipped-directories">
+              {skipped.map((x) => (
+                <li key={x.id} className="px-5 py-2"><span className="font-mono text-xs">{x.id}</span> <span className="ml-2 text-xs text-muted">{x.message}</span></li>
+              ))}
+            </ul>
+          </Card>
+        </div>
       )}
     </>
+  );
+}
+
+function DirectoryDetail({ d, onWrite, onCopied }: { d: MigDir; onWrite: (fn: () => Promise<unknown>) => Promise<unknown>; onCopied: () => void }) {
+  const { api, realm } = useEnvApi();
+  const one = useQuery({ queryKey: keys.part(realm, `directory-${d.id}`), enabled: !!realm, queryFn: async () => check(await api.GET("/dashboard/migration/directories/{id}", { params: { path: { id: d.id } } })) });
+  const [dialog, setDialog] = useState<null | "contact" | "token">(null);
+  const path = { params: { path: { id: d.id } } };
+  const refresh = async () => {
+    await one.refetch();
+  };
+  const patch = (body: { status?: "not_started" | "sent" | "url_changed"; contact_email?: string | null; note?: string | null }) =>
+    onWrite(async () => {
+      check(await api.PATCH("/dashboard/migration/directories/{id}", { ...path, body }));
+      await refresh();
+    });
+  const verified = d.status === "verified";
+  return (
+    <div className="space-y-4 p-5" data-testid="directory-detail">
+      <div className="text-[15px] font-semibold">{d.organization_name ?? d.name ?? d.id}</div>
+      {verified ? (
+        <p className="text-sm" data-testid="directory-verified">
+          <StatusBadge tone="success">verified</StatusBadge>
+          <span className="ml-2">The IdP's first request arrived here{d.verified_at ? ` on ${formatDateTime(d.verified_at)}` : ""}. The live sync no longer follows WorkOS for this directory.</span>
+        </p>
+      ) : (
+        <ol className="flex gap-2" data-testid="status-stepper">
+          {DIRECTORY_STEPS.map((s) => (
+            <li key={s.id}>
+              <Can permission="migration">
+                <Button size="sm" variant={d.status === s.id ? "primary" : "secondary"} onClick={() => patch({ status: s.id })}>{s.label}</Button>
+              </Can>
+            </li>
+          ))}
+          <li className="self-center text-xs text-muted">Verified when the IdP's first request arrives here.</li>
+        </ol>
+      )}
+      <dl className="grid grid-cols-[10rem_1fr] gap-y-2 text-sm">
+        <dt className="text-muted">IdP change</dt>
+        <dd data-testid="idp-change">{idpChangeLabel(d.idp_change)}</dd>
+        <dt className="text-muted">New SCIM URL</dt>
+        <dd><CopyChip value={d.new_url} /></dd>
+        <dt className="text-muted">WorkOS SCIM URL</dt>
+        <dd className="font-mono text-xs">{d.workos_url}</dd>
+        <dt className="text-muted">Token</dt>
+        <dd data-testid="token-status">
+          <StatusBadge tone={tokenTone(d.token_status)}>{d.token_status.replaceAll("_", " ")}</StatusBadge>
+          <span className="ml-2">{tokenStatusLabel(d.token_status)}</span>
+          {(d.token_sources ?? []).length > 0 && <span className="ml-2 text-xs text-muted">({(d.token_sources ?? []).join(", ")})</span>}
+        </dd>
+        <dt className="text-muted">Users mapped</dt>
+        <dd>
+          {d.users_mapped ?? 0} of {d.users_total ?? 0}
+          <span className="ml-3 text-muted">Groups {d.groups_mapped ?? 0} of {d.groups_total ?? 0}</span>
+          {d.mapping_running && <span className="ml-3 text-xs text-warning">Mapping SCIM IDs…</span>}
+        </dd>
+        <dt className="text-muted">IT contact</dt>
+        <dd>{d.contact_email ?? <span className="text-muted">None</span>}</dd>
+        {d.note && (
+          <>
+            <dt className="text-muted">Note</dt>
+            <dd className="whitespace-pre-wrap">{d.note}</dd>
+          </>
+        )}
+        <dt className="text-muted">Sent</dt>
+        <dd>{d.sent_at ? formatDateTime(d.sent_at) : "Not yet"}</dd>
+      </dl>
+      <Can permission="migration">
+        <div className="flex gap-2">
+          <Button size="sm" onClick={() => setDialog("contact")}>Edit contact and note</Button>
+          {d.token_status !== "known" && !verified && <Button size="sm" onClick={() => setDialog("token")}>Enter the IdP's token</Button>}
+        </div>
+      </Can>
+      {one.data?.message && (
+        <div className="space-y-2">
+          <div className="text-sm font-medium">Message for the IT admin</div>
+          <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md border border-line bg-well p-3 text-xs" data-testid="it-message">{one.data.message}</pre>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              onClick={async () => {
+                await navigator.clipboard?.writeText(one.data!.message!);
+                onCopied();
+              }}
+            >
+              Copy
+            </Button>
+            <Can permission="migration">
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={!d.contact_email || verified}
+                onClick={() =>
+                  onWrite(async () => {
+                    check(await api.POST("/dashboard/migration/directories/{id}/send", path));
+                    await refresh();
+                  })
+                }
+              >
+                Send to {d.contact_email ?? "the IT contact"}
+              </Button>
+            </Can>
+          </div>
+        </div>
+      )}
+      <FormDialog<{ contact_email: string; note: string }>
+        open={dialog === "contact"}
+        onOpenChange={(o) => !o && setDialog(null)}
+        title="IT contact"
+        initial={{ contact_email: d.contact_email ?? "", note: d.note ?? "" }}
+        onSave={async (v) => patch({ contact_email: v.contact_email.trim() || null, note: v.note.trim() || null })}
+      >
+        {(v, set, errors) => (
+          <div className="space-y-3">
+            <TextField label="Contact email" type="email" value={v.contact_email} onChange={(e) => set({ ...v, contact_email: e.target.value })} error={errors.contact_email} hint="The IdP admin who changes the SCIM URL." />
+            <TextField label="Note" value={v.note} onChange={(e) => set({ ...v, note: e.target.value })} error={errors.note} />
+          </div>
+        )}
+      </FormDialog>
+      <FormDialog<{ value: string }>
+        open={dialog === "token"}
+        onOpenChange={(o) => !o && setDialog(null)}
+        title="Enter the IdP's token"
+        description="The bearer token the IdP sends to WorkOS today. It is checked against WorkOS before it is stored, then the IdP keeps it and the SCIM IDs are mapped. It is never shown again."
+        initial={{ value: "" }}
+        saveLabel="Check and save"
+        onSave={async (v) =>
+          onWrite(async () => {
+            check(await api.POST("/dashboard/migration/directories/{id}/token", { ...path, body: { value: v.value } }));
+            await refresh();
+          })
+        }
+      >
+        {(v, set, errors) => <TextField label="Bearer token" type="password" autoComplete="off" value={v.value} onChange={(e) => set({ ...v, value: e.target.value })} error={errors.value} />}
+      </FormDialog>
+    </div>
   );
 }
 

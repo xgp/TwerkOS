@@ -83,8 +83,8 @@ case "$cmd" in
     out="$ROOT/conformance/evidence/twerkos"; [ "${SDK_SET:-pins}" = latest ] && out="$out-latest"
     mkdir -p "$out"
     for s in $suites; do
-      # directory-ui: the Playwright smoke of the admin UI's directory pages (admin-ui/e2e/directory-sync.spec.ts; no SDK, so the same on both sets)
-      if [ "$s" = directory-ui ]; then (cd "$ROOT/admin-ui" && PLAYWRIGHT_JUNIT_OUTPUT_NAME="$out/$s.junit.xml" npx playwright test e2e/directory-sync.spec.ts --reporter=list,junit) || true; continue; fi
+      # directory-ui: the Playwright smoke of the admin UI's directory pages (admin-ui/e2e/directory-sync.spec.ts, and migration-directories.spec.ts for the migration's directory tracker; no SDK, so the same on both sets)
+      if [ "$s" = directory-ui ]; then (cd "$ROOT/admin-ui" && PLAYWRIGHT_JUNIT_OUTPUT_NAME="$out/$s.junit.xml" npx playwright test e2e/directory-sync.spec.ts e2e/migration-directories.spec.ts --reporter=list,junit) || true; continue; fi
       # okta-scim: Okta's SCIM 2.0 test files ported (conformance/scim/, no SDK, Directory Sync plan §10.3)
       f="tests/$s.test.mjs"; [ -f "$f" ] || f="scim/$s.test.mjs"
       [ -f "$f" ] || continue; NODE_EXTRA_CA_CERTS="$ROOT/local/caddy-root.crt" TARGET=twerkos node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$out/$s.junit.xml" "$f" || true; done
