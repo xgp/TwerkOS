@@ -962,7 +962,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
     confirming all would change, "Confirm" posting the ticked `group_ids`, the answer's
     `memberships_updated` in a toast; a link to the directory's Role assignment tab; the summary
     text a pure helper with Vitest cases; the e2e spec's routed tracker gains the mappings.
-    — (this commit): `InferredRoles` in `MigrationPages.tsx`, helpers `inferredRolesSummary` and
+    — 548df27: `InferredRoles` in `MigrationPages.tsx`, helpers `inferredRolesSummary` and
     `confirmedRolesLabel`; admin UI `tsc -b` clean, Vitest 42/0 (1 new); on the restarted stack
     (`bin/poc ui`) `e2e/migration-directories.spec.ts` 3/3 (new: two mappings shown with role and
     members, the count, the Role assignment link, one unticked, "Confirm 1 of 2" sending only the
@@ -984,7 +984,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P7.6b (see the tick): the Migration → Directories page lists the inferred group roles, the memberships count, and confirms the ticked ones; tsc clean, Vitest 42/0, e2e migration-directories 3/3 and directory-sync 2/2 on the stack; `run.mjs directories` confirms the rehearsal's mapping (runs at P7.5c).
+- 2026-12-18 P7.6b 548df27: the Migration → Directories page lists the inferred group roles, the memberships count, and confirms the ticked ones; tsc clean, Vitest 42/0, e2e migration-directories 3/3 and directory-sync 2/2 on the stack; `run.mjs directories` confirms the rehearsal's mapping (runs at P7.5c).
 
 - 2026-12-18 P7.6a 7d7600b: P7.6 split in three; group-to-role mappings inferred from imported memberships and confirmed on the tracker (D-123); TrackerCutoverTest 3/3, related 36/0, tsc clean.
 - 2026-12-18 P7.5b 323e749: live check of the migration's Directory Sync reads on WorkOS's three test directories 58/0 (stand-in and stub keys match); `migration.spec.ts` opens the rehearsal directory's tracker row (runs in P7.5c, owner).
