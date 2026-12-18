@@ -233,7 +233,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 - [x] **P2.8** Memberships: `workos.directory_managed`, `workos.directory_id`; `Directory.membershipJson`;
   422 `organization_membership_directory_managed` on delete; the listener's
   `organizations/{id}/members[/{uid}]` path (Phase 0.6). Check: container tests and the events.
-  — COMMIT: D-95 (every SCIM write marks the membership; `ScimUsers` emits the membership events,
+  — bc7b5c5: D-95 (every SCIM write marks the membership; `ScimUsers` emits the membership events,
   the listener leaves `SCIM_CLIENT` ones to it; the emulator's 422 message); `DirectoryMembershipsTest`
   2/2 (fails with two `created` events when the listener's SCIM skip is removed, checked),
   `ScimProvisioningTest` 4/4; full suite (`mvn install`) 209 run, 207 passed, 2 errors: both
@@ -309,7 +309,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P2.8 COMMIT: directory-managed memberships, 422 on delete, SCIM membership events from ScimUsers (D-95); DirectoryMembershipsTest 2/2, ScimProvisioningTest 4/4; full suite 207/209 (2 setup errors, passed on rerun).
+- 2026-12-18 P2.8 bc7b5c5: directory-managed memberships, 422 on delete, SCIM membership events from ScimUsers (D-95); DirectoryMembershipsTest 2/2, ScimProvisioningTest 4/4; full suite 207/209 (2 setup errors, passed on rerun).
 - 2026-12-17 P2.7b 0e58abf: SCIM deactivation and DELETE act on the directory user and membership, externalId not unique (D-94, live probe); ScimProvisioningTest 4/4, related SCIM, directory and membership tests 89/0.
 - 2026-12-17 P2.7a 2a46c03: P2.7 split; SCIM user writes keep RAW, Metatavu sees only what it stores (D-93); ScimProvisioningTest 2/2, related SCIM and directory tests 51/0.
 - 2026-12-17 P2.6 829ac50: directory user fields and custom attributes from RAW (D-92); DirectoryUserFieldsTest 9/9, related SCIM and config tests 54/0.
