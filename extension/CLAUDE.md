@@ -264,7 +264,10 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   the build with its digest pinned). Live checks against a real WorkOS account are scripts, not
   tests: `../stack/scripts/workos-live/` (they read `.env` and skip without a key). The rehearsal
   (plan §10) is `../stack/scripts/migration-rehearsal/rehearse.sh` with the admin UI's
-  `e2e/migration.spec.ts`.
+  `e2e/migration.spec.ts`; its WorkOS is `workos-standin.mjs` (the emulator, plus Directory Sync's
+  `/directories/{id}/users|groups`, a directory's SCIM endpoint with its token, and a control
+  route for the IdP's changes on WorkOS), and its `directories` phase checks a directory's
+  migration end to end.
 - Container: `AbstractTestBase` (Keycloak with this extension from `target/classes` and the sibling
   libraries in `deps[]`; no context path, because `/auth` is a WorkOS root). `createEnvironment()`
   gives a realm bound to its own hostname with an API key; `workos(env, path)` sends the `Host`

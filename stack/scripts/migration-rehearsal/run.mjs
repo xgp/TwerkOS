@@ -1,19 +1,19 @@
-// Migration rehearsal (plan §10): a WorkOS environment (the emulator, seeded by seed.mjs) moved into
+// Migration rehearsal (plan §10): a WorkOS environment (the emulator behind workos-standin.mjs, seeded by seed.mjs) moved into
 // the stack's environment env-m, step by step. Each phase records what passed in
 // local/migration-rehearsal/result.json.
 //
-//   node stack/scripts/migration-rehearsal/seed.mjs       # then start the emulator on :4100 with seed.json
+//   node stack/scripts/migration-rehearsal/seed.mjs       # then workos-standin.mjs on :4100 with seed.json
 //   TWERKOS_MIGRATION_BASE_URL=http://host.docker.internal:4100 bin/poc up && bin/poc setup
 //   node stack/scripts/migration-rehearsal/run.mjs prepare  # env-m, its app, the IdP clients, the connection file
 //   (cd admin-ui && pnpm exec playwright test e2e/migration.spec.ts)   # step 2 in the admin UI
-//   node stack/scripts/migration-rehearsal/run.mjs sync signin sdk cutover
+//   node stack/scripts/migration-rehearsal/run.mjs sync directories signin sdk cutover
 //
 // `import` does step 2 through the operator API instead of the admin UI.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { HASHED, KEY, MFA_USER, email, password } from './fixture.mjs';
+import { DIRECTORY, DIR_KEY, DIR_ONLY, HASHED, KEY, MFA_USER, email, oktaId, password } from './fixture.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const dir = path.join(root, 'local/migration-rehearsal');
@@ -37,6 +37,7 @@ function record(step, name, ok, detail) {
   console.log(`${ok ? 'PASS' : 'FAIL'} [${step}] ${name}${detail !== undefined ? ' ' + JSON.stringify(detail) : ''}`);
   fs.writeFileSync(resultFile, JSON.stringify(result, null, 2));
 }
+const pad = (n) => String(n).padStart(2, '0');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function adminToken() {
@@ -149,7 +150,8 @@ async function prepare() {
     issuer: `${ENV}/user_management/${CLIENT_ID}`, apiKey: KEY, orgs: {}, users: {},
   }, null, 2), { mode: 0o600 });
   fs.writeFileSync(path.join(dir, 'ids.json'), JSON.stringify({ saml: saml.id, oidc: oidc.id, acs, redirect, spEntity, clientId: CLIENT_ID, itContact: it.status }, null, 2));
-  record('1-seed', 'emulator seeded: 3 organizations, 50 users, 2 connections, 1 webhook endpoint, 2 pending invitations', orgs.length === 3 && conns.length === 2);
+  const dirs = (await emu('GET', '/directories?limit=10')).body.data;
+  record('1-seed', 'emulator seeded: 3 organizations, 50 users, 2 connections, 1 SCIM directory, 1 webhook endpoint, 2 pending invitations', orgs.length === 3 && conns.length === 2 && dirs.length === 1);
   record('prepare', 'env-m bound, SSO host alias, application with the WorkOS client ID, corp IdP clients, connection file', true);
 }
 
@@ -202,6 +204,108 @@ async function sync() {
   record('3-sync', 'user changed on WorkOS arrives', seen.user !== undefined, { ms: seen.user });
   record('3-sync', 'membership added on WorkOS arrives', seen.membership !== undefined, { ms: seen.membership });
   record('3-sync', 'organization deleted on WorkOS is deleted here', seen.orgDeleted !== undefined, { ms: seen.orgDeleted });
+}
+
+// ------------------------------------------------------------------ step 3b: Directory Sync
+
+const listOf = (r) => (Array.isArray(r.body) ? r.body : r.body?.data ?? []);
+const ids = (l) => l.map((x) => x.id).sort();
+const same = (a, b) => JSON.stringify(ids(a)) === JSON.stringify(ids(b));
+const trackerRow = async (dirId) => listOf(await mig('GET', '/directories')).find((x) => x.id === dirId);
+// the IdP's change on WorkOS (the stand-in's control route)
+const idpChangesOnWorkos = (userId, change) => emu('POST', `/_standin/directory_users/${userId}`, change);
+
+/**
+ * Directory Sync's migration (directory-sync-plan §7, Phase 7): the import's directory, users,
+ * groups and memberships; a change on WorkOS arriving; the IdP sending a SCIM PATCH with the token it
+ * holds for WorkOS to the directory's URL here, accepted through the check (D-119), the SCIM ids
+ * mapped (D-121) and the directory verified (D-122); and WorkOS's later changes no longer followed.
+ */
+async function directories() {
+  const step = '3-directories';
+  const st = (await mig('GET', '')).body;
+  if (st.state === 'draft' || st.state === 'importing') await awaitImported();
+  const tokens = JSON.parse(fs.readFileSync(path.join(dir, 'scim-tokens.json'), 'utf8'));
+  const d = listOf(await emu('GET', '/directories?limit=10')).find((x) => x.name === DIRECTORY);
+  const token = tokens[d.external_key];
+  const wUsers = listOf(await emu('GET', `/directories/${d.id}/users?limit=100`));
+  const wGroups = listOf(await emu('GET', `/directories/${d.id}/groups?limit=100`));
+  const byEmail = (l, e) => l.find((u) => u.email === e);
+
+  const td = await twerkos('GET', `/directories/${d.id}`);
+  record(step, 'the SCIM directory imported with WorkOS\'s id, name, type and external key', td.status === 200 && td.body.name === d.name && td.body.type === d.type && td.body.external_key === DIR_KEY,
+    { status: td.status, type: td.body.type, state: td.body.state });
+  const tUsers = listOf(await twerkos('GET', `/directories/${d.id}/users?limit=100`));
+  record(step, 'its directory users imported with WorkOS\'s ids and states', same(tUsers, wUsers) && tUsers.every((u) => u.state === byEmail(wUsers, u.email)?.state),
+    { workos: wUsers.length, twerkos: tUsers.length, states: tUsers.map((u) => `${u.email}:${u.state}`) });
+  const tGroups = listOf(await twerkos('GET', `/directories/${d.id}/groups?limit=100`));
+  const members = {};
+  for (const g of wGroups) {
+    const w = listOf(await emu('GET', `/directories/${d.id}/users?group=${g.id}&limit=100`));
+    const t = listOf(await twerkos('GET', `/directories/${d.id}/users?group=${g.id}&limit=100`));
+    members[g.name] = same(w, t) ? w.length : { workos: w.length, twerkos: t.length };
+  }
+  record(step, 'its groups imported with WorkOS\'s ids and members', same(tGroups, wGroups) && Object.values(members).every((v) => typeof v === 'number'), members);
+  const u4 = listOf(await emu('GET', `/user_management/users?email=${encodeURIComponent(email(4))}`))[0];
+  const m4 = listOf(await twerkos('GET', `/user_management/organization_memberships?user_id=${u4.id}&organization_id=${d.organization_id}`))[0];
+  record(step, 'a member of the group mapped to admin keeps the admin role, directory-managed', m4?.role?.slug === 'admin' && m4?.directory_managed === true,
+    { role: m4?.role?.slug, directory_managed: m4?.directory_managed });
+  const only = listOf(await twerkos('GET', `/user_management/users?email=${encodeURIComponent(DIR_ONLY)}`))[0];
+  const onlyM = only && listOf(await twerkos('GET', `/user_management/organization_memberships?user_id=${only.id}&organization_id=${d.organization_id}`))[0];
+  record(step, 'a directory user WorkOS had no AuthKit user for is a user and member here', !!onlyM, { user: !!only, membership: onlyM?.status });
+  const before = await trackerRow(d.id);
+  record(step, 'the tracker lists the directory: base URL to change, token to be checked on first use, nothing mapped yet',
+    before?.idp_change === 'base_url' && before?.token_status === 'checked_on_first_use' && before?.users_mapped === 0 && before?.users_total === wUsers.length,
+    before && { status: before.status, idp_change: before.idp_change, token_status: before.token_status, users: `${before.users_mapped}/${before.users_total}`, groups: `${before.groups_mapped}/${before.groups_total}` });
+
+  // a change on WorkOS while the IdP still provisions there
+  const u5 = byEmail(wUsers, email(5));
+  const admins = wGroups.find((g) => g.name === 'Admins');
+  const t0 = Date.now();
+  await idpChangesOnWorkos(u5.id, { first_name: 'Synced', groups: ['Admins', 'Engineering'] });
+  const arrived = await until('the change on WorkOS', async () => {
+    const u = (await twerkos('GET', `/directories/${d.id}/users/${u5.id}`)).body;
+    const inAdmins = listOf(await twerkos('GET', `/directories/${d.id}/users?group=${admins.id}&limit=100`)).some((x) => x.id === u5.id);
+    return u.first_name === 'Synced' && inAdmins ? Date.now() - t0 : null;
+  }, 120_000).catch(() => undefined);
+  record(step, 'a directory user changed on WorkOS (name, a group added) arrives', arrived !== undefined, { ms: arrived });
+
+  // the IdP admin changes the base URL only: the IdP sends its WorkOS token and WorkOS's SCIM ids
+  const scimUsers = (await (await fetch(`${EMU}/scim/v2.0/${DIR_KEY}/Users?count=100`, { headers: { Authorization: `Bearer ${token}` } })).json()).Resources;
+  const s5 = scimUsers.find((r) => r.externalId === oktaId(5));
+  const scimUrl = `${ENV}/scim/v2.0/${DIR_KEY}`;
+  const scim = (method, p, body, bearer = token) =>
+    fetch(scimUrl + p, { method, headers: { Authorization: `Bearer ${bearer}`, 'Content-Type': 'application/scim+json' }, body: body && JSON.stringify(body) });
+  const wrong = await scim('GET', '/Users?count=1', undefined, 'se_' + 'NotTheTokenTheIdPHolds000');
+  record(step, 'a token WorkOS does not know is refused', wrong.status === 401, { status: wrong.status });
+  const patch = await scim('PATCH', `/Users/${s5.id}`, {
+    schemas: ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
+    Operations: [{ op: 'replace', value: { name: { givenName: 'FromIdP', familyName: pad(5) } } }],
+  });
+  const pb = await patch.json().catch(() => ({}));
+  record(step, 'the IdP\'s SCIM PATCH with its WorkOS token and WorkOS\'s SCIM id is accepted here', patch.status === 200 && pb.id === s5.id, { status: patch.status, id: pb.id === s5.id ? 'WorkOS\'s' : pb.id });
+  const u5after = (await twerkos('GET', `/directories/${d.id}/users/${u5.id}`)).body;
+  record(step, 'the PATCH reaches the directory user', u5after.first_name === 'FromIdP', { first_name: u5after.first_name });
+  const row = await until('the SCIM ids mapped', async () => {
+    const r = await trackerRow(d.id);
+    return r && r.users_mapped === r.users_total && r.groups_mapped === r.groups_total ? r : null;
+  }, 60_000).catch(async () => trackerRow(d.id));
+  record(step, 'the tracker: verified, the token known from WorkOS, every SCIM id mapped',
+    row?.status === 'verified' && row?.token_status === 'known' && row?.token_sources?.includes('workos') && row?.users_mapped === row?.users_total && row?.groups_mapped === row?.groups_total,
+    row && { status: row.status, token_status: row.token_status, token_sources: row.token_sources, users: `${row.users_mapped}/${row.users_total}`, groups: `${row.groups_mapped}/${row.groups_total}` });
+  const s4 = scimUsers.find((r) => r.externalId === oktaId(4));
+  const get4 = await scim('GET', `/Users/${s4.id}`);
+  record(step, 'another user is served under WorkOS\'s SCIM id (mapped by the job, not the request)', get4.status === 200 && (await get4.json()).id === s4.id, { status: get4.status });
+
+  // WorkOS's later changes are not followed: TwerkOS is the directory's source now
+  const u7 = byEmail(wUsers, email(7));
+  const t1 = Date.now();
+  await idpChangesOnWorkos(u7.id, { last_name: 'Ignored' });
+  const ev = await until('the ignored event', async () =>
+    listOf(await mig('GET', '/events?limit=200')).find((e) => e.event === 'dsync.user.updated' && Date.parse(e.event_created_at) >= t1 - 1000) ?? null, 120_000).catch(() => undefined);
+  const u7after = (await twerkos('GET', `/directories/${d.id}/users/${u7.id}`)).body;
+  record(step, 'a change on WorkOS after the directory is verified is recorded ignored, not applied',
+    ev?.result === 'ignored' && u7after.last_name !== 'Ignored', { result: ev?.result, message: ev?.message, last_name: u7after.last_name });
 }
 
 // ------------------------------------------------------------------ step 4: sign-ins
@@ -379,6 +483,10 @@ async function cutover() {
   record('6-cutover', 'the stored WorkOS key is gone', src.key_stored === false, { key_stored: src.key_stored, staged_passwords: src.staged_passwords, staged_connections: src.staged_connections });
   const after = await twerkos('GET', '/organizations?limit=1');
   record('6-cutover', 'apps keep working with the original key after the finish', after.status === 200);
+  // the token learned from WorkOS is stored (its hash): the IdP keeps provisioning after the finish
+  const token = JSON.parse(fs.readFileSync(path.join(dir, 'scim-tokens.json'), 'utf8'))[DIR_KEY];
+  const scim = await fetch(`${ENV}/scim/v2.0/${DIR_KEY}/Users?count=1`, { headers: { Authorization: `Bearer ${token}` } });
+  record('6-cutover', 'the directory\'s IdP keeps provisioning with its WorkOS token after the finish', scim.status === 200, { status: scim.status });
 }
 
 async function startCutover() {
@@ -421,7 +529,7 @@ async function conformanceReady() {
   console.log('env-m has the stack-local settings; run conformance/ with TWERKOS_ENVS=env-a=env-m');
 }
 
-const phases = { prepare, import: importViaApi, imported: awaitImported, sync, signin, sdk, cutover, 'conformance-ready': conformanceReady };
+const phases = { prepare, import: importViaApi, imported: awaitImported, sync, directories, signin, sdk, cutover, 'conformance-ready': conformanceReady };
 for (const p of process.argv.slice(2)) {
   if (!phases[p]) throw new Error('unknown phase ' + p + '; phases: ' + Object.keys(phases).join(', '));
   console.log(`--- ${p}`);

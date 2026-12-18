@@ -21,6 +21,16 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P7.5a: the rehearsal's WorkOS is `workos-standin.mjs` (emulator on port+1, its store shared;
+  `local/migration-rehearsal/scim-tokens.json` holds each directory's token, mode 600). Its phase
+  is `run.mjs directories` (results under `3-directories`), between `sync` and `signin`. Not yet
+  run against the stack (P7.5c, owner). Earlier rehearsals' emulator still holds :4100 (pid from
+  `pgrep -fl workos-emulate`); `kill`/`pkill` and `env TWERKOS_MIGRATION_BASE_URL=… bin/poc up`
+  needed approval in this run. A gap the rehearsal shows: plan §7.1's inferred group-to-role
+  mappings are not built: the import carries each membership's role, but no group of the imported
+  directory is mapped, so roles for the IdP's later changes follow D-99's unmapped rule until the
+  operator maps the groups. P7.6 or P8.1 must build it or record it as a departure. P7.5b's `migration.spec.ts`
+  addition can be written against the seed's directory (`Acme Okta`, key `acmeRehearsalOkta01`).
 - P7.4b: the Migration → Directories page (`MigrationDirectoriesPage`, `DirectoryDetail`) is
   checked by `admin-ui/e2e/migration-directories.spec.ts` on routed tracker answers (env-a has no
   migration); in `bin/poc test directory-ui`, so `RESULTS.md`'s directory-ui count rises to 4 at
@@ -877,8 +887,35 @@ Short facts a later run needs and the code does not say (newest first). Move any
     `directory-sync.spec.ts` 4/0; the spec added to `bin/poc test directory-ui`. The rehearsal spec
     `migration.spec.ts` was not run as a check: it fails at its first step on the stack as left by an
     earlier rehearsal (env-m already migrated); it needs `rehearse.sh` (P7.5). No server change.
-- [ ] **P7.5** Rehearsal additions (§11 Phase 7) in `stack/scripts/migration-rehearsal/`; a live
+- [~] **P7.5** Rehearsal additions (§11 Phase 7) in `stack/scripts/migration-rehearsal/`; a live
   check script under `stack/scripts/workos-live/` against the WorkOS test directories.
+  Split in three: the rehearsal's directory, the live check and the admin UI's rehearsal spec,
+  and the rehearsal's run (P7.5c, which needs approval to restart the stack).
+  - [x] **P7.5a** The rehearsal's WorkOS stand-in serves a SCIM directory: `workos-standin.mjs`
+    runs the emulator in-process behind a front on :4100 that adds what the emulator lacks
+    (`/directories/{id}/users|groups[/{id}]` in WorkOS's fields, the directory's SCIM endpoint with
+    its own bearer token, a control route for the IdP's changes, whose `dsync.*` events the
+    emulator's own store hooks record); the seed gets a SCIM directory on Acme (users, groups, a
+    mapped role); `run.mjs directories`: the import's directory, users, groups and memberships,
+    a user changed on WorkOS arriving, a SCIM `PATCH` with WorkOS's token accepted through the
+    check, the tracker `verified`, a later WorkOS change ignored; the cutover's finish keeps the
+    IdP's token. Check: the stand-in's routes read back on their own (the run is P7.5c).
+    — Approach: the emulator's `createEmulator` on an internal port and its store
+    (`getWorkOSStore`) shared with the front, so the stand-in's writes go through the emulator's
+    hooks and events.
+    — COMMIT: the stand-in on a spare port with the new seed: the directory (`okta scim v2.0`,
+    `linked`, its key), its 5 users paged oldest first with WorkOS's `after` cursor, the mapped
+    `admin` role on u04, `?group=` members, SCIM 401 on a wrong token and 200 with the directory's,
+    `scim_user_…` ids and `externalId`s, groups with members, a control change emitting
+    `dsync.user.updated` on the emulator's `/events`; the Node scripts parse. Not run end to end:
+    the stack restart with the stand-in and stopping the old emulator need approval (P7.5c).
+  - [ ] **P7.5b** A live check under `stack/scripts/workos-live/` of what the import and the token
+    check read from WorkOS's test directories (the routes and fields the stand-in and `WorkOSStub`
+    serve), and `e2e/migration.spec.ts` opening the rehearsal directory's tracker row on the real
+    server. Check: the live script green; the spec written for P7.5c's run.
+  - [owner] **P7.5c** Run `rehearse.sh` on the stack started with the stand-in as WorkOS
+    (`needs-owner.md` §19: `TWERKOS_MIGRATION_BASE_URL=… bin/poc up` and stopping the earlier
+    emulator need approval). Check: no failed step, `3-directories` included.
 - [ ] **P7.6** Phase 7 gate; `progress.md` entry.
 
 ## Phase 8: documentation (§11 Phase 8)
@@ -890,6 +927,8 @@ Short facts a later run needs and the code does not say (newest first). Move any
 ## Log
 
 One line per run, newest first: date, task, commit, result.
+
+- 2026-12-18 P7.5a COMMIT: P7.5 split in three; the rehearsal's WorkOS stand-in (emulator + per-directory routes, SCIM endpoint, IdP control route), a SCIM directory in the seed, `run.mjs directories`; stand-in checked on its own; the run (P7.5c) needs approval to restart the stack, [owner] (needs-owner §19).
 
 - 2026-12-18 P7.4b 79e846a: the Migration → Directories tracker page (IdP change, URLs, token and its entry, status without verified, contact, message, send, CSV, skipped); tsc clean, Vitest 41/0, e2e migration-directories 2/2 and directory-sync 2/2 on the stack; P7.4 done.
 - 2026-12-18 P7.4a 29fb014: P7.4 split in two; the directory tracker (WOS_MIGRATION_DIRECTORY, DirectoryTracker, migration routes incl. token entry, verified from the IdP's first request, two checklist warnings, D-122); TrackerCutoverTest 2/2, related 42/0, full suite 267/0.

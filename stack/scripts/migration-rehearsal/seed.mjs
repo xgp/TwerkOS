@@ -11,7 +11,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const out = path.join(root, 'local/migration-rehearsal');
 fs.mkdirSync(out, { recursive: true });
 
-import { HASHED, KEY, MFA_USER, USERS, WITH_PASSWORD, email, password } from './fixture.mjs';
+import { DIRECTORY, DIR_KEY, DIR_ONLY, DIR_USERS, HASHED, KEY, MFA_USER, USERS, WITH_PASSWORD, email, oktaId, password } from './fixture.mjs';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -65,6 +65,24 @@ const seed = {
   connections: [
     { name: 'Acme SAML', organization: 'Acme Rehearsal', connection_type: 'GenericSAML' },
     { name: 'Globex OIDC', organization: 'Globex Rehearsal', connection_type: 'GenericOIDC' },
+  ],
+  // one SCIM directory: its users, two groups, Admins mapped to the admin role (WorkOS stamps the
+  // mapped role on the membership, which the memberships step carries over)
+  directories: [
+    {
+      name: DIRECTORY,
+      organization: 'Acme Rehearsal',
+      type: 'okta scim v2.0',
+      external_key: DIR_KEY,
+      groups: [{ name: 'Admins', role: 'admin' }, 'Engineering'],
+      users: [
+        ...DIR_USERS.map((i) => ({
+          email: email(i), first_name: 'User', last_name: pad(i), idp_id: oktaId(i),
+          state: i === 6 ? 'inactive' : 'active', groups: i === 4 ? ['Admins'] : ['Engineering'],
+        })),
+        { email: DIR_ONLY, first_name: 'Scim', last_name: 'Only', idp_id: oktaId(99), groups: ['Engineering'] },
+      ],
+    },
   ],
   webhookEndpoints: [{ endpoint_url: 'https://hooks.rehearsal.test/workos', events: ['user.created', 'user.updated'], status: 'enabled' }],
 };

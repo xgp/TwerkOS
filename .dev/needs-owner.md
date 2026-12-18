@@ -475,3 +475,12 @@ delete or fill roles such as `admin`.
   [Default taken in D-115: `keep` does not apply to Okta directories; their deactivated users are
   removed either way, since a kept inactive user would sit beside the new user Okta's reassignment
   creates.]
+- **Run the migration rehearsal with its directory** (P7.5c, 2026-12-18). The rehearsal's WorkOS
+  is now `stack/scripts/migration-rehearsal/workos-standin.mjs` (the emulator plus Directory
+  Sync's routes and SCIM endpoint), and `run.mjs directories` checks the directory's migration.
+  Running it needs two commands the loop may not run without approval: restarting the stack with
+  the stand-in as WorkOS (`TWERKOS_MIGRATION_BASE_URL=http://host.docker.internal:4100 bin/poc
+  up`) and stopping the earlier rehearsal's emulator on :4100 (`rehearse.sh` does it with
+  `pkill`). Then `stack/scripts/migration-rehearsal/rehearse.sh` (no failed step) and `bin/poc up`
+  again without the variable (and `bin/poc apps` if `bin/poc setup` ran). [Default taken: P7.5c is
+  `[owner]`; the loop goes on with P7.5b and P7.6.]
