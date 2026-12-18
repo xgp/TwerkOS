@@ -21,11 +21,13 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P6.5: the stack runs the gate's jar (9bab9ba's code), restarted with `bin/poc ui`; `bin/poc test`
+  (all defaults, in the background) and `node stack/scripts/scim-bridge-demo.mjs` ran without
+  approval in this run. `okta-scim` and `directory-ui` have no latest-set run (`RESULTS.md` "not
+  run"). Next is Phase 7 (P7.1).
 - P6.3c (D-116): on an Azure directory a create whose `externalId` names a SCIM user (not
   `removed`) is a PUT to it (`ScimUsers.sameAzureUser`/`replacedByCreate`), so a test that wants a
-  second user on an Azure directory needs a new GUID. The stack still runs 2d758b0's jar: P6.5's
-  gate should rebuild it (`mvn -q package -DskipTests` in `extension/`, then `bin/poc ui`) before
-  `bin/poc test`. Next is P6.5 (P6.4 is the owner's, done but for the Entra SCIM Validator).
+  second user on an Azure directory needs a new GUID.
 - P6.3b (D-115): an Okta directory's `active: false` now removes the user (`removed`), so any
   test that deactivates and then reads a user back as `active: false` must use a generic or Azure
   directory. `okta-scim` is in `bin/poc test`'s defaults; `RESULTS.md` has no column for it until
@@ -730,7 +732,14 @@ Short facts a later run needs and the code does not say (newest first). Move any
   on-demand run that re-sends unchanged attributes emits `dsync.user.updated`. Still open: the Entra
   SCIM Validator failed in its own page (`reading 'split'`, its backend answered 500) before sending
   any request, with the real token and with a dummy one; retry it later.
-- [ ] **P6.5** Phase 6 gate; `progress.md` entry.
+- [x] **P6.5** Phase 6 gate; `progress.md` entry.
+  — Approach: full suite (`mvn install`, which also rebuilds the jar the stack mounts), then
+  `bin/poc ui` to restart Keycloak on it, `bin/poc test`'s defaults on the stack, the scim-bridge
+  demo, `progress.md` entry, plan §11.
+  — 77ea50e: full suite (`mvn install`) on 9bab9ba 259/0, first run, 19.7 minutes; on the restarted
+  stack `bin/poc test` (17 default suites, pins) all green, `RESULTS.md` 139/0/2 (`okta-scim` 2/2,
+  `directory-sync` 7/7, `directory-ui` 2/2); `scim-bridge-demo.mjs` 19/0; `progress.md` Phase 6
+  entry; plan §11 Phase 6 done.
 
 ## Phase 7: migration (§11 Phase 7)
 
@@ -754,6 +763,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P6.5 77ea50e: Phase 6 gate; full suite 259/0; stack restarted on the gate's jar, bin/poc test 139/0/2 (okta-scim 2/2), scim-bridge demo 19/0; progress.md entry, plan §11 Phase 6 done.
 - 2026-12-18 P6.3c e28c34a: an Azure create naming a user's externalId is a PUT to that user, 201 with its SCIM id, reactivating or updating it (D-116, live probe); ScimProvisioningTest 12/12, SCIM and directory tests 94/0; P6.3 done.
 - 2026-12-18 P6.3b 2d758b0: an Okta directory's deactivation removes the SCIM user as DELETE does, keep included (D-115, live probe of API and events); ScimProvisioningTest and DsyncPayloadsTest new cases, SCIM and directory tests 93/0; stack OS1/OS2 2/2, directory-sync 7/7; okta-scim in the default suites.
 - 2026-12-18 P6.3a 4b031c1: P6.3 split in three; Okta's SPEC and CRUD files ported (conformance/scim/okta-scim.test.mjs), WorkOS 2/2; stack fixed for plain JSON writes, list schemas, WorkOS's 401 body (D-114), SPEC passes, CRUD waits for the Okta deactivation rule (P6.3b); SCIM and directory tests 93/0, Node directory-sync 7/7.
