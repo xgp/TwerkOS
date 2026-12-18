@@ -21,11 +21,17 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P3.3 (D-99): `core/DirectoryRoles` recomputes roles; `ScimGroups.setMembers` now returns
+  `Changes(added, removed)` (only real changes), which P3.4's `dsync.group.user_added/removed` can
+  use; `ScimGroups.delete` reads a mapped group's members before deleting it. A role change emits
+  only `organization_membership.updated`, no `dsync.user.updated` (P3.4 may revisit). The dashboard
+  routes `GET /dashboard/directories/{id}/groups` (unpaged) and `PUT …/groups/{groupId}/role` exist
+  already: P5.1 pages the list and adds the rest of §8.2. Priority, multiple-roles and default-role
+  changes do not recompute on their own (D-99).
 - P3.2 (D-98): `scim/ScimGroups` serves the six group methods from `core/DirectoryGroups`; WorkOS's
   rules came from `stack/scripts/workos-live/probe-dsync-groups.mjs` (rerun it to check more).
-  P3.3's recomputation and P3.4's events hook into `ScimGroups.create`/`update`/`patch`/`delete`
-  and `setMembers` (members added and removed are known there; a PATCH that fails writes nothing,
-  so events after the checks are safe). `DirectoryUsers.remove` drops a deleted user's member rows
+  P3.4's events hook into `ScimGroups.create`/`update`/`patch`/`delete` and `setMembers` (a PATCH
+  that fails writes nothing, so events after the checks are safe). `DirectoryUsers.remove` drops a deleted user's member rows
   and `replace` moves them to a reactivated user's new id: P3.4 decides whether those emit
   `dsync.group.user_removed`/`user_added` (not probed on WorkOS). Okta's user PUT echoes a
   `groups` attribute WorkOS's user responses carry; TwerkOS's user responses have none yet (P6.1).
@@ -42,7 +48,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `reportUser(orgId, before, after)` decides the one user event of a write; P3.4's group events
   should follow the same snapshot-and-compare way (`dsync.group.updated` also has
   `previous_attributes`: `Dsync.previousAttributes` works on any JSON). `roles`/`role` in the
-  payload are the membership's until P3.3. Token events never reach webhooks
+  payload are the membership's, which P3.3's mappings now set. Token events never reach webhooks
   (`Events.EVENTS_API_ONLY`). Event ids are monotonic (`Ids.monotonicId`); other ids are not.
   P4.1's `dsync.deleted` has no webhook sample yet: add one to `workos/webhook-samples.json` with
   its name in `Events.TYPES`.
@@ -285,12 +291,16 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `DirectoryMembershipsTest`, `ScimIdsTest`, `ScimAuthTest`, `DirectoriesTest`,
   `DashboardDirectoriesTest`, `DirectoryTokensTest`, `ScimPatchTest`, `ScimRealmSetupTest`,
   `DashboardContractTest` 45/0. Full suite not run (no shared code touched).
-- [~] **P3.3** Role mappings and recomputation (§5.4): priority, multiple roles, default role.
+- [x] **P3.3** Role mappings and recomputation (§5.4): priority, multiple roles, default role.
   Check: `RoleMappingTest` and token claims in `ScimGroupsTest`.
-  Approach: `core/DirectoryRoles` (pure resolver plus recomputation of directory-managed
-  memberships, only once the directory maps a group), hooked into `ScimGroups` member changes and
-  deletes and `ScimUsers` writes; the mapping set through `PUT /dashboard/directories/{id}/groups/
-  {groupId}/role` (P5.1's route, built now for the tests).
+  — 5af449d: D-99 (roles decided only once the directory maps a group; not probed on WorkOS, owner
+  question in `needs-owner.md` §19); `RoleMappingTest` 6/6, `ScimGroupsTest` 4/4 (the mapping case,
+  with the access token's `role`/`roles`, fails with recomputation disabled: checked);
+  `RolesOrderTest`, `ScimProvisioningTest`, `DsyncPayloadsTest`, `DirectoryMembershipsTest`,
+  `DashboardContractTest`, `SupportViewerWritesTest`, `DashboardDirectoriesTest`,
+  `DashboardAuthorizationTest`, `ScimProviderOrderTest`, `DirectoryCleanupTest`, `ScimRoutingTest`,
+  `ScimIdsTest`, `ScimAuthTest`, `DirectoryTokensTest` with them: 51/0. Full suite not run (no shared
+  code touched).
 - [ ] **P3.4** `dsync.group.*` events. Check: `DsyncPayloadsTest` cases.
 - [ ] **P3.5** Phase 3 gate: full extension suite; `progress.md` entry.
 
@@ -349,6 +359,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P3.3 5af449d: roles from directory group mappings, decided once the directory maps a group (D-99); RoleMappingTest 6/6, ScimGroupsTest 4/4 with token claims, related tests 51/0.
 - 2026-12-18 P3.2 9ab3e25: SCIM groups from TwerkOS's directory groups with WorkOS's rules (D-98, live probe); ScimGroupsTest 3/3, related SCIM tests 57/0.
 - 2026-12-18 P3.1 775e4d6: WOS_DIRECTORY_GROUP and _MEMBER with cleanup (D-97); DirectoryCleanupTest 3/3; full suite 220/0; matrix schema case green, migrationTablesWork failing on host forwarding (open).
 - 2026-12-18 P2.10 f7f05d8: Phase 2 gate; full suite 220/0; progress.md entry, plan §11 Phase 2 done; stack not restarted (approval).
