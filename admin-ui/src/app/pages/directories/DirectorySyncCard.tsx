@@ -9,8 +9,8 @@ import { TYPE_LABEL, count, directoryState, dirKeys, type Directory } from "./di
 
 /**
  * The Directory Sync card of an organization's Features tab (plan §8.1): the directory's name, type,
- * state, counts and last request, or "Set up" to make one in TwerkOS. The Admin Portal's `dsync`
- * setup link comes with P5.4.
+ * state, counts and last request, or "Set up" to make one in TwerkOS. An IT contact can set one up
+ * through a setup link with Directory Sync (the IT contact card, P5.4).
  */
 export function DirectorySyncCard({ org }: { org: OrganizationDetail }) {
   const { api, realm, envId } = useEnvApi();
@@ -44,7 +44,7 @@ export function DirectorySyncCard({ org }: { org: OrganizationDetail }) {
               ? <span className="text-danger">{dir.error.message}</span>
               : d
                 ? `Users and groups are provisioned through ${d.name} (${TYPE_LABEL[d.type] ?? d.type}).`
-                : "Set up a SCIM directory so that this organization's identity provider provisions its users and groups."
+                : "Invite an IT contact to set up a SCIM directory in the Admin Portal, or set it up manually, so that this organization's identity provider provisions its users and groups."
         }
         actions={
           d ? (

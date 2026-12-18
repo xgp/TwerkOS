@@ -33,7 +33,7 @@ test("directory sync: set up from Features, users and groups, a directory user, 
 
     // no directory yet: Set up makes one in TwerkOS and opens it
     const card = page.locator("section").filter({ hasText: "Directory Sync" });
-    await expect(card).toContainText("Set up a SCIM directory");
+    await expect(card).toContainText("set up a SCIM directory");
     await page.getByTestId("set-up-directory").click();
     const dialog = page.getByRole("dialog");
     await dialog.getByTestId("directory-type-select").selectOption("okta scim v2.0");
@@ -192,7 +192,7 @@ test("directory sync: set up from Features, users and groups, a directory user, 
     await confirm.getByTestId("confirm-phrase").fill("DELETE DIRECTORY");
     await confirm.getByRole("button", { name: "Delete directory" }).click();
     await expect(page).toHaveURL(new RegExp(`/organizations/${org.id}$`));
-    await expect(page.locator("section").filter({ hasText: "Directory Sync" })).toContainText("Set up a SCIM directory");
+    await expect(page.locator("section").filter({ hasText: "Directory Sync" })).toContainText("set up a SCIM directory");
     await kc("GET", `${D}/directories/${dirId}`, undefined, { ok: [404] });
 
     // the Events page, which the tab shares, still lists every event of the environment

@@ -85,6 +85,7 @@ public final class Pages {
       String label =
           switch (i) {
             case "sso" -> "Single Sign-On";
+            case "dsync" -> "Directory Sync";
             case "domain_verification" -> "Domain Verification";
             default -> i;
           };

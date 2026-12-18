@@ -142,7 +142,7 @@ test('R4 unsupported operations return a clear error through the SDK (no partial
     'Directory Sync: POST /directories/{id}/sync': () => a.workos.post('/directories/directory_x/sync', {}),
     'auditLogs.createEvent': () => a.workos.auditLogs.createEvent('org_x', { action: 'x', occurredAt: new Date(), actor: { id: 'u', type: 'user' }, targets: [], context: { location: '127.0.0.1' } }),
     'Widgets: POST /widgets/token': () => a.workos.post('/widgets/token', { organization_id: 'org_x', user_id: 'user_x', scopes: ['widgets:users-table:manage'] }),
-    'adminPortal.generateLink (dsync)': () => a.workos.adminPortal.generateLink({ organization: 'org_x', intent: 'dsync' }),
+    'adminPortal.generateLink (audit_logs)': () => a.workos.adminPortal.generateLink({ organization: 'org_x', intent: 'audit_logs' }),
     'FGA: GET /authorization/resources': () => a.workos.get('/authorization/resources'),
     'passwordless.createSession': () => a.workos.passwordless.createSession({ email: 'x@example.test', type: 'MagicLink' }),
   };

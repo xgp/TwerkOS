@@ -2182,3 +2182,25 @@ filter: the directory page's Users tab has search, state and group (P5.2a); the 
 filter and the webhook dialog read their names from the server (`Events.TYPES`,
 `Webhooks.eventTypes`), which list `dsync.*` since P2.9 (the webhook dialog without the token
 events, `Events.EVENTS_API_ONLY`).
+
+## D-107 The Admin Portal's `dsync` intent opens idp-wizard's SCIM wizards
+
+P5.4 (Directory Sync plan §8.3). `POST /portal/generate_link` and the admin UI's setup links accept
+`dsync`; `audit_logs`, `log_streams`, `certificate_renewal` and `bring_your_own_key` stay 501. A
+`dsync` link signs the IT admin in as the organization's Phase Two admin user, as `sso` does, and
+sends them to idp-wizard:
+
+- the organization has a directory: the SCIM wizard of its type, `/wizard/wizard/okta/scim`,
+  `/wizard/wizard/entraid/scim`, otherwise the generic `/wizard/wizard/scim/scim`, with `org_id`
+  (the routes of idp-wizard 0.64's bundle, `wizards/{okta,entraid,scim}/scim.json`);
+- it has none yet: the wizard's provider list with `org_id`, where Okta and Entra ID show their
+  SCIM option beside SSO. WorkOS's portal asks for the directory provider first; the wizard's list
+  is the nearest page (it has no filter by protocol), so the IT admin could set up SSO from it too.
+
+The wizard writes the organization's SCIM configuration with its own shared secret, which TwerkOS
+accepts after its own tokens (D-89), and TwerkOS fills its directory keys on the first read (D-87).
+Its type is then `generic scim v2.0`, corrected to Okta's by the first request's `User-Agent`
+(D-6); an Entra ID directory made through the wizard stays generic until the admin UI changes it,
+because the wizard does not tell the server which wizard it was. The wizard shows Phase Two's SCIM
+URL, which works (§5.1). No `dsync` success URL setting is added: idp-wizard reads none
+(`urls_applied: false`).

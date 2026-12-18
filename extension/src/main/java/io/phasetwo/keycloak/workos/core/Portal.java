@@ -32,13 +32,14 @@ import org.keycloak.models.UserModel;
  * stored as a hash, good once, for five minutes, for one organization. Redeeming it mints a Phase
  * Two portal-link action token (valid for one minute, just long enough to be followed) and sends the
  * browser there, which signs it in as the organization's Phase Two admin user and lands in the
- * idp-wizard ({@code sso}) or on the admin portal's domains screen ({@code domain_verification}).
+ * idp-wizard's SSO ({@code sso}) or SCIM ({@code dsync}) wizards, or on the admin portal's domains
+ * screen ({@code domain_verification}).
  */
 public final class Portal {
   public static final long LINK_MS = 5 * 60_000;
-  private static final Set<String> SUPPORTED = Set.of("sso", "domain_verification");
+  private static final Set<String> SUPPORTED = Set.of("sso", "dsync", "domain_verification");
   private static final Set<String> OTHER_INTENTS =
-      Set.of("dsync", "audit_logs", "log_streams", "certificate_renewal", "bring_your_own_key");
+      Set.of("audit_logs", "log_streams", "certificate_renewal", "bring_your_own_key");
   public static final String WIZARD_CLIENT = "idp-wizard";
   public static final String PORTAL_CLIENT = "admin-portal";
 
@@ -124,7 +125,8 @@ public final class Portal {
             ctx.origin() + "/portal/launch/" + token, dir.orgName(o), intents);
     }
     e.setUsedAt(ctx.now());
-    boolean sso = "sso".equals(intent);
+    boolean dsync = "dsync".equals(intent);
+    boolean sso = "sso".equals(intent) || dsync;
     ClientModel client =
         ctx.session.clients().getClientByClientId(ctx.realm, sso ? WIZARD_CLIENT : PORTAL_CLIENT);
     if (client == null)
@@ -139,17 +141,19 @@ public final class Portal {
     // org_id
     // is the Phase Two organization, without which the wizard asks to pick one
     String target =
-        sso && e.getProvider() != null && e.getProtocol() != null
-            ? ctx.realmUrl()
-                + "/wizard/wizard/"
-                + e.getProvider()
-                + "/"
-                + e.getProtocol()
-                + "?org_id="
-                + o.getId()
-            : sso
-                ? ctx.realmUrl() + "/wizard/"
-                : ctx.realmUrl() + "/portal/organizations/" + o.getId() + "/domains";
+        dsync
+            ? scimWizard(o)
+            : sso && e.getProvider() != null && e.getProtocol() != null
+                ? ctx.realmUrl()
+                    + "/wizard/wizard/"
+                    + e.getProvider()
+                    + "/"
+                    + e.getProtocol()
+                    + "?org_id="
+                    + o.getId()
+                : sso
+                    ? ctx.realmUrl() + "/wizard/"
+                    : ctx.realmUrl() + "/portal/organizations/" + o.getId() + "/domains";
     // keycloak-orgs 0.211: internal class of a sibling extension. This is Phase Two's own
     // portal-link token, for the organization's admin user, valid just long enough to be followed.
     // Building it here keeps the wizard and portal unchanged; the portal acceptance suite fails if
@@ -173,6 +177,24 @@ public final class Portal {
         .header("Cache-Control", "no-store")
         .header("Referrer-Policy", "no-referrer")
         .build();
+  }
+
+  /**
+   * Where a {@code dsync} link sends the IT admin (Directory Sync plan §8.3, D-107): idp-wizard's
+   * SCIM wizard for the directory's type ({@code okta/scim}, {@code entraid/scim}, otherwise the
+   * generic {@code scim/scim}; idp-wizard 0.64's routes), or, while the organization has no
+   * directory, the wizard's provider list, where they pick the provider. The wizard writes the SCIM
+   * configuration; TwerkOS fills its directory keys on first read.
+   */
+  private String scimWizard(OrganizationModel o) {
+    var c = new Directories(ctx).component(o.getId());
+    if (c == null) return ctx.realmUrl() + "/wizard/?org_id=" + o.getId();
+    String type = c.get(Directories.TYPE);
+    String provider =
+        Directories.OKTA.equals(type)
+            ? "okta"
+            : Directories.AZURE.equals(type) ? "entraid" : "scim";
+    return ctx.realmUrl() + "/wizard/wizard/" + provider + "/scim?org_id=" + o.getId();
   }
 
   /**

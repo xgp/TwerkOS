@@ -21,6 +21,14 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P5.4 (D-107): `Portal.scimWizard` picks the wizard. The SCIM wizard routes were read from
+  idp-wizard 0.64's bundle in `~/.m2` (the stack's 0.65 jar could not be copied out without
+  approval); the stack's 0.65 was checked in the browser only for the provider list (no directory),
+  not for `okta/scim`, `entraid/scim`, `scim/scim`. Python's
+  `test_k3_portal_link_and_unsupported` now makes a `dsync` link and expects `audit_logs` 501:
+  unrun, for the owner's next `bin/poc python`. P5.5's Playwright smoke can reuse
+  `e2e/directory-sync.spec.ts`. `site/pages/twerkos-vs-workos.md` still lists Admin Portal links
+  for SSO and domain verification only: P8.1's coverage claims.
 - P5.3 (D-106): the settings page is `directories/DirectorySyncSettingsPage.tsx` (route
   `authentication/directory-sync`); `ManagedBadge.tsx` and `roleEditable` (`directory.ts`) serve
   both membership tables. `e2e/directory-sync.spec.ts` is serial: its second test changes env-c's
@@ -513,8 +521,15 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `DirectoryMembershipsTest` with it: 24/0; admin UI `tsc -b` clean, Vitest 37/0; on the restarted
   stack (`bin/poc ui`), `e2e/directory-sync.spec.ts` 2/2 (badges, role lock, refused removal, the
   settings page, the type lists), `organizations`, `users`, `authentication`, `shell` specs 18/0.
-- [ ] **P5.4** Admin Portal `dsync` (§8.3): `Portal.SUPPORTED`, setup links, launch to the
+- [x] **P5.4** Admin Portal `dsync` (§8.3): `Portal.SUPPORTED`, setup links, launch to the
   idp-wizard SCIM wizards.
+  — COMMIT: D-107 (the wizard by the directory's type, `okta`/`entraid`/`scim`, the provider list
+  before a directory); `PortalDsyncTest` 2/2, `DashboardOrganizationsTest`,
+  `DashboardDeveloperTest`, `DashboardContractTest`, `SupportViewerWritesTest`, `WorkOSApiTest`
+  with it 28/0; Node `portal` 4/4 (new P4: the link's target, and the wizard's provider list with
+  Okta's and Entra ID's SCIM in the browser) and `environments` 8/8 on both SDK sets; admin UI
+  `tsc -b` clean, Vitest 38/0, e2e `organizations` and `directory-sync` 4/0. Python's K3 portal
+  case changed (`dsync` link made, `audit_logs` 501), not run (Python needs the owner).
 - [ ] **P5.5** Phase 5 gate: Playwright smoke of the directory page in `bin/poc test`; admin UI
   unit tests; `progress.md` entry.
 
@@ -550,6 +565,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P5.4 COMMIT: Admin Portal `dsync` to idp-wizard's SCIM wizards by directory type, provider list before a directory (D-107); PortalDsyncTest 2/2, related 28/0, Node portal 4/4 and environments 8/8 on both sets, e2e 4/0.
 - 2026-12-18 P5.3 cdb5510: Authentication → Directory Sync settings page, "Directory managed" badges with the directory's role read-only (D-106); DashboardDirectoriesTest 6/6, Vitest 37/0, e2e directory-sync 2/2.
 - 2026-12-18 P5.2c f68d928: Settings, Events (dsync.* of the directory's organization since its creation, D-105) and Delete tabs; Vitest 35/0, e2e directory-sync 1/1; P5.2 done.
 - 2026-12-18 P5.2b 7c7a99f: Role assignment, Attributes and Tokens tabs; Vitest 34/0, e2e directory-sync 1/1.

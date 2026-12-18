@@ -250,7 +250,9 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   members dropped, filters, paging, attribute selection, 204, PUT, DELETE, deactivated and deleted
   members; isolation; Phase Two's URL; group-to-role mappings of D-99 through the dashboard's
   group routes: priority, multiple roles, default role, first and last mapping, membership events
-  and the access token's `role`/`roles`), `ScimAuthTest` (tokens then Phase Two's
+  and the access token's `role`/`roles`), `PortalDsyncTest` (the Admin Portal's `dsync`
+  intent: each directory type's idp-wizard SCIM wizard, the provider list before a directory, setup
+  links with Directory Sync, the other intents still 501; D-107), `ScimAuthTest` (tokens then Phase Two's
   secret on both URLs: wrong, missing, revoked, disabled, other organization, other environment),
   `ScimIdsTest` (no user response carries a Keycloak ID; `meta` and `Location`; a SCIM id only in its
   own directory; a user without a row, and a Keycloak ID still accepted, D-91; the

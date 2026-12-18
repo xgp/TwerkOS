@@ -82,6 +82,30 @@ test('P2 intent domain_verification lands on the admin portal\'s domains screen 
   save();
 });
 
+test('P4 intent dsync opens idp-wizard for that organization (its SCIM wizards; the provider list before a directory exists)', async () => {
+  const { w, save, note } = await S.setup('P4');
+  const o = await w.organizations.createOrganization({ name: `Portal ${tag()}` });
+  const p2 = await p2org(o.name);
+  const { link } = await w.adminPortal.generateLink({ intent: 'dsync', organization: o.id });
+  assert.match(link, new RegExp(`^${esc(ORIGIN_A)}/portal/launch/[A-Za-z0-9_-]{43}$`));
+  const r = await fetch(link, { redirect: 'manual' });
+  assert.equal(r.status, 302);
+  const location = new URL(r.headers.get('location'));
+  assert.equal(location.pathname, `/realms/${REALM_A}/login-actions/action-token`);
+  assert.equal(location.searchParams.get('client_id'), 'idp-wizard');
+  const jwt = JSON.parse(Buffer.from(location.searchParams.get('key').split('.')[1], 'base64url'));
+  assert.equal(jwt.org_id, p2.id);
+  assert.equal(jwt.rdu, `${ORIGIN_A}/realms/${REALM_A}/wizard/?org_id=${p2.id}`);
+  note(`dsync link target: ${jwt.rdu.replace(ORIGIN_A, '')}`);
+  // in a browser, a second link lands in the wizard, signed in
+  const again = await w.adminPortal.generateLink({ intent: 'dsync', organization: o.id });
+  const b = await open(again.link);
+  assert.match(b.page.url(), new RegExp(`^${esc(ORIGIN_A)}/realms/${REALM_A}/wizard/`), `landed in the wizard: ${b.page.url()}`);
+  note(`wizard page: ${(await b.text()).replace(/\s+/g, ' ').slice(0, 200)}`);
+  await b.ctx.close();
+  save();
+});
+
 test('P-N1..N5 portal negative cases', async () => {
   const { w, raw, save } = await S.setup('P-N');
   const o = await w.organizations.createOrganization({ name: `Portal ${tag()}` });
@@ -103,7 +127,7 @@ test('P-N1..N5 portal negative cases', async () => {
   sql(`update wos_portal_link set expires_at = ${Date.now() - 1000} where org_id = '${p2.id}' and used_at is null`);
   assert.equal((await fetch(late.link, { redirect: 'manual' })).status, 400);
   // N3 other intents
-  for (const intent of ['dsync', 'audit_logs', 'log_streams', 'certificate_renewal']) await fails(() => w.adminPortal.generateLink({ intent, organization: o.id }), 501, 'unsupported_operation');
+  for (const intent of ['audit_logs', 'log_streams', 'certificate_renewal']) await fails(() => w.adminPortal.generateLink({ intent, organization: o.id }), 501, 'unsupported_operation');
   // N4 validation, with the WorkOS messages
   const e1 = await fails(() => w.adminPortal.generateLink({ intent: 'nope', organization: o.id }), 400, 'invalid_portal_link_intent');
   assert.equal(e1.message, "You must provide a valid intent to generate a Portal Link, received 'nope'.");

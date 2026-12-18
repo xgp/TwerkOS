@@ -69,7 +69,7 @@ Also outside what is covered:
 | SSO | Creating or changing a connection through the API | (WorkOS has no route; it is done in the dashboard or the Admin Portal) | Connections are made in idp-wizard (through `adminPortal.generateLink`, intent `sso`) or in Keycloak. Get, list and delete are implemented |
 | Organizations | Listing all domains | `GET /organization_domains` | 501. Domains are read through the organization or by ID |
 | Roles | Deleting an environment role through the API | `DELETE /authorization/roles/{slug}` | 501. WorkOS has no such route either (404). The admin UI deletes roles (D-59) |
-| Admin Portal | Intents `dsync`, `audit_logs`, `log_streams`, `certificate_renewal` | `POST /portal/generate_link` | 501. Only `sso` and `domain_verification` |
+| Admin Portal | Intents `audit_logs`, `log_streams`, `certificate_renewal` | `POST /portal/generate_link` | 501. Only `sso`, `dsync` and `domain_verification` |
 | Admin Portal | `revokeLink` | `POST /portal/revoke_link` | 501 (D-44) |
 
 ## 3. Accepted, with no effect

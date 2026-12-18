@@ -1,11 +1,11 @@
 # Acceptance results
 
-Generated 2026-12-18T07:04:10.957Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
+Generated 2026-12-18T08:18:23.304Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
 
 | Run | Passed | Failed | Skipped |
 |---|---|---|---|
-| Regression pins: @workos-inc/node 12.3.0, authkit-nextjs 4.6.3 (`evidence/twerkos/`) | 134 | 0 | 2 |
-| Latest: @workos-inc/node 12.4.0, authkit-nextjs 4.6.3 (`evidence/twerkos-latest/`) | 134 | 0 | 2 |
+| Regression pins: @workos-inc/node 12.3.0, authkit-nextjs 4.6.3 (`evidence/twerkos/`) | 135 | 0 | 2 |
+| Latest: @workos-inc/node 12.4.0, authkit-nextjs 4.6.3 (`evidence/twerkos-latest/`) | 135 | 0 | 2 |
 | Python: workos 10.9.0 (`evidence/python/`) | 9 | 0 | 0 |
 
 Skipped checks are the Okta and Entra sign-ins that need the owner at the browser (`OWNER_SIGNIN=1`); their recorded runs are in `evidence/twerkos/providers/`.
@@ -190,6 +190,7 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 |---|---|---|
 | P1 generateLink({ intent: "sso" }): the link opens the idp-wizard for that organization, signed in; P3 the token is stored hashed | passed | passed |
 | P2 intent domain_verification lands on the admin portal's domains screen for that organization | passed | passed |
+| P4 intent dsync opens idp-wizard for that organization (its SCIM wizards; the provider list before a directory exists) | passed | passed |
 | P-N1..N5 portal negative cases | passed | passed |
 
 ## providers

@@ -3,7 +3,7 @@ import { Dialog as RadixDialog } from "radix-ui";
 import { Button, Checkbox, ConfirmDialog, TextField, useToast } from "../../../ui";
 import { FormError } from "../../../ui";
 import { check, formatDate, useEnvApi, useWrite } from "../../api";
-import { orgKeys, type OrganizationDetail } from "./queries";
+import { intentList, orgKeys, type OrganizationDetail } from "./queries";
 
 /**
  * Invite an IT contact (dashboard spec §4.9): pick the features, Next creates the setup link at once,
@@ -32,7 +32,7 @@ export function ItContactDialog({ open, onOpenChange, org }: { open: boolean; on
   async function next() {
     setError(null);
     try {
-      const created = check(await api.POST("/dashboard/organizations/{id}/setup-link", { ...params, body: { intents: intents as Array<"sso" | "domain_verification"> } }));
+      const created = check(await api.POST("/dashboard/organizations/{id}/setup-link", { ...params, body: { intents: intents as Array<"sso" | "dsync" | "domain_verification"> } }));
       setLink(created.link ?? null);
       await refresh.mutateAsync(undefined);
     } catch (e) {
@@ -68,6 +68,7 @@ export function ItContactDialog({ open, onOpenChange, org }: { open: boolean; on
                   {[
                     ["domain_verification", "Domain Verification"],
                     ["sso", "Single Sign-On"],
+                    ["dsync", "Directory Sync"],
                   ].map(([v, label]) => (
                     <Checkbox
                       key={v}
@@ -99,7 +100,7 @@ export function ItContactDialog({ open, onOpenChange, org }: { open: boolean; on
             {step === "manage" && (
               <RadixDialog.Description className="mt-1 text-sm text-muted">
                 This setup link will expire on {formatDate(org.setup_link.expires_at)}. It covers{" "}
-                {org.setup_link.intents.map((i) => (i === "sso" ? "Single Sign-On" : "Domain Verification")).join(" and ")}. The link
+                {intentList(org.setup_link.intents)}. The link
                 itself was shown when it was created.
               </RadixDialog.Description>
             )}

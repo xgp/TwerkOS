@@ -723,6 +723,10 @@ the directory decides the roles, and leaves the refusal of a removal to the serv
   not needed for the first release.
 - The wizard step that checks `scimEnabled` passes because the environment turns it on (§5.5).
 
+P5.4 (D-107): the wizard is picked by the directory's type (`okta`, `entraid`, otherwise `scim`);
+an organization with no directory yet goes to the wizard's provider list with `org_id`, since the
+link cannot know the provider. The admin UI's IT contact dialog offers Directory Sync.
+
 ## 9. Documentation
 
 | File | Change |

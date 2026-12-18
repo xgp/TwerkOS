@@ -183,8 +183,10 @@ def test_k3_portal_link_and_unsupported(workos, tag, evidence):
     o = workos.organizations.create_organization(name=f"Py portal {tag}")
     link = workos.admin_portal.generate_link(organization=o.id, intent="sso").link
     assert link.startswith("http://localhost:8090/portal/launch/")
+    # dsync is served (idp-wizard's SCIM wizards); intents with no counterpart stay 501
+    assert workos.admin_portal.generate_link(organization=o.id, intent="dsync").link.startswith("http://localhost:8090/portal/launch/")
     with pytest.raises(errors.ServerError) as unsupported:
-        workos.admin_portal.generate_link(organization=o.id, intent="dsync")
+        workos.admin_portal.generate_link(organization=o.id, intent="audit_logs")
     assert unsupported.value.status_code == 501 and unsupported.value.code == "unsupported_operation"
     # Directory Sync is served: an unknown directory is WorkOS's 404
     with pytest.raises(errors.NotFoundError) as dsync:

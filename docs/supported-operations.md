@@ -22,8 +22,8 @@ Any other path under a WorkOS API root (`/user_management`, `/sso`, `/organizati
 `/agents`, `/connect`, `/data-integrations`, `/x`, `/oauth2`, `/authkit`, `/flag_rules`,
 `/flag_targets`) answers **501** `{"code":"unsupported_operation","message":"<METHOD> <path> is not supported by this server. …"}`.
 That covers the Directory Sync routes not listed below, Audit Logs, Widgets, Fine-Grained Authorization (resources, role
-assignments, `check`, groups), Vault, Radar, feature flags, and Admin Portal intents other than `sso`
-and `domain_verification`. 501 is not in the SDKs' retry lists, so the caller sees one clear failure.
+assignments, `check`, groups), Vault, Radar, feature flags, and Admin Portal intents other than `sso`,
+`dsync` and `domain_verification`. 501 is not in the SDKs' retry lists, so the caller sees one clear failure.
 `/scim` is different: `/scim/v2.0/{organization ID}/…` on the environment's hostname is the
 organization's SCIM endpoint (keycloak-orgs' SCIM server, the same one as at
 `/realms/{realm}/scim/v2/organizations/{organization ID}/`), and other `/scim` paths answer 404.
@@ -144,7 +144,7 @@ whatever the `order`) and refuse a `limit` above 100 with 422 (D-102). `POST /di
 
 | SDK method | HTTP | Notes |
 |---|---|---|
-| `adminPortal.generateLink` | `POST /portal/generate_link` | Intents `sso` (Phase Two idp-wizard) and `domain_verification` (Phase Two admin portal, domains). The link is single use, for 5 minutes |
+| `adminPortal.generateLink` | `POST /portal/generate_link` | Intents `sso` (Phase Two idp-wizard's SSO wizards), `dsync` (idp-wizard's SCIM wizard for the directory's type: Okta, Entra ID or generic SCIM; its provider list while the organization has no directory) and `domain_verification` (Phase Two admin portal, domains). The link is single use, for 5 minutes |
 
 ## Events and webhooks
 
