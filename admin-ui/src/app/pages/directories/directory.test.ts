@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { count, directoryState, directoryUserName, effectiveMappings, overrideRows, overridesBody } from "./directory";
+import { count, directoryState, directoryUserName, effectiveMappings, mappingsBody, overrideRows, overridesBody, roleEditable } from "./directory";
 import { laterOf } from "../developer/EventsPages";
 
 describe("directory", () => {
@@ -50,5 +50,23 @@ describe("directory", () => {
     expect(laterOf("2026-12-01T00:00:00.000Z", created)).toBe(created);
     expect(laterOf("2026-12-18T11:00:00.000Z", created)).toBe("2026-12-18T11:00:00.000Z");
     expect(laterOf(undefined, undefined)).toBeUndefined();
+  });
+
+  it("locks a membership's role only when its directory maps groups to roles", () => {
+    expect(roleEditable({ status: "active", directory_managed: false, role_from_directory: false })).toBe(true);
+    expect(roleEditable({ status: "active", directory_managed: true, role_from_directory: false })).toBe(true);
+    expect(roleEditable({ status: "inactive", directory_managed: true, role_from_directory: true })).toBe(false);
+    expect(roleEditable({ status: "pending" })).toBe(false);
+    expect(roleEditable({ status: "active" })).toBe(true);
+  });
+
+  it("sends the environment's mappings with blank paths left out", () => {
+    expect(
+      mappingsBody([
+        { name: " department ", path: "" },
+        { name: "cost_center", path: " urn:x:costCenter " },
+        { name: "  ", path: "ignored" },
+      ]),
+    ).toEqual([{ name: "department" }, { name: "cost_center", path: "urn:x:costCenter" }]);
   });
 });

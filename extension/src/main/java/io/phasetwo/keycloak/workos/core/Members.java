@@ -10,10 +10,12 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.keycloak.component.ComponentModel;
 import org.keycloak.models.UserModel;
 
 /**
@@ -261,6 +263,26 @@ public final class Members {
         slugs.isEmpty() ? List.of(roles.defaultRole()) : slugs,
         Json.iso(i.getCreatedAt()),
         Json.iso(i.getCreatedAt()));
+  }
+
+  /**
+   * The admin UI's membership (plan §8.1): {@link #json} plus {@code directory_id}, the directory
+   * that manages it (null when none does), and {@code role_from_directory}, true when that directory
+   * maps groups to roles and so decides the membership's roles (D-99).
+   */
+  public Map<String, Object> dashboardJson(Item it) {
+    Map<String, Object> j = new LinkedHashMap<>(json(it));
+    String directoryId = null;
+    boolean fromDirectory = false;
+    if (it.pending() == null && Boolean.TRUE.equals(j.get("directory_managed"))) {
+      String orgId = it.org().getId();
+      ComponentModel c = new Directories(ctx).component(orgId);
+      directoryId = c == null ? null : c.get(Directories.ID);
+      fromDirectory = new DirectoryRoles(ctx).inUse(orgId);
+    }
+    j.put("directory_id", directoryId);
+    j.put("role_from_directory", fromDirectory);
+    return j;
   }
 
   public static Set<String> statuses(List<String> raw) {

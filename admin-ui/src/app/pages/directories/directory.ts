@@ -53,6 +53,14 @@ export function overridesBody(rows: OverrideRow[]): Mapping[] {
     .map((r) => (r.remove ? { name: r.name.trim(), path: null } : r.path.trim() ? { name: r.name.trim(), path: r.path.trim() } : { name: r.name.trim() }));
 }
 
+/** A row of the environment's custom attribute editor: a blank path is the predefined default. */
+export type MappingRow = { name: string; path: string };
+
+/** The settings PUT's `custom_attributes` from the editor's rows (blank names dropped, blank paths left out). */
+export function mappingsBody(rows: MappingRow[]): Mapping[] {
+  return rows.filter((r) => r.name.trim()).map((r) => (r.path.trim() ? { name: r.name.trim(), path: r.path.trim() } : { name: r.name.trim() }));
+}
+
 /** Where an effective mapping comes from. */
 export type MappingSource = "environment" | "directory";
 
@@ -83,6 +91,18 @@ export const TOKEN_SOURCE: Record<Schemas["DirectoryToken"]["source"], string> =
   entered: "Entered by an operator",
   workos: "From WorkOS",
 };
+
+/** What a membership row needs to say whether a directory manages it (plan §8.1). */
+export type ManagedMembership = Pick<Schemas["Membership"], "status" | "directory_managed" | "role_from_directory">;
+
+/**
+ * Whether the admin UI lets a team member change the membership's role: not for a pending one, and
+ * not when the managing directory maps groups to roles (it would set them back on its next write,
+ * D-99).
+ */
+export function roleEditable(m: ManagedMembership): boolean {
+  return m.status !== "pending" && !(m.directory_managed && m.role_from_directory);
+}
 
 /** "1 user", "2 groups". */
 export function count(n: number, noun: string): string {

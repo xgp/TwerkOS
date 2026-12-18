@@ -2154,3 +2154,31 @@ The Settings tab edits the name and type in one dialog and Phase Two's five swit
 `email_as_username`, `link_idp`, `adopt_federated_users`, `manage_all_users`) in another, each a
 `PATCH` of the fields it holds (D-104). The Delete tab is a danger zone with the typed
 `DELETE DIRECTORY`, then the organization's page, whose Features card offers "Set up" again.
+
+## D-106 Directory-managed memberships in the admin UI: a badge, the directory's role read-only, removal refused by the server
+
+P5.3 (Directory Sync plan §8.1). The admin UI's membership rows (`GET
+/dashboard/organizations/{id}/members` and `GET /dashboard/users/{id}/memberships`) already carried
+WorkOS's `directory_managed` and `custom_attributes` (`Directory.membershipJson`); `dashboard.yaml`
+now declares them, and those two lists add two dashboard-only fields (`Members.dashboardJson`):
+`directory_id`, the managing directory (null when none manages the membership), for the badge's
+link, and `role_from_directory`, true when that directory maps any group to a role
+(`DirectoryRoles.inUse`), since it then decides the membership's roles (D-99). The WorkOS API's
+membership is unchanged.
+
+The admin UI shows "Directory managed" beside the membership's status on the organization's Users
+tab and the user's memberships, linking to the directory. "Edit membership role" is hidden when
+`role_from_directory` is true: the directory would set the roles back on its next write of the user,
+or on the next mapping change. The API still accepts a role change for such a membership; whether
+WorkOS refuses it was not probed (no capture), so the server is left as it is and the admin UI does
+not offer it. "Remove from organization" stays offered: the server refuses it with WorkOS's
+`organization_membership_directory_managed` (D-95) and the confirmation dialog shows that message,
+which is what "refused with WorkOS's message" of §8.1 asks.
+
+Authentication → Directory Sync is the environment's settings page: inactive users `delete`/`keep`
+(D-3) and the environment's custom attribute mappings (D-92), on `GET/PUT
+/dashboard/directory-sync/settings` (D-104). "Users and Events filters" of the task needed no new
+filter: the directory page's Users tab has search, state and group (P5.2a); the Events page's type
+filter and the webhook dialog read their names from the server (`Events.TYPES`,
+`Webhooks.eventTypes`), which list `dsync.*` since P2.9 (the webhook dialog without the token
+events, `Events.EVENTS_API_ONLY`).

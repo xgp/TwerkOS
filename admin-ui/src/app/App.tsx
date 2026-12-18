@@ -39,6 +39,7 @@ import { EventPage, EventsPage } from "./pages/developer/EventsPages";
 import { WebhookPage, WebhooksPage } from "./pages/developer/WebhooksPages";
 import { AdminPortalPage, DomainsPage } from "./pages/developer/PortalDomainsPages";
 import { ConnectionPage } from "./pages/sso/ConnectionPage";
+import { DirectorySyncSettingsPage } from "./pages/directories/DirectorySyncSettingsPage";
 import { DirectoryGroupsTab, DirectoryPage, DirectoryUserPage, DirectoryUsersTab } from "./pages/directories/DirectoryPage";
 import { DirectoryAttributesTab, DirectoryDeleteTab, DirectoryEventsTab, DirectoryRolesTab, DirectorySettingsTab, DirectoryTokensTab } from "./pages/directories/DirectoryConfigTabs";
 import { AnalyticsPage } from "./pages/p2/AnalyticsPage";
@@ -94,6 +95,7 @@ export function App() {
             <Route path="authentication/methods" element={<MethodsPage />} />
             <Route path="authentication/oauth-providers" element={<ProvidersPage />} />
             <Route path="authentication/features" element={<FeaturesPage />} />
+            <Route path="authentication/directory-sync" element={<DirectorySyncSettingsPage />} />
             <Route path="authorization" element={<RolesPage />} />
             <Route path="authorization/permissions" element={<PermissionsPage />} />
             <Route path="authorization/configuration" element={<AuthorizationConfigurationPage />} />

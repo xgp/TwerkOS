@@ -4702,12 +4702,24 @@ components:
         organization_name: { type: string }
         user_id: { type: [string, "null"] }
         status: { type: string, enum: [active, inactive, pending] }
+        directory_managed: { type: boolean, description: A directory provisions this membership (removing it is refused) }
+        directory_id:
+          type: [string, "null"]
+          description: >-
+            The directory that manages the membership (organization members and user memberships
+            lists only; null when none does)
+        role_from_directory:
+          type: boolean
+          description: >-
+            The managing directory maps groups to roles, so it decides this membership's roles
+            (organization members and user memberships lists only; D-99)
         role:
           $ref: "#/components/schemas/RoleRef"
         roles:
           type: array
           items:
             $ref: "#/components/schemas/RoleRef"
+        custom_attributes: { type: object, description: A directory-managed membership's directory user's custom attributes }
         created_at: { type: [string, "null"] }
         updated_at: { type: [string, "null"] }
         user:

@@ -454,7 +454,7 @@ public class DashboardOrganizations {
               src,
               item -> {
                 if (item instanceof Members.Item it) {
-                  Map<String, Object> j = new LinkedHashMap<>(members.json(it));
+                  Map<String, Object> j = members.dashboardJson(it);
                   j.put("user", views.userJson(it.user()));
                   j.put("email", it.user().getEmail());
                   j.put("invitation_id", it.pending() == null ? null : it.pending().getId());

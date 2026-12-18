@@ -129,7 +129,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `IDP_ID`, the azure GUID rule; `active` and `DELETE` act on the directory user's state and the
   membership (`Members.setStatus`), never the Keycloak user; D-3, D-93, D-94; every write marks the
   membership `workos.directory_managed` (`Members.manage`) and `ScimUsers` emits its
-  `organization_membership.*` events, which the listener leaves to it, D-95; and one `dsync.user.*`
+  `organization_membership.*` events, which the listener leaves to it, D-95 (the admin UI's rows
+  add the managing directory through `Members.dashboardJson`, D-106); and one `dsync.user.*`
   event per write through `core/Dsync`, D-96)
   and `ScimPatch` (RFC 7644 PATCH on a resource's JSON, `RAW`, with Okta's and Entra ID's formats,
   D-90; `ScimPatch.read` reads a path for custom attribute mappings).
@@ -225,7 +226,8 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
 settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions, isolation; the
   `PATCH` of name, type, switches and overrides, the users and groups lists with their filters and
   cursors, one directory user with its groups and SCIM record, the user and group counts of
-  the Features card, the confirmed delete; the
+  the Features card, the confirmed delete; the membership rows' `directory_id` and
+  `role_from_directory` (D-106) and the refused removal; the
   environment's Directory Sync settings at work on a SCIM user),
   `DirectoryTokensTest` (generated once, WorkOS's format and suffix, `validating`, two at most,
   revoked, permissions, isolation). Directory Sync (`scim/`): `ScimRealmSetupTest` (the SCIM flag and `scim-managed` role of D-82), `ScimProviderOrderTest`

@@ -9,6 +9,9 @@ const stack = JSON.parse(readFileSync(new URL("../../local/stack.json", import.m
 const ENV = stack.envs["env-c"] as { origin: string };
 const D = "/admin/realms/env-c/workos/dashboard";
 
+// the second test changes env-c's Directory Sync settings, which the first one's directory reads
+test.describe.configure({ mode: "serial" });
+
 async function scim(key: string, token: string, path: string, body: unknown) {
   const r = await fetch(`${ENV.origin}/scim/v2.0/${key}/${path}`, {
     method: "POST",
@@ -82,6 +85,7 @@ test("directory sync: set up from Features, users and groups, a directory user, 
     await expect(page.locator("section").filter({ hasText: "Groups" }).getByTestId("table-row")).toContainText("Engineering");
     await expect(page.getByTestId("json-viewer").last()).toContainText(`ada-${t}@example.com`);
     await expect(page.getByTestId("environment-user")).toHaveText(/^user_/);
+    const adaUserId = (await page.getByTestId("environment-user").textContent())!.trim();
 
     // the Features card shows the counts
     await page.goto(`${base}/organizations/${org.id}`);
@@ -101,6 +105,33 @@ test("directory sync: set up from Features, users and groups, a directory user, 
     expect(groups.data[0].role_slug).toBe(other.slug);
     await page.getByRole("tab", { name: "Groups · 1" }).click();
     await expect(page.getByTestId("table-row")).toContainText(other.slug);
+
+    // the organization's Users tab: both members directory managed, linked to the directory; the
+    // role is the directory's now, so not editable; removing one is refused with WorkOS's message
+    await page.goto(`${base}/organizations/${org.id}/users`);
+    const adaRow = page.getByTestId("table-row").filter({ hasText: `ada-${t}@example.com` });
+    await expect(page.getByTestId("directory-managed")).toHaveCount(2);
+    await expect(adaRow.getByTestId("directory-managed").locator("a")).toHaveAttribute("href", new RegExp(`/directories/${dirId}$`));
+    await adaRow.getByTestId("row-menu").click();
+    await expect(page.getByRole("menuitem", { name: "View user details" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Edit membership role" })).toHaveCount(0);
+    await page.getByRole("menuitem", { name: "Remove from organization" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
+    await expect(page.getByRole("alertdialog")).toContainText("A directory-managed organization membership cannot be deleted");
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("table-row")).toHaveCount(2);
+
+    // the user's page: the membership with the badge, the role not editable there either
+    await page.goto(`${base}/users/${adaUserId}`);
+    const membership = page.locator("section").filter({ hasText: "Organization memberships" }).getByTestId("table-row");
+    await expect(membership.getByTestId("directory-managed")).toBeVisible();
+    await membership.getByTestId("row-menu").click();
+    await expect(page.getByRole("menuitem", { name: "Remove membership" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Edit membership role" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await membership.getByTestId("directory-managed").locator("a").click();
+    await expect(page).toHaveURL(new RegExp(`/directories/${dirId}`));
+    await page.goto(`${base}/directories/${dirId}/roles`);
 
     // Attributes: an override of this directory, saved and shown among the mappings it applies
     const dept = "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:department";
@@ -173,5 +204,52 @@ test("directory sync: set up from Features, users and groups, a directory user, 
     expect(all.some((n) => !n.startsWith("dsync."))).toBe(true);
   } finally {
     await kc("DELETE", `${D}/organizations/${org.id}`, { confirm: "DELETE ORGANIZATION" }, { ok: [204, 404] });
+  }
+});
+
+test("directory sync: the environment's settings page, and dsync.* among the event types", async ({ page }) => {
+  const before = await kc("GET", `${D}/directory-sync/settings`);
+  try {
+    await signIn(page, team().members["dashboard-admin"]!);
+    const base = await openEnvironment(page, "env-c");
+    await page.goto(`${base}/authentication/directory-sync`);
+    await expect(page.getByRole("heading", { name: "Directory Sync" })).toBeVisible();
+
+    // inactive users: keep, read back through the API
+    await page.getByTestId("manage-inactive-users").click();
+    await page.getByRole("dialog").getByTestId("inactive-keep").check();
+    await page.getByRole("dialog").getByRole("button", { name: "Save changes" }).click();
+    await expect(page.locator("section").filter({ hasText: "Inactive users" })).toContainText("Keep");
+    expect((await kc("GET", `${D}/directory-sync/settings`)).inactive_users).toBe("keep");
+
+    // custom attributes: a predefined name with its default path, and one with a path
+    const name = Object.keys(before.predefined_custom_attributes)[0]!;
+    const costCenter = "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:costCenter";
+    await page.getByTestId("add-mapping").click();
+    await page.getByTestId("mapping-name").last().fill(name);
+    await page.getByTestId("add-mapping").click();
+    await page.getByTestId("mapping-name").last().fill("cost_center");
+    await page.getByTestId("mapping-path").last().fill(costCenter);
+    const put = page.waitForResponse((r) => r.url().endsWith("/directory-sync/settings") && r.request().method() === "PUT");
+    await page.getByTestId("save-mappings").click();
+    expect((await put).status()).toBe(200);
+    await expect(page.getByTestId("save-mappings")).toBeDisabled();
+    const saved = await kc("GET", `${D}/directory-sync/settings`);
+    expect(saved.custom_attributes.slice(-2)).toEqual([{ name }, { name: "cost_center", path: costCenter }]);
+
+    // a name that is not predefined needs a path: refused, and the page says why
+    await page.getByTestId("add-mapping").click();
+    await page.getByTestId("mapping-name").last().fill("not_predefined");
+    await page.getByTestId("save-mappings").click();
+    await expect(page.getByRole("alert")).toBeVisible();
+
+    // dsync.* in the Events page's types; the webhook dialog's without the token events
+    const types: string[] = (await kc("GET", `${D}/events/types`)).data;
+    expect(types).toEqual(expect.arrayContaining(["dsync.activated", "dsync.user.created", "dsync.group.user_added", "dsync.token.created"]));
+    const groups: Record<string, string[]> = (await kc("GET", `${D}/webhooks/event-types`)).groups;
+    expect(groups.dsync).toContain("dsync.deleted");
+    expect(groups.dsync).not.toContain("dsync.token.created");
+  } finally {
+    await kc("PUT", `${D}/directory-sync/settings`, { inactive_users: before.inactive_users, custom_attributes: before.custom_attributes });
   }
 });

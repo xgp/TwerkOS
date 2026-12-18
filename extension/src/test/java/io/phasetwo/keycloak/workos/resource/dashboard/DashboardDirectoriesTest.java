@@ -407,6 +407,37 @@ class DashboardDirectoriesTest extends AbstractDashboardTest {
         .then()
         .statusCode(404);
 
+    // the membership rows of the admin UI name the directory; the role is the directory's once it
+    // maps a group (D-99); removing a directory-managed member is refused as WorkOS refuses it
+    Map<String, Object> managed = member(admin, env, orgId, alice);
+    assertThat(managed.get("directory_managed"), is(true));
+    assertThat(managed.get("directory_id"), is(id));
+    assertThat(managed.get("role_from_directory"), is(false));
+    dashboard(admin, env.realm(), base + "/groups/" + opsId + "/role")
+        .body(Map.of("role_slug", "member"))
+        .put()
+        .then()
+        .statusCode(200);
+    assertThat(member(admin, env, orgId, alice).get("role_from_directory"), is(true));
+    List<Map<String, Object>> ofUser =
+        data(
+            read(
+                dashboard(admin, env.realm(), "users/" + one.get("user_id") + "/memberships").get(),
+                200));
+    assertThat(ofUser.size(), is(1));
+    assertThat(ofUser.get(0).get("directory_managed"), is(true));
+    assertThat(ofUser.get(0).get("directory_id"), is(id));
+    assertThat(ofUser.get(0).get("role_from_directory"), is(true));
+    assertThat(
+        dashboard(admin, env.realm(), "organizations/" + orgId + "/members/" + managed.get("id"))
+            .delete()
+            .then()
+            .statusCode(422)
+            .extract()
+            .jsonPath()
+            .getString("code"),
+        is("organization_membership_directory_managed"));
+
     // bob deactivated (dsync-inactive-users delete, the default): no longer listed
     scim(env, edited, token, "Users/" + scimIdOf(env, edited, token, bob))
         .body(
@@ -450,6 +481,24 @@ class DashboardDirectoriesTest extends AbstractDashboardTest {
     assertThat(members.size(), is(2));
     assertThat(
         members.stream().map(m -> m.get("directory_managed")).toList(), is(List.of(false, false)));
+    Map<String, Object> unmanaged = member(admin, env, orgId, alice);
+    assertThat(unmanaged.get("directory_managed"), is(false));
+    assertThat(unmanaged.get("directory_id"), is(nullValue()));
+    assertThat(unmanaged.get("role_from_directory"), is(false));
+  }
+
+  /** The admin UI's row of this email in the organization's members list. */
+  private Map<String, Object> member(String admin, Env env, String orgId, String email) {
+    return data(
+            read(
+                dashboard(admin, env.realm(), "organizations/" + orgId + "/members")
+                    .queryParam("search", email)
+                    .get(),
+                200))
+        .stream()
+        .filter(m -> email.equals(m.get("email")))
+        .findFirst()
+        .orElseThrow();
   }
 
   @Test

@@ -708,6 +708,10 @@ P5.2c (D-105): the Events tab is the Events page limited to `dsync.*` names, the
 organization and the time since the directory was made, through the existing event filters; events
 have no directory filter, and need none while an organization has one directory.
 
+P5.3 (D-106): the dashboard's organization members and user memberships lists add
+`directory_id` and `role_from_directory` to each membership; the admin UI hides the role edit when
+the directory decides the roles, and leaves the refusal of a removal to the server's 422.
+
 ### 8.3 Admin Portal `dsync`
 
 - `Portal.SUPPORTED` gains `dsync`. `generate_link` and setup links accept it.

@@ -318,7 +318,7 @@ public class DashboardUsers {
           Members members = new Members(call.ctx);
           return call.page(
               members.source(u, null, Set.of("active", "inactive", "pending")),
-              members::json,
+              members::dashboardJson,
               limit,
               before,
               after,
