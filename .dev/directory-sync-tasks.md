@@ -21,6 +21,13 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P7.6a (D-123): `GET /dashboard/migration/directories/{id}` carries `inferred_roles`
+  (`mappings`: `group_id`, `name`, `role_slug`, `members`; `memberships_changed`); the list does not.
+  `POST …/role-mappings` with `group_ids` answers the detail plus `memberships_updated`; 400
+  `not_inferred`/`invalid_group_ids`. P7.6b builds the page's part (regenerate the types with `npm
+  --prefix admin-ui run gen:api`). One `TrackerCutoverTest` run logged a 500 with an
+  `OptimisticLockException` on `COMPONENT_CONFIG` during `trackerAppsAndCutover` (the test passed;
+  no stack frames logged; not seen on the rerun). Watch for it in P7.6c's full suite.
 - P7.5a: the rehearsal's WorkOS is `workos-standin.mjs` (emulator on port+1, its store shared;
   `local/migration-rehearsal/scim-tokens.json` holds each directory's token, mode 600). Its phase
   is `run.mjs directories` (results under `3-directories`), between `sync` and `signin`. Not yet
@@ -931,7 +938,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 - [ ] **P7.6** Phase 7 gate; `progress.md` entry.
   Split in three: plan §7.1's inferred group-to-role mappings were never built (P7.5a's note), so
   the gate waits for them.
-  - [~] **P7.6a** Inferred group-to-role mappings (§7.1) on the server: `DirectoryRoles.infer`
+  - [x] **P7.6a** Inferred group-to-role mappings (§7.1) on the server: `DirectoryRoles.infer`
     from the imported memberships' roles, `inferred_roles` on the tracker's single read with the
     memberships a confirmation would change, `POST /dashboard/migration/directories/{id}/role-mappings`
     confirming them together; `dashboard.yaml`. Check: a `TrackerCutoverTest` case,
@@ -939,6 +946,14 @@ Short facts a later run needs and the code does not say (newest first). Move any
     — Approach: a group's candidate is the one non-default role all its members hold; a candidate
     whose members all sit in a larger candidate of the same role is dropped; confirm sets all,
     then recomputes every directory user once.
+    — 7d7600b: D-123 (the plan's rule made non-circular; not automatic on import);
+    `TrackerCutoverTest` 3/3 (new `directoryRolesInferred`: Admins and Viewers inferred, Leads
+    explained by Admins, Mixed and Everyone none, 1 membership would change, `not_inferred` and
+    `invalid_group_ids` refused, confirmed together with 1 membership updated and every role read
+    back through the WorkOS API; fails with the explained-group rule off: Leads listed, checked);
+    `DashboardContractTest`, `SupportViewerWritesTest`, `RoleMappingTest`, `ScimGroupsTest`,
+    `ImportTest`, `SyncTest`, `ScimIdMappingTest`, `ScimTokenCheckTest`, `MigrationUnitTest` with
+    it 36/0; admin UI `tsc -b` clean on the regenerated types. Full suite at P7.6c.
   - [ ] **P7.6b** The Migration → Directories page shows the inferred mappings and the count, and
     confirms them. Check: `tsc -b`, Vitest, `e2e/migration-directories.spec.ts` on the stack.
   - [ ] **P7.6c** The gate: full extension suite, the database matrix (changelog 20261221 has not
@@ -955,6 +970,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P7.6a 7d7600b: P7.6 split in three; group-to-role mappings inferred from imported memberships and confirmed on the tracker (D-123); TrackerCutoverTest 3/3, related 36/0, tsc clean.
 - 2026-12-18 P7.5b 323e749: live check of the migration's Directory Sync reads on WorkOS's three test directories 58/0 (stand-in and stub keys match); `migration.spec.ts` opens the rehearsal directory's tracker row (runs in P7.5c, owner).
 - 2026-12-18 P7.5a 0df7527: P7.5 split in three; the rehearsal's WorkOS stand-in (emulator + per-directory routes, SCIM endpoint, IdP control route), a SCIM directory in the seed, `run.mjs directories`; stand-in checked on its own; the run (P7.5c) needs approval to restart the stack, [owner] (needs-owner §19).
 
