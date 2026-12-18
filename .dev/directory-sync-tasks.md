@@ -50,9 +50,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `e2e/migration.spec.ts` to open its row on the real server. `migration.spec.ts` only passes inside
   `rehearse.sh` (a fresh env-m from `run.mjs prepare` and the stack started with
   `TWERKOS_MIGRATION_BASE_URL` at the emulator); on the stack as left it fails at "Connect a WorkOS
-  environment". The stack now runs P7.4a's jar with this UI (`bin/poc ui` in this run). The
-  directory Tokens tab still only generates. The changelog 20261221 has not run on the database
-  matrix: run it at the Phase 7 gate (P7.6).
+  environment". The directory Tokens tab still only generates.
 - P7.3c (D-121): `ScimIdMapping.running(realmId, orgId)` says whether a job is running on this
   node (the tracker's `mapping_running`). The stub's SCIM ids are `Env.scimId(map)`.
 - P7.2 (D-118): `verified` is `Directories.verified(component)`: the directory's
@@ -937,7 +935,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   - [owner] **P7.5c** Run `rehearse.sh` on the stack started with the stand-in as WorkOS
     (`needs-owner.md` §19: `TWERKOS_MIGRATION_BASE_URL=… bin/poc up` and stopping the earlier
     emulator need approval). Check: no failed step, `3-directories` included.
-- [ ] **P7.6** Phase 7 gate; `progress.md` entry.
+- [x] **P7.6** Phase 7 gate; `progress.md` entry.
   Split in three: plan §7.1's inferred group-to-role mappings were never built (P7.5a's note), so
   the gate waits for them.
   - [x] **P7.6a** Inferred group-to-role mappings (§7.1) on the server: `DirectoryRoles.infer`
@@ -971,12 +969,16 @@ Short facts a later run needs and the code does not say (newest first). Move any
     directories` now checks the seed's inferred Admins → admin and confirms it (memberships updated
     equal to the tracker's count, the group's role read back); parses, not run (P7.5c). No server
     change.
-  - [~] **P7.6c** The gate: full extension suite, the database matrix (changelog 20261221 has not
+  - [x] **P7.6c** The gate: full extension suite, the database matrix (changelog 20261221 has not
     run on it), `progress.md` Phase 7 entry, plan §11 Phase 7 done (P7.5c and P6.4's validator
     still the owner's).
     — Approach: `mvn install` in the background (it rebuilds the jar the stack mounts; no stack
     test running), then the database matrix, then `bin/poc ui` to put the gate's jar on the stack
     and the directory-ui e2e specs; `progress.md` entry, plan §11.
+    — 0ef23b4: full suite (`mvn install`) on b6a2a1b 268/0, first run, 20.2 minutes; database
+    matrix (Postgres, MySQL, MariaDB; changelogs 20261220 and 20261221) 6/0; on the restarted stack
+    e2e `directory-sync` and `migration-directories` 5/0, Node `directory-sync` 7/7 (evidence
+    refreshed); `progress.md` Phase 7 entry; plan §11 Phase 7 done but P7.5c.
 
 ## Phase 8: documentation (§11 Phase 8)
 
@@ -988,6 +990,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P7.6c 0ef23b4: Phase 7 gate; full suite 268/0; database matrix 6/0; stack on the gate's jar, e2e 5/0, Node directory-sync 7/7; progress.md entry, plan §11 Phase 7 done (P7.5c the owner's).
 - 2026-12-18 P7.6b 548df27: the Migration → Directories page lists the inferred group roles, the memberships count, and confirms the ticked ones; tsc clean, Vitest 42/0, e2e migration-directories 3/3 and directory-sync 2/2 on the stack; `run.mjs directories` confirms the rehearsal's mapping (runs at P7.5c).
 
 - 2026-12-18 P7.6a 7d7600b: P7.6 split in three; group-to-role mappings inferred from imported memberships and confirmed on the tracker (D-123); TrackerCutoverTest 3/3, related 36/0, tsc clean.
