@@ -4381,9 +4381,9 @@ components:
       description: >-
         The WorkOS directory object (fields in WorkOS's order) plus the admin UI's fields: the last
         SCIM request (written at most every five minutes), Phase Two's enabled switch, the
-        directory's SCIM base URLs (WorkOS's, then Phase Two's), Phase Two's other switches and the
-        directory's custom attribute overrides.
-      required: [object, id, organization_id, name, external_key, type, state, created_at, updated_at, last_request_at, enabled, scim_url, phasetwo_scim_url, email_as_username, link_idp, adopt_federated_users, manage_all_users, custom_attributes]
+        directory's SCIM base URLs (WorkOS's, then Phase Two's), Phase Two's other switches, the
+        directory's custom attribute overrides, and how many users and groups the WorkOS API lists.
+      required: [object, id, organization_id, name, external_key, type, state, created_at, updated_at, last_request_at, enabled, scim_url, phasetwo_scim_url, email_as_username, link_idp, adopt_federated_users, manage_all_users, custom_attributes, user_count, group_count]
       properties:
         object: { type: string, const: directory }
         id: { type: string }
@@ -4405,6 +4405,8 @@ components:
         custom_attributes:
           type: array
           items: { $ref: "#/components/schemas/CustomAttributeMapping" }
+        user_count: { type: integer, description: Directory users the WorkOS API lists (active and inactive) }
+        group_count: { type: integer }
     CustomAttributeMapping:
       type: object
       required: [name]

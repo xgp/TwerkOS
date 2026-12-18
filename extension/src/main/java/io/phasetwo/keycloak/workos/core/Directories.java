@@ -340,6 +340,18 @@ public final class Directories {
     j.put("adopt_federated_users", c.get(P2_ADOPT_FEDERATED_USERS, false));
     j.put("manage_all_users", c.get(P2_MANAGE_ALL_USERS, false));
     j.put("custom_attributes", customAttributes(c.get(CUSTOM_ATTRIBUTES)));
+    j.put(
+        "user_count",
+        ctx.em
+            .createQuery(
+                "select count(d) from WosDirectoryUserEntity d where d.realmId = :r and d.orgId = :o"
+                    + " and d.state in :s",
+                Long.class)
+            .setParameter("r", ctx.realm.getId())
+            .setParameter("o", o.getId())
+            .setParameter("s", List.of(DirectoryUsers.ACTIVE, DirectoryUsers.INACTIVE))
+            .getSingleResult());
+    j.put("group_count", new DirectoryGroups(ctx).count(o.getId(), null, null, null));
     return j;
   }
 

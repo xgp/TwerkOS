@@ -224,7 +224,8 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `dashboard.yaml` refuses a Support Viewer), `DashboardP2Test` (step 11), `DashboardDirectoriesTest` (a directory made in TwerkOS: Phase Two's
 settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions, isolation; the
   `PATCH` of name, type, switches and overrides, the users and groups lists with their filters and
-  cursors, one directory user with its groups and SCIM record, the confirmed delete; the
+  cursors, one directory user with its groups and SCIM record, the user and group counts of
+  the Features card, the confirmed delete; the
   environment's Directory Sync settings at work on a SCIM user),
   `DirectoryTokensTest` (generated once, WorkOS's format and suffix, `validating`, two at most,
   revoked, permissions, isolation). Directory Sync (`scim/`): `ScimRealmSetupTest` (the SCIM flag and `scim-managed` role of D-82), `ScimProviderOrderTest`

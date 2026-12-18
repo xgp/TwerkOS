@@ -700,6 +700,10 @@ P5.1 (D-104): the directory routes and the settings exist; their lists page as t
 (newest first, relative cursors), not with the WorkOS API's absolute cursors. Mapping changes
 apply to a directory user on the IdP's next write of it. The migration routes come with P7.4.
 
+P5.2a: the directory object of the dashboard also carries `user_count` (directory users the WorkOS
+API lists) and `group_count`, for the Features card. The card's "Invite IT admin" is the existing IT
+contact card until P5.4 adds `dsync` to setup links.
+
 ### 8.3 Admin Portal `dsync`
 
 - `Portal.SUPPORTED` gains `dsync`. `generate_link` and setup links accept it.

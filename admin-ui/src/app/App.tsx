@@ -39,6 +39,7 @@ import { EventPage, EventsPage } from "./pages/developer/EventsPages";
 import { WebhookPage, WebhooksPage } from "./pages/developer/WebhooksPages";
 import { AdminPortalPage, DomainsPage } from "./pages/developer/PortalDomainsPages";
 import { ConnectionPage } from "./pages/sso/ConnectionPage";
+import { DirectoryGroupsTab, DirectoryPage, DirectoryUserPage, DirectoryUsersTab } from "./pages/directories/DirectoryPage";
 import { AnalyticsPage } from "./pages/p2/AnalyticsPage";
 import { JwtTemplatePage } from "./pages/p2/JwtTemplatePage";
 import { EmailEventsPage } from "./pages/p2/EmailEventsPage";
@@ -115,6 +116,11 @@ export function App() {
             <Route path="migration/directories" element={<MigrationDirectoriesPage />} />
             <Route path="migration/cutover" element={<MigrationCutoverPage />} />
             <Route path="sso/connections/:connectionId" element={<ConnectionPage />} />
+            <Route path="directories/:directoryId" element={<DirectoryPage />}>
+              <Route index element={<DirectoryUsersTab />} />
+              <Route path="groups" element={<DirectoryGroupsTab />} />
+            </Route>
+            <Route path="directories/:directoryId/users/:directoryUserId" element={<DirectoryUserPage />} />
             {NAV.filter((n) => !BUILT.includes(n.path)).map((n) => (
               <Route key={n.path} path={`${n.path}/*`} element={<Placeholder item={n} />} />
             ))}

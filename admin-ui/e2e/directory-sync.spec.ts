@@ -1,0 +1,94 @@
+import { readFileSync } from "node:fs";
+import { expect, test } from "@playwright/test";
+import { openEnvironment, signIn, team } from "./team";
+// @ts-expect-error the stack's plain-JS admin helper (local stack only)
+import { kc } from "../../stack/setup/kc.mjs";
+
+// env-c serves plain HTTP on localhost, so the spec's own SCIM requests need no certificate.
+const stack = JSON.parse(readFileSync(new URL("../../local/stack.json", import.meta.url), "utf8"));
+const ENV = stack.envs["env-c"] as { origin: string };
+const D = "/admin/realms/env-c/workos/dashboard";
+
+async function scim(key: string, token: string, path: string, body: unknown) {
+  const r = await fetch(`${ENV.origin}/scim/v2.0/${key}/${path}`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/scim+json" },
+    body: JSON.stringify(body),
+  });
+  if (r.status !== 201) throw new Error(`SCIM ${path} -> ${r.status} ${await r.text()}`);
+  return r.json();
+}
+
+test("directory sync: set up from Features, users and groups, a directory user", async ({ page }) => {
+  test.setTimeout(120_000);
+  const t = Date.now().toString(36);
+  const org = await kc("POST", `${D}/organizations`, { name: `PW Dsync ${t}` });
+  try {
+    await signIn(page, team().members["dashboard-admin"]!);
+    const base = await openEnvironment(page, "env-c");
+    await page.goto(`${base}/organizations/${org.id}`);
+
+    // no directory yet: Set up makes one in TwerkOS and opens it
+    const card = page.locator("section").filter({ hasText: "Directory Sync" });
+    await expect(card).toContainText("Set up a SCIM directory");
+    await page.getByTestId("set-up-directory").click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByTestId("directory-type-select").selectOption("okta scim v2.0");
+    await dialog.getByRole("button", { name: "Create directory" }).click();
+    await expect(page.getByRole("heading", { name: `PW Dsync ${t}` })).toBeVisible();
+    await expect(page.getByTestId("directory-type")).toHaveText("Okta SCIM v2.0");
+    await expect(page.getByText("Unlinked")).toBeVisible();
+    await expect(page.getByTestId("table-empty")).toContainText("provisions them");
+    const dirId = page.url().split("/").pop()!;
+
+    // the IdP provisions two users and a group of one
+    const dir = await kc("GET", `${D}/directories/${dirId}`);
+    const { value: token } = await kc("POST", `${D}/directories/${dirId}/tokens`);
+    const user = (email: string, given: string) => ({
+      schemas: ["urn:ietf:params:scim:schemas:core:2.0:User"],
+      userName: email,
+      name: { givenName: given, familyName: "Tester" },
+      emails: [{ value: email, primary: true, type: "work" }],
+      active: true,
+    });
+    const ada = await scim(dir.external_key, token, "Users", user(`ada-${t}@example.com`, "Ada"));
+    await scim(dir.external_key, token, "Users", user(`bob-${t}@example.com`, "Bob"));
+    await scim(dir.external_key, token, "Groups", {
+      schemas: ["urn:ietf:params:scim:schemas:core:2.0:Group"],
+      displayName: "Engineering",
+      members: [{ value: ada.id }],
+    });
+
+    // Users tab: both, newest first, searchable
+    await page.reload();
+    await expect(page.getByText("Linked")).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Users · 2" })).toBeVisible();
+    await expect(page.getByTestId("table-row")).toHaveCount(2);
+    await expect(page.getByTestId("table-row").first()).toContainText("Bob Tester");
+    await page.getByPlaceholder("Search by name or email").fill("ada-");
+    await expect(page.getByTestId("table-row")).toHaveCount(1);
+
+    // Groups tab: the group and its member count, which opens the Users tab filtered to it
+    await page.getByRole("tab", { name: "Groups · 1" }).click();
+    await expect(page.getByTestId("table-row")).toContainText("Engineering");
+    await page.getByTestId("group-members").click();
+    await expect(page.getByTestId("group-filter")).toBeVisible();
+    await expect(page.getByTestId("table-row")).toHaveCount(1);
+    await expect(page.getByTestId("table-row")).toContainText("Ada Tester");
+
+    // a directory user: profile, groups, custom attributes, SCIM record, link to the user
+    await page.getByTestId("table-row").click();
+    await expect(page.getByRole("heading", { name: "Ada Tester" })).toBeVisible();
+    await expect(page.locator("section").filter({ hasText: "Groups" }).getByTestId("table-row")).toContainText("Engineering");
+    await expect(page.getByTestId("json-viewer").last()).toContainText(`ada-${t}@example.com`);
+    await expect(page.getByTestId("environment-user")).toHaveText(/^user_/);
+
+    // the Features card shows the counts
+    await page.goto(`${base}/organizations/${org.id}`);
+    await expect(page.getByTestId("directory-user-count")).toHaveText("2 users");
+    await expect(page.getByTestId("directory-group-count")).toHaveText("1 group");
+    await page.screenshot({ path: "test-results/dsync-features.png", fullPage: true });
+  } finally {
+    await kc("DELETE", `${D}/organizations/${org.id}`, { confirm: "DELETE ORGANIZATION" }, { ok: [204, 404] });
+  }
+});

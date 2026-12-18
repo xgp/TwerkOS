@@ -233,6 +233,8 @@ class DashboardDirectoriesTest extends AbstractDashboardTest {
     assertThat(d.get("adopt_federated_users"), is(true));
     assertThat(d.get("manage_all_users"), is(false));
     assertThat(d.get("custom_attributes"), is(List.of()));
+    assertThat(d.get("user_count"), is(0));
+    assertThat(d.get("group_count"), is(0));
 
     // a switch alone leaves updated_at; name, type, switches and overrides change
     Map<String, Object> same =
@@ -384,6 +386,10 @@ class DashboardDirectoriesTest extends AbstractDashboardTest {
                 200)),
         is(List.of()));
     assertThat(emails(users(admin, env, base, "group", opsId)), is(List.of(alice)));
+    // the Features card's counts
+    Map<String, Object> counted = read(dashboard(admin, env.realm(), base).get(), 200);
+    assertThat(counted.get("user_count"), is(2));
+    assertThat(counted.get("group_count"), is(1));
 
     // one directory user: the WorkOS fields, its user, SCIM id, groups and the IdP's record
     Map<String, Object> one =
@@ -416,6 +422,7 @@ class DashboardDirectoriesTest extends AbstractDashboardTest {
         emails(data(read(dashboard(admin, env.realm(), base + "/users").get(), 200))),
         is(List.of(alice)));
     dashboard(admin, env.realm(), base + "/users/" + bobId).get().then().statusCode(404);
+    assertThat(read(dashboard(admin, env.realm(), base).get(), 200).get("user_count"), is(1));
 
     // delete: confirmed only; then the directory, its users and groups are gone, the member stays
     dashboard(admin, env.realm(), base).body(Map.of()).delete().then().statusCode(400);
