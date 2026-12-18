@@ -5,6 +5,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 
 import pytest
 from workos import _errors as errors
@@ -235,8 +236,8 @@ def _scim(env, d, method, path, body=None):
     return _http(method, f"{env['origin']}/scim/v2.0/{d['external_key']}/{path}", body, headers)
 
 
-def _scim_user(email):
-    return {"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"], "userName": email, "externalId": f"ext-{email}",
+def _scim_user(email, external_id):
+    return {"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"], "userName": email, "externalId": external_id,
             "name": {"givenName": "Pia", "familyName": "Sync"}, "emails": [{"value": email, "primary": True, "type": "work"}], "active": True}
 
 
@@ -271,9 +272,11 @@ def dsync(env, workos):
     d = _dashboard(env, "POST", f"/organizations/{org.id}/directory", {"name": f"Py dsync {t}", "type": "azure scim v2.0"})
     d["token"] = _dashboard(env, "POST", f"/directories/{d['id']}/tokens")["value"]
     emails = [f"pyds-{x}-{t}@example.test" for x in "abc"]
+    # an Azure SCIM v2.0 directory takes only Entra object IDs (GUIDs) as a user's externalId
+    ext = {e: str(uuid.uuid4()) for e in emails}
     scim_ids = {}
     for e in emails:
-        status, body = _scim(env, d, "POST", "Users", _scim_user(e))
+        status, body = _scim(env, d, "POST", "Users", _scim_user(e, ext[e]))
         assert status == 201, body
         scim_ids[e] = body["id"]
         time.sleep(0.005)
@@ -282,7 +285,7 @@ def dsync(env, workos):
     time.sleep(0.005)
     status, g2 = _scim(env, d, "POST", "Groups", _scim_group(f"Py ops {t}", f"pyops-{t}", [scim_ids[emails[1]]]))
     assert status == 201, g2
-    ctx = {"t": t, "org": org, "domain": domain, "d": d, "emails": emails, "scim_ids": scim_ids}
+    ctx = {"t": t, "org": org, "domain": domain, "d": d, "emails": emails, "ext": ext, "scim_ids": scim_ids}
     yield ctx
     if not ctx.get("deleted"):
         workos.directory_sync.delete_directory(d["id"])
@@ -323,10 +326,10 @@ def test_k3_directory_sync_users_and_groups(workos, dsync, evidence):
     by = {u.email: u for u in users}
     ua = by[ea]
     assert ua.id.startswith("directory_user_") and ua.directory_id == d["id"] and ua.organization_id == dsync["org"].id
-    assert ua.idp_id == f"ext-{ea}" and ua.first_name == "Pia" and ua.last_name == "Sync" and ua.state == "active" and ua.custom_attributes == {}
+    assert ua.idp_id == dsync["ext"][ea] and ua.first_name == "Pia" and ua.last_name == "Sync" and ua.state == "active" and ua.custom_attributes == {}
     assert ds.get_directory_user(d["id"], ua.id).to_dict() == ua.to_dict()
     assert _ids(_one_per_page(lambda **o: ds.list_directory_users(d["id"], **o))) == _ids(users)
-    assert _ids(ds.list_directory_users(d["id"], idp_id=f"ext-{eb}").data) == [by[eb].id]
+    assert _ids(ds.list_directory_users(d["id"], idp_id=dsync["ext"][eb]).data) == [by[eb].id]
     assert _ids(ds.list_directory_users(d["id"], email=ec.upper()).data) == [by[ec].id]
     groups = ds.list_directory_groups(d["id"]).data
     assert [g.name for g in groups] == [f"Py ops {t}", f"Py eng {t}"]

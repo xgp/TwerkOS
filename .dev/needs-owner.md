@@ -417,3 +417,11 @@ delete or fill roles such as `admin`.
   does it also emit `dsync.user.updated`. [Defaults taken in D-99: (1) left to the API until the
   first mapping; (2) accepted, then overwritten at the next recomputation; (3) at once, with
   `organization_membership.updated` only.]
+- **Run the Python SDK suite once** (P4.4b, 2026-12-18). The unattended runs cannot start Python:
+  `bin/poc python` and every direct `pytest` call need approval. With the stack up (`bin/poc up &&
+  bin/poc setup`), run `bin/poc python` once and commit what it writes under
+  `conformance/evidence/python/` (or hand the failures to the next run). The three
+  `test_k3_directory_sync_*` cases were checked without Python: every request they make, with the
+  SDK's parameters, was replayed against env-c in Node (52/52), and the SDK's models, errors and
+  paging were read against them. [Default taken: P4.4b is `[owner]` and the loop goes on with the
+  Node evidence (P4.4c) and P4.5; P4.6's gate lists the Python run as not done until this is.]
