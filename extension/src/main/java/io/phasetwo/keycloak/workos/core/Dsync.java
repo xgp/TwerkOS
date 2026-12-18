@@ -1,5 +1,6 @@
 package io.phasetwo.keycloak.workos.core;
 
+import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryGroupEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import io.phasetwo.keycloak.workos.util.Json;
 import io.phasetwo.service.model.OrganizationModel;
@@ -14,8 +15,8 @@ import org.keycloak.component.ComponentModel;
 import org.keycloak.models.UserModel;
 
 /**
- * Directory Sync's events (plan §5.7): {@code dsync.activated}, {@code dsync.user.*} and {@code
- * dsync.token.*}, built with the WorkOS API's field order (§6) and emitted through {@link
+ * Directory Sync's events (plan §5.7): {@code dsync.activated}, {@code dsync.user.*}, {@code
+ * dsync.group.*} and {@code dsync.token.*}, built with the WorkOS API's field order (§6) and emitted through {@link
  * Events#emit} in the caller's transaction, so a SCIM write that fails emits nothing. Payloads are
  * the ones WorkOS sent in Phase 0.2 and 0.8 ({@code .dev/captures/dsync/}).
  */
@@ -24,6 +25,11 @@ public final class Dsync {
   public static final String USER_CREATED = "dsync.user.created";
   public static final String USER_UPDATED = "dsync.user.updated";
   public static final String USER_DELETED = "dsync.user.deleted";
+  public static final String GROUP_CREATED = "dsync.group.created";
+  public static final String GROUP_UPDATED = "dsync.group.updated";
+  public static final String GROUP_DELETED = "dsync.group.deleted";
+  public static final String GROUP_USER_ADDED = "dsync.group.user_added";
+  public static final String GROUP_USER_REMOVED = "dsync.group.user_removed";
   public static final String TOKEN_CREATED = "dsync.token.created";
   public static final String TOKEN_REVOKED = "dsync.token.revoked";
 
@@ -148,7 +154,10 @@ public final class Dsync {
     boolean shown = visible(after);
     Events events = new Events(ctx);
     if (before == null) {
-      if (shown) events.emit(USER_CREATED, userJson(after), orgId, null);
+      if (shown) {
+        events.emit(USER_CREATED, userJson(after), orgId, null);
+        rejoined(orgId, after);
+      }
       return;
     }
     if (!shown || !before.id().equals(after.getId())) {
@@ -158,7 +167,10 @@ public final class Dsync {
               : new LinkedHashMap<>(before.json());
       gone.put("state", before.json().get("state"));
       events.emit(USER_DELETED, gone, orgId, null);
-      if (shown) events.emit(USER_CREATED, userJson(after), orgId, null);
+      if (shown) {
+        events.emit(USER_CREATED, userJson(after), orgId, null);
+        rejoined(orgId, after);
+      }
       return;
     }
     Map<String, Object> now = userJson(after);
@@ -166,6 +178,93 @@ public final class Dsync {
     if (previous.isEmpty() && Objects.equals(before.raw(), after.getRaw())) return;
     now.put("previous_attributes", previous);
     events.emit(USER_UPDATED, now, orgId, null);
+  }
+
+  // directory groups
+
+  /**
+   * A directory group as the WorkOS API shows it (plan §6): {@code object, id, idp_id, directory_id,
+   * organization_id, name, created_at, updated_at, raw_attributes}. {@code raw_attributes} is the
+   * IdP's view ({@code RAW}) only when {@code raw} is true: WorkOS sends it in {@code
+   * dsync.group.created} and {@code deleted}, and {@code {}} everywhere else (D-100).
+   */
+  public Map<String, Object> groupJson(WosDirectoryGroupEntity g, boolean raw) {
+    OrganizationModel o = new Directory(ctx).orgs().getOrganizationById(ctx.realm, g.getOrgId());
+    Map<String, Object> out = new LinkedHashMap<>();
+    out.put("object", "directory_group");
+    out.put("id", g.getId());
+    out.put("idp_id", g.getIdpId());
+    out.put("directory_id", g.getDirectoryId());
+    out.put("organization_id", o == null ? null : new Directory(ctx).orgId(o));
+    out.put("name", g.getName());
+    out.put("created_at", Json.iso(g.getCreatedAt()));
+    out.put("updated_at", Json.iso(g.getUpdatedAt()));
+    out.put(
+        "raw_attributes",
+        raw && g.getRaw() != null ? Json.read(g.getRaw()) : new LinkedHashMap<>());
+    return out;
+  }
+
+  /** {@code dsync.group.created}, with the IdP's view in {@code raw_attributes}. */
+  public void groupCreated(String orgId, WosDirectoryGroupEntity g) {
+    new Events(ctx).emit(GROUP_CREATED, groupJson(g, true), orgId, null);
+  }
+
+  /**
+   * {@code dsync.group.deleted}, before the group's rows go: the group with its {@code
+   * raw_attributes} and {@code updated_at} the time of the delete, as WorkOS sends it. Its members
+   * get no {@code dsync.group.user_removed} (D-100).
+   */
+  public void groupDeleted(String orgId, WosDirectoryGroupEntity g) {
+    Map<String, Object> data = groupJson(g, true);
+    data.put("updated_at", Json.iso(Math.max(ctx.now(), g.getUpdatedAt())));
+    new Events(ctx).emit(GROUP_DELETED, data, orgId, null);
+  }
+
+  /** A directory group before a SCIM write: its API JSON and its {@code RAW}. */
+  public record GroupBefore(Map<String, Object> json, String raw) {}
+
+  public GroupBefore before(WosDirectoryGroupEntity g) {
+    return new GroupBefore(groupJson(g, false), g.getRaw());
+  }
+
+  /**
+   * After a SCIM write of a group's attributes, {@code dsync.group.updated} with {@code
+   * previous_attributes} when a field or the IdP's view changed (WorkOS sends {@code {}} for an
+   * {@code externalId} change, which shows in no field); nothing for a write that changed nothing.
+   */
+  public void reportGroup(String orgId, GroupBefore before, WosDirectoryGroupEntity after) {
+    Map<String, Object> now = groupJson(after, false);
+    Map<String, Object> previous = previousAttributes(before.json(), now);
+    if (previous.isEmpty() && Objects.equals(before.raw(), after.getRaw())) return;
+    now.put("previous_attributes", previous);
+    new Events(ctx).emit(GROUP_UPDATED, now, orgId, null);
+  }
+
+  /**
+   * {@code dsync.group.user_added} or {@code user_removed}: {@code {user, group, directory_id}},
+   * the user and group as the API shows them now, the group without {@code raw_attributes}. Nothing
+   * for a directory user the API does not show (deactivated with {@code delete}).
+   */
+  public void member(
+      String name, String orgId, WosDirectoryGroupEntity g, WosDirectoryUserEntity u) {
+    if (!visible(u)) return;
+    Map<String, Object> data = new LinkedHashMap<>();
+    data.put("user", userJson(u));
+    data.put("group", groupJson(g, false));
+    data.put("directory_id", g.getDirectoryId());
+    new Events(ctx).emit(name, data, orgId, null);
+  }
+
+  /**
+   * {@code dsync.group.user_added} for every group a directory user the API now shows is in: a
+   * reactivated user has a new id and keeps its groups, and WorkOS announces each again after
+   * {@code dsync.user.created} (D-100).
+   */
+  private void rejoined(String orgId, WosDirectoryUserEntity u) {
+    for (WosDirectoryGroupEntity g : new DirectoryGroups(ctx).groupsOf(u)) {
+      member(GROUP_USER_ADDED, orgId, g, u);
+    }
   }
 
   /**

@@ -67,13 +67,15 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   their custom attribute mappings; states and transitions, `dsync-inactive-users`, D-94),
   `DirectoryGroups` (the rows of `WOS_DIRECTORY_GROUP` and `_MEMBER`: ids, `IDP_ID` from
   `externalId` or the name, the `externalId` uniqueness of D-98, members that move with a
-  reactivated directory user and leave with a deleted one; the admin UI's group list),
+  reactivated directory user and leave with a deleted one; `IDP_ID` kept through a rename, D-100;
+  the admin UI's group list),
   `DirectoryRoles` (roles from group-to-role mappings: the resolver, and recomputation of
   directory-managed memberships once the directory maps a group, D-99), `DirectoryUserFields` (pure: a directory user's WorkOS fields
   and `custom_attributes` from `RAW`, the `dsync-custom-attributes` mappings, D-92), `Dsync`
   (Directory Sync's events: `dsync.activated`, `dsync.user.*` with `previous_attributes`, one per
-  SCIM write by what the API shows, `dsync.token.*` on the Events API only; the directory user's API
-  JSON, D-96)),
+  SCIM write by what the API shows, `dsync.group.*` one per real change, emitted by `ScimGroups`,
+  `dsync.token.*` on the Events API only; the directory user's and group's API JSON, D-96,
+  D-100)),
   plus `Keyset` (cursor pagination), `Background` (after-commit jobs), `Emails`, `Reconcile`,
   `Cleanup`, `Purge`.
 - `core/migration/` — migration from WorkOS (`.dev/migration-implementation-plan.md`, D-69 onward):
@@ -110,7 +112,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   only, D-89; records each authenticated request and successful write on the directory through
   `core/Directories`; the metadata endpoints still Phase Two's), `ScimGroups` (the six group
   methods from TwerkOS's directory groups, not Phase Two's organization roles: D-1; WorkOS's rules
-  from a live probe, PATCH through `ScimPatch` on `RAW` plus `members`, D-98), `WorkOSScimResource` (WorkOS's
+  from a live probe, PATCH through `ScimPatch` on `RAW` plus `members`, D-98; its `dsync.group.*`
+  events through `core/Dsync`, D-100), `WorkOSScimResource` (WorkOS's
   `/scim/v2.0/{segment}/…`, mounted by `WorkOSRoot#scim`, calling Metatavu's `ScimResources`; D-84;
   group bodies read as JSON and kept for `ScimGroups`, since Metatavu's `Group` drops `externalId`),
   `ScimIds` (every user response names the directory user's `scim_user_…` id, with `meta` rebuilt
@@ -239,7 +242,10 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   `created` event, 422 `organization_membership_directory_managed` on delete, an API-made membership
   unchanged; D-95), `DsyncPayloadsTest` (`dsync.token.*`, `dsync.activated` once and first,
   `dsync.user.*` through create, PATCH, deactivation, reactivation, `keep` and `DELETE`, field order
-  and `previous_attributes`, a refused write emitting nothing; D-96). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
+  and `previous_attributes`, a refused write emitting nothing; D-96; `dsync.group.*` as WorkOS's
+  live probe showed: one per real change, field order, `raw_attributes` only on created and
+  deleted, no removals for a member deactivated or deleted or a group deleted, `user_added` again
+  after a reactivation, `idp_id` kept through an Okta rename, activation first; D-100). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
   the login theme (`../login-theme/dist_keycloak`), and selects the stack's email providers. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.

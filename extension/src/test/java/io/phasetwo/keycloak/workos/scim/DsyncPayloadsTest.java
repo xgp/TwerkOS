@@ -24,7 +24,9 @@ import org.junit.jupiter.api.Test;
  * token made and revoked, {@code dsync.activated} once, before the first user's event, on the first
  * write; {@code dsync.user.created}, {@code updated} with {@code previous_attributes}, and {@code
  * deleted} with the user as it was, following the directory user's states of D-94. A refused write
- * emits nothing.
+ * emits nothing. {@code dsync.group.*} as WorkOS sent them in a live probe ({@code
+ * captures/dsync/workos-group-events.json}, D-100): one event per real change, none for members of
+ * a group deleted or a user deactivated or deleted, {@code user_added} again after a reactivation.
  */
 class DsyncPayloadsTest extends AbstractDashboardTest {
   record Dir(Env env, String orgId, String id, String key, String token, String domain) {}
@@ -50,6 +52,26 @@ class DsyncPayloadsTest extends AbstractDashboardTest {
           "updated_at",
           "roles",
           "role");
+
+  static final List<String> DIRECTORY_GROUP_KEYS =
+      List.of(
+          "object",
+          "id",
+          "idp_id",
+          "directory_id",
+          "organization_id",
+          "name",
+          "created_at",
+          "updated_at",
+          "raw_attributes");
+
+  static final String[] GROUP_EVENTS = {
+    "dsync.group.created",
+    "dsync.group.updated",
+    "dsync.group.deleted",
+    "dsync.group.user_added",
+    "dsync.group.user_removed"
+  };
 
   static final String ENTERPRISE = "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User";
 
@@ -174,9 +196,161 @@ class DsyncPayloadsTest extends AbstractDashboardTest {
         is(
             List.of(
                 "dsync.activated",
+                "dsync.group.created",
+                "dsync.group.deleted",
+                "dsync.group.updated",
+                "dsync.group.user_added",
+                "dsync.group.user_removed",
                 "dsync.user.created",
                 "dsync.user.deleted",
                 "dsync.user.updated")));
+  }
+
+  @Test
+  void aGroupAsTheFirstWriteActivatesTheDirectoryFirst() {
+    Dir d = directory("generic scim v2.0");
+    createGroup(d, "First", "grp-first", List.of());
+    assertThat(
+        names(events(d, "dsync.activated", "dsync.group.created")),
+        contains("dsync.activated", "dsync.group.created"));
+  }
+
+  @Test
+  void groupWritesEmitOneEventPerChange() {
+    Dir d = directory("generic scim v2.0");
+    String a = create(d, "ga@example.com", "ext-ga");
+    String b = create(d, "gb@example.com", "ext-gb");
+    String c = create(d, "gc@example.com", "ext-gc");
+    String aId = userId(d, "ext-ga");
+
+    // created with a member: created, then user_added
+    String g = createGroup(d, "Eng", "grp-eng", List.of(a));
+    List<Map<String, Object>> first = events(d, GROUP_EVENTS);
+    assertThat(names(first), contains("dsync.group.created", "dsync.group.user_added"));
+    Map<String, Object> created = dataOf(first.get(0));
+    assertThat(new ArrayList<>(created.keySet()), is(DIRECTORY_GROUP_KEYS));
+    assertThat(created.get("object"), is("directory_group"));
+    assertThat((String) created.get("id"), startsWith("directory_group_"));
+    assertThat(created.get("idp_id"), is("grp-eng"));
+    assertThat(created.get("directory_id"), is(d.id()));
+    assertThat((String) created.get("organization_id"), startsWith("org_"));
+    assertThat(created.get("name"), is("Eng"));
+    assertThat(
+        created.get("raw_attributes"),
+        is(
+            Map.of(
+                "schemas",
+                List.of("urn:ietf:params:scim:schemas:core:2.0:Group"),
+                "externalId",
+                "grp-eng",
+                "displayName",
+                "Eng")));
+    String groupId = (String) created.get("id");
+    Map<String, Object> added = dataOf(first.get(1));
+    assertThat(new ArrayList<>(added.keySet()), is(List.of("user", "group", "directory_id")));
+    assertThat(added.get("directory_id"), is(d.id()));
+    Map<?, ?> addedUser = (Map<?, ?>) added.get("user");
+    assertThat(new ArrayList<>(addedUser.keySet()), is(DIRECTORY_USER_KEYS));
+    assertThat(addedUser.get("id"), is(aId));
+    Map<?, ?> addedGroup = (Map<?, ?>) added.get("group");
+    assertThat(new ArrayList<>(addedGroup.keySet()), is(DIRECTORY_GROUP_KEYS));
+    assertThat(addedGroup.get("id"), is(groupId));
+    assertThat(addedGroup.get("raw_attributes"), is(Map.of()));
+
+    // a member added, added again, removed, removed again: an event only when it changed
+    patchGroup(d, g, op("add", "members", List.of(Map.of("value", b))));
+    patchGroup(d, g, op("add", "members", List.of(Map.of("value", b))));
+    patchGroup(d, g, op("remove", "members[value eq \"" + b + "\"]", null));
+    patchGroup(d, g, op("remove", "members[value eq \"" + b + "\"]", null));
+    assertThat(data(d, "dsync.group.user_added"), hasSize(2));
+    List<Map<String, Object>> removed = data(d, "dsync.group.user_removed");
+    assertThat(removed, hasSize(1));
+    assertThat(member(removed.get(0)), is(userId(d, "ext-gb")));
+
+    // renamed, then renamed to the same name: one update, idp_id kept
+    patchGroup(d, g, op("replace", "displayName", "Platform"));
+    patchGroup(d, g, op("replace", "displayName", "Platform"));
+    List<Map<String, Object>> updated = data(d, "dsync.group.updated");
+    assertThat(updated, hasSize(1));
+    List<String> keys = new ArrayList<>(DIRECTORY_GROUP_KEYS);
+    keys.add("previous_attributes");
+    assertThat(new ArrayList<>(updated.get(0).keySet()), is(keys));
+    assertThat(updated.get(0).get("name"), is("Platform"));
+    assertThat(updated.get(0).get("idp_id"), is("grp-eng"));
+    assertThat(updated.get(0).get("raw_attributes"), is(Map.of()));
+    assertThat(updated.get(0).get("previous_attributes"), is(Map.of("name", "Eng")));
+
+    // a PUT that changes only the members: no update, the member changes
+    putGroup(d, g, "Platform", "grp-eng", List.of(a, c));
+    putGroup(d, g, "Platform", "grp-eng", List.of(c));
+    assertThat(data(d, "dsync.group.updated"), hasSize(1));
+    List<Map<String, Object>> addedAll = data(d, "dsync.group.user_added");
+    assertThat(addedAll, hasSize(3));
+    assertThat(member(addedAll.get(2)), is(userId(d, "ext-gc")));
+    removed = data(d, "dsync.group.user_removed");
+    assertThat(removed, hasSize(2));
+    assertThat(member(removed.get(1)), is(aId));
+
+    // deleted with a member: deleted with its raw_attributes, nothing for the member
+    scim(d, "Groups/" + g).delete().then().statusCode(204);
+    List<Map<String, Object>> deleted = data(d, "dsync.group.deleted");
+    assertThat(deleted, hasSize(1));
+    assertThat(new ArrayList<>(deleted.get(0).keySet()), is(DIRECTORY_GROUP_KEYS));
+    assertThat(deleted.get(0).get("id"), is(groupId));
+    assertThat(deleted.get(0).get("name"), is("Platform"));
+    assertThat(
+        ((Map<?, ?>) deleted.get(0).get("raw_attributes")).get("displayName"), is("Platform"));
+    assertThat(data(d, "dsync.group.user_removed"), hasSize(2));
+
+    // a refused group write emits nothing
+    createGroup(d, "Other", "grp-other", List.of());
+    Response conflict = scim(d, "Groups").body(group("Conflict", "grp-other", List.of())).post();
+    assertThat(conflict.asString(), conflict.statusCode(), is(409));
+    assertThat(data(d, "dsync.group.created"), hasSize(2));
+  }
+
+  @Test
+  void anOktaRenameKeepsTheIdpId() {
+    Dir d = directory("okta scim v2.0");
+    String g = createGroup(d, "Okta Eng", null, List.of());
+    patchGroup(d, g, op("replace", null, Map.of("id", g, "displayName", "Okta Platform")));
+    List<Map<String, Object>> updated = data(d, "dsync.group.updated");
+    assertThat(updated, hasSize(1));
+    assertThat(updated.get(0).get("name"), is("Okta Platform"));
+    assertThat(updated.get(0).get("idp_id"), is("Okta Eng"));
+    assertThat(updated.get(0).get("previous_attributes"), is(Map.of("name", "Okta Eng")));
+  }
+
+  @Test
+  void aMembersLifecycleSendsNoRemovals() {
+    Dir d = directory("generic scim v2.0");
+    String a = create(d, "la@example.com", "ext-la");
+    String first = userId(d, "ext-la");
+    String g = createGroup(d, "Ops", "grp-ops", List.of(a));
+    assertThat(data(d, "dsync.group.user_added"), hasSize(1));
+
+    // deactivated: the user is deleted; it does not leave the group
+    patch(d, a, op("replace", null, Map.of("active", false)));
+    assertThat(data(d, "dsync.user.deleted"), hasSize(1));
+    assertThat(data(d, "dsync.group.user_removed"), is(empty()));
+
+    // reactivated: a new directory user, created, then added to the group again
+    patch(d, a, op("replace", "active", true));
+    List<Map<String, Object>> after =
+        events(d, "dsync.user.created", "dsync.group.user_added").stream()
+            .skip(2) // the first create and the first add
+            .toList();
+    assertThat(names(after), contains("dsync.user.created", "dsync.group.user_added"));
+    String second = (String) dataOf(after.get(0)).get("id");
+    assertThat(second, not(first));
+    assertThat(member(dataOf(after.get(1))), is(second));
+
+    // deleted by the IdP: deleted, no removal; nor when the group goes
+    scim(d, "Users/" + a).delete().then().statusCode(204);
+    assertThat(data(d, "dsync.user.deleted"), hasSize(2));
+    scim(d, "Groups/" + g).delete().then().statusCode(204);
+    assertThat(data(d, "dsync.group.deleted"), hasSize(1));
+    assertThat(data(d, "dsync.group.user_removed"), is(empty()));
   }
 
   @Test
@@ -337,6 +511,58 @@ class DsyncPayloadsTest extends AbstractDashboardTest {
     return (String) read(scim(d, "Users").body(body).post(), 201).get("id");
   }
 
+  /** Creates a group; returns its SCIM id. */
+  private String createGroup(Dir d, String name, String externalId, List<String> members) {
+    return (String)
+        read(scim(d, "Groups").body(group(name, externalId, members)).post(), 201).get("id");
+  }
+
+  private void putGroup(
+      Dir d, String scimId, String name, String externalId, List<String> members) {
+    Response r = scim(d, "Groups/" + scimId).body(group(name, externalId, members)).put();
+    assertThat(r.asString(), r.statusCode(), is(200));
+  }
+
+  private void patchGroup(Dir d, String scimId, Map<String, Object> op) {
+    Response r =
+        scim(d, "Groups/" + scimId)
+            .body(
+                Map.of(
+                    "schemas",
+                    List.of("urn:ietf:params:scim:api:messages:2.0:PatchOp"),
+                    "Operations",
+                    List.of(op)))
+            .patch();
+    assertThat(r.asString(), r.statusCode(), is(204));
+  }
+
+  private static Map<String, Object> group(String name, String externalId, List<String> members) {
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("schemas", List.of("urn:ietf:params:scim:schemas:core:2.0:Group"));
+    if (externalId != null) body.put("externalId", externalId);
+    body.put("displayName", name);
+    body.put("members", members.stream().map(m -> Map.of("value", m)).toList());
+    return body;
+  }
+
+  /** The {@code directory_user_…} id of the newest directory user with this {@code idp_id}. */
+  private String userId(Dir d, String idpId) {
+    List<Map<String, Object>> created = data(d, "dsync.user.created");
+    for (int i = created.size() - 1; i >= 0; i--) {
+      if (idpId.equals(created.get(i).get("idp_id"))) return (String) created.get(i).get("id");
+    }
+    throw new AssertionError("no dsync.user.created for " + idpId);
+  }
+
+  /** The user's id in the data of a {@code dsync.group.user_added} or {@code user_removed}. */
+  private static Object member(Map<String, Object> data) {
+    return ((Map<?, ?>) data.get("user")).get("id");
+  }
+
+  private static List<Object> names(List<Map<String, Object>> events) {
+    return events.stream().map(e -> e.get("event")).toList();
+  }
+
   private void patch(Dir d, String scimId, Map<String, Object> op) {
     Response r =
         scim(d, "Users/" + scimId)
@@ -394,7 +620,7 @@ class DsyncPayloadsTest extends AbstractDashboardTest {
     Map<String, Object> m = new LinkedHashMap<>();
     m.put("op", op);
     if (path != null) m.put("path", path);
-    m.put("value", value);
+    if (value != null) m.put("value", value);
     return m;
   }
 

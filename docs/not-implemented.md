@@ -97,7 +97,7 @@ fire:
 - `organization_domain.verification_failed` (D-38)
 
 Not produced at all: the failure events for SSO, OAuth, passkey, MFA and email verification
-(`authentication.sso_failed` and the like), Directory Sync's `dsync.deleted` and `dsync.group.*`
+(`authentication.sso_failed` and the like), Directory Sync's `dsync.deleted`
 (under construction), and every event of a product in §1 (`api_key.*`, `flag.*`, `group.*`, `vault.*`, `waitlist_user.*` and others). The events that are
 produced are listed in [supported-operations.md](supported-operations.md#events-and-webhooks).
 

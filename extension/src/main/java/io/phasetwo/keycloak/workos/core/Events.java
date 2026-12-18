@@ -69,6 +69,11 @@ public final class Events {
           Dsync.USER_CREATED,
           Dsync.USER_UPDATED,
           Dsync.USER_DELETED,
+          Dsync.GROUP_CREATED,
+          Dsync.GROUP_UPDATED,
+          Dsync.GROUP_DELETED,
+          Dsync.GROUP_USER_ADDED,
+          Dsync.GROUP_USER_REMOVED,
           Dsync.TOKEN_CREATED,
           Dsync.TOKEN_REVOKED);
 

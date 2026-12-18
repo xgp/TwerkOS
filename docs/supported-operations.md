@@ -148,7 +148,8 @@ Events produced: `user.created/updated/deleted`, `organization.created/updated/d
 `authentication.password_succeeded/_failed`, `authentication.magic_auth_succeeded/_failed`,
 `authentication.sso_succeeded`, `authentication.oauth_succeeded`, `authentication.passkey_succeeded`,
 `connection.deleted`, and from Directory Sync's SCIM writes `dsync.activated` and
-`dsync.user.created/updated/deleted`, plus `dsync.token.created/revoked` on the Events API only (not
+`dsync.user.created/updated/deleted`, `dsync.group.created/updated/deleted` and
+`dsync.group.user_added/user_removed`, plus `dsync.token.created/revoked` on the Events API only (not
 on webhooks, as WorkOS).
 
 Sealed sessions (`loadSealedSession`, `authenticate`, `refresh`, `getLogoutUrl`, and

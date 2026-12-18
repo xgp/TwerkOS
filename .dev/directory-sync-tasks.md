@@ -21,6 +21,13 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P3.4 (D-100): `ScimGroups` emits `dsync.group.*` through `Dsync` (`groupCreated`, `reportGroup`,
+  `groupDeleted`, `member`); `Dsync.reportUser` emits `user_added` for each group of a user it
+  reports `created` (a reactivation keeps its groups). `Dsync.groupJson(g, raw)` is the group's API
+  JSON in §6 order for P4.2. A group's `IDP_ID` without an `externalId` no longer follows a rename;
+  P4.2's REST group should show it as is. `probe-dsync-group-events.mjs` reads WorkOS's Events API
+  after each step (events lag by seconds; it waits 10 s). P4.1's directory delete sends no group
+  events (§5.5).
 - P3.3 (D-99): `core/DirectoryRoles` recomputes roles; `ScimGroups.setMembers` now returns
   `Changes(added, removed)` (only real changes), which P3.4's `dsync.group.user_added/removed` can
   use; `ScimGroups.delete` reads a mapped group's members before deleting it. A role change emits
@@ -30,10 +37,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   changes do not recompute on their own (D-99).
 - P3.2 (D-98): `scim/ScimGroups` serves the six group methods from `core/DirectoryGroups`; WorkOS's
   rules came from `stack/scripts/workos-live/probe-dsync-groups.mjs` (rerun it to check more).
-  P3.4's events hook into `ScimGroups.create`/`update`/`patch`/`delete` and `setMembers` (a PATCH
-  that fails writes nothing, so events after the checks are safe). `DirectoryUsers.remove` drops a deleted user's member rows
-  and `replace` moves them to a reactivated user's new id: P3.4 decides whether those emit
-  `dsync.group.user_removed`/`user_added` (not probed on WorkOS). Okta's user PUT echoes a
+  Okta's user PUT echoes a
   `groups` attribute WorkOS's user responses carry; TwerkOS's user responses have none yet (P6.1).
   On Phase Two's URL a group's `externalId` is lost (Metatavu's `Group`); IdPs use WorkOS's URL.
 - P3.1, database matrix: `AbstractDbCompatibilityTest.migrationTablesWork` failed on all three
@@ -45,9 +49,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   resolved: a run that can make a baseline worktree (needed approval here) should run the matrix
   on `f670aa2` to confirm, and fix the harness if it fails there too.
 - P2.9 (D-96): `core/Dsync` has the directory user's API JSON (`userJson`, §6 order) for P4, and
-  `reportUser(orgId, before, after)` decides the one user event of a write; P3.4's group events
-  should follow the same snapshot-and-compare way (`dsync.group.updated` also has
-  `previous_attributes`: `Dsync.previousAttributes` works on any JSON). `roles`/`role` in the
+  `reportUser(orgId, before, after)` decides the one user event of a write. `roles`/`role` in the
   payload are the membership's, which P3.3's mappings now set. Token events never reach webhooks
   (`Events.EVENTS_API_ONLY`). Event ids are monotonic (`Ids.monotonicId`); other ids are not.
   P4.1's `dsync.deleted` has no webhook sample yet: add one to `workos/webhook-samples.json` with

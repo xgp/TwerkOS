@@ -407,7 +407,8 @@ Tables `WOS_DIRECTORY_GROUP` (`ID` = `directory_group_…`, `SCIM_ID` = `scim_gr
   PATCH through `ScimPatch`, members only from this directory's users. A duplicate name is
   accepted and a duplicate `externalId` answers 409, as on WorkOS (not Metatavu's 409 on a name);
   an unknown member is dropped, not a 400. On Phase Two's URL Metatavu's `Group` drops
-  `externalId` (D-98).
+  `externalId` (D-98). `IDP_ID` without an `externalId` keeps the create's name through renames,
+  as WorkOS's `idp_id` does (D-100).
 - **Role mappings.** A group maps to one role slug (`ROLE_SLUG`). A directory-managed membership's
   roles are recomputed when its groups or a mapping change: the mapped role with the highest
   priority (the environment's role order, `RolesOrder`), or every mapped role when the environment
@@ -518,6 +519,12 @@ cleaned up on realm, organization and user removal (`core/Cleanup`, `WorkOSEvent
   directory user before and after (`active`/`inactive`); `dsync.activated` from
   `Directories.seen`, ahead of the first user's event; token events from `Directories`, on the
   Events API only; event ids monotonic so that events of one request keep their order.
+- P3.4 (D-100, from a live probe, `captures/dsync/workos-group-events.json`): `dsync.group.*` from
+  `ScimGroups` through `Dsync`, one per real change (no event for a repeated add, a removal of a
+  non-member, or a rename to the same name); no `user_removed` when a member is deactivated or
+  deleted or its group is deleted; `user_added` again for each group of a reactivated user, after
+  its `dsync.user.created`. `raw_attributes` only in `created` and `deleted`. A group's `idp_id`
+  does not follow a rename.
 
 ## 6. The WorkOS API
 

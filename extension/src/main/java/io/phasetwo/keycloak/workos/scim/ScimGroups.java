@@ -12,9 +12,11 @@ import fi.metatavu.keycloak.scim.server.model.PatchRequest;
 import fi.metatavu.keycloak.scim.server.organization.OrganizationScimContext;
 import fi.metatavu.keycloak.scim.server.users.ScimManagedUsers;
 import io.phasetwo.keycloak.workos.core.Ctx;
+import io.phasetwo.keycloak.workos.core.Directories;
 import io.phasetwo.keycloak.workos.core.DirectoryGroups;
 import io.phasetwo.keycloak.workos.core.DirectoryRoles;
 import io.phasetwo.keycloak.workos.core.DirectoryUsers;
+import io.phasetwo.keycloak.workos.core.Dsync;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryGroupEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import io.phasetwo.keycloak.workos.util.Json;
@@ -63,11 +65,14 @@ final class ScimGroups {
   private final DirectoryGroups groups;
   private final DirectoryUsers users;
   private final DirectoryRoles roles;
+  private final Ctx c;
+  private final Dsync dsync;
 
   ScimGroups(OrganizationScimContext ctx) {
     this.ctx = ctx;
     this.orgId = ctx.getOrganizationId();
-    Ctx c = new Ctx(ctx.getSession(), ctx.getRealm());
+    this.c = new Ctx(ctx.getSession(), ctx.getRealm());
+    this.dsync = new Dsync(c);
     this.groups = new DirectoryGroups(c);
     this.users = new DirectoryUsers(c);
     this.roles = new DirectoryRoles(c);
@@ -80,7 +85,13 @@ final class ScimGroups {
     if (refused != null) return refused;
     WosDirectoryGroupEntity g = groups.create(orgId, raw);
     if (g == null) return ScimErrors.notFound("Directory not found");
-    for (WosDirectoryUserEntity u : resolve(body.get(MEMBERS))) groups.addMember(g, u);
+    List<WosDirectoryUserEntity> added = new ArrayList<>();
+    for (WosDirectoryUserEntity u : resolve(body.get(MEMBERS))) {
+      if (groups.addMember(g, u)) added.add(u);
+    }
+    activate();
+    dsync.groupCreated(orgId, g);
+    report(g, new Changes(added, List.of()));
     Map<String, Object> json = json(g, AttributeSelection.DEFAULT);
     return Response.created(location(g)).entity(json).build();
   }
@@ -170,8 +181,15 @@ final class ScimGroups {
     }
     Response refused = refuse(raw, g.getId());
     if (refused != null) return refused;
-    groups.write(g, raw);
-    if (body.get(MEMBERS) != null) mapped(g, setMembers(g, resolve(body.get(MEMBERS))));
+    Dsync.GroupBefore before = dsync.before(g);
+    // an unchanged PUT keeps updated_at, as on WorkOS (D-100)
+    if (!raw.equals(stored(g))) groups.write(g, raw);
+    Changes changes =
+        body.get(MEMBERS) == null ? Changes.NONE : setMembers(g, resolve(body.get(MEMBERS)));
+    mapped(g, changes);
+    activate();
+    dsync.reportGroup(orgId, before, g);
+    report(g, changes);
     return Response.ok(json(g, AttributeSelection.DEFAULT)).build();
   }
 
@@ -203,8 +221,13 @@ final class ScimGroups {
     Map<String, Object> raw = ScimUsers.withoutNulls(patched);
     Response refused = refuse(raw, g.getId());
     if (refused != null) return refused;
+    Dsync.GroupBefore before = dsync.before(g);
     if (!raw.equals(stored)) groups.write(g, raw);
-    mapped(g, setMembers(g, resolve(members)));
+    Changes changes = setMembers(g, resolve(members));
+    mapped(g, changes);
+    activate();
+    dsync.reportGroup(orgId, before, g);
+    report(g, changes);
     if (!selection.isExplicit()) return Response.noContent().build();
     return Response.ok(json(g, selection)).build();
   }
@@ -213,6 +236,9 @@ final class ScimGroups {
     WosDirectoryGroupEntity g = groups.byScimId(orgId, id);
     if (g == null) return notFound();
     List<WosDirectoryUserEntity> members = g.getRoleSlug() == null ? List.of() : groups.members(g);
+    activate();
+    // no dsync.group.user_removed for its members, as on WorkOS (D-100)
+    dsync.groupDeleted(orgId, g);
     groups.delete(g);
     // its members lose the role it mapped to (plan §5.4)
     roles.recomputeAndReport(org(), members);
@@ -223,6 +249,8 @@ final class ScimGroups {
 
   /** The directory users a write added to a group and removed from it. */
   record Changes(List<WosDirectoryUserEntity> added, List<WosDirectoryUserEntity> removed) {
+    static final Changes NONE = new Changes(List.of(), List.of());
+
     List<WosDirectoryUserEntity> all() {
       List<WosDirectoryUserEntity> out = new ArrayList<>(added);
       out.addAll(removed);
@@ -241,6 +269,29 @@ final class ScimGroups {
     List<WosDirectoryUserEntity> added = new ArrayList<>();
     for (WosDirectoryUserEntity u : wanted) if (groups.addMember(g, u)) added.add(u);
     return new Changes(added, removed);
+  }
+
+  /**
+   * After a write: {@code dsync.group.user_removed}, then {@code user_added}, for each member that
+   * really changed (a repeated add or a removal of a non-member sends nothing, as on WorkOS),
+   * after the members' roles were recomputed, so that each user shows its new roles (D-100).
+   */
+  private void report(WosDirectoryGroupEntity g, Changes changes) {
+    for (WosDirectoryUserEntity u : changes.removed()) {
+      dsync.member(Dsync.GROUP_USER_REMOVED, orgId, g, u);
+    }
+    for (WosDirectoryUserEntity u : changes.added()) {
+      dsync.member(Dsync.GROUP_USER_ADDED, orgId, g, u);
+    }
+  }
+
+  /**
+   * The directory is linked before a group's events, so that {@code dsync.activated} comes first
+   * when a group is the IdP's first write, as for a user ({@code ScimUsers}).
+   */
+  private void activate() {
+    String agent = ctx.getSession().getContext().getRequestHeaders().getHeaderString("User-Agent");
+    new Directories(c).seen(orgId, agent, true);
   }
 
   /** The members a write added or removed get the roles their groups now map to (plan §5.4). */

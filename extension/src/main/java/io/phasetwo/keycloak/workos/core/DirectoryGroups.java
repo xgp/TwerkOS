@@ -185,12 +185,14 @@ public final class DirectoryGroups {
 
   /**
    * {@code IDP_ID} is the {@code externalId}, or the {@code displayName} when the IdP sends none, as
-   * WorkOS does for Okta's groups (Phase 0.8).
+   * WorkOS does for Okta's groups (Phase 0.8). Without an {@code externalId} it is kept from the
+   * create: WorkOS's {@code idp_id} does not follow a rename (D-100).
    */
   private static void fill(WosDirectoryGroupEntity e, Map<String, Object> raw, long now) {
     String name = raw.get("displayName") instanceof String s ? s : null;
     e.setName(name);
-    e.setIdpId(raw.get("externalId") instanceof String s ? s : name);
+    if (raw.get("externalId") instanceof String s) e.setIdpId(s);
+    else if (e.getIdpId() == null) e.setIdpId(name);
     e.setRaw(Json.write(raw));
     e.setUpdatedAt(now);
   }
@@ -223,6 +225,21 @@ public final class DirectoryGroups {
         .setParameter("g", g.getId())
         .setParameter("o", g.getOrgId())
         .setParameter("removed", DirectoryUsers.REMOVED)
+        .getResultList();
+  }
+
+  /** The groups the directory user is a member of, in the order it joined them. */
+  public List<WosDirectoryGroupEntity> groupsOf(WosDirectoryUserEntity u) {
+    return ctx.em
+        .createQuery(
+            "select g from WosDirectoryGroupMemberEntity m, WosDirectoryGroupEntity g"
+                + " where m.realmId = :r and m.directoryUserId = :u and g.id = m.groupId"
+                + " and g.realmId = :r and g.orgId = :o"
+                + " order by m.createdAt, g.id",
+            WosDirectoryGroupEntity.class)
+        .setParameter("r", ctx.realm.getId())
+        .setParameter("u", u.getId())
+        .setParameter("o", u.getOrgId())
         .getResultList();
   }
 

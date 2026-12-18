@@ -1972,3 +1972,38 @@ choose where it is silent. `needs-owner.md` §19 asks the owner to check them on
   (every group with its mapping and member count, not paged yet) and `PUT …/groups/{groupId}/role`
   (`{role_slug}` or `null`; `manage_identity_providers`, D-5), so the mapping can be set and tested
   before Phase 5.
+
+## D-100 `dsync.group.*`: one event per real change, as a live probe of WorkOS showed
+
+Directory Sync P3.4 (plan §5.7). A live probe of the generic test directory
+(`stack/scripts/workos-live/probe-dsync-group-events.mjs`, `captures/dsync/workos-group-events.json`)
+recorded the events WorkOS published after each SCIM write. TwerkOS follows it:
+
+- **`dsync.group.created`** on a create, then **`user_added`** for each member it was created with.
+  WorkOS's Events API listed them in this order in the probe, though the Phase 0 captures had
+  `user_added` first; TwerkOS emits `created` first (plan §5.7).
+- **`dsync.group.updated`** when a group field or the IdP's view (`RAW`) changed, with
+  `previous_attributes` (`Dsync.previousAttributes`, as for users). A rename to the same name, or a
+  PUT that changes only the members, sends none, and such a PUT keeps `updated_at` (WorkOS's did).
+- **`user_added`/`user_removed`** only for a member who really joined or left: a repeated add, or a
+  removal of a non-member, sends nothing. Removals come before additions in one write. Each is
+  `{user, group, directory_id}`, the user as the API shows it after the write (roles already
+  recomputed, D-99), the group without `raw_attributes`. A directory user the API does not show
+  (deactivated with `delete`) gets no member event.
+- **`dsync.group.deleted`** with the group's `raw_attributes` and `updated_at` the delete's time,
+  and **no `user_removed`** for its members.
+- **A member deactivated or deleted** sends only its `dsync.user.deleted`; no `user_removed`. **A
+  member reactivated** gets a new directory user id and keeps its groups (D-94); WorkOS sends
+  `dsync.user.created`, then `user_added` for each of its groups, and so does TwerkOS.
+- **`raw_attributes`** is the IdP's view in `created` and `deleted`, and `{}` in `updated` and in the
+  group of `user_added`/`user_removed`, as WorkOS sends it.
+- **`idp_id` does not follow a rename.** WorkOS kept a group's `idp_id` through a rename and through
+  an `externalId` change. For a group without an `externalId` (Okta's), `IDP_ID` now keeps the
+  create's `displayName`. A group whose `externalId` changes still takes the new value, because
+  `IDP_ID` is the index the `externalId` filter and the 409 check search; WorkOS keeps the old one
+  and sends `previous_attributes: {}`, TwerkOS sends `{idp_id: <old>}`. IdPs do not change a group's
+  `externalId` in practice (Entra ID's is the object ID); a column of its own would close the gap.
+- **`dsync.activated`** comes before a group's events when a group is the directory's first write
+  (`ScimGroups` marks the directory seen before it emits, as `ScimUsers` does).
+- A role change alone still sends no `dsync.user.updated` (D-99): the probe did not cover role
+  mappings, which WorkOS sets only in its dashboard.
