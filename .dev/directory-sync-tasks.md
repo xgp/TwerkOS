@@ -564,7 +564,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
     `emails` an array, names strings, a PATCH `value` of null refused; the directory user's
     `email` by WorkOS's choice (primary, else work, else home; malformed is null). Check:
     `ScimProvisioningTest`, `DirectoryUserFieldsTest`, the Okta and Entra replays still green.
-    — COMMIT: D-108 from the live probe (PUT without an email is WorkOS's 404; a `userName` that is
+    — 503151d: D-108 from the live probe (PUT without an email is WorkOS's 404; a `userName` that is
     not an address accepted, Metatavu's copy named by the email; P2.6's "else the first" email
     withdrawn); `ScimProvisioningTest` 6/6 (2 new; the types case fails with the check removed,
     checked), `DirectoryUserFieldsTest` 10/10, `ScimPatchTest` 12/12; the `scim/` package,
@@ -615,7 +615,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P6.1a COMMIT: P6.1 split in three; scim-bridge's user rules from a live probe (D-108): required userName and email, JSON types, WorkOS's email choice; ScimProvisioningTest 6/6, SCIM and directory tests 87/0.
+- 2026-12-18 P6.1a 503151d: P6.1 split in three; scim-bridge's user rules from a live probe (D-108): required userName and email, JSON types, WorkOS's email choice; ScimProvisioningTest 6/6, SCIM and directory tests 87/0.
 
 - 2026-12-18 P6.1–P6.3: scim-bridge and Okta's SCIM files not on this machine, fetching needs approval; [owner] (needs-owner §19); next P6.5.
 - 2026-12-18 P5.5 3074699: Phase 5 gate; `directory-ui` Playwright suite in `bin/poc test` 2/2; Vitest 38/0; full suite 248/0; progress.md entry, plan §11 Phase 5 done.
