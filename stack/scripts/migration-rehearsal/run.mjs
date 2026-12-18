@@ -257,6 +257,19 @@ async function directories() {
   record(step, 'the tracker lists the directory: base URL to change, token to be checked on first use, nothing mapped yet',
     before?.idp_change === 'base_url' && before?.token_status === 'checked_on_first_use' && before?.users_mapped === 0 && before?.users_total === wUsers.length,
     before && { status: before.status, idp_change: before.idp_change, token_status: before.token_status, users: `${before.users_mapped}/${before.users_total}`, groups: `${before.groups_mapped}/${before.groups_total}` });
+  // WorkOS exports no group-to-role mapping: the tracker infers Admins → admin from its members'
+  // roles (plan §7.1, D-123), and the operator confirms it
+  const proposal = (await mig('GET', `/directories/${d.id}`)).body?.inferred_roles ?? {};
+  const inferred = proposal.mappings ?? [];
+  record(step, 'the tracker infers the seed\'s mapping, Admins to admin, and nothing for Engineering',
+    inferred.length === 1 && inferred[0].name === 'Admins' && inferred[0].role_slug === 'admin', inferred.map((m) => `${m.name}:${m.role_slug}:${m.members}`));
+  const confirmed = await mig('POST', `/directories/${d.id}/role-mappings`, { group_ids: inferred.map((m) => m.group_id) }, { ok: [200, 400] });
+  // the directory's groups as the admin UI's Role assignment tab reads them
+  const dashGroups = listOf(await kc('GET', `/admin/realms/${REALM}/workos/dashboard/directories/${d.id}/groups?limit=100`));
+  const adminsRole = dashGroups.find((g) => g.name === 'Admins')?.role_slug;
+  record(step, 'confirming it maps Admins on the directory and changes the memberships the tracker counted',
+    confirmed.status === 200 && confirmed.body.memberships_updated === proposal.memberships_changed && adminsRole === 'admin' && (confirmed.body.inferred_roles?.mappings ?? []).length === 0,
+    { status: confirmed.status, counted: proposal.memberships_changed, memberships_updated: confirmed.body?.memberships_updated, admins: adminsRole });
 
   // a change on WorkOS while the IdP still provisions there
   const u5 = byEmail(wUsers, email(5));

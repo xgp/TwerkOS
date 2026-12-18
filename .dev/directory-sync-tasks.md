@@ -21,11 +21,14 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P7.6b: `bin/poc ui` rebuilt the UI and restarted Keycloak on the jar already in
+  `extension/target`, not rebuilt in this run (the e2e case routes the tracker's answers, so it
+  does not need P7.6a's server). P7.6c's `mvn install` rebuilds the jar. `run.mjs directories` gained two
+  records (inferred Admins → admin; confirmed): they first run at P7.5c.
 - P7.6a (D-123): `GET /dashboard/migration/directories/{id}` carries `inferred_roles`
   (`mappings`: `group_id`, `name`, `role_slug`, `members`; `memberships_changed`); the list does not.
   `POST …/role-mappings` with `group_ids` answers the detail plus `memberships_updated`; 400
-  `not_inferred`/`invalid_group_ids`. P7.6b builds the page's part (regenerate the types with `npm
-  --prefix admin-ui run gen:api`). One `TrackerCutoverTest` run logged a 500 with an
+  `not_inferred`/`invalid_group_ids`. One `TrackerCutoverTest` run logged a 500 with an
   `OptimisticLockException` on `COMPONENT_CONFIG` during `trackerAppsAndCutover` (the test passed;
   no stack frames logged; not seen on the rerun). Watch for it in P7.6c's full suite.
 - P7.5a: the rehearsal's WorkOS is `workos-standin.mjs` (emulator on port+1, its store shared;
@@ -33,9 +36,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   is `run.mjs directories` (results under `3-directories`), between `sync` and `signin`. Not yet
   run against the stack (P7.5c, owner). Earlier rehearsals' emulator still holds :4100 (pid from
   `pgrep -fl workos-emulate`); `kill`/`pkill` and `env TWERKOS_MIGRATION_BASE_URL=… bin/poc up`
-  needed approval in this run. The rehearsal's seed maps a role on WorkOS; since
-  P7.6a the tracker infers it (`inferred_roles`), but `run.mjs directories` does not check or
-  confirm it yet (add it with P7.6b or at P7.5c).
+  needed approval in this run.
 - P7.5b: `migration.spec.ts`'s directory step expects the tracker row before the IdP's change
   (`checked on first use`, `0 of 5`, `Groups 0 of 2`); it has never run (P7.5c). Rerun
   `node stack/scripts/workos-live/check-dsync-migration-reads.mjs` (plain `node`, no approval) after
@@ -954,8 +955,21 @@ Short facts a later run needs and the code does not say (newest first). Move any
     `DashboardContractTest`, `SupportViewerWritesTest`, `RoleMappingTest`, `ScimGroupsTest`,
     `ImportTest`, `SyncTest`, `ScimIdMappingTest`, `ScimTokenCheckTest`, `MigrationUnitTest` with
     it 36/0; admin UI `tsc -b` clean on the regenerated types. Full suite at P7.6c.
-  - [ ] **P7.6b** The Migration → Directories page shows the inferred mappings and the count, and
+  - [x] **P7.6b** The Migration → Directories page shows the inferred mappings and the count, and
     confirms them. Check: `tsc -b`, Vitest, `e2e/migration-directories.spec.ts` on the stack.
+    — Approach: a "Group roles" section in `DirectoryDetail` from the single read's
+    `inferred_roles` (group, role, members, a checkbox each, all ticked), the count of memberships
+    confirming all would change, "Confirm" posting the ticked `group_ids`, the answer's
+    `memberships_updated` in a toast; a link to the directory's Role assignment tab; the summary
+    text a pure helper with Vitest cases; the e2e spec's routed tracker gains the mappings.
+    — (this commit): `InferredRoles` in `MigrationPages.tsx`, helpers `inferredRolesSummary` and
+    `confirmedRolesLabel`; admin UI `tsc -b` clean, Vitest 42/0 (1 new); on the restarted stack
+    (`bin/poc ui`) `e2e/migration-directories.spec.ts` 3/3 (new: two mappings shown with role and
+    members, the count, the Role assignment link, one unticked, "Confirm 1 of 2" sending only the
+    ticked group, the toast, the section gone) and `directory-sync.spec.ts` 2/2. `run.mjs
+    directories` now checks the seed's inferred Admins → admin and confirms it (memberships updated
+    equal to the tracker's count, the group's role read back); parses, not run (P7.5c). No server
+    change.
   - [ ] **P7.6c** The gate: full extension suite, the database matrix (changelog 20261221 has not
     run on it), `progress.md` Phase 7 entry, plan §11 Phase 7 done (P7.5c and P6.4's validator
     still the owner's).
@@ -969,6 +983,8 @@ Short facts a later run needs and the code does not say (newest first). Move any
 ## Log
 
 One line per run, newest first: date, task, commit, result.
+
+- 2026-12-18 P7.6b (see the tick): the Migration → Directories page lists the inferred group roles, the memberships count, and confirms the ticked ones; tsc clean, Vitest 42/0, e2e migration-directories 3/3 and directory-sync 2/2 on the stack; `run.mjs directories` confirms the rehearsal's mapping (runs at P7.5c).
 
 - 2026-12-18 P7.6a 7d7600b: P7.6 split in three; group-to-role mappings inferred from imported memberships and confirmed on the tracker (D-123); TrackerCutoverTest 3/3, related 36/0, tsc clean.
 - 2026-12-18 P7.5b 323e749: live check of the migration's Directory Sync reads on WorkOS's three test directories 58/0 (stand-in and stub keys match); `migration.spec.ts` opens the rehearsal directory's tracker row (runs in P7.5c, owner).

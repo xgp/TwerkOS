@@ -106,6 +106,26 @@ export function tokenTone(status: Dir["token_status"]): Tone {
   return status === "known" ? "success" : status === "unknown" ? "danger" : "warning";
 }
 
+function memberships(n: number): string {
+  return n === 1 ? "1 membership" : `${n} memberships`;
+}
+
+/**
+ * What confirming the inferred group-to-role mappings does (plan §7.1, D-123). The server counts the
+ * memberships for all of them, so the text speaks of all; `selected` says when only some are ticked.
+ */
+export function inferredRolesSummary(inferred: Dir["inferred_roles"], selected: number): string {
+  const total = inferred?.mappings?.length ?? 0;
+  const changed = inferred?.memberships_changed ?? 0;
+  const all = changed === 0 ? "Confirming them all changes no membership's roles: the members already hold them." : `Confirming them all changes the roles of ${memberships(changed)}.`;
+  return selected === total ? all : `${all} ${selected} of ${total} ticked.`;
+}
+
+/** The toast after a confirmation, from the answer's `memberships_updated`. */
+export function confirmedRolesLabel(groups: number, updated: number | undefined): string {
+  return `${groups === 1 ? "1 group" : `${groups} groups`} mapped, ${memberships(updated ?? 0)} updated`;
+}
+
 function csvCell(v: unknown): string {
   const s = v == null ? "" : String(v);
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;

@@ -110,8 +110,8 @@ announced those changes, and your receivers would otherwise get each one twice.
    send the prepared message to the organization's IT contact. WorkOS does not export which
    directory group maps to which role, so the page proposes mappings from the imported members'
    roles (a group maps to a role when every member holds it and no larger group of that role
-   explains it), with the number of memberships that confirming them would change; confirm them
-   (`POST /dashboard/migration/directories/{id}/role-mappings` with `group_ids`) or map groups on
+   explains it), with the number of memberships that confirming them would change; untick any you
+   do not want and confirm the rest (`POST /dashboard/migration/directories/{id}/role-mappings` with `group_ids`) or map groups on
    the directory's *Role assignment* tab. The IdP's first authenticated
    request here marks the directory verified; do not delete the WorkOS directory before that.
    Directories that are not SCIM are listed as staying on WorkOS.

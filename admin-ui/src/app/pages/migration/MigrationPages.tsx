@@ -2,10 +2,10 @@ import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Button, Card, Checkbox, ConfirmDialog, CopyChip, FormDialog, MasterDetail, SelectField, StatusBadge, Table, TextField, useToast, type Tone } from "../../../ui";
-import { Can } from "../../permissions";
+import { Can, usePermissions } from "../../permissions";
 import { check, formatDateTime, useEnvApi, useWrite, type Schemas } from "../../api";
 import { PageHeader } from "../PageHeader";
-import { DIRECTORY_STEPS, PHASES, appTone, connectionTone, countBy, directoriesCsv, directoryTone, idpChangeLabel, phaseStates, stateLabel, stateTone, stepTotals, tokenStatusLabel, tokenTone } from "./migration";
+import { DIRECTORY_STEPS, PHASES, appTone, confirmedRolesLabel, connectionTone, countBy, directoriesCsv, inferredRolesSummary, directoryTone, idpChangeLabel, phaseStates, stateLabel, stateTone, stepTotals, tokenStatusLabel, tokenTone } from "./migration";
 
 type Status = Schemas["MigrationStatus"];
 type MigDir = Schemas["MigrationDirectory"];
@@ -800,6 +800,9 @@ function DirectoryDetail({ d, onWrite, onCopied }: { d: MigDir; onWrite: (fn: ()
           {d.token_status !== "known" && !verified && <Button size="sm" onClick={() => setDialog("token")}>Enter the IdP's token</Button>}
         </div>
       </Can>
+      {(one.data?.inferred_roles?.mappings ?? []).length > 0 && (
+        <InferredRoles key={(one.data!.inferred_roles!.mappings ?? []).map((m) => m.group_id).join(",")} d={d} inferred={one.data!.inferred_roles!} onWrite={onWrite} onConfirmed={refresh} />
+      )}
       {one.data?.message && (
         <div className="space-y-2">
           <div className="text-sm font-medium">Message for the IT admin</div>
@@ -862,6 +865,77 @@ function DirectoryDetail({ d, onWrite, onCopied }: { d: MigDir; onWrite: (fn: ()
       >
         {(v, set, errors) => <TextField label="Bearer token" type="password" autoComplete="off" value={v.value} onChange={(e) => set({ ...v, value: e.target.value })} error={errors.value} />}
       </FormDialog>
+    </div>
+  );
+}
+
+/**
+ * Group-to-role mappings inferred from the imported memberships (plan §7.1, D-123): WorkOS exports
+ * none, so the operator confirms these or maps groups on the directory's Role assignment tab.
+ */
+function InferredRoles({
+  d,
+  inferred,
+  onWrite,
+  onConfirmed,
+}: {
+  d: MigDir;
+  inferred: NonNullable<MigDir["inferred_roles"]>;
+  onWrite: (fn: () => Promise<unknown>) => Promise<unknown>;
+  onConfirmed: () => Promise<void>;
+}) {
+  const { api, envId } = useEnvApi();
+  const toast = useToast();
+  const canWrite = !!usePermissions().migration;
+  const mappings = inferred.mappings ?? [];
+  const [ticked, setTicked] = useState<Set<string>>(() => new Set(mappings.map((m) => m.group_id ?? "")));
+  const toggle = (id: string, on: boolean) =>
+    setTicked((t) => {
+      const n = new Set(t);
+      if (on) n.add(id);
+      else n.delete(id);
+      return n;
+    });
+  const confirm = () =>
+    onWrite(async () => {
+      const groups = mappings.map((m) => m.group_id ?? "").filter((id) => ticked.has(id));
+      const r = check(await api.POST("/dashboard/migration/directories/{id}/role-mappings", { params: { path: { id: d.id } }, body: { group_ids: groups } }));
+      toast.show(confirmedRolesLabel(groups.length, r.memberships_updated));
+      await onConfirmed();
+    });
+  return (
+    <div className="space-y-2" data-testid="inferred-roles">
+      <div className="text-sm font-medium">Group roles inferred from WorkOS</div>
+      <p className="text-xs text-muted">
+        WorkOS does not export which group maps to which role. These come from the imported members' roles: every member of the group holds the role, and no larger group of that role explains it.
+        Confirm them, or map groups on the directory's{" "}
+        <Link to={`/${envId}/directories/${d.id}/roles`} className="underline">
+          Role assignment
+        </Link>{" "}
+        tab.
+      </p>
+      <ul className="divide-y divide-line rounded-md border border-line text-sm">
+        {mappings.map((m) => {
+          const id = m.group_id ?? "";
+          const name = m.name ?? id;
+          return (
+            <li key={id} className="flex items-center justify-between gap-2 px-3 py-2" data-testid="inferred-role">
+              {canWrite ? <Checkbox label={name} checked={ticked.has(id)} onChange={(v) => toggle(id, v)} /> : <span className="font-medium">{name}</span>}
+              <span className="text-xs text-muted">
+                <span className="font-mono">{m.role_slug}</span> · {m.members === 1 ? "1 member" : `${m.members ?? 0} members`}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-xs" data-testid="inferred-roles-summary">
+        {inferredRolesSummary(inferred, canWrite ? ticked.size : mappings.length)}
+      </p>
+      {canWrite && (
+        <Button size="sm" variant="primary" disabled={ticked.size === 0} onClick={confirm}>
+          {ticked.size === mappings.length ? "Confirm these mappings" : `Confirm ${ticked.size} of ${mappings.length}`}
+        </Button>
+      )}
     </div>
   );
 }

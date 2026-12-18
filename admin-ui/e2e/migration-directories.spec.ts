@@ -133,4 +133,44 @@ test.describe("migration directories", () => {
     expect(text).toContain(",verified,it@acme.test");
     expect(text).not.toContain("right-token-e2e");
   });
+
+  test("group roles inferred from the imported memberships (D-123): shown, some confirmed", async ({ page }) => {
+    const d = directory({ token_status: "known", token_sources: ["entered"] });
+    let inferred: Record<string, unknown> = {
+      mappings: [
+        { group_id: "directory_group_01ADM", name: "Admins", role_slug: "admin", members: 2 },
+        { group_id: "directory_group_01VIEW", name: "Viewers", role_slug: "viewer", members: 1 },
+      ],
+      memberships_changed: 1,
+    };
+    const sent: Array<{ method: string; path: string; body: unknown }> = [];
+    await page.route(LIST, (route) => route.fulfill({ json: { object: "list", data: [d], skipped: [] } }));
+    await page.route(ONE, async (route: Route) => {
+      const req = route.request();
+      const path = new URL(req.url()).pathname.replace(/.*\/directories\/directory_01E2E/, "");
+      if (req.method() !== "GET") sent.push({ method: req.method(), path, body: req.postData() ? JSON.parse(req.postData()!) : undefined });
+      if (path === "/role-mappings") {
+        // the server empties the proposal once the directory maps a group
+        inferred = { mappings: [], memberships_changed: 0 };
+        return route.fulfill({ json: { ...d, inferred_roles: inferred, memberships_updated: 1 } });
+      }
+      return route.fulfill({ json: { ...d, message: "m", inferred_roles: inferred } });
+    });
+
+    await signIn(page, team().members["dashboard-admin"]!);
+    const base = await openEnvironment(page);
+    await page.goto(`${base}/migration/directories?directory=directory_01E2E`);
+    const roles = page.getByTestId("directory-detail").getByTestId("inferred-roles");
+    await expect(roles.getByTestId("inferred-role")).toHaveCount(2);
+    await expect(roles.getByTestId("inferred-role").first()).toContainText("admin · 2 members");
+    await expect(roles.getByTestId("inferred-roles-summary")).toHaveText("Confirming them all changes the roles of 1 membership.");
+    await expect(roles.getByRole("link", { name: "Role assignment" })).toHaveAttribute("href", /\/directories\/directory_01E2E\/roles$/);
+
+    await roles.getByLabel("Viewers").uncheck();
+    await expect(roles.getByTestId("inferred-roles-summary")).toContainText("1 of 2 ticked.");
+    await roles.getByRole("button", { name: "Confirm 1 of 2" }).click();
+    await expect(page.getByText("1 group mapped, 1 membership updated")).toBeVisible();
+    await expect(page.getByTestId("inferred-roles")).toHaveCount(0);
+    expect(sent).toEqual([{ method: "POST", path: "/role-mappings", body: { group_ids: ["directory_group_01ADM"] } }]);
+  });
 });

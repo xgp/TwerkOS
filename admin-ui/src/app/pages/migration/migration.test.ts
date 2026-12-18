@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DIRECTORY_STEPS, countBy, directoriesCsv, directoryTone, idpChangeLabel, phaseStates, stepTotals, tokenStatusLabel, tokenTone } from "./migration";
+import { DIRECTORY_STEPS, confirmedRolesLabel, countBy, directoriesCsv, inferredRolesSummary, directoryTone, idpChangeLabel, phaseStates, stepTotals, tokenStatusLabel, tokenTone } from "./migration";
 
 const base = { object: "migration", state: "draft", source: { key_stored: true }, blockers: [] } as never;
 
@@ -63,5 +63,13 @@ describe("directory tracker", () => {
     const [head, row] = directoriesCsv([dir]).split("\n");
     expect(head!.split(",")[0]).toBe("directory_id");
     expect(row).toBe('directory_01,"Acme, ""Inc""",okta scim v2.0,https://api.workos.com/scim/v2.0/abc,https://sso.example.com/scim/v2.0/abc,base_url,known,3,4,1,1,sent,');
+  });
+  it("the inferred roles' summary speaks of all of them, and says when only some are ticked", () => {
+    const inferred = { mappings: [{ group_id: "g1", role_slug: "admin", members: 2 }, { group_id: "g2", role_slug: "viewer", members: 1 }], memberships_changed: 1 };
+    expect(inferredRolesSummary(inferred, 2)).toBe("Confirming them all changes the roles of 1 membership.");
+    expect(inferredRolesSummary({ ...inferred, memberships_changed: 3 }, 1)).toBe("Confirming them all changes the roles of 3 memberships. 1 of 2 ticked.");
+    expect(inferredRolesSummary({ ...inferred, memberships_changed: 0 }, 2)).toMatch(/no membership's roles/);
+    expect(confirmedRolesLabel(2, 1)).toBe("2 groups mapped, 1 membership updated");
+    expect(confirmedRolesLabel(1, undefined)).toBe("1 group mapped, 0 memberships updated");
   });
 });
