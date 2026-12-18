@@ -1,0 +1,274 @@
+[
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/directories/directory_01MA3NWNYNC063CWX9WBNYK1BT",
+      "body": null
+    },
+    "response": {
+      "status": 202,
+      "body": "Accepted"
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories/directory_01MA3NWNYNC063CWX9WBNYK1BT",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Directory not found: 'directory_01MA3NWNYNC063CWX9WBNYK1BT'.",
+        "code": "entity_not_found",
+        "entity_id": "directory_01MA3NWNYNC063CWX9WBNYK1BT"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories?order=desc&organization_id=org_01MA3NWNXGGHD1J0K53WKXCZJC",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        },
+        "listMetadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories/directory_01MA3NWNYNC063CWX9WBNYK1BT/users?order=desc",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Directory not found: 'directory_01MA3NWNYNC063CWX9WBNYK1BT'.",
+        "code": "entity_not_found",
+        "entity_id": "directory_01MA3NWNYNC063CWX9WBNYK1BT"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directory_users/directory_user_01MA3NWP067W38RC6G0YDHV2GK",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Directory User not found: 'directory_user_01MA3NWP067W38RC6G0YDHV2GK'.",
+        "code": "entity_not_found",
+        "entity_id": "directory_user_01MA3NWP067W38RC6G0YDHV2GK"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/scim/v2.0/o8lyEv93M9wxjbm6/Users?count=1",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "error": "Organization not found"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships?organization_id=org_01MA3NWNXGGHD1J0K53WKXCZJC&statuses=active&statuses=inactive&limit=100",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "organization_membership",
+            "id": "om_01MA3NWP2PCSPEXEF8EYER8CYF",
+            "organization_id": "org_01MA3NWNXGGHD1J0K53WKXCZJC",
+            "organization_name": "Dsync mxsh8n0n0",
+            "user_id": "user_01MA3NWP2KWTXMA60FXWRJ0N77",
+            "status": "active",
+            "directory_managed": false,
+            "role": {
+              "slug": "member"
+            },
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "custom_attributes": {},
+            "created_at": "2026-12-18T04:17:16.882Z",
+            "updated_at": "2026-12-18T04:17:22.004Z",
+            "user": {
+              "object": "user",
+              "id": "user_01MA3NWP2KWTXMA60FXWRJ0N77",
+              "email": "dsync-d-mxsh8n0n0@example.test",
+              "email_verified": true,
+              "first_name": "Dee",
+              "last_name": "Sync",
+              "name": null,
+              "profile_picture_url": null,
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-12-18T04:17:16.881Z",
+              "updated_at": "2026-12-18T04:17:16.881Z",
+              "external_id": null
+            }
+          },
+          {
+            "object": "organization_membership",
+            "id": "om_01MA3NWP221STA2EVVG6Q7A890",
+            "organization_id": "org_01MA3NWNXGGHD1J0K53WKXCZJC",
+            "organization_name": "Dsync mxsh8n0n0",
+            "user_id": "user_01MA3NWP1ZMZS6YKHH20V9GGRV",
+            "status": "inactive",
+            "directory_managed": false,
+            "role": {
+              "slug": "member"
+            },
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "custom_attributes": {},
+            "created_at": "2026-12-18T04:17:16.862Z",
+            "updated_at": "2026-12-18T04:17:22.008Z",
+            "user": {
+              "object": "user",
+              "id": "user_01MA3NWP1ZMZS6YKHH20V9GGRV",
+              "email": "dsync-c-mxsh8n0n0@example.test",
+              "email_verified": true,
+              "first_name": "Dee",
+              "last_name": "Sync",
+              "name": null,
+              "profile_picture_url": null,
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-12-18T04:17:16.861Z",
+              "updated_at": "2026-12-18T04:17:16.861Z",
+              "external_id": null
+            }
+          },
+          {
+            "object": "organization_membership",
+            "id": "om_01MA3NWP1BTYVMY4A7E9Y9NY8C",
+            "organization_id": "org_01MA3NWNXGGHD1J0K53WKXCZJC",
+            "organization_name": "Dsync mxsh8n0n0",
+            "user_id": "user_01MA3NWP15TV2761Z4D40HKF85",
+            "status": "active",
+            "directory_managed": false,
+            "role": {
+              "slug": "member"
+            },
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "custom_attributes": {},
+            "created_at": "2026-12-18T04:17:16.837Z",
+            "updated_at": "2026-12-18T04:17:22.006Z",
+            "user": {
+              "object": "user",
+              "id": "user_01MA3NWP15TV2761Z4D40HKF85",
+              "email": "dsync-b-mxsh8n0n0@example.test",
+              "email_verified": true,
+              "first_name": "Dee",
+              "last_name": "Sync",
+              "name": null,
+              "profile_picture_url": null,
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-12-18T04:17:16.834Z",
+              "updated_at": "2026-12-18T04:17:16.834Z",
+              "external_id": null
+            }
+          },
+          {
+            "object": "organization_membership",
+            "id": "om_01MA3NWP09ND7TESBRPK9QHVAS",
+            "organization_id": "org_01MA3NWNXGGHD1J0K53WKXCZJC",
+            "organization_name": "Dsync mxsh8n0n0",
+            "user_id": "user_01MA3NWP04SSDDQDQ6QW4H64FT",
+            "status": "active",
+            "directory_managed": false,
+            "role": {
+              "slug": "member"
+            },
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "custom_attributes": {},
+            "created_at": "2026-12-18T04:17:16.804Z",
+            "updated_at": "2026-12-18T04:17:21.999Z",
+            "user": {
+              "object": "user",
+              "id": "user_01MA3NWP04SSDDQDQ6QW4H64FT",
+              "email": "dsync-a-mxsh8n0n0@example.test",
+              "email_verified": true,
+              "first_name": "Ada",
+              "last_name": "Sync",
+              "name": null,
+              "profile_picture_url": null,
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-12-18T04:17:16.801Z",
+              "updated_at": "2026-12-18T04:17:17.042Z",
+              "external_id": null
+            }
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/directories/directory_01MA3NWP444RSAT3KFW3MAFA99",
+      "body": null
+    },
+    "response": {
+      "status": 202,
+      "body": "Accepted"
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/webhook_endpoints/we_01MA3NWNWW5EC4YD1ZV6ZYFEYB",
+      "body": null
+    },
+    "response": {
+      "status": 204,
+      "body": ""
+    }
+  }
+]

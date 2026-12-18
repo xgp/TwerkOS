@@ -78,7 +78,7 @@ case "$cmd" in
     ;;
   test)
     cd "$ROOT/conformance"
-    suites=${*:-"environments headless hosted providers enterprise-idps custom-ui groundwork management roles invitations portal events extras matrix"}
+    suites=${*:-"environments headless hosted providers enterprise-idps custom-ui groundwork management roles invitations portal events directory-sync extras matrix"}
     # SDK_SET=latest runs the same suites through conformance/sdk-latest (@workos-inc/node 12.4.0); default: the regression pins (12.3.0)
     out="$ROOT/conformance/evidence/twerkos"; [ "${SDK_SET:-pins}" = latest ] && out="$out-latest"
     mkdir -p "$out"

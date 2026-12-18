@@ -1,0 +1,487 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/webhook_endpoints",
+      "body": {
+        "endpoint_url": "http://host.docker.internal:56955/dsync",
+        "events": [
+          "dsync.activated",
+          "dsync.deleted",
+          "dsync.user.created",
+          "dsync.user.updated",
+          "dsync.user.deleted",
+          "dsync.group.created",
+          "dsync.group.updated",
+          "dsync.group.deleted",
+          "dsync.group.user_added",
+          "dsync.group.user_removed"
+        ]
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "webhook_endpoint",
+        "id": "we_01MA3NX2PR6T1XVFNTC4CYWK37",
+        "endpoint_url": "http://host.docker.internal:56955/dsync",
+        "secret": "<redacted:25>",
+        "status": "enabled",
+        "events": [
+          "dsync.activated",
+          "dsync.deleted",
+          "dsync.user.created",
+          "dsync.user.updated",
+          "dsync.user.deleted",
+          "dsync.group.created",
+          "dsync.group.updated",
+          "dsync.group.deleted",
+          "dsync.group.user_added",
+          "dsync.group.user_removed"
+        ],
+        "created_at": "2026-12-18T04:17:29.816Z",
+        "updated_at": "2026-12-18T04:17:29.816Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "Dsync mxsh8x500"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01MA3NX2QDTZ3ZVWX35953656Y",
+        "name": "Dsync mxsh8x500",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-12-18T04:17:29.837Z",
+        "updated_at": "2026-12-18T04:17:29.837Z",
+        "domains": [],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories/directory_01MA3NX2RFW6NM6B4AXKD8ADDG",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "directory",
+        "id": "directory_01MA3NX2RFW6NM6B4AXKD8ADDG",
+        "organization_id": "org_01MA3NX2QDTZ3ZVWX35953656Y",
+        "name": "Dsync mxsh8x500",
+        "external_key": "zogzSDWT45X2RXkO",
+        "type": "okta scim v2.0",
+        "state": "validating",
+        "created_at": "2026-12-18T04:17:29.871Z",
+        "updated_at": "2026-12-18T04:17:29.883Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/scim/v2.0/zogzSDWT45X2RXkO/Users?count=1",
+      "body": null
+    },
+    "response": {
+      "status": 401,
+      "body": {
+        "error": "Invalid bearer token"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/scim/v2.0/zogzSDWT45X2RXkO/Users",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User"
+        ],
+        "userName": "dsync-a-mxsh8x500@example.test",
+        "externalId": "ext-dsync-a-mxsh8x500@example.test",
+        "name": {
+          "givenName": "Dee",
+          "familyName": "Sync"
+        },
+        "emails": [
+          {
+            "value": "dsync-a-mxsh8x500@example.test",
+            "primary": true,
+            "type": "work"
+          }
+        ],
+        "active": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA3NX2SPCV4H1SBT56BYQJC4",
+        "userName": "dsync-a-mxsh8x500@example.test",
+        "name": {
+          "givenName": "Dee",
+          "familyName": "Sync"
+        },
+        "emails": [
+          {
+            "value": "dsync-a-mxsh8x500@example.test",
+            "primary": true
+          }
+        ],
+        "active": true,
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User"
+        ],
+        "meta": {
+          "location": "https://env-a.localhost:8443/scim/v2.0/zogzSDWT45X2RXkO/Users/scim_user_01MA3NX2SPCV4H1SBT56BYQJC4",
+          "resourceType": "User",
+          "created": "2026-12-18T04:17:29.910Z",
+          "lastModified": "2026-12-18T04:17:29.911Z"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/scim/v2.0/zogzSDWT45X2RXkO/Users",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User"
+        ],
+        "userName": "dsync-b-mxsh8x500@example.test",
+        "externalId": "ext-dsync-b-mxsh8x500@example.test",
+        "name": {
+          "givenName": "Dee",
+          "familyName": "Sync"
+        },
+        "emails": [
+          {
+            "value": "dsync-b-mxsh8x500@example.test",
+            "primary": true,
+            "type": "work"
+          }
+        ],
+        "active": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA3NX2TPQB5EFNGBT07Q62T0",
+        "userName": "dsync-b-mxsh8x500@example.test",
+        "name": {
+          "givenName": "Dee",
+          "familyName": "Sync"
+        },
+        "emails": [
+          {
+            "value": "dsync-b-mxsh8x500@example.test",
+            "primary": true
+          }
+        ],
+        "active": true,
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User"
+        ],
+        "meta": {
+          "location": "https://env-a.localhost:8443/scim/v2.0/zogzSDWT45X2RXkO/Users/scim_user_01MA3NX2TPQB5EFNGBT07Q62T0",
+          "resourceType": "User",
+          "created": "2026-12-18T04:17:29.942Z",
+          "lastModified": "2026-12-18T04:17:29.942Z"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/scim/v2.0/zogzSDWT45X2RXkO/Users",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User"
+        ],
+        "userName": "dsync-c-mxsh8x500@example.test",
+        "externalId": "ext-dsync-c-mxsh8x500@example.test",
+        "name": {
+          "givenName": "Dee",
+          "familyName": "Sync"
+        },
+        "emails": [
+          {
+            "value": "dsync-c-mxsh8x500@example.test",
+            "primary": true,
+            "type": "work"
+          }
+        ],
+        "active": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA3NX2VESJ8NP84BYN93MGNE",
+        "userName": "dsync-c-mxsh8x500@example.test",
+        "name": {
+          "givenName": "Dee",
+          "familyName": "Sync"
+        },
+        "emails": [
+          {
+            "value": "dsync-c-mxsh8x500@example.test",
+            "primary": true
+          }
+        ],
+        "active": true,
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User"
+        ],
+        "meta": {
+          "location": "https://env-a.localhost:8443/scim/v2.0/zogzSDWT45X2RXkO/Users/scim_user_01MA3NX2VESJ8NP84BYN93MGNE",
+          "resourceType": "User",
+          "created": "2026-12-18T04:17:29.966Z",
+          "lastModified": "2026-12-18T04:17:29.966Z"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/scim/v2.0/zogzSDWT45X2RXkO/Users",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User"
+        ],
+        "userName": "dsync-d-mxsh8x500@example.test",
+        "externalId": "ext-dsync-d-mxsh8x500@example.test",
+        "name": {
+          "givenName": "Dee",
+          "familyName": "Sync"
+        },
+        "emails": [
+          {
+            "value": "dsync-d-mxsh8x500@example.test",
+            "primary": true,
+            "type": "work"
+          }
+        ],
+        "active": true
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA3NX2VXT75FH5BMQ56B30RY",
+        "userName": "dsync-d-mxsh8x500@example.test",
+        "name": {
+          "givenName": "Dee",
+          "familyName": "Sync"
+        },
+        "emails": [
+          {
+            "value": "dsync-d-mxsh8x500@example.test",
+            "primary": true
+          }
+        ],
+        "active": true,
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User"
+        ],
+        "meta": {
+          "location": "https://env-a.localhost:8443/scim/v2.0/zogzSDWT45X2RXkO/Users/scim_user_01MA3NX2VXT75FH5BMQ56B30RY",
+          "resourceType": "User",
+          "created": "2026-12-18T04:17:29.981Z",
+          "lastModified": "2026-12-18T04:17:29.981Z"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/scim/v2.0/zogzSDWT45X2RXkO/Groups",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "displayName": "Engineering mxsh8x500",
+        "externalId": "eng-mxsh8x500",
+        "members": [
+          {
+            "value": "scim_user_01MA3NX2SPCV4H1SBT56BYQJC4"
+          },
+          {
+            "value": "scim_user_01MA3NX2TPQB5EFNGBT07Q62T0"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "externalId": "eng-mxsh8x500",
+        "displayName": "Engineering mxsh8x500",
+        "members": [
+          {
+            "value": "scim_user_01MA3NX2SPCV4H1SBT56BYQJC4",
+            "display": "dsync-a-mxsh8x500@example.test"
+          },
+          {
+            "value": "scim_user_01MA3NX2TPQB5EFNGBT07Q62T0",
+            "display": "dsync-b-mxsh8x500@example.test"
+          }
+        ],
+        "id": "scim_group_01MA3NX2WA5QV73X8J9Y6XM8VF",
+        "meta": {
+          "resourceType": "Group",
+          "created": "2026-12-18T04:17:29.994Z",
+          "lastModified": "2026-12-18T04:17:29.994Z",
+          "location": "https://env-a.localhost:8443/scim/v2.0/zogzSDWT45X2RXkO/Groups/scim_group_01MA3NX2WA5QV73X8J9Y6XM8VF"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/scim/v2.0/zogzSDWT45X2RXkO/Groups",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "displayName": "Sales mxsh8x500",
+        "externalId": "sales-mxsh8x500",
+        "members": [
+          {
+            "value": "scim_user_01MA3NX2TPQB5EFNGBT07Q62T0"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "externalId": "sales-mxsh8x500",
+        "displayName": "Sales mxsh8x500",
+        "members": [
+          {
+            "value": "scim_user_01MA3NX2TPQB5EFNGBT07Q62T0",
+            "display": "dsync-b-mxsh8x500@example.test"
+          }
+        ],
+        "id": "scim_group_01MA3NX2WF1B85S13ZWTWEW2DR",
+        "meta": {
+          "resourceType": "Group",
+          "created": "2026-12-18T04:17:29.999Z",
+          "lastModified": "2026-12-18T04:17:29.999Z",
+          "location": "https://env-a.localhost:8443/scim/v2.0/zogzSDWT45X2RXkO/Groups/scim_group_01MA3NX2WF1B85S13ZWTWEW2DR"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/scim/v2.0/zogzSDWT45X2RXkO/Users?filter=userName%20eq%20%22dsync-c-mxsh8x500%40example.test%22",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "totalResults": 1,
+        "startIndex": 1,
+        "itemsPerPage": 1,
+        "Resources": [
+          {
+            "id": "scim_user_01MA3NX2VESJ8NP84BYN93MGNE",
+            "userName": "dsync-c-mxsh8x500@example.test",
+            "name": {
+              "givenName": "Dee",
+              "familyName": "Sync"
+            },
+            "emails": [
+              {
+                "value": "dsync-c-mxsh8x500@example.test",
+                "primary": true
+              }
+            ],
+            "active": true,
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User"
+            ],
+            "meta": {
+              "location": "https://env-a.localhost:8443/scim/v2.0/zogzSDWT45X2RXkO/Users/scim_user_01MA3NX2VESJ8NP84BYN93MGNE",
+              "resourceType": "User",
+              "created": "2026-12-18T04:17:29.966Z",
+              "lastModified": "2026-12-18T04:17:29.966Z"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories/directory_01MA3NX2RFW6NM6B4AXKD8ADDG",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "directory",
+        "id": "directory_01MA3NX2RFW6NM6B4AXKD8ADDG",
+        "organization_id": "org_01MA3NX2QDTZ3ZVWX35953656Y",
+        "name": "Dsync mxsh8x500",
+        "external_key": "zogzSDWT45X2RXkO",
+        "type": "okta scim v2.0",
+        "state": "linked",
+        "created_at": "2026-12-18T04:17:29.871Z",
+        "updated_at": "2026-12-18T04:17:29.916Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories/directory_01MA3NX2RFW6NM6B4AXKD8ADDG",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "directory",
+        "id": "directory_01MA3NX2RFW6NM6B4AXKD8ADDG",
+        "organization_id": "org_01MA3NX2QDTZ3ZVWX35953656Y",
+        "name": "Dsync mxsh8x500",
+        "external_key": "zogzSDWT45X2RXkO",
+        "type": "okta scim v2.0",
+        "state": "linked",
+        "created_at": "2026-12-18T04:17:29.871Z",
+        "updated_at": "2026-12-18T04:17:29.916Z"
+      }
+    }
+  },
+  {
+    "note": "directory directory_01MA3NX2RFW6NM6B4AXKD8ADDG, 4 users and 2 groups provisioned through https://env-a.localhost:8443/scim/v2.0/<external_key>/"
+  }
+]

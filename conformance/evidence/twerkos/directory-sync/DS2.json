@@ -1,0 +1,342 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://env-a.localhost:8443/organizations",
+      "body": {
+        "name": "Dsync two mxsh8x500"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "object": "organization",
+        "id": "org_01MA3NX2X0HJTT5RJ5V01Y7V7N",
+        "name": "Dsync two mxsh8x500",
+        "allow_profiles_outside_organization": false,
+        "created_at": "2026-12-18T04:17:30.016Z",
+        "updated_at": "2026-12-18T04:17:30.016Z",
+        "domains": [],
+        "metadata": {},
+        "external_id": null
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories?order=desc&organization_id=org_01MA3NX2QDTZ3ZVWX35953656Y",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "directory",
+            "id": "directory_01MA3NX2RFW6NM6B4AXKD8ADDG",
+            "organization_id": "org_01MA3NX2QDTZ3ZVWX35953656Y",
+            "name": "Dsync mxsh8x500",
+            "external_key": "zogzSDWT45X2RXkO",
+            "type": "okta scim v2.0",
+            "state": "linked",
+            "created_at": "2026-12-18T04:17:29.871Z",
+            "updated_at": "2026-12-18T04:17:29.916Z"
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        },
+        "listMetadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories?order=desc&search=dsync+two+mxsh8x500",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "directory",
+            "id": "directory_01MA3NX2X5HMYCAA6EK031X6D4",
+            "organization_id": "org_01MA3NX2X0HJTT5RJ5V01Y7V7N",
+            "name": "Dsync two mxsh8x500",
+            "external_key": "8bOQx4m9jWykxGyZ",
+            "type": "generic scim v2.0",
+            "state": "validating",
+            "created_at": "2026-12-18T04:17:30.021Z",
+            "updated_at": "2026-12-18T04:17:30.030Z"
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        },
+        "listMetadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories?order=desc&search=mxsh8x500",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "directory",
+            "id": "directory_01MA3NX2X5HMYCAA6EK031X6D4",
+            "organization_id": "org_01MA3NX2X0HJTT5RJ5V01Y7V7N",
+            "name": "Dsync two mxsh8x500",
+            "external_key": "8bOQx4m9jWykxGyZ",
+            "type": "generic scim v2.0",
+            "state": "validating",
+            "created_at": "2026-12-18T04:17:30.021Z",
+            "updated_at": "2026-12-18T04:17:30.030Z"
+          },
+          {
+            "object": "directory",
+            "id": "directory_01MA3NX2RFW6NM6B4AXKD8ADDG",
+            "organization_id": "org_01MA3NX2QDTZ3ZVWX35953656Y",
+            "name": "Dsync mxsh8x500",
+            "external_key": "zogzSDWT45X2RXkO",
+            "type": "okta scim v2.0",
+            "state": "linked",
+            "created_at": "2026-12-18T04:17:29.871Z",
+            "updated_at": "2026-12-18T04:17:29.916Z"
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        },
+        "listMetadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories?order=desc&search=mxsh8x500",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "directory",
+            "id": "directory_01MA3NX2X5HMYCAA6EK031X6D4",
+            "organization_id": "org_01MA3NX2X0HJTT5RJ5V01Y7V7N",
+            "name": "Dsync two mxsh8x500",
+            "external_key": "8bOQx4m9jWykxGyZ",
+            "type": "generic scim v2.0",
+            "state": "validating",
+            "created_at": "2026-12-18T04:17:30.021Z",
+            "updated_at": "2026-12-18T04:17:30.030Z"
+          },
+          {
+            "object": "directory",
+            "id": "directory_01MA3NX2RFW6NM6B4AXKD8ADDG",
+            "organization_id": "org_01MA3NX2QDTZ3ZVWX35953656Y",
+            "name": "Dsync mxsh8x500",
+            "external_key": "zogzSDWT45X2RXkO",
+            "type": "okta scim v2.0",
+            "state": "linked",
+            "created_at": "2026-12-18T04:17:29.871Z",
+            "updated_at": "2026-12-18T04:17:29.916Z"
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        },
+        "listMetadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories?limit=1&order=desc&search=mxsh8x500",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "directory",
+            "id": "directory_01MA3NX2X5HMYCAA6EK031X6D4",
+            "organization_id": "org_01MA3NX2X0HJTT5RJ5V01Y7V7N",
+            "name": "Dsync two mxsh8x500",
+            "external_key": "8bOQx4m9jWykxGyZ",
+            "type": "generic scim v2.0",
+            "state": "validating",
+            "created_at": "2026-12-18T04:17:30.021Z",
+            "updated_at": "2026-12-18T04:17:30.030Z"
+          }
+        ],
+        "list_metadata": {
+          "before": "directory_01MA3NX2X5HMYCAA6EK031X6D4",
+          "after": null
+        },
+        "listMetadata": {
+          "before": "directory_01MA3NX2X5HMYCAA6EK031X6D4",
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories?limit=1&before=directory_01MA3NX2X5HMYCAA6EK031X6D4&order=desc&search=mxsh8x500",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "directory",
+            "id": "directory_01MA3NX2RFW6NM6B4AXKD8ADDG",
+            "organization_id": "org_01MA3NX2QDTZ3ZVWX35953656Y",
+            "name": "Dsync mxsh8x500",
+            "external_key": "zogzSDWT45X2RXkO",
+            "type": "okta scim v2.0",
+            "state": "linked",
+            "created_at": "2026-12-18T04:17:29.871Z",
+            "updated_at": "2026-12-18T04:17:29.916Z"
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": "directory_01MA3NX2RFW6NM6B4AXKD8ADDG"
+        },
+        "listMetadata": {
+          "before": null,
+          "after": "directory_01MA3NX2RFW6NM6B4AXKD8ADDG"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories/directory_01MA3NX2RFW6NM6B4AXKD8ADDG",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "directory",
+        "id": "directory_01MA3NX2RFW6NM6B4AXKD8ADDG",
+        "organization_id": "org_01MA3NX2QDTZ3ZVWX35953656Y",
+        "name": "Dsync mxsh8x500",
+        "external_key": "zogzSDWT45X2RXkO",
+        "type": "okta scim v2.0",
+        "state": "linked",
+        "created_at": "2026-12-18T04:17:29.871Z",
+        "updated_at": "2026-12-18T04:17:29.916Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories?organization_id=org_01MA3NX2QDTZ3ZVWX35953656Y",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "directory",
+            "id": "directory_01MA3NX2RFW6NM6B4AXKD8ADDG",
+            "organization_id": "org_01MA3NX2QDTZ3ZVWX35953656Y",
+            "name": "Dsync mxsh8x500",
+            "external_key": "zogzSDWT45X2RXkO",
+            "type": "okta scim v2.0",
+            "state": "linked",
+            "created_at": "2026-12-18T04:17:29.871Z",
+            "updated_at": "2026-12-18T04:17:29.916Z"
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        },
+        "listMetadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories/directory_01MA3NX2RFW6NM6B4AXKD8ADDG",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "directory",
+        "id": "directory_01MA3NX2RFW6NM6B4AXKD8ADDG",
+        "organization_id": "org_01MA3NX2QDTZ3ZVWX35953656Y",
+        "name": "Dsync mxsh8x500",
+        "external_key": "zogzSDWT45X2RXkO",
+        "type": "okta scim v2.0",
+        "state": "linked",
+        "created_at": "2026-12-18T04:17:29.871Z",
+        "updated_at": "2026-12-18T04:17:29.916Z"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories/directory_01AAAAAAAAAAAAAAAAAAAAAAAA",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Directory not found: 'directory_01AAAAAAAAAAAAAAAAAAAAAAAA'.",
+        "code": "entity_not_found",
+        "entity_id": "directory_01AAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    }
+  }
+]

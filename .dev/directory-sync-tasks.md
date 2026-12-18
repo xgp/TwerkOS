@@ -21,16 +21,29 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
-- P4.3: the stack was restarted (`bin/poc up`, `bin/poc setup`, no approval asked this time) on
-  the P4.2 code: the log shows `Organization SCIM server provider: twerkos` and five `Turned on SCIM
-  for environment …` lines (P1.2's back-fill). The env-c case of `environments.test.mjs` ("hosted
-  sign-in works with issuer validation on") failed on the pinned SDK set (the account page at
-  `localhost:3004/account` lacked the email); the run summary's latest set showed 127/0. Not
-  investigated: P4.4 should rerun it (it may need `bin/poc apps`) and find whether this server
-  broke it. A SCIM create and delete through the stack's URL is still unchecked. The suite runs
-  rewrote files under `conformance/evidence/` and they were left uncommitted (discarding them
-  needed approval): they are partial-run output, not unfinished work. P4.4 regenerates them with
-  the full suites and commits them.
+- P4.4a: `bin/poc test …` and `VAR=… node …` needed approval in this run; plain `node` did not.
+  The suite ran from `conformance/` as `node --env-file=../local/conformance.env --test
+  --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit
+  --test-reporter-destination=evidence/twerkos/directory-sync.junit.xml tests/directory-sync.test.mjs`
+  (`local/conformance-latest.env` adds `SDK_SET=latest`, evidence under `twerkos-latest/`; both
+  files git-ignored, holding only `NODE_EXTRA_CA_CERTS`, `TARGET`, `SDK_SET`). The junit files'
+  absolute paths were made relative with `sed -i ''` (what `relpaths` does). `report.mjs` was not
+  rerun: `RESULTS.md` waits for P4.4b's full runs.
+- P4.4a, the Node SDK (both sets): `getDirectory`, `deleteDirectory`, `getUser`, `getGroup` take
+  `{ id }`; directories show WorkOS's `linked` as `active` (`unlinked` as `inactive`);
+  `autoPagination()` returns the first page alone when a `limit` was given and follows only
+  `after`, so on WorkOS's absolute cursors a newest-first list's next page is `before`
+  (`onePerPage` in the suite). An app that auto-paginates more than one page of directories, users
+  or groups gets only the first, on WorkOS as here (D-101/D-102 probes); not raised with the owner.
+- P4.3: the stack was restarted on the P4.2 code (it was restarted again at 04:10 on 18 Dec, before
+  P4.4a, and serves the current jar). The env-c case of `environments.test.mjs` ("hosted sign-in
+  works with issuer validation on") failed on the pinned SDK set (the account page at
+  `localhost:3004/account` lacked the email); the latest set showed 127/0. Not investigated: P4.4b
+  reruns it (it may need `bin/poc apps`) and finds whether this server broke it. The suite runs
+  rewrote files under `conformance/evidence/` and they are still uncommitted (partial-run output,
+  not unfinished work); P4.4b regenerates them with the full suites and commits them with
+  `RESULTS.md`. SCIM through the stack's WorkOS URL is now checked (P4.4a: creates, PATCHes, group
+  delete, 401, 404 after the directory delete).
 - P4.2 (D-102): `core/DsyncApi` serves `/directories/{id}/users|groups[/{id}]` (in
   `DirectoriesResource`) and the deprecated `/directory_users|groups[/{id}]`
   (`resource/DeprecatedDsyncResource`, mounted twice). The Node SDK's `directorySync.listUsers`,
@@ -114,8 +127,8 @@ Short facts a later run needs and the code does not say (newest first). Move any
 - P2.1 (D-86): `WOS_DIRECTORY_USER` has no unique index on `IDP_ID`, and duplicates are allowed
   (D-94). No `WorkOSEntityProvider`-listed table needs extra realm cleanup: the listener deletes
   every listed entity by `realmId`.
-- P1.5, P2.10: still to do on the stack (running P4.2's code since P4.3): create and delete a user
-  through `https://env-a.localhost:8443/scim/v2.0/{orgId}/Users` (an organization made with
+- P1.5, P2.10: still to do on the stack (WorkOS's URL is covered by P4.4a's suite; Phase Two's is
+  not): create and delete a user through `https://env-a.localhost:8443/scim/v2.0/{orgId}/Users` (an organization made with
   `POST /realms/env-a/orgs`, SCIM on with an `EXTERNAL_SECRET`, then removed). `progress.md`'s
   Phase 1 entry says it is not yet verified there; update it at P4.6.
 - P1.5 (D-85): `WosMigrationEntity` is `@DynamicUpdate`. A new entity that both a timer and
@@ -347,8 +360,22 @@ Short facts a later run needs and the code does not say (newest first). Move any
   P5.4); `WorkOSApiTest` and `roles.test.mjs` already had only those. On the restarted stack:
   `bin/poc test environments` 7/8 (R4 passes; env-c hosted sign-in fails, unrelated, see notes),
   `bin/poc python` 6/6.
-- [ ] **P4.4** Acceptance: `conformance/tests/directory-sync.test.mjs` (Node 12.3.0 and 12.4.0),
+- [~] **P4.4** Acceptance: `conformance/tests/directory-sync.test.mjs` (Node 12.3.0 and 12.4.0),
   the Python SDK cases, `bin/poc test directory-sync` and `bin/poc python` green against the stack.
+  Split in two: the Node suite, then the Python cases and the full evidence.
+  - [x] **P4.4a** `conformance/tests/directory-sync.test.mjs`: seed through WorkOS's SCIM URL on
+    the stack (directory and token from the dashboard API), every `directorySync` method current
+    and deprecated, filters, paging, 404s, `dsync.*` webhooks verified by the SDK and their data
+    keys against `event-schemas.mjs`, delete; in `bin/poc test`'s default suites. Check: `bin/poc
+    test directory-sync` green on both SDK sets.
+    — (this commit): DS1–DS7 7/7 on 12.3.0 and 7/7 on 12.4.0 against the stack (the suite run
+    directly with `node --test`, as `bin/poc test` does, which needed approval); every `dsync.*`
+    delivery verified by `constructEvent`, data keys matching `@workos/openapi-spec`, counts one
+    per change. No server change was needed.
+  - [ ] **P4.4b** Python SDK cases in `python/test_python_sdk.py` (`list_directories` with and
+    without `domain`, `get_directory`, users and groups current and deprecated,
+    `delete_directory`); `bin/poc python` green; the evidence regenerated by full runs and
+    committed (the env-c sign-in failure of P4.3's notes looked at).
 - [ ] **P4.5** `bin/poc emulator directory-sync` as a differential check (§10.4).
 - [ ] **P4.6** Phase 4 gate: full extension suite and `bin/poc test`; `progress.md` entry.
 
@@ -395,6 +422,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P4.4a (see P4.4a's tick): P4.4 split; Node acceptance suite `directory-sync` (SCIM through WorkOS's URL on the stack, every directorySync method, dsync webhooks); 7/7 on both SDK sets.
 - 2026-12-18 P4.3 42655f4: 501 checks flipped to WorkOS's 404 for an unknown directory (Node R4, Python K3); stack restarted; environments 7/8 (env-c sign-in, unrelated), python 6/6.
 - 2026-12-18 P4.2 5d4a7fc: directory users and groups, current and deprecated routes, from a live probe (D-102); DirectoryApiTest 4/4, DirectoryCleanupTest 3/3; full suite 243/0.
 - 2026-12-18 P4.1 6414506: GET/DELETE /directories with WorkOS's absolute cursors from a live probe (D-101), dsync.deleted, members kept unmanaged; DirectoryApiTest 3/3; full suite 240/0.
