@@ -2810,3 +2810,42 @@ the SCIM `userName` is the email, and a group sent without `externalId` has its 
   with its own `scim_…` id (`Env.scimId`), paged as WorkOS pages, and the single reads with
   WorkOS's 404 text. `ScimTokenCheckTest.checks` now counts only the token check
   (`GET …/Users?count=1`), not the mapping's reads.
+
+## D-122 The directory tracker: the operator's status in a table, everything else read from the directory
+
+Directory Sync plan §7.4, §7.5, P7.4a. `core/migration/DirectoryTracker`, table
+`WOS_MIGRATION_DIRECTORY` (changelog 20261221), routes `GET /dashboard/migration/directories[/{id}]`,
+`PATCH …/{id}`, `POST …/{id}/send`, `POST …/{id}/token` (and the operator API's mirror).
+
+- **What is stored.** Only what nothing else knows: the operator's status (`not_started`, `sent`,
+  `url_changed`), the contact, a note, the time the message was sent, and the time of the IdP's
+  first authenticated SCIM request. The plan's `TOKEN_SOURCE` and "users and groups mapped /
+  total" columns are read live: the sources of the directory's stored tokens, and the rows'
+  `IMPORTED` (`mapped`, `unmapped`; a row the IdP wrote here is neither and leaves the count).
+  Copies would drift from the directory.
+- **`verified` is not the operator's.** The plan says the tracker's `verified` should agree with
+  the live sync's (D-118). `SsoTracker` lets the operator set `verified`; here that would show a
+  directory as verified while the sync still follows WorkOS for it and a WorkOS deletion would
+  still delete it. So `verified` is computed from `Directories.verified` (its `last_request_at`),
+  `PATCH` refuses it (400 `invalid_status`), and an operator status never hides it.
+  `Directories.seen` records the time on the first request of a directory imported from WorkOS
+  (`workos_scim_url` set).
+- **Token status**: `known` (a `workos` or `entered` token is stored), `checked_on_first_use`
+  (none, and the fallback's window is open, D-119), `generated` (only tokens TwerkOS made: the IdP
+  must switch to one), `unknown`.
+- **§7.4's row** (`idp_change`): `none` when WorkOS's SCIM URL is on a hostname this environment
+  serves (a custom API domain that moved with DNS); `base_url` when the token is known or checkable;
+  `base_url_new_token_full_sync` otherwise. The Entra OAuth row is not detected (WorkOS's API does
+  not say which method a directory uses).
+- **The message never carries a token.** The plan's "when the token is not known it gives a new
+  token" would put a bearer secret in an email. The message asks the admin to use the new token
+  "we send you through our usual secure channel"; the operator generates it on the Tokens tab.
+  The email reuses the SSO message template with its own subject.
+- **The checklist** adds two warnings, never blockers (a directory can still be verified after
+  cutover while the window is open): `directories` counts directories not verified whose IdP must
+  change its URL (`idp_change` not `none`); `directory_tokens` counts directories not verified
+  whose token is not `known`.
+- **`POST …/token`** shares `DashboardDirectories.enterToken` with `POST
+  /dashboard/directories/{id}/tokens` (D-120's checks and answers) and answers the tracker row.
+- **Skipped directories.** WorkOS directories the import skipped (not SCIM, D-117) are listed
+  under `skipped` with the import item's message; they have no row.

@@ -314,7 +314,11 @@ public final class Migration {
     new PasswordImport(ctx).clearStaged();
     new ConnectionFile(ctx).clearStaged();
     for (String t :
-        List.of("WosMigrationEventEntity", "WosMigrationConnectionEntity", "WosMigrationAppEntity"))
+        List.of(
+            "WosMigrationEventEntity",
+            "WosMigrationConnectionEntity",
+            "WosMigrationDirectoryEntity",
+            "WosMigrationAppEntity"))
       ctx.em
           .createQuery("delete from " + t + " x where x.realmId = :r")
           .setParameter("r", ctx.realm.getId())

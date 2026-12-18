@@ -235,7 +235,8 @@ public class DashboardDirectories {
           OrganizationModel o = org(dirs, id);
           Map<String, Object> b = call.body(raw);
           try {
-            if (b.containsKey("value")) return Json.obj().with("token", enter(dirs, o, b));
+            if (b.containsKey("value"))
+              return Json.obj().with("token", enterToken(call.ctx, dirs, o.getId(), b));
             Directories.GeneratedToken t = dirs.generateToken(o.getId());
             return Json.obj().with("token", t.json()).with("value", t.value());
           } catch (Directories.TokenLimitException e) {
@@ -244,7 +245,28 @@ public class DashboardDirectories {
         });
   }
 
-  private Map<String, Object> enter(Directories dirs, OrganizationModel o, Map<String, Object> b) {
+  /**
+   * Stores the IdP's token {@code b.value} once WorkOS accepts it (D-120), for this route and the
+   * migration's directory tracker ({@code POST /dashboard/migration/directories/{id}/token}).
+   * Answers the stored token's JSON, never the value.
+   */
+  static Map<String, Object> enterToken(
+      io.phasetwo.keycloak.workos.core.Ctx ctx,
+      Directories dirs,
+      String orgId,
+      Map<String, Object> b) {
+    try {
+      return enter(ctx, dirs, orgId, b);
+    } catch (Directories.TokenLimitException e) {
+      throw DashboardError.conflict("directory_token_limit", e.getMessage());
+    }
+  }
+
+  private static Map<String, Object> enter(
+      io.phasetwo.keycloak.workos.core.Ctx ctx,
+      Directories dirs,
+      String orgId,
+      Map<String, Object> b) {
     if (!(b.get("value") instanceof String v) || v.isBlank())
       throw DashboardError.invalid(
           List.of(new DashboardError.FieldError("value", "required", "Enter the IdP's token")));
@@ -254,13 +276,13 @@ public class DashboardDirectories {
           List.of(
               new DashboardError.FieldError(
                   "value", "invalid", "A bearer token is printable characters without spaces")));
-    if (dirs.tokenMatches(o.getId(), value))
+    if (dirs.tokenMatches(orgId, value))
       throw DashboardError.conflict(
           "directory_token_exists", "The directory already has this token");
-    ScimTokenCheck.Result r = new ScimTokenCheck(call.ctx).enter(o.getId(), value);
+    ScimTokenCheck.Result r = new ScimTokenCheck(ctx).enter(orgId, value);
     return switch (r) {
       case ACCEPTED ->
-          dirs.tokens(o.getId()).stream()
+          dirs.tokens(orgId).stream()
               .reduce((first, last) -> last)
               .orElseThrow(() -> new IllegalStateException("entered token not stored"));
       case REFUSED ->

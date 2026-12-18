@@ -429,6 +429,11 @@ public final class DirectoryUsers {
 
   /** How many of the organization's imported directory users still have a placeholder SCIM id. */
   public long unmappedCount(String orgId) {
+    return importedCount(orgId, UNMAPPED);
+  }
+
+  /** How many of the organization's directory users have {@code IMPORTED} = {@code value}. */
+  public long importedCount(String orgId, String value) {
     return ctx.em
         .createQuery(
             "select count(e) from WosDirectoryUserEntity e where e.realmId = :r and e.orgId = :o"
@@ -436,7 +441,7 @@ public final class DirectoryUsers {
             Long.class)
         .setParameter("r", ctx.realm.getId())
         .setParameter("o", orgId)
-        .setParameter("i", UNMAPPED)
+        .setParameter("i", value)
         .getSingleResult();
   }
 

@@ -151,8 +151,13 @@ public final class Directories {
     if (cached == null) return false;
     ComponentModel c = new ComponentModel(cached);
     long now = ctx.now();
+    boolean first = !verified(cached);
     boolean changed = fill(c, orgId, now);
     Change ch = observe(c, userAgent, write, now);
+    // a migrated directory's first request at TwerkOS: the tracker's verified (plan §7.5, D-122)
+    if (first && verified(c) && c.get(WORKOS_SCIM_URL) != null)
+      new io.phasetwo.keycloak.workos.core.migration.DirectoryTracker(ctx)
+          .requestArrived(c.get(ID));
     if (changed || ch != Change.NONE) {
       ctx.realm.updateComponent(c);
       log.debugf(

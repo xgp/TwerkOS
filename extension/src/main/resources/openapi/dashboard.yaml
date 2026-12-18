@@ -3071,8 +3071,8 @@ paths:
   /dashboard/migration/directories:
     get:
       operationId: listMigrationDirectories
-      summary: "WorkOS directories, read only: Directory Sync is not available yet"
-      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      summary: "The directory tracker: directories imported from WorkOS, and those skipped"
+      description: "Migration from WorkOS (Directory Sync plan §7.5, D-122). manage_users and manage_realm."
       responses:
         "200":
           description: OK
@@ -3080,6 +3080,84 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MigrationDirectoryList"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/directories/{id}:
+    get:
+      operationId: getMigrationDirectory
+      summary: "One directory, with the IT admin message"
+      description: "Migration from WorkOS (Directory Sync plan §7.5, D-122). manage_users and manage_realm."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationDirectory"
+        "400": { $ref: "#/components/responses/BadRequest" }
+    patch:
+      operationId: patchMigrationDirectory
+      summary: "Set the status, the contact or the note"
+      description: "Migration from WorkOS (Directory Sync plan §7.5, D-122). manage_users and manage_realm. verified is not settable: it comes from the IdP's first request here."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [not_started, sent, url_changed] }
+                contact_email: { type: [string, "null"] }
+                note: { type: [string, "null"] }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationDirectory"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/directories/{id}/send:
+    post:
+      operationId: sendMigrationDirectoryMessage
+      summary: "Send the IT admin message to the contact"
+      description: "Migration from WorkOS (Directory Sync plan §7.5, D-122). manage_users and manage_realm."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationDirectory"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/directories/{id}/token:
+    post:
+      operationId: enterMigrationDirectoryToken
+      summary: "Enter the IdP's WorkOS token, checked against WorkOS before it is stored"
+      description: "Migration from WorkOS (Directory Sync plan §7.3 method 1, D-120, D-122). manage_users and manage_realm. Answers the tracker row, never the value."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value: { type: string }
+      responses:
+        "201":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationDirectory"
         "400": { $ref: "#/components/responses/BadRequest" }
   /dashboard/migration/cutover:
     get:
@@ -5171,24 +5249,51 @@ components:
       properties:
         object: { type: string, const: list }
         data: { type: array, items: { $ref: "#/components/schemas/MigrationConnection" } }
+    MigrationDirectory:
+      type: object
+      required: [id, status, workos_url, new_url, idp_change, token_status]
+      properties:
+        object: { type: string, const: migration_directory }
+        id: { type: string, description: "WorkOS's directory_… id, kept" }
+        name: { type: [string, "null"] }
+        type: { type: [string, "null"] }
+        organization_id: { type: [string, "null"] }
+        organization_name: { type: [string, "null"] }
+        status: { type: string, enum: [not_started, sent, url_changed, verified] }
+        workos_url: { type: string, description: "the directory's SCIM URL on WorkOS" }
+        new_url: { type: string, description: "its SCIM URL here: same segment" }
+        idp_change:
+          type: string
+          enum: [none, base_url, base_url_new_token_full_sync]
+          description: "Directory Sync plan §7.4: none (a custom domain that moves with DNS), the base URL only, or the base URL, a new token and a full sync"
+        token_status:
+          type: string
+          enum: [known, checked_on_first_use, generated, unknown]
+        token_sources: { type: array, items: { type: string, enum: [generated, entered, workos] } }
+        users_mapped: { type: integer }
+        users_total: { type: integer }
+        groups_mapped: { type: integer }
+        groups_total: { type: integer }
+        mapping_running: { type: boolean }
+        contact_email: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+        sent_at: { type: [string, "null"] }
+        verified_at: { type: [string, "null"] }
+        message: { type: string, description: the IT admin message (single directory only) }
     MigrationDirectoryList:
       type: object
-      required: [object, available, data]
+      required: [object, data, skipped]
       properties:
         object: { type: string, const: list }
-        available: { type: boolean }
-        message: { type: string }
-        error: { type: [string, "null"] }
-        data:
+        data: { type: array, items: { $ref: "#/components/schemas/MigrationDirectory" } }
+        skipped:
           type: array
+          description: "WorkOS directories the import skipped (not SCIM): they stay on WorkOS"
           items:
             type: object
             properties:
               id: { type: string }
-              name: { type: [string, "null"] }
-              type: { type: [string, "null"] }
-              state: { type: [string, "null"] }
-              organization_id: { type: [string, "null"] }
+              message: { type: [string, "null"] }
     MigrationCutover:
       type: object
       required: [object, state, ready, items, blockers]

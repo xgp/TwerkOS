@@ -51,6 +51,7 @@ public class WorkOSEntityProvider implements JpaEntityProvider {
         io.phasetwo.keycloak.workos.model.jpa.entity.WosMigrationEventEntity.class,
         io.phasetwo.keycloak.workos.model.jpa.entity.WosMigrationPasswordEntity.class,
         io.phasetwo.keycloak.workos.model.jpa.entity.WosMigrationConnectionEntity.class,
+        io.phasetwo.keycloak.workos.model.jpa.entity.WosMigrationDirectoryEntity.class,
         io.phasetwo.keycloak.workos.model.jpa.entity.WosMigrationAppEntity.class,
         WosIdMapEntity.class,
         WosOrgEntity.class,

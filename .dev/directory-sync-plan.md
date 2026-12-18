@@ -708,6 +708,18 @@ and says which row of this table applies. The URL is `…/scim/v2.0/{external_ke
 - The migration UI's `NOT_CARRIED` list keeps "SCIM bearer tokens" with the note "unless entered or
   checked against WorkOS".
 
+Built in P7.4a (D-122, `core/migration/DirectoryTracker`): the table keeps only the operator's
+status (`not_started`, `sent`, `url_changed`), contact, note, sent time and the verified time;
+`TOKEN_SOURCE` and the mapped counts are read from the directory (its tokens' sources, the rows'
+`IMPORTED`), not copied. `verified` is the directory's `last_request_at` (`Directories.verified`),
+not settable by hand, so the tracker and the live sync cannot disagree; `Directories.seen` records
+its time. Token status is `known` (a `workos` or `entered` token), `checked_on_first_use` (none,
+window open), `generated` (only TwerkOS's) or `unknown`; the §7.4 row is `none` (WorkOS's SCIM URL
+on a hostname of this environment), `base_url`, or `base_url_new_token_full_sync` (token neither
+known nor checkable). The message never carries a token: a generated one goes through the
+operator's own channel. The checklist's two warnings count only directories not yet verified.
+Non-SCIM directories the import skipped are listed as `skipped`.
+
 ## 8. Admin UI
 
 ### 8.1 Pages and components (`admin-ui/`)
@@ -734,7 +746,10 @@ per D-5; `SupportViewerWritesTest` covers the new write routes.
 
 P5.1 (D-104): the directory routes and the settings exist; their lists page as the dashboard's
 (newest first, relative cursors), not with the WorkOS API's absolute cursors. Mapping changes
-apply to a directory user on the IdP's next write of it. The migration routes come with P7.4.
+apply to a directory user on the IdP's next write of it. The migration routes come with P7.4
+(built in P7.4a, D-122: `GET …/directories[/{id}]` with `skipped` and the message, `PATCH`,
+`POST …/send`, `POST …/token` sharing `DashboardDirectories.enterToken`, answering the tracker
+row).
 
 P5.2a: the directory object of the dashboard also carries `user_count` (directory users the WorkOS
 API lists) and `group_count`, for the Features card. The card's "Invite IT admin" is the existing IT

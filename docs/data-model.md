@@ -461,6 +461,7 @@ other place for an ID.
 | `WOS_MIGRATION_EVENT` | realm \| event ID | Each WorkOS event applied: dedupe and the recent events list; deleted at finish |
 | `WOS_MIGRATION_PASSWORD` | realm \| SHA-256 of the email | Hashes for users not imported yet, encrypted; removed when applied, at cancel and at finish |
 | `WOS_MIGRATION_CONNECTION` | realm \| connection ID | The SSO tracker: status, current URL, contact, note, sent and verified times; a connection file entry, encrypted, until its connection is imported |
+| `WOS_MIGRATION_DIRECTORY` | realm \| directory ID | The directory tracker: the operator's status, contact, note, sent time, and the time of the IdP's first authenticated SCIM request here (verified). Token, sources and mapped counts are read from the directory |
 | `WOS_MIGRATION_APP` | ID | Integrations added by hand, and the ticks on every entry's checklist |
 
 Users carry `workos.password_pending` (the time their WorkOS password may still be checked against

@@ -289,7 +289,7 @@ export function MigrationSourcePage() {
 
 // ------------------------------------------------------------------ Data sync
 
-const NOT_CARRIED = ["Sessions and refresh tokens (users sign in again)", "TOTP factors (users enrol again)", "OIDC client secrets of SSO connections", "SCIM bearer tokens", "Audit Logs", "Events history (event IDs and cursors start again)"];
+const NOT_CARRIED = ["Sessions and refresh tokens (users sign in again)", "TOTP factors (users enrol again)", "OIDC client secrets of SSO connections", "SCIM bearer tokens, unless entered or checked against WorkOS","Audit Logs", "Events history (event IDs and cursors start again)"];
 
 /** Data sync: per-step results, re-run, the failures CSV, the live sync card and recent events. */
 export function MigrationDataPage() {
@@ -665,24 +665,33 @@ function ConnectionDetail({ c, onWrite, onCopied }: { c: Conn; onWrite: (fn: () 
 
 // ------------------------------------------------------------------ Directories
 
-/** Directories: Directory Sync is not available yet; the WorkOS directories, read only. */
+/** Directories: the directories imported from WorkOS and their status (the tracker page is P7.4b). */
 export function MigrationDirectoriesPage() {
   const { api, realm } = useEnvApi();
   const d = useQuery({ queryKey: keys.part(realm, "directories"), enabled: !!realm, queryFn: async () => check(await api.GET("/dashboard/migration/directories")) });
   return (
     <>
-      <PageHeader title="Directories" description="Directory Sync (SCIM) is not available yet. These directories stay on WorkOS until it is." />
-      <Card title="WorkOS directories" description={d.data?.error ?? d.data?.message}>
+      <PageHeader title="Directories" description="Directories imported from WorkOS: their IdP sends SCIM here once its admin changes the base URL." />
+      <Card title="Imported directories">
         <ul className="divide-y divide-line border-t border-line text-sm" data-testid="directories">
           {(d.data?.data ?? []).length === 0 && <li className="px-5 py-3 text-muted">None.</li>}
           {(d.data?.data ?? []).map((x) => (
             <li key={x.id} className="flex justify-between px-5 py-2">
-              <span>{x.name ?? x.id}</span>
-              <span className="text-xs text-muted">{x.type} · {x.state}</span>
+              <span>{x.organization_name ?? x.name ?? x.id}</span>
+              <span className="text-xs text-muted">{x.type} · {x.status.replace("_", " ")}</span>
             </li>
           ))}
         </ul>
       </Card>
+      {(d.data?.skipped ?? []).length > 0 && (
+        <Card title="Not migrated" description="Not SCIM: these directories stay on WorkOS.">
+          <ul className="divide-y divide-line border-t border-line text-sm">
+            {(d.data?.skipped ?? []).map((x) => (
+              <li key={x.id} className="px-5 py-2">{x.id} <span className="text-xs text-muted">{x.message}</span></li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </>
   );
 }

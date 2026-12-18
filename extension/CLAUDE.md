@@ -101,8 +101,12 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   D-120), `ScimIdMapping` (a migrated directory's imported rows take WorkOS's `scim_user_…`/
   `scim_group_…` ids: a job after WorkOS accepts the token pages its SCIM `/Users` and `/Groups`;
   an unknown id in a SCIM request is read with the request's own WorkOS token, D-121), `MigrationJobs` (the timer and the row lock), `PasswordHashes`,
-  `PasswordImport`, `ConnectionFile`, `ConnectionImport`, `SpKeys`, `SsoTracker`, `AppInventory`,
-  `Cutover`. Services gain import entry points (`Users.importUser`, `Orgs.importOrg`,
+  `PasswordImport`, `ConnectionFile`, `ConnectionImport`, `SpKeys`, `SsoTracker`,
+  `DirectoryTracker` (the directory tracker of `WOS_MIGRATION_DIRECTORY`: per imported directory
+  its WorkOS and new SCIM URLs, the IdP change of plan §7.4, token status and sources, mapped
+  counts, the IT admin message; `verified` from the IdP's first authenticated SCIM request,
+  recorded by `Directories.seen`; the cutover checklist's two directory warnings; D-122),
+  `AppInventory`, `Cutover`. Services gain import entry points (`Users.importUser`, `Orgs.importOrg`,
   `Members.importMembership`, `Roles.importEnvRole`/`importOrgRole`/`importPermission`,
   `Invitations.importInvitation`, `Webhooks.importEndpoint`, `ApiKeys.importKey`, and Directory
   Sync's `Directories.importDirectory`, `DirectoryUsers.importUser`, `DirectoryGroups.importGroup`
@@ -246,7 +250,9 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   then served; with WorkOS's lists failing, an unknown id read from WorkOS on the IdP's request,
   a group and its new member too, WorkOS's 404 asked once, never with a token TwerkOS generated;
   D-121), `SamlLegacyAcsTest`,
-  `TrackerCutoverTest`, on `support/WorkOSStub` (a WorkOS API stand-in following the live behaviour of
+  `TrackerCutoverTest` (also the directory tracker: URLs, IdP change, token status, the token
+  entered through it and the mapped counts, skipped non-SCIM directories, the message and its
+  sending, verified on the IdP's first request, the checklist's warnings; D-122), on `support/WorkOSStub` (a WorkOS API stand-in following the live behaviour of
   D-70; each API key is its own WorkOS environment; Directory Sync's directories, directory users
   and groups, current and deprecated routes, with their `dsync.*` events for adds, updates,
   member changes and deletes; each directory's SCIM URL `/scim/v2.0/{external_key}` with its own

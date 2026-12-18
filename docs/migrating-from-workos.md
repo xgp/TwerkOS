@@ -62,7 +62,7 @@ You can see what a migration would do before you commit to anything, without cha
 | Linked OAuth identities | Linked when the environment has the same social provider |
 | Password hashes | bcrypt (`$2a$`, `$2b$`, `$2y$`), argon2id and PBKDF2 (SHA-256, SHA-512) are stored as they are and rehashed to TwerkOS's algorithm at the first sign-in. Other formats rely on the fallback |
 | Sessions and refresh tokens, TOTP factors, OIDC client secrets, SCIM tokens, Audit Logs, events history | **Not carried over**: WorkOS does not release them. Users sign in again and enrol again in MFA |
-| Directory Sync: SCIM directories, their directory users and groups | Imported with their `directory_`, `directory_user_` and `directory_group_` IDs, each directory user linked to the user with its email (or a new user) with a directory-managed membership. The IdP keeps its WorkOS token: until the password fallback ends, the first request with a token TwerkOS does not know is checked once against the directory's SCIM endpoint on WorkOS (a read that changes nothing there), and a token WorkOS accepts is stored as a hash and used from then on. A token WorkOS refuses gets 401; if WorkOS cannot be reached the IdP gets 503 and retries. You can also enter the token the IdP holds yourself, through the admin UI's API (`POST /dashboard/directories/{id}/tokens` with `value`): it is checked the same way, at any time, and stored only if WorkOS accepts it. The IdP's SCIM IDs are not carried over yet: this part of the migration is not finished |
+| Directory Sync: SCIM directories, their directory users and groups | Imported with their `directory_`, `directory_user_` and `directory_group_` IDs, each directory user linked to the user with its email (or a new user) with a directory-managed membership. The IdP keeps its WorkOS token: until the password fallback ends, the first request with a token TwerkOS does not know is checked once against the directory's SCIM endpoint on WorkOS (a read that changes nothing there), and a token WorkOS accepts is stored as a hash and used from then on. A token WorkOS refuses gets 401; if WorkOS cannot be reached the IdP gets 503 and retries. You can also enter the token the IdP holds yourself, through the admin UI's API (`POST /dashboard/directories/{id}/tokens` with `value`): it is checked the same way, at any time, and stored only if WorkOS accepts it. Once WorkOS accepts the token, TwerkOS reads the directory's users and groups from WorkOS's SCIM endpoint with it and gives them WorkOS's SCIM IDs, so the IdP's `PUT`, `PATCH` and `DELETE` requests find them without a new sync |
 | Directory Sync: other directory types (Google Workspace, HRIS, file) | Not carried over; they stay on WorkOS |
 
 Imports and the sync write no TwerkOS events and send no email or webhook. WorkOS already
@@ -95,12 +95,28 @@ announced those changes, and your receivers would otherwise get each one twice.
    The SP entity ID and certificate stay the same. Copy or send the prepared message to the
    organization's IT contact, and track each connection. A sign-in that arrives on the new URL marks
    it verified.
-7. **Cutover.** When the checklist is clear, acknowledge the configuration freeze on WorkOS (it
+7. **Directories.** Each imported SCIM directory shows its SCIM URL on WorkOS and here (the same
+   `/scim/v2.0/<key>` path on this environment), and what its IdP admin changes:
+   - nothing, when WorkOS's URL is on your custom API domain and that domain moves here with DNS;
+   - the SCIM base URL only (Entra ID's *Tenant URL*), when TwerkOS knows the IdP's token or will
+     check it against WorkOS on the IdP's first request. Users and groups are not provisioned again;
+   - the base URL, a new token (generate it on the directory's *Tokens* tab and send it through your
+     usual secure channel, never in the message) and a full sync, when the token cannot be learned
+     any more.
+
+   The page also shows whether the token is stored and how, how many users and groups have
+   WorkOS's SCIM IDs, and lets you enter the IdP's token (`POST
+   /dashboard/migration/directories/{id}/token` with `value`, checked against WorkOS first). Copy or
+   send the prepared message to the organization's IT contact. The IdP's first authenticated
+   request here marks the directory verified; do not delete the WorkOS directory before that.
+   Directories that are not SCIM are listed as staying on WorkOS.
+8. **Cutover.** When the checklist is clear (directories not verified, or whose token TwerkOS
+   does not have, are warnings, as SSO connections not verified are), acknowledge the configuration freeze on WorkOS (it
    sends no events for connection, redirect URI or branding changes), confirm the DNS records are
    ready, and start. Imported webhook endpoints are enabled. Then move DNS. The sync keeps following
    WorkOS for the tail (24 hours by default) for writes that reached WorkOS before DNS settled, then
    stops. Re-send pending invitations from here if you want new links sent.
-8. **Finish** after the tail. Staged secrets are deleted, and the WorkOS key is deleted once the
+9. **Finish** after the tail. Staged secrets are deleted, and the WorkOS key is deleted once the
    password fallback ends.
 
 **Rolling back** before the tail ends is moving DNS back to WorkOS. Writes made on TwerkOS in the

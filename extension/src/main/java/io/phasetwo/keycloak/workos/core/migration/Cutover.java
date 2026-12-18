@@ -107,6 +107,26 @@ public final class Cutover {
             blocked > 0
                 ? blocked + " blocked"
                 : pending > 0 ? pending + " not verified yet" : null));
+    // Directory Sync (plan §7.5): warnings, as SSO connections not verified are
+    DirectoryTracker.Pending dirs = new DirectoryTracker(ctx).pending();
+    items.add(
+        item(
+            "directories",
+            "Directories on WorkOS's API host verified (their IdP sends SCIM here)",
+            dirs.notVerified() == 0 ? "ok" : "warning",
+            "directories",
+            dirs.notVerified() == 0 ? null : dirs.notVerified() + " not verified yet"));
+    items.add(
+        item(
+            "directory_tokens",
+            "Directories not yet verified have their IdP's token",
+            dirs.tokenNotStored() == 0 ? "ok" : "warning",
+            "directories",
+            dirs.tokenNotStored() == 0
+                ? null
+                : dirs.tokenNotStored()
+                    + " without it: checking it against WorkOS stops when WorkOS's directory is"
+                    + " deleted or the fallback window ends"));
     items.add(
         item(
             "dns",

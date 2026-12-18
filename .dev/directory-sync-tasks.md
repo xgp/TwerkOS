@@ -21,15 +21,19 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
-- P7.3c (D-121): P7.4's "users and groups mapped / total" is the `IMPORTED` column:
-  `DirectoryUsers.unmappedCount`/`DirectoryGroups.unmappedCount` give the unmapped ones (rows with
-  `IMPORTED` `mapped` or `unmapped` are the imported total; `unmapped` is cleared to null when the
-  IdP writes the row through TwerkOS). `ScimIdMapping.running(realmId, orgId)` says whether a job
-  is running on this node. The mapping starts inside `ScimTokenCheck.check`/`enter` on WorkOS's
-  200, so the plan's §8.2 route `POST /dashboard/migration/directories/{id}/token` (P7.4) gets it by
-  calling `enter`. The admin UI has no "enter token" field yet (P7.4's Migration → Directories
-  page); the Tokens tab still only generates. The stub's SCIM ids are `Env.scimId(map)`. The stack
-  was not rebuilt or restarted in P7.3a–c.
+- P7.4a (D-122): the API for P7.4b's page is in `dashboard.yaml` (`MigrationDirectory`,
+  `MigrationDirectoryList` with `skipped`; `getMigrationDirectory`, `patchMigrationDirectory`,
+  `sendMigrationDirectoryMessage`, `enterMigrationDirectoryToken`). `MigrationDirectoriesPage` in
+  `admin-ui/src/app/pages/migration/MigrationPages.tsx` is an interim list on it (name, status,
+  skipped); P7.4b replaces it, modelled on `MigrationSsoPage`/`ConnectionDetail` (statuses
+  `not_started`, `sent`, `url_changed` settable; `verified` only computed, its button must not
+  exist), with an "enter token" form posting `{value}` (422 field errors, 409, 503) and the
+  admin UI's NOT_CARRIED text already updated. `e2e/migration.spec.ts` does not touch the
+  Directories page yet; the rehearsal's stub is P7.5's. The Tokens tab still only generates. The
+  stack was not rebuilt or restarted in P7.3a–P7.4a (`mvn -q package -DskipTests`, then `bin/poc
+  ui`, before any e2e run).
+- P7.3c (D-121): `ScimIdMapping.running(realmId, orgId)` says whether a job is running on this
+  node (the tracker's `mapping_running`). The stub's SCIM ids are `Env.scimId(map)`.
 - P7.2 (D-118): `verified` is `Directories.verified(component)`: the directory's
   `last_request_at`, written only by an authenticated SCIM request (`Directories.seen`). P7.3's
   WorkOS token check (method 3) authenticates the request, so the directory turns `verified` on
@@ -843,8 +847,20 @@ Short facts a later run needs and the code does not say (newest first). Move any
     the `scim/` package, directory, dashboard directory and migration tests with them 127/0. Full
     suite not run (no shared code touched). The lists' paging past one page is checked live, not in
     a container test (100 imported users would slow the suite).
-- [ ] **P7.4** Tracker, checklist and Migration → Directories page (§7.5, §8.1). Check:
+- [~] **P7.4** Tracker, checklist and Migration → Directories page (§7.5, §8.1). Check:
   `TrackerCutoverTest`, admin UI e2e.
+  Split in two: the server's tracker and checklist, then the admin UI page.
+  - [~] **P7.4a** `WOS_MIGRATION_DIRECTORY` and `core/migration/DirectoryTracker` (as `SsoTracker`):
+    per migrated directory its WorkOS SCIM URL, the new URL, the IdP change of §7.4, token status
+    and sources, users and groups mapped / total, status (`verified` written by the first
+    authenticated SCIM request in `Directories.seen`), contact, message, send; skipped non-SCIM
+    directories listed; routes `GET /dashboard/migration/directories[/{id}]`, `PATCH`, `POST
+    …/send`, `POST …/token` (the dashboard token route's check); two checklist warnings; NOT_CARRIED
+    note. Check: a `TrackerCutoverTest` case, `ScimTokenCheckTest`, `DashboardContractTest`,
+    `SupportViewerWritesTest`.
+  - [ ] **P7.4b** The Migration → Directories page on P7.4a's API (modelled on `MigrationSsoPage`:
+    URLs, IdP change, token status and "enter token", status, contact, message, send, CSV). Check:
+    `tsc -b`, Vitest, the migration e2e spec on the stack.
 - [ ] **P7.5** Rehearsal additions (§11 Phase 7) in `stack/scripts/migration-rehearsal/`; a live
   check script under `stack/scripts/workos-live/` against the WorkOS test directories.
 - [ ] **P7.6** Phase 7 gate; `progress.md` entry.
