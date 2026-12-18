@@ -903,7 +903,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
     — Approach: the emulator's `createEmulator` on an internal port and its store
     (`getWorkOSStore`) shared with the front, so the stand-in's writes go through the emulator's
     hooks and events.
-    — COMMIT: the stand-in on a spare port with the new seed: the directory (`okta scim v2.0`,
+    — 0df7527: the stand-in on a spare port with the new seed: the directory (`okta scim v2.0`,
     `linked`, its key), its 5 users paged oldest first with WorkOS's `after` cursor, the mapped
     `admin` role on u04, `?group=` members, SCIM 401 on a wrong token and 200 with the directory's,
     `scim_user_…` ids and `externalId`s, groups with members, a control change emitting
@@ -928,7 +928,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P7.5a COMMIT: P7.5 split in three; the rehearsal's WorkOS stand-in (emulator + per-directory routes, SCIM endpoint, IdP control route), a SCIM directory in the seed, `run.mjs directories`; stand-in checked on its own; the run (P7.5c) needs approval to restart the stack, [owner] (needs-owner §19).
+- 2026-12-18 P7.5a 0df7527: P7.5 split in three; the rehearsal's WorkOS stand-in (emulator + per-directory routes, SCIM endpoint, IdP control route), a SCIM directory in the seed, `run.mjs directories`; stand-in checked on its own; the run (P7.5c) needs approval to restart the stack, [owner] (needs-owner §19).
 
 - 2026-12-18 P7.4b 79e846a: the Migration → Directories tracker page (IdP change, URLs, token and its entry, status without verified, contact, message, send, CSV, skipped); tsc clean, Vitest 41/0, e2e migration-directories 2/2 and directory-sync 2/2 on the stack; P7.4 done.
 - 2026-12-18 P7.4a 29fb014: P7.4 split in two; the directory tracker (WOS_MIGRATION_DIRECTORY, DirectoryTracker, migration routes incl. token entry, verified from the IdP's first request, two checklist warnings, D-122); TrackerCutoverTest 2/2, related 42/0, full suite 267/0.
