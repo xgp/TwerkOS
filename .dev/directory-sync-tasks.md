@@ -482,7 +482,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   - [x] **P5.2b** Role assignment (group → role through `PUT …/groups/{groupId}/role`, the default
     role shown from the environment), Attributes (the directory's overrides, `PATCH`), Tokens
     (generate, shown once with `SecretOnceDialog`; revoke; at most 2; source and suffix) tabs.
-    — COMMIT: `DirectoryConfigTabs.tsx` on the API of P5.1 (no server change); admin UI `tsc -b`
+    — 7c7a99f: `DirectoryConfigTabs.tsx` on the API of P5.1 (no server change); admin UI `tsc -b`
     clean, Vitest 34/0 (`directory.test.ts` 2 new: the overrides' round trip, the merge as the
     server's); on the restarted stack (`bin/poc ui`), `e2e/directory-sync.spec.ts` 1/1 (a group
     mapped and its member's membership updated, an override saved and read back, a second token
@@ -527,7 +527,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P5.2b COMMIT: Role assignment, Attributes and Tokens tabs; Vitest 34/0, e2e directory-sync 1/1.
+- 2026-12-18 P5.2b 7c7a99f: Role assignment, Attributes and Tokens tabs; Vitest 34/0, e2e directory-sync 1/1.
 - 2026-12-18 P5.2a fc3ad5a: P5.2 split in three; Features card, directory page, Users and Groups tabs, directory user page; user and group counts on the API; e2e directory-sync 1/1.
 - 2026-12-18 P5.1 92fab52: dashboard directory PATCH/DELETE, users and groups lists, user detail, Directory Sync settings (D-104); DashboardDirectoriesTest 6/6, related tests 58/0.
 - 2026-12-18 P4.6 be879f4: Phase 4 gate; full suite 243/0; Node suites on pins green (134/0/2); progress.md entry, plan §11 Phase 4 done.
