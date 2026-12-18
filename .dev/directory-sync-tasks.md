@@ -21,17 +21,20 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P6.1c (D-110): WorkOS's group identity index lags its writes by several seconds; a probe that
+  checks a collision right after a rename or delete sees the old state (the three runs of
+  `probe-dsync-group-identity.mjs` differ there; its "settled" steps wait 8 s). P6.2/P6.3 against
+  the stack need no waits. The 413 is read from `Content-Length` on WorkOS's URL only. `mvn test`
+  does not rebuild the jar: before P6.2 runs scim-bridge against the stack, rebuild it (`mvn -q
+  package -DskipTests` in `extension/`) and restart Keycloak (`bin/poc ui` did it in P5.2a).
 - P6.1b (D-109): SCIM user responses now show `RAW`'s `userName` and `emails` (`ScimIds.rewrite`),
   and Metatavu's copy of a create or PUT never carries `emails`. P6.2/P6.3's clients may still find
   SCIM answers that are Metatavu's, not the IdP's view (a `RAW` without `emails`, the name
   fields): compare with WorkOS's captures there. `userName eq` filters still go to Metatavu, which
   knows only the Keycloak username (the email for a non-address `userName`): unchecked.
   `mvn install` rebuilt the jar the stack mounts; the stack was not restarted.
-- P6.1a (D-108): `captures/dsync/workos-scim-requirements.json` already holds WorkOS's answers for
-  P6.1c (the `group` steps); rerun `probe-dsync-requirements.mjs` only to check more (it cleans up
-  after itself; the REST list lags SCIM by seconds). For P6.1c: WorkOS's 409 for a second group
-  with the same `displayName` and no `externalId` looks at odds with D-98's "names repeat"; read
-  D-98's capture first.
+- P6.1a (D-108): rerun `probe-dsync-requirements.mjs` only to check more (it cleans up after
+  itself; the REST list lags SCIM by seconds).
   Phase Two's and Metatavu's sources for reading: `unzip` the `-sources.jar` from `~/.m2` into
   `/tmp` (one plain command; loops and `mkdir &&` chains needed approval).
 - P5.5: `bin/poc test directory-ui` runs `admin-ui/e2e/directory-sync.spec.ts` with Playwright's
@@ -554,7 +557,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 ## Phase 6: SCIM conformance (§11 Phase 6)
 
-- [~] **P6.1** scim-bridge's `docs/workos-scim-requirements.md` rules as `ScimProvisioningTest`
+- [x] **P6.1** scim-bridge's `docs/workos-scim-requirements.md` rules as `ScimProvisioningTest`
   cases.
   — Source fetched by the owner's session on 18 Dec: `local/scim-bridge/` (shallow clone).
   — Approach: a live probe (`probe-dsync-requirements.mjs`, capture
@@ -580,9 +583,15 @@ Short facts a later run needs and the code does not say (newest first). Move any
     Metatavu's copy without `emails`; SCIM responses with `RAW`'s `userName` and `emails`;
     `ScimProvisioningTest` 8/8 (2 new, both fail with the check disabled, checked); `scim/` package,
     `DirectoryUserFieldsTest`, `DashboardDirectoriesTest` 82/0; full suite (`mvn install`) 253/0.
-  - [ ] **P6.1c** Groups: `displayName` required (blank accepted), identity `externalId` else
+  - [x] **P6.1c** Groups: `displayName` required (blank accepted), identity `externalId` else
     `displayName` with 409 sticky across renames (reconcile with D-98's "names repeat"), an empty
     member `value` refused, a body over 2,000 KB 413. Check: `ScimGroupsTest`.
+    — d5a8181: D-110 from a third live probe (`captures/dsync/workos-group-identity.json`: identity
+    is the current `externalId` else the current name, one space; "sticky" is WorkOS's index lag;
+    renames unchecked; PATCH's "external ID" text; member value errors; 413 before the token);
+    `ScimGroupsTest` 5/5 (1 new; fails with the identity check disabled, checked); `scim/` package,
+    `DirectoryUserFieldsTest`, `RoleMappingTest`, `DashboardDirectoriesTest` 89/0. Full suite not
+    run (no shared code touched).
 - [ ] **P6.2** Phase 0.7: scim-bridge demo mode as a client against a directory on the stack.
   — Source in `local/scim-bridge/`; its `npm install` and run are approved.
 - [ ] **P6.3** Okta's SCIM 2.0 test files ported to `conformance/scim/` (`node:test`).
@@ -622,6 +631,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P6.1c d5a8181: group identity (current externalId, else current name) unique on create, renames unchecked, WorkOS's schema errors and 413, from a live probe (D-110); ScimGroupsTest 5/5, SCIM and directory tests 89/0; P6.1 done.
 - 2026-12-18 P6.1b 6dbbe47: WorkOS's userName and active-email uniqueness from a live probe (D-109), lookup columns, RAW's userName/emails in SCIM responses; ScimProvisioningTest 8/8, SCIM and directory tests 82/0; full suite 253/0.
 - 2026-12-18 P6.1a 503151d: P6.1 split in three; scim-bridge's user rules from a live probe (D-108): required userName and email, JSON types, WorkOS's email choice; ScimProvisioningTest 6/6, SCIM and directory tests 87/0.
 
