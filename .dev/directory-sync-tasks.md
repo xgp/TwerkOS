@@ -21,17 +21,20 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
-- P4.1 (D-101): `/directories` is `resource/DirectoriesResource`, a sub-resource of `WorkOSRoot`
-  that also answers 501 for every other `/directories/…` path; P4.2 adds `{id}/users[/{userId}]`
-  and `{id}/groups[/{groupId}]` there (its `GET {any:.+/.+}` catch-all must stay after them in
-  matching) and mounts `/directory_users` and `/directory_groups`. WorkOS's directory list pages
-  with absolute cursors (`Keyset.absolutePage`); probe the user and group lists with
-  `probe-dsync-directories.mjs` (extend it: read-only) before choosing `Keyset.page` or
-  `absolutePage` for them. `WorkOSApiTest.unsupportedOperationsSaySo`, the Node R4 test and the
-  Python test now use `POST /directories/{id}/sync` and `list_directory_users` as their 501 cases:
-  P4.2 makes the Python one and the Node `listUsers` case wrong, so P4.2 or P4.3 must flip them.
-  No test directory's organization has a domain; a directory whose organization has one is
-  unchecked on WorkOS (plan §6).
+- P4.2 (D-102): `core/DsyncApi` serves `/directories/{id}/users|groups[/{id}]` (in
+  `DirectoriesResource`) and the deprecated `/directory_users|groups[/{id}]`
+  (`resource/DeprecatedDsyncResource`, mounted twice). The Node SDK's `directorySync.listUsers`,
+  `getUser`, `listGroups`, `getGroup` call the **deprecated** routes; the Python SDK's
+  `list_directory_users` etc. call the current ones. P4.3 must flip two acceptance cases that still
+  expect 501 and now get 404 `Directory not found` for `directory_x`: the Node R4 test
+  (`conformance/tests/environments.test.mjs`, `'directorySync.listUsers'`) and the Python test
+  (`conformance/python/test_python_sdk.py`, `list_directory_users("directory_x")`).
+  `WorkOSApiTest.unsupportedOperationsSaySo` uses `POST /directories/{id}/sync`, still 501.
+  `probe-dsync-directory-users.mjs` writes to the generic test directory and cleans up; rerun it to
+  check more (e.g. the group lists' `limit`, unprobed).
+- P4.1 (D-101): WorkOS's directory list pages with absolute cursors and a lenient limit
+  (`Keyset.absolutePage(List, …)`). No test directory's organization has a domain; a directory
+  whose organization has one is unchecked on WorkOS (plan §6).
 - P3.4 (D-100): `ScimGroups` emits `dsync.group.*` through `Dsync` (`groupCreated`, `reportGroup`,
   `groupDeleted`, `member`); `Dsync.reportUser` emits `user_added` for each group of a user it
   reports `created` (a reactivation keeps its groups). `Dsync.groupJson(g, raw)` is the group's API

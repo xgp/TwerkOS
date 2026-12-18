@@ -33,8 +33,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   - `WorkOSResourceProviderFactory` (id `workos`, realm resource; owns the executor and the timers),
     `WorkOSRoot` and its sub-resources (`AuthorizationResource`, `DomainsResource`,
     `InvitationsResource`, `PortalResource`, `EventsResource`, `WebhookEndpointsResource`,
-    `DirectoriesResource` (Directory Sync's `/directories`: list, get, delete; D-101)): the
-    WorkOS API. `Api` holds the host check, API-key check, Idempotency-Key handling and rollback.
+    `DirectoriesResource` (Directory Sync's `/directories`: list, get, delete, D-101; the
+    directory's `users` and `groups`, D-102), `DeprecatedDsyncResource` (`/directory_users` and
+    `/directory_groups`, mounted twice)): the WorkOS API. `Api` holds the host check, API-key check, Idempotency-Key handling and rollback.
   - `WorkOSAdminResourceProvider` (id `workos`, admin realm resource) and `WorkOSAdminResource`: the
     operator API, plus `environments` (master only) for the admin UI.
   - `resource/dashboard/`: the admin UI's API (`DashboardResource` at `…/workos/dashboard`,
@@ -78,7 +79,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   (Directory Sync's events: `dsync.activated`, `dsync.deleted`, `dsync.user.*` with `previous_attributes`, one per
   SCIM write by what the API shows, `dsync.group.*` one per real change, emitted by `ScimGroups`,
   `dsync.token.*` on the Events API only; the directory user's and group's API JSON, D-96,
-  D-100)),
+  D-100), `DsyncApi` (the WorkOS API's directory users and groups, current and deprecated routes,
+  with WorkOS's absolute cursors and strict limit, `Keyset.absolutePage(Source, …)`, D-102)),
   plus `Keyset` (cursor pagination), `Background` (after-commit jobs), `Emails`, `Reconcile`,
   `Cleanup`, `Purge`.
 - `core/migration/` — migration from WorkOS (`.dev/migration-implementation-plan.md`, D-69 onward):
@@ -188,7 +190,8 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
 
 ## Test Infrastructure
 
-- Unit: `KeysetTest` (also WorkOS's absolute cursors of the directory list, D-101), `IdsTest`, `JsonTest`, `DomainNamesTest`, `RolesOrderTest`,
+- Unit: `KeysetTest` (also WorkOS's absolute cursors of the directory list, D-101, and of the
+  directory user and group lists, D-102), `IdsTest`, `JsonTest`, `DomainNamesTest`, `RolesOrderTest`,
   `PasswordPoliciesTest`, `PasswordPolicyProvidersTest`, `RedirectRulesTest`, `AssetsTest`,
   `JwtTemplateTest`, `core/migration/MigrationUnitTest`, `core/DirectoriesUnitTest` (directory
   state, type, key and request-time rules), `scim/ScimPatchTest` (PATCH on `RAW`, fixtures read
@@ -228,10 +231,13 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   `GET /dashboard/organizations/{id}/directory`), `DirectoryCleanupTest` (`WOS_DIRECTORY_USER`,
   `WOS_DIRECTORY_GROUP` and `_MEMBER` removed with their user, organization and environment, D-86,
   D-97; a removed user's group membership gone through SCIM; a removed organization's directory
-  gone from `/directories`), `DirectoryApiTest` (the WorkOS API's `/directories`: field order,
+  gone from `/directories`; the user's and organization's rows read back through
+  `/directory_users/{id}` and `/directory_groups/{id}`), `DirectoryApiTest` (the WorkOS API's `/directories`: field order,
   filters, absolute cursors, 404s, isolation, a directory made in Phase Two listed with its keys;
   delete with `dsync.deleted`, the member kept and no longer directory-managed, both SCIM URLs 404,
-  a new directory after it; D-101), `ScimGroupsTest` (Okta's and Entra
+  its users and groups 404, a new directory after it; D-101; the directory's users and groups on
+  the current and deprecated routes: field order, filters, cursors, 422s, 404s, `groups`, a
+  deactivated user hidden, isolation; D-102), `ScimGroupsTest` (Okta's and Entra
   ID's captured group requests; WorkOS's rules of D-98: names repeat, `externalId` 409, unknown
   members dropped, filters, paging, attribute selection, 204, PUT, DELETE, deactivated and deleted
   members; isolation; Phase Two's URL; group-to-role mappings of D-99 through the dashboard's

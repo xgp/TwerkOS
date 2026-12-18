@@ -1,6 +1,7 @@
 package io.phasetwo.keycloak.workos.resource;
 
 import io.phasetwo.keycloak.workos.core.Directories;
+import io.phasetwo.keycloak.workos.core.DsyncApi;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -16,8 +17,8 @@ import jakarta.ws.rs.core.Response;
 /**
  * /directories (Directory Sync plan §6): list, get and delete, with the answers WorkOS gave in a
  * live probe ({@code .dev/captures/dsync/workos-directories.json}, D-101). {@code POST
- * /directories/{id}/sync} is Google Workspace's and stays 501; the directory's users and groups
- * come with P4.2.
+ * /directories/{id}/sync} is Google Workspace's and stays 501. The directory's users and groups
+ * ({@code {id}/users[/{userId}]}, {@code {id}/groups[/{groupId}]}) are {@link DsyncApi}'s (D-102).
  */
 public class DirectoriesResource {
   private final Api api;
@@ -61,6 +62,45 @@ public class DirectoriesResource {
               .entity("Accepted")
               .build(); // as WorkOS answers a DELETE it accepts (organizations)
         });
+  }
+
+  @GET
+  @Path("{id}/users")
+  public Response users(
+      @PathParam("id") String id,
+      @QueryParam("group") String group,
+      @QueryParam("idp_id") String idpId,
+      @QueryParam("email") String email,
+      @QueryParam("limit") String limit,
+      @QueryParam("before") String before,
+      @QueryParam("after") String after,
+      @QueryParam("order") String order) {
+    return api.read(
+        () -> new DsyncApi(api.ctx).users(id, group, idpId, email, limit, before, after, order));
+  }
+
+  @GET
+  @Path("{id}/users/{userId}")
+  public Response user(@PathParam("id") String id, @PathParam("userId") String userId) {
+    return api.read(() -> new DsyncApi(api.ctx).user(id, userId));
+  }
+
+  @GET
+  @Path("{id}/groups")
+  public Response groups(
+      @PathParam("id") String id,
+      @QueryParam("user") String user,
+      @QueryParam("limit") String limit,
+      @QueryParam("before") String before,
+      @QueryParam("after") String after,
+      @QueryParam("order") String order) {
+    return api.read(() -> new DsyncApi(api.ctx).groups(id, user, limit, before, after, order));
+  }
+
+  @GET
+  @Path("{id}/groups/{groupId}")
+  public Response group(@PathParam("id") String id, @PathParam("groupId") String groupId) {
+    return api.read(() -> new DsyncApi(api.ctx).group(id, groupId));
   }
 
   @GET

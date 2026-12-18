@@ -536,10 +536,13 @@ A `DirectoriesResource` (sub-resource of `WorkOSRoot`, before the catch-all) and
 | `GET /directories/{id}` | 404 `entity_not_found` |
 | `DELETE /directories/{id}` | 202, §5.5; memberships lose `directory_managed`, each with `organization_membership.updated` (D-101) |
 | `POST /directories/{id}/sync` | 501 `unsupported_operation` (Google Workspace only) |
-| `GET /directories/{directoryId}/users[/{userId}]` | Filters `group`, `idp_id`, `email`. No `groups` array |
-| `GET /directories/{directoryId}/groups[/{groupId}]` | Filter `user` |
-| `GET /directory_users[/{id}]` | Deprecated. `directory` or `group` required; `idp_id`/`email` need `directory`. With `groups` |
-| `GET /directory_groups[/{id}]` | Deprecated. `directory` or `user` |
+| `GET /directories/{directoryId}/users[/{userId}]` | Filters `group`, `idp_id` (exact), `email` (any case). No `groups` array. Absolute cursors as on the directory list, but a `limit` above 100 is 422 (D-102, from a live probe). Users deactivated with `delete` are hidden |
+| `GET /directories/{directoryId}/groups[/{groupId}]` | Filter `user`. Paged as the users (D-102) |
+| `GET /directory_users[/{id}]` | Deprecated, but what the Node SDK's `listUsers`/`getUser` call. `directory` or `group` required; `idp_id`/`email` need `directory` (WorkOS's 422s, D-102). With `groups`; lists carry `listMetadata` too |
+| `GET /directory_groups[/{id}]` | Deprecated (Node's `listGroups`/`getGroup`). `directory` or `user`; an unknown id is a bare 404 `{"message":"Not Found"}` (D-102) |
+
+P4.2: `core/DsyncApi` serves the four user and group routes, `DirectoriesResource` the current
+ones and `DeprecatedDsyncResource` (mounted twice by `WorkOSRoot`) the deprecated ones.
 | `POST /portal/generate_link` intent `dsync` | §8.3 |
 
 **Field order**, as WorkOS answered on 17 Dec 2026 (Phase 0.2, `captures/dsync/`). It differs

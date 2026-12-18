@@ -132,8 +132,12 @@ Environment roles cannot be deleted through the API (WorkOS has no such route); 
 |---|---|---|
 | `directorySync.listDirectories`, `getDirectory` | `GET /directories`, `GET /directories/{id}` | `organization_id`, `search` (part of the name or the type), `domain` (deprecated: one of the organization's domains), cursors. As WorkOS, this list's cursors are absolute: `after` lists newer directories and `before` older ones whatever the `order`, and a `limit` above 100 is read as 100 (D-101) |
 | `deleteDirectory` | `DELETE /directories/{id}` | 202 `Accepted`. `dsync.deleted`; the directory's users and groups go; the members stay, with their status and roles, no longer `directory_managed` |
+| The Python SDK's `list_directory_users`, `get_directory_user` | `GET /directories/{id}/users`, `GET /directories/{id}/users/{userId}` | `group`, `idp_id` (exact), `email` (any case), cursors. Only users the IdP has not deactivated (or deactivated with `dsync-inactive-users = keep`, then `state: inactive`). `roles`/`role` are the membership's. No `groups` array |
+| The Python SDK's `list_directory_groups`, `get_directory_group` | `GET /directories/{id}/groups`, `GET /directories/{id}/groups/{groupId}` | `user`, cursors |
+| `directorySync.listUsers`, `getUser`, `listGroups`, `getGroup` (Node); deprecated in the Python SDK as `list_users`, `get_user`, `list_groups`, `get_group` | `GET /directory_users[/{id}]`, `GET /directory_groups[/{id}]` | `directory` or `group` (users), `directory` or `user` (groups) is required, and `idp_id` and `email` need `directory`, with WorkOS's 422s. Each user carries its `groups`; the lists carry `listMetadata` too. An unknown group answers WorkOS's bare 404 `{"message":"Not Found"}` |
 
-The directory users' and groups' routes are not served yet (501). `POST /directories/{id}/sync`
+As WorkOS, the user and group lists page with absolute cursors (`after` newer, `before` older,
+whatever the `order`) and refuse a `limit` above 100 with 422 (D-102). `POST /directories/{id}/sync`
 (Google Workspace) answers 501.
 
 ## Admin Portal

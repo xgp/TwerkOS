@@ -1110,6 +1110,16 @@ public class WorkOSRoot {
     return new DirectoriesResource(api);
   }
 
+  @Path("directory_users")
+  public DeprecatedDsyncResource directoryUsers() {
+    return new DeprecatedDsyncResource(api, true);
+  }
+
+  @Path("directory_groups")
+  public DeprecatedDsyncResource directoryGroups() {
+    return new DeprecatedDsyncResource(api, false);
+  }
+
   /**
    * Directory Sync's SCIM endpoint on WorkOS's URL (plan §5.2). SCIM answers errors in its own
    * format, so a request off the environment's hostname gets JAX-RS's 404, as an unknown segment

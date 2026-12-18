@@ -2044,3 +2044,33 @@ other lists do (`Keyset.page`). TwerkOS follows the probe, with `Keyset.absolute
   reports the opposite change, D-95). No `dsync.user.deleted` or `dsync.group.*`. 202 `Accepted`,
   as for an organization. The organization can be given a new directory, with a new id and key.
 - `dsync.deleted` now reaches webhooks (it has a sample in `workos/webhook-samples.json`).
+
+## D-102 Directory users and groups: absolute cursors with a strict limit, as a live probe of WorkOS showed
+
+Directory Sync P4.2 (plan §6). A live probe made three users and two groups in the generic test
+directory through its SCIM endpoint, read every route, deactivated one user and deleted all it made
+(`stack/scripts/workos-live/probe-dsync-directory-users.mjs`,
+`captures/dsync/workos-directory-users.json`). `core/DsyncApi` follows it:
+
+- **Paging.** The user and group lists, current and deprecated, have absolute cursors as the
+  directory list does (D-101: `after` newer, `before` older, whatever the `order`, including
+  `normal`), but validate as WorkOS's other lists: a `limit` above 100 is 422 `limit must not be
+  greater than 100`, and both cursors give `Provide either …` (not the directory list's
+  `Please provide either …`). With a cursor, its side always counts as having rows: `after=` an
+  unknown ULID listed every user with `list_metadata.before` set to the oldest. TwerkOS pages them
+  with `Keyset.absolutePage(Source, …)`, one bounded query per page; the `email` filter reads the
+  directory's visible rows in memory, since the email is computed from `RAW` (§5.3.2).
+- **Visibility.** A user the IdP deactivated (with the default `delete`) is gone from every route:
+  lists, the get, the deprecated get, the `email` filter (404 `Directory User not found`). TwerkOS
+  shows `active` and `inactive` rows only (`Dsync.visible`, D-94).
+- **Filters.** `idp_id` exact; `email` any case; `group` and `user` an unknown id give an empty
+  list; an unknown directory is 404 `Directory not found` on every route that names one (also
+  `GET /directories/{unknown}/users/{a real user}`).
+- **Deprecated routes.** `/directory_users` needs `directory` or `group` (422 on both fields, plus
+  `The "directory" parameter is required when "idp_id"|"email" is provided.`); `/directory_groups`
+  needs `directory` or `user`. Their lists carry `listMetadata` too; the current routes' lists do
+  not. Each user carries `groups` (the group JSON, `raw_attributes` `{}`), in the order it joined
+  them. An unknown `/directory_groups/{id}` answers a bare 404 `{"message":"Not Found"}`, unlike
+  every other route, and TwerkOS answers the same.
+- Not probed: an unknown `group` on `/directory_users` alone (TwerkOS: empty list), and the group
+  lists' `limit` validation (TwerkOS: as the user lists').

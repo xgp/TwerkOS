@@ -10,12 +10,14 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 
 import io.phasetwo.keycloak.workos.resource.dashboard.AbstractDashboardTest;
+import io.phasetwo.keycloak.workos.util.Json;
 import io.restassured.common.mapper.TypeRef;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -23,8 +25,8 @@ import org.junit.jupiter.api.Test;
  * /directories} with its filters and WorkOS's absolute cursors, {@code GET /directories/{id}} and
  * its 404, as WorkOS answered in a live probe ({@code .dev/captures/dsync/workos-directories.json},
  * D-101); {@code DELETE /directories/{id}} with {@code dsync.deleted}, the directory's rows gone and
- * the memberships kept, no longer directory-managed (§5.5). The directory users' and groups' routes
- * come with P4.2.
+ * the memberships kept, no longer directory-managed (§5.5); the directory's users and groups,
+ * current and deprecated routes (P4.2, D-102).
  */
 class DirectoryApiTest extends AbstractDashboardTest {
   static final List<String> DIRECTORY_KEYS =
@@ -183,6 +185,12 @@ class DirectoryApiTest extends AbstractDashboardTest {
                     List.of(Map.of("value", scimUser))))
             .post(),
         201);
+    Object directoryUser =
+        data(read(workos(env, "directories/" + id + "/users").get(), 200)).get(0).get("id");
+    Object directoryGroup =
+        data(read(workos(env, "directories/" + id + "/groups").get(), 200)).get(0).get("id");
+    read(workos(env, "directory_users/" + directoryUser).get(), 200);
+    read(workos(env, "directory_groups/" + directoryGroup).get(), 200);
     Map<String, Object> membership = membership(env, orgId);
     assertThat(membership.get("directory_managed"), is(true));
     assertThat(membership.get("status"), is("active"));
@@ -195,6 +203,12 @@ class DirectoryApiTest extends AbstractDashboardTest {
     assertThat(ids(list(env, "organization_id", orgId)), is(empty()));
     assertThat(scim(env, d, token, "Users").get().statusCode(), is(404));
     read(workos(env, "directories/" + id).delete(), 404);
+    // and so are its users and groups
+    read(workos(env, "directories/" + id + "/users").get(), 404);
+    read(workos(env, "directories/" + id + "/groups").get(), 404);
+    read(workos(env, "directory_users/" + directoryUser).get(), 404);
+    read(workos(env, "directory_groups/" + directoryGroup).get(), 404);
+    read(workos(env, "directory_users").queryParam("directory", id).get(), 404);
 
     // the member stays, active, no longer directory-managed
     Map<String, Object> after = membership(env, orgId);
@@ -225,7 +239,344 @@ class DirectoryApiTest extends AbstractDashboardTest {
     assertThat(ids(list(env, "organization_id", orgId)), contains(again.get("id")));
   }
 
+  static final List<String> USER_KEYS =
+      List.of(
+          "object",
+          "id",
+          "directory_id",
+          "organization_id",
+          "idp_id",
+          "email",
+          "first_name",
+          "last_name",
+          "name",
+          "job_title",
+          "username",
+          "emails",
+          "state",
+          "raw_attributes",
+          "custom_attributes",
+          "created_at",
+          "updated_at",
+          "roles",
+          "role");
+
+  static final List<String> GROUP_KEYS =
+      List.of(
+          "object",
+          "id",
+          "idp_id",
+          "directory_id",
+          "organization_id",
+          "name",
+          "created_at",
+          "updated_at",
+          "raw_attributes");
+
+  /**
+   * The directory's users and groups (P4.2), current and deprecated routes, as WorkOS answered in a
+   * live probe ({@code .dev/captures/dsync/workos-directory-users.json}, D-102): field order,
+   * filters, absolute cursors with WorkOS's strict limit, {@code groups} and {@code listMetadata}
+   * only on the deprecated routes, their 422s and 404s, a deactivated user hidden, isolation.
+   */
+  @Test
+  void listsAndGetsTheDirectorysUsersAndGroups() {
+    Env env = environment();
+    String admin = getAdminAccessToken();
+    String orgId = createOrg(admin, env, "Dir users " + tag(), null).getString("id");
+    Map<String, Object> d = directory(admin, env, orgId, "Users dir", null);
+    String dir = (String) d.get("id");
+    String token =
+        (String)
+            read(dashboard(admin, env.realm(), "directories/" + dir + "/tokens").post(), 201)
+                .get("value");
+    String t = tag();
+    String ea = "du-a-" + t + "@example.com",
+        eb = "du-b-" + t + "@example.com",
+        ec = "du-c-" + t + "@example.com";
+    Map<String, String> scimIds = new LinkedHashMap<>();
+    for (String e : List.of(ea, eb, ec))
+      scimIds.put(
+          e, (String) read(scim(env, d, token, "Users").body(user(e)).post(), 201).get("id"));
+    read(
+        scim(env, d, token, "Groups")
+            .body(group("One " + t, "g1-" + t, scimIds.get(ea), scimIds.get(eb)))
+            .post(),
+        201);
+    read(
+        scim(env, d, token, "Groups").body(group("Two " + t, "g2-" + t, scimIds.get(eb))).post(),
+        201);
+
+    String base = "directories/" + dir;
+    // newest first; the key is (created_at, id), as the page sorts it
+    Map<String, Object> all =
+        read(workos(env, base + "/users").queryParam("order", "asc").get(), 200);
+    assertThat(List.copyOf(all.keySet()), contains("object", "data", "list_metadata"));
+    List<Map<String, Object>> asc = data(all);
+    assertThat(asc.size(), is(3));
+    List<Map<String, Object>> sorted = new java.util.ArrayList<>(asc);
+    sorted.sort(
+        java.util.Comparator.<Map<String, Object>, String>comparing(
+                m -> (String) m.get("created_at"))
+            .thenComparing(m -> (String) m.get("id")));
+    assertThat(asc, is(sorted));
+    Map<String, Map<String, Object>> byEmail = new LinkedHashMap<>();
+    for (Map<String, Object> u : asc) byEmail.put((String) u.get("email"), u);
+    Object a = byEmail.get(ea).get("id"),
+        b = byEmail.get(eb).get("id"),
+        c = byEmail.get(ec).get("id");
+    Object oldest = asc.get(0).get("id"), mid = asc.get(1).get("id"), newest = asc.get(2).get("id");
+    assertThat(
+        ids(data(read(workos(env, base + "/users").get(), 200))), contains(newest, mid, oldest));
+
+    // a user in WorkOS's field order
+    Map<String, Object> ua = read(workos(env, base + "/users/" + a).get(), 200);
+    assertThat(List.copyOf(ua.keySet()), is(USER_KEYS));
+    assertThat(ua.get("object"), is("directory_user"));
+    assertThat(ua.get("directory_id"), is(dir));
+    assertThat(ua.get("organization_id"), is(orgId));
+    assertThat(ua.get("idp_id"), is("ext-" + ea));
+    assertThat(ua.get("first_name"), is("Kept"));
+    assertThat(ua.get("emails"), is(List.of()));
+    assertThat(ua.get("state"), is("active"));
+    assertThat(ua.get("raw_attributes"), is(Map.of()));
+    assertThat(ua, is(byEmail.get(ea)));
+
+    // filters
+    assertThat(
+        Set.copyOf(
+            ids(
+                data(
+                    read(
+                        workos(env, base + "/users")
+                            .queryParam("group", byName(env, base, "One " + t))
+                            .get(),
+                        200)))),
+        is(Set.of(a, b)));
+    assertThat(
+        ids(data(read(workos(env, base + "/users").queryParam("idp_id", "ext-" + eb).get(), 200))),
+        contains(b));
+    assertThat(
+        ids(
+            data(
+                read(
+                    workos(env, base + "/users").queryParam("email", ec.toUpperCase()).get(),
+                    200))),
+        contains(c));
+    assertThat(
+        data(
+            read(
+                workos(env, base + "/users")
+                    .queryParam("group", "directory_group_01AAAAAAAAAAAAAAAAAAAAAAAA")
+                    .get(),
+                200)),
+        is(empty()));
+
+    // absolute cursors, a strict limit
+    Map<String, Object> p1 = read(workos(env, base + "/users").queryParam("limit", 1).get(), 200);
+    assertThat(ids(data(p1)), contains(newest));
+    assertThat(meta(p1), is(cursors(newest, null)));
+    Map<String, Object> newer =
+        read(workos(env, base + "/users").queryParam("after", mid).get(), 200);
+    assertThat(ids(data(newer)), contains(newest));
+    assertThat(meta(newer), is(cursors(newest, null)));
+    Map<String, Object> older =
+        read(
+            workos(env, base + "/users").queryParam("order", "asc").queryParam("before", mid).get(),
+            200);
+    assertThat(ids(data(older)), contains(oldest));
+    assertThat(meta(older), is(cursors(null, oldest)));
+    Map<String, Object> fromUnknown =
+        read(
+            workos(env, base + "/users")
+                .queryParam("after", "directory_user_01AAAAAAAAAAAAAAAAAAAAAAAA")
+                .get(),
+            200);
+    assertThat(ids(data(fromUnknown)), contains(newest, mid, oldest));
+    assertThat(meta(fromUnknown), is(cursors(oldest, null)));
+    Map<String, Object> big =
+        read(workos(env, base + "/users").queryParam("limit", 101).get(), 422);
+    assertThat(
+        Json.write(big),
+        is(
+            "{\"message\":\"Validation failed\",\"errors\":[{\"field\":\"limit\",\"code\":\"limit must not be greater than 100\"}]}"));
+    Map<String, Object> both =
+        read(
+            workos(env, base + "/users").queryParam("after", "x").queryParam("before", "y").get(),
+            422);
+    assertThat(
+        Json.write(both),
+        is(
+            "{\"message\":\"Validation failed\",\"errors\":[{\"field\":\"before\",\"code\":\"Provide either \\\"before\\\" or \\\"after\\\" parameters.\"},{\"field\":\"after\",\"code\":\"Provide either \\\"after\\\" or \\\"before\\\" parameters.\"}]}"));
+
+    // 404s: the directory's, then the user's
+    Map<String, Object> noDir = read(workos(env, "directories/" + UNKNOWN + "/users").get(), 404);
+    assertThat(noDir.get("message"), is("Directory not found: '" + UNKNOWN + "'."));
+    read(workos(env, "directories/" + UNKNOWN + "/users/" + a).get(), 404);
+    String unknownUser = "directory_user_01AAAAAAAAAAAAAAAAAAAAAAAA";
+    assertThat(
+        read(workos(env, base + "/users/" + unknownUser).get(), 404),
+        is(
+            Map.of(
+                "message",
+                "Directory User not found: '" + unknownUser + "'.",
+                "code",
+                "entity_not_found",
+                "entity_id",
+                unknownUser)));
+
+    // groups
+    Map<String, Object> groups = read(workos(env, base + "/groups").get(), 200);
+    assertThat(List.copyOf(groups.keySet()), contains("object", "data", "list_metadata"));
+    List<Map<String, Object>> gs = data(groups);
+    assertThat(gs.size(), is(2));
+    assertThat(List.copyOf(gs.get(0).keySet()), is(GROUP_KEYS));
+    Object g1 = byName(env, base, "One " + t), g2 = byName(env, base, "Two " + t);
+    Map<String, Object> gone = read(workos(env, base + "/groups/" + g1).get(), 200);
+    assertThat(List.copyOf(gone.keySet()), is(GROUP_KEYS));
+    assertThat(gone.get("idp_id"), is("g1-" + t));
+    assertThat(gone.get("name"), is("One " + t));
+    assertThat(gone.get("raw_attributes"), is(Map.of()));
+    assertThat(
+        Set.copyOf(ids(data(read(workos(env, base + "/groups").queryParam("user", b).get(), 200)))),
+        is(Set.of(g1, g2)));
+    assertThat(
+        ids(data(read(workos(env, base + "/groups").queryParam("user", a).get(), 200))),
+        contains(g1));
+    read(workos(env, base + "/groups").queryParam("limit", 0).get(), 422);
+    String unknownGroup = "directory_group_01AAAAAAAAAAAAAAAAAAAAAAAA";
+    assertThat(
+        read(workos(env, base + "/groups/" + unknownGroup).get(), 404).get("message"),
+        is("Directory Group not found: '" + unknownGroup + "'."));
+
+    // the deprecated routes: groups on each user, both spellings of the metadata
+    Map<String, Object> dep =
+        read(workos(env, "directory_users").queryParam("directory", dir).get(), 200);
+    assertThat(
+        List.copyOf(dep.keySet()), contains("object", "data", "list_metadata", "listMetadata"));
+    List<Map<String, Object>> depUsers = data(dep);
+    assertThat(ids(depUsers), contains(newest, mid, oldest));
+    List<String> withGroups = new java.util.ArrayList<>(USER_KEYS);
+    withGroups.add("groups");
+    assertThat(List.copyOf(depUsers.get(0).keySet()), is(withGroups));
+    Map<String, Object> depB = read(workos(env, "directory_users/" + b).get(), 200);
+    assertThat(List.copyOf(depB.keySet()), is(withGroups));
+    @SuppressWarnings("unchecked")
+    List<Map<String, Object>> bGroups = (List<Map<String, Object>>) depB.get("groups");
+    assertThat(ids(bGroups), contains(g1, g2));
+    assertThat(List.copyOf(bGroups.get(0).keySet()), is(GROUP_KEYS));
+    assertThat(
+        Set.copyOf(
+            ids(data(read(workos(env, "directory_users").queryParam("group", g1).get(), 200)))),
+        is(Set.of(a, b)));
+    assertThat(
+        ids(
+            data(
+                read(
+                    workos(env, "directory_users")
+                        .queryParam("directory", dir)
+                        .queryParam("group", g2)
+                        .get(),
+                    200))),
+        contains(b));
+    assertThat(
+        ids(
+            data(
+                read(
+                    workos(env, "directory_users")
+                        .queryParam("directory", dir)
+                        .queryParam("idp_id", "ext-" + eb)
+                        .get(),
+                    200))),
+        contains(b));
+    assertThat(
+        Json.write(read(workos(env, "directory_users").queryParam("email", ec).get(), 422)),
+        is(
+            "{\"message\":\"Validation failed\",\"errors\":[{\"field\":\"directory\",\"code\":\"Please provide either \\\"directory\\\" or \\\"group\\\" parameters.\"},{\"field\":\"group\",\"code\":\"Please provide either \\\"directory\\\" or \\\"group\\\" parameters.\"},{\"field\":\"email\",\"code\":\"The \\\"directory\\\" parameter is required when \\\"email\\\" is provided.\"}]}"));
+    read(workos(env, "directory_users").get(), 422);
+    read(workos(env, "directory_users").queryParam("directory", UNKNOWN).get(), 404);
+    read(workos(env, "directory_users/" + unknownUser).get(), 404);
+    Map<String, Object> depGroups =
+        read(workos(env, "directory_groups").queryParam("user", b).get(), 200);
+    assertThat(
+        List.copyOf(depGroups.keySet()),
+        contains("object", "data", "list_metadata", "listMetadata"));
+    assertThat(Set.copyOf(ids(data(depGroups))), is(Set.of(g1, g2)));
+    assertThat(
+        Set.copyOf(
+            ids(
+                data(
+                    read(
+                        workos(env, "directory_groups").queryParam("directory", dir).get(), 200)))),
+        is(Set.of(g1, g2)));
+    assertThat(read(workos(env, "directory_groups/" + g2).get(), 200).get("name"), is("Two " + t));
+    assertThat(
+        Json.write(read(workos(env, "directory_groups").get(), 422)),
+        is(
+            "{\"message\":\"Validation failed\",\"errors\":[{\"field\":\"directory\",\"code\":\"Please provide either \\\"directory\\\" or \\\"user\\\" parameters.\"},{\"field\":\"user\",\"code\":\"Please provide either \\\"directory\\\" or \\\"user\\\" parameters.\"}]}"));
+    // WorkOS's bare 404 on this one route
+    assertThat(
+        read(workos(env, "directory_groups/" + unknownGroup).get(), 404),
+        is(Map.of("message", "Not Found")));
+    // writes stay unsupported
+    assertThat(workos(env, "directory_users/" + a).delete().statusCode(), is(501));
+
+    // a user the IdP deactivates is deleted for the API (the default, D-3)
+    Response deactivated =
+        scim(env, d, token, "Users/" + scimIds.get(ec))
+            .body(
+                Map.of(
+                    "schemas",
+                    List.of("urn:ietf:params:scim:api:messages:2.0:PatchOp"),
+                    "Operations",
+                    List.of(Map.of("op", "replace", "value", Map.of("active", false)))))
+            .patch();
+    assertThat(deactivated.asString(), deactivated.statusCode(), is(200));
+    assertThat(
+        Set.copyOf(ids(data(read(workos(env, base + "/users").get(), 200)))), is(Set.of(a, b)));
+    read(workos(env, base + "/users/" + c).get(), 404);
+    read(workos(env, "directory_users/" + c).get(), 404);
+    assertThat(
+        data(read(workos(env, base + "/users").queryParam("email", ec).get(), 200)), is(empty()));
+
+    // another environment sees none of it; the API key is required
+    Env other = environment();
+    read(workos(other, base + "/users").get(), 404);
+    read(workos(other, "directory_users/" + a).get(), 404);
+    assertThat(
+        read(workos(other, "directory_groups/" + g1).get(), 404),
+        is(Map.of("message", "Not Found")));
+    assertThat(
+        data(read(workos(other, "directory_users").queryParam("group", g1).get(), 200)),
+        is(empty()));
+    assertThat(
+        data(read(workos(other, "directory_groups").queryParam("user", a).get(), 200)),
+        is(empty()));
+    workos(env.host(), null, base + "/users").get().then().statusCode(401);
+  }
+
   // helpers
+
+  /** The id of the directory's group with this name. */
+  private Object byName(Env env, String base, String name) {
+    return data(read(workos(env, base + "/groups").queryParam("limit", 100).get(), 200)).stream()
+        .filter(g -> name.equals(g.get("name")))
+        .findFirst()
+        .orElseThrow()
+        .get("id");
+  }
+
+  private static Map<String, Object> group(String name, String externalId, String... members) {
+    return Map.of(
+        "schemas",
+        List.of("urn:ietf:params:scim:schemas:core:2.0:Group"),
+        "externalId",
+        externalId,
+        "displayName",
+        name,
+        "members",
+        java.util.Arrays.stream(members).map(m -> Map.of("value", m)).toList());
+  }
 
   private List<Map<String, Object>> list(Env env, String param, Object value) {
     return data(read(workos(env, "directories").queryParam(param, value).get(), 200));
