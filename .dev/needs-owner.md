@@ -425,3 +425,11 @@ delete or fill roles such as `admin`.
   SDK's parameters, was replayed against env-c in Node (52/52), and the SDK's models, errors and
   paging were read against them. [Default taken: P4.4b is `[owner]` and the loop goes on with the
   Node evidence (P4.4c) and P4.5; P4.6's gate lists the Python run as not done until this is.]
+- **Run the latest SDK set's app-driven suites once** (P4.4d, 2026-12-18). The unattended run
+  cannot restart the apps on the latest set: `SDK_SET=latest bin/poc apps` needs approval. With the
+  stack up, run `SDK_SET=latest bin/poc apps`, then `SDK_SET=latest bin/poc test environments
+  hosted providers custom-ui invitations portal matrix`, then `bin/poc apps` (back to pins), and
+  commit `conformance/evidence/twerkos-latest/` and `RESULTS.md`. Until then `RESULTS.md`'s latest
+  row counts those seven suites from the 2 December run; the eight suites that do not drive the
+  apps passed on 12.4.0 on 18 December (85/0/2, P4.4c). [Default taken: P4.4d is `[owner]` and the
+  loop goes on with P4.5; P4.6's gate lists this run as not done until it is.]
