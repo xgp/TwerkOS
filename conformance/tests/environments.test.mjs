@@ -137,10 +137,9 @@ test('env-c (plain HTTP, for Okta/Entra in the owner\'s browser): hosted sign-in
 
 test('R4 unsupported operations return a clear error through the SDK (no partial or silent behaviour)', async () => {
   const wire = new Wire(); const a = await environment('env-a', { wire });
-  // operations that stay out of scope (next-scope-decisions.md §3): Directory Sync, Audit Logs, Widgets, FGA, other portal intents
+  // operations that stay out of scope: Google Workspace's directory sync, Audit Logs, Widgets, FGA, other portal intents
   const calls = {
     'Directory Sync: POST /directories/{id}/sync': () => a.workos.post('/directories/directory_x/sync', {}),
-    'directorySync.listUsers': () => a.workos.directorySync.listUsers({ directory: 'directory_x' }),
     'auditLogs.createEvent': () => a.workos.auditLogs.createEvent('org_x', { action: 'x', occurredAt: new Date(), actor: { id: 'u', type: 'user' }, targets: [], context: { location: '127.0.0.1' } }),
     'Widgets: POST /widgets/token': () => a.workos.post('/widgets/token', { organization_id: 'org_x', user_id: 'user_x', scopes: ['widgets:users-table:manage'] }),
     'adminPortal.generateLink (dsync)': () => a.workos.adminPortal.generateLink({ organization: 'org_x', intent: 'dsync' }),
@@ -154,5 +153,11 @@ test('R4 unsupported operations return a clear error through the SDK (no partial
     assert.equal(e.rawData?.code ?? e.code, 'unsupported_operation', name);
     out[name] = { status: e.status, exception: e.constructor.name, message: e.message };
   }
+  // Directory Sync is served now: an unknown directory answers WorkOS's 404 (captures/dsync/workos-directory-users.json)
+  const dir = await rejects(() => a.workos.directorySync.listUsers({ directory: 'directory_x' }));
+  assert.equal(dir.status, 404);
+  assert.equal(dir.rawData?.code ?? dir.code, 'entity_not_found');
+  assert.equal(dir.message, "Directory not found: 'directory_x'.");
+  out['directorySync.listUsers (unknown directory)'] = { status: dir.status, exception: dir.constructor.name, message: dir.message };
   save('R4-unsupported', out);
 });

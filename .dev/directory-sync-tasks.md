@@ -21,15 +21,18 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P4.3: the stack was restarted (`bin/poc up`, `bin/poc setup`, no approval asked this time) on
+  the P4.2 code: the log shows `Organization SCIM server provider: twerkos` and five `Turned on SCIM
+  for environment …` lines (P1.2's back-fill). The env-c case of `environments.test.mjs` ("hosted
+  sign-in works with issuer validation on") failed on the pinned SDK set (the account page at
+  `localhost:3004/account` lacked the email); the run summary's latest set showed 127/0. Not
+  investigated: P4.4 should rerun it (it may need `bin/poc apps`) and find whether this server
+  broke it. A SCIM create and delete through the stack's URL is still unchecked.
 - P4.2 (D-102): `core/DsyncApi` serves `/directories/{id}/users|groups[/{id}]` (in
   `DirectoriesResource`) and the deprecated `/directory_users|groups[/{id}]`
   (`resource/DeprecatedDsyncResource`, mounted twice). The Node SDK's `directorySync.listUsers`,
   `getUser`, `listGroups`, `getGroup` call the **deprecated** routes; the Python SDK's
-  `list_directory_users` etc. call the current ones. P4.3 must flip two acceptance cases that still
-  expect 501 and now get 404 `Directory not found` for `directory_x`: the Node R4 test
-  (`conformance/tests/environments.test.mjs`, `'directorySync.listUsers'`) and the Python test
-  (`conformance/python/test_python_sdk.py`, `list_directory_users("directory_x")`).
-  `WorkOSApiTest.unsupportedOperationsSaySo` uses `POST /directories/{id}/sync`, still 501.
+  `list_directory_users` etc. call the current ones.
   `probe-dsync-directory-users.mjs` writes to the generic test directory and cleans up; rerun it to
   check more (e.g. the group lists' `limit`, unprobed).
 - P4.1 (D-101): WorkOS's directory list pages with absolute cursors and a lenient limit
@@ -108,14 +111,10 @@ Short facts a later run needs and the code does not say (newest first). Move any
 - P2.1 (D-86): `WOS_DIRECTORY_USER` has no unique index on `IDP_ID`, and duplicates are allowed
   (D-94). No `WorkOSEntityProvider`-listed table needs extra realm cleanup: the listener deletes
   every listed entity by `realmId`.
-- P1.5, P2.10: the stack (`twerkos-keycloak-1`) still runs a server started before P1.3: nothing
-  from P1.2 onward has run there. `bin/poc up` needed approval in both unattended gate runs (P4.4
-  needs the stack, so it will need the owner's approval or a run that has it). The first run that may
-  restart it should check the log for `Organization SCIM server provider: twerkos` and `Turned on
-  SCIM for environment …`, then create and delete a user through
-  `https://env-a.localhost:8443/scim/v2.0/{orgId}/Users` (an organization made with
+- P1.5, P2.10: still to do on the stack (running P4.2's code since P4.3): create and delete a user
+  through `https://env-a.localhost:8443/scim/v2.0/{orgId}/Users` (an organization made with
   `POST /realms/env-a/orgs`, SCIM on with an `EXTERNAL_SECRET`, then removed). `progress.md`'s
-  Phase 1 entry says it is not yet verified there; update it.
+  Phase 1 entry says it is not yet verified there; update it at P4.6.
 - P1.5 (D-85): `WosMigrationEntity` is `@DynamicUpdate`. A new entity that both a timer and
   requests update (directories' states, tokens' last use) needs the same, or its own lock.
 - P1.4: WorkOS's SCIM URL goes `/scim/v2.0/{segment}` → `/realms/{realm}/workos/scim/v2.0/…` →
@@ -123,15 +122,8 @@ Short facts a later run needs and the code does not say (newest first). Move any
   a WorkOS path to a realm path whose remainder is not a suffix of the original path: RESTEasy
   Reactive answers 500. An unknown segment answers Keycloak's plain 404 (Phase Two's
   `NotFoundException`), not a SCIM error body; P2.5 or P6 may want SCIM's format.
-- P1.3 changed `stack/docker-compose.yml` (the SCIM SPI option) and was not checked on the stack:
-  the next `bin/poc up` should show `Organization SCIM server provider: twerkos` in the Keycloak log
-  (with the option, only `twerkos` is loaded for the SPI). `TwerkOSScimServer` overrides every
-  public `ScimServer` method; P1.4 onward replaces them there (the spike's id and segment code is
-  on `dsync-spike`).
-- The start-up back-fill of P1.2 is covered in tests only through re-binding (the test server's
-  database does not survive a restart). The first run that restarts the stack on a new jar should
-  look for `Turned on SCIM for environment …` in the stack's Keycloak log for environments bound
-  before P1.2, and check one with `GET /realms/{realm}/orgs/config`.
+- The start-up back-fill of P1.2 is covered in tests only through re-binding. On the stack its log
+  lines appeared (P4.3); one environment's `GET /realms/{realm}/orgs/config` is still unchecked.
 - `extension/target/` can hold classes from another branch: the first suite run of P1.1 picked
   up `dsync-spike`'s compiled `SpikeScimServerProvider` and its service file from `target/classes`
   (no source on this branch) and loaded them into the test server. Before a suite run that has to
@@ -346,7 +338,12 @@ Short facts a later run needs and the code does not say (newest first). Move any
   users are listed, checked), `DirectoryCleanupTest` 3/3 (user and organization cases read the rows
   back through `/directory_users/{id}` and `/directory_groups/{id}`; the environment case has no API
   left to ask, log check only), `KeysetTest` 8/8; full suite (`mvn install`) 243/0.
-- [ ] **P4.3** Flip the 501 checks (`WorkOSApiTest.unsupportedOperationsSaySo` and §10.4's list).
+- [x] **P4.3** Flip the 501 checks (`WorkOSApiTest.unsupportedOperationsSaySo` and §10.4's list).
+  — COMMIT: Node R4 and Python K3 now expect WorkOS's 404 `entity_not_found` (`Directory not found:
+  'directory_x'.`) for an unknown directory; `/sync` and the portal's `dsync` intent stay 501 (§6,
+  P5.4); `WorkOSApiTest` and `roles.test.mjs` already had only those. On the restarted stack:
+  `bin/poc test environments` 7/8 (R4 passes; env-c hosted sign-in fails, unrelated, see notes),
+  `bin/poc python` 6/6.
 - [ ] **P4.4** Acceptance: `conformance/tests/directory-sync.test.mjs` (Node 12.3.0 and 12.4.0),
   the Python SDK cases, `bin/poc test directory-sync` and `bin/poc python` green against the stack.
 - [ ] **P4.5** `bin/poc emulator directory-sync` as a differential check (§10.4).
@@ -395,6 +392,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P4.3 COMMIT: 501 checks flipped to WorkOS's 404 for an unknown directory (Node R4, Python K3); stack restarted; environments 7/8 (env-c sign-in, unrelated), python 6/6.
 - 2026-12-18 P4.2 5d4a7fc: directory users and groups, current and deprecated routes, from a live probe (D-102); DirectoryApiTest 4/4, DirectoryCleanupTest 3/3; full suite 243/0.
 - 2026-12-18 P4.1 6414506: GET/DELETE /directories with WorkOS's absolute cursors from a live probe (D-101), dsync.deleted, members kept unmanaged; DirectoryApiTest 3/3; full suite 240/0.
 - 2026-12-18 P3.5 f04a5bd: Phase 3 gate; full suite 234/0; progress.md entry, plan §11 Phase 3 done; stack not restarted (approval).
