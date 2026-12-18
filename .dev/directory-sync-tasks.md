@@ -21,6 +21,13 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P5.1 (D-104): the admin UI's API for P5.2/P5.3 is in `dashboard.yaml` (`npm --prefix admin-ui
+  run gen:api` regenerates the git-ignored `src/api/schema.d.ts`). `GET /dashboard/directories/{id}`
+  now carries the four Phase Two switches and `custom_attributes`; users and groups lists are
+  newest first (`order=asc` for oldest first); `…/users/{userId}` adds `user_id`, `scim_id`,
+  `groups`, `raw`; delete needs `confirm: "DELETE DIRECTORY"`. Environment settings are
+  `GET/PUT /dashboard/directory-sync/settings` (`inactive_users`, `custom_attributes`,
+  `predefined_custom_attributes`).
 - P4.6: the Node suites ran as one literal `node --env-file=../local/conformance.env --test …`
   command per suite (loops with variables need approval); junit paths made relative with `node -e`.
   Next is Phase 5 (P5.1); the stack still runs P4.2's server, and `mvn install` rebuilt the same
@@ -438,11 +445,15 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 ## Phase 5: admin UI and Admin Portal (§11 Phase 5)
 
-- [~] **P5.1** Dashboard API `DashboardDirectories` (§8.2) in `dashboard.yaml`, D-5 permissions.
+- [x] **P5.1** Dashboard API `DashboardDirectories` (§8.2) in `dashboard.yaml`, D-5 permissions.
   Check: `DashboardContractTest`, `SupportViewerWritesTest`, a dashboard container test.
-  Approach: the routes still missing (`PATCH`/`DELETE /dashboard/directories/{id}`, `GET …/users`,
-  `…/users/{userId}`, the groups list paged, `GET/PUT /dashboard/directory-sync/settings`); the
-  migration routes of §8.2 stay with P7.4.
+  — 92fab52: D-104 (dashboard paging, settings apply on the next write; migration routes left to
+  P7.4); `DashboardDirectoriesTest` 6/6 (3 new: PATCH, lists, user, delete; settings; permissions
+  and isolation; the search case fails with the filter removed, checked), `DashboardContractTest`
+  1/1, `SupportViewerWritesTest` 1/1; `ScimGroupsTest`, `DirectoryApiTest`, `DirectoryCleanupTest`,
+  `DirectoriesTest`, `DirectoryTokensTest`, `ScimIdsTest`, `ScimProvisioningTest`,
+  `DashboardOrganizationsTest`, `RoleMappingTest`, `DirectoryUserFieldsTest` with them: 58/0;
+  admin UI `tsc -b` clean on the regenerated types. Full suite not run (no shared code touched).
 - [ ] **P5.2** Organization → Features card; `directories/:directoryId` with its tabs (§8.1).
 - [ ] **P5.3** Environment settings page, membership badges, Users and Events filters (§8.1).
 - [ ] **P5.4** Admin Portal `dsync` (§8.3): `Portal.SUPPORTED`, setup links, launch to the
@@ -482,6 +493,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P5.1 92fab52: dashboard directory PATCH/DELETE, users and groups lists, user detail, Directory Sync settings (D-104); DashboardDirectoriesTest 6/6, related tests 58/0.
 - 2026-12-18 P4.6 be879f4: Phase 4 gate; full suite 243/0; Node suites on pins green (134/0/2); progress.md entry, plan §11 Phase 4 done.
 - 2026-12-18 P4.5 e4d6744: directory-sync against the seeded emulator (D-103); emulator 1/5/1, each failure an emulator difference from WorkOS's captures; stack 7/7 on both SDK sets.
 - 2026-12-18 P4.4d d27fb61: `SDK_SET=latest bin/poc apps` needed approval; [owner] (needs-owner §19); next P4.5.
