@@ -21,15 +21,17 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P6.1b (D-109): SCIM user responses now show `RAW`'s `userName` and `emails` (`ScimIds.rewrite`),
+  and Metatavu's copy of a create or PUT never carries `emails`. P6.2/P6.3's clients may still find
+  SCIM answers that are Metatavu's, not the IdP's view (a `RAW` without `emails`, the name
+  fields): compare with WorkOS's captures there. `userName eq` filters still go to Metatavu, which
+  knows only the Keycloak username (the email for a non-address `userName`): unchecked.
+  `mvn install` rebuilt the jar the stack mounts; the stack was not restarted.
 - P6.1a (D-108): `captures/dsync/workos-scim-requirements.json` already holds WorkOS's answers for
-  P6.1b and P6.1c (steps `POST userName differing only in case`, `POST mail B/C`, the `group`
-  steps); rerun `probe-dsync-requirements.mjs` only to check more (it cleans up after itself; the
-  REST list lags SCIM by seconds). For P6.1b: with `SCIM_EMAIL_AS_USERNAME` the Keycloak username
-  is the email, so Metatavu sees no `userName` clash (TwerkOS must check `RAW.userName` over the
-  directory's users, deactivated included, D-94's lifecycle capture), and a deactivated user's
-  email belongs to a Keycloak user still, so WorkOS's reuse of it (201) may not be possible: decide
-  and record. For P6.1c: WorkOS's 409 for a second group with the same `displayName` and no
-  `externalId` looks at odds with D-98's "names repeat"; read D-98's capture first.
+  P6.1c (the `group` steps); rerun `probe-dsync-requirements.mjs` only to check more (it cleans up
+  after itself; the REST list lags SCIM by seconds). For P6.1c: WorkOS's 409 for a second group
+  with the same `displayName` and no `externalId` looks at odds with D-98's "names repeat"; read
+  D-98's capture first.
   Phase Two's and Metatavu's sources for reading: `unzip` the `-sources.jar` from `~/.m2` into
   `/tmp` (one plain command; loops and `mkdir &&` chains needed approval).
 - P5.5: `bin/poc test directory-ui` runs `admin-ui/e2e/directory-sync.spec.ts` with Playwright's
@@ -570,9 +572,14 @@ Short facts a later run needs and the code does not say (newest first). Move any
     checked), `DirectoryUserFieldsTest` 10/10, `ScimPatchTest` 12/12; the `scim/` package,
     `DashboardDirectoriesTest`, `RoleMappingTest`, `DashboardContractTest` with them: 87/0. Full
     suite not run (no shared code touched); the stack still runs the old jar.
-  - [ ] **P6.1b** Uniqueness: `userName` case-insensitive within the directory (deactivated users
+  - [x] **P6.1b** Uniqueness: `userName` case-insensitive within the directory (deactivated users
     included), an active user's email case-insensitive, a deactivated user's email reusable.
     Check: `ScimProvisioningTest`.
+    — 6dbbe47: D-109 from a second live probe (PUT, PATCH, reactivation, only the chosen email
+    counts, REST `email` lowercased); lookup columns `USER_NAME`/`EMAIL` (changelog 20261219);
+    Metatavu's copy without `emails`; SCIM responses with `RAW`'s `userName` and `emails`;
+    `ScimProvisioningTest` 8/8 (2 new, both fail with the check disabled, checked); `scim/` package,
+    `DirectoryUserFieldsTest`, `DashboardDirectoriesTest` 82/0; full suite (`mvn install`) 253/0.
   - [ ] **P6.1c** Groups: `displayName` required (blank accepted), identity `externalId` else
     `displayName` with 409 sticky across renames (reconcile with D-98's "names repeat"), an empty
     member `value` refused, a body over 2,000 KB 413. Check: `ScimGroupsTest`.
@@ -615,6 +622,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P6.1b 6dbbe47: WorkOS's userName and active-email uniqueness from a live probe (D-109), lookup columns, RAW's userName/emails in SCIM responses; ScimProvisioningTest 8/8, SCIM and directory tests 82/0; full suite 253/0.
 - 2026-12-18 P6.1a 503151d: P6.1 split in three; scim-bridge's user rules from a live probe (D-108): required userName and email, JSON types, WorkOS's email choice; ScimProvisioningTest 6/6, SCIM and directory tests 87/0.
 
 - 2026-12-18 P6.1–P6.3: scim-bridge and Okta's SCIM files not on this machine, fetching needs approval; [owner] (needs-owner §19); next P6.5.
