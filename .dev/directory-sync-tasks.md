@@ -44,15 +44,16 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `after`, so on WorkOS's absolute cursors a newest-first list's next page is `before`
   (`onePerPage` in the suite). An app that auto-paginates more than one page of directories, users
   or groups gets only the first, on WorkOS as here (D-101/D-102 probes); not raised with the owner.
-- P4.3: the stack was restarted on the P4.2 code (it was restarted again at 04:10 on 18 Dec, before
-  P4.4a, and serves the current jar). The env-c case of `environments.test.mjs` ("hosted sign-in
-  works with issuer validation on") failed on the pinned SDK set (the account page at
-  `localhost:3004/account` lacked the email); the latest set showed 127/0. Not investigated: P4.4c
-  reruns it (it may need `bin/poc apps`) and finds whether this server broke it. The suite runs
-  rewrote files under `conformance/evidence/` and they are still uncommitted (partial-run output,
-  not unfinished work); P4.4c regenerates them with the full suites and commits them with
-  `RESULTS.md`. SCIM through the stack's WorkOS URL is now checked (P4.4a: creates, PATCHes, group
-  delete, 401, 404 after the directory delete).
+- P4.4c: the apps run on **pins** (`local/apps-sdk-set`), restarted at 04:20 on 18 Dec with the
+  keys of the 04:10 setup. `matrix.test.mjs` fails unless the apps run on the suite's set, so the
+  latest set's app-driven suites need `SDK_SET=latest bin/poc apps` first (approval here; `env
+  SDK_SET=latest …` too). In this run plain `node …` (pipes allowed) ran without approval; shell
+  loops with variables, redirections and globs did not, so each suite was one literal `node`
+  command, and the junit paths were made relative with a `node -e` (what `relpaths` does). Until
+  P4.4d, `RESULTS.md`'s latest row counts the seven app-driven suites from the 2 Dec run.
+- P4.3: SCIM through the stack's WorkOS URL is checked (P4.4a: creates, PATCHes, group delete,
+  401, 404 after the directory delete). After any `bin/poc setup`, run `bin/poc apps` (the apps
+  hold the old API keys; the env-c "hosted sign-in" failure of P4.3 was this).
 - P4.2 (D-102): `core/DsyncApi` serves `/directories/{id}/users|groups[/{id}]` (in
   `DirectoriesResource`) and the deprecated `/directory_users|groups[/{id}]`
   (`resource/DeprecatedDsyncResource`, mounted twice). The Node SDK's `directorySync.listUsers`,
@@ -390,11 +391,22 @@ Short facts a later run needs and the code does not say (newest first). Move any
     10.9.0's parameters (`order=desc`, comma-joined `statuses`, `after`-only paging), replayed
     against env-c in Node: 52/52. SDK models, error classes (501 not retried, `ServerError`) and
     `DeprecationWarning`s read against the assertions. Not run under pytest.
-  - [ ] **P4.4c** The Node suites in full on both SDK sets (`bin/poc test`'s defaults, run with
+  - [x] **P4.4c** The Node suites in full on both SDK sets (`bin/poc test`'s defaults, run with
     `node --test` as P4.4a's notes say), the env-c sign-in failure of P4.3's notes looked at (and
     fixed if this server broke it), `report.mjs` rerun, and `conformance/evidence/` committed with
     `RESULTS.md` (the Python evidence as it stands until the owner's run). Check: every suite green,
-    or each failure explained as not this branch's.
+    or each failure explained as not this branch's. The latest set's app-driven suites moved to
+    P4.4d (`SDK_SET=latest bin/poc apps` needed approval).
+    — (this commit): env-c failure not this branch's: the apps held API keys from before the 04:10
+    `bin/poc setup` (`invalid_client` at the callback); after `bin/poc apps` environments 8/8. Pins,
+    all 15 suites: 134 passed, 0 failed, 2 skipped (enterprise-idps, owner's browser). Latest
+    (12.4.0), the 8 suites that do not drive the apps (headless, enterprise-idps, groundwork,
+    management, roles, events, directory-sync, extras): 85 passed, 0 failed, 2 skipped.
+    `report.mjs`: `RESULTS.md` 134/0/2 on both sets, Python 6/0/0 (P4.3's run).
+  - [ ] **P4.4d** The latest set's seven app-driven suites (environments, hosted, providers,
+    custom-ui, invitations, portal, matrix) after `SDK_SET=latest bin/poc apps`, then `bin/poc apps`
+    back to pins, `report.mjs`, evidence committed. Check: those suites green on 12.4.0. If the
+    apps restart needs approval again, mark this `[owner]` (`needs-owner.md` §19) and go on.
 - [ ] **P4.5** `bin/poc emulator directory-sync` as a differential check (§10.4).
 - [ ] **P4.6** Phase 4 gate: full extension suite and `bin/poc test`; `progress.md` entry.
 
@@ -441,6 +453,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P4.4c (this commit): env-c failure was stale app keys (bin/poc apps fixed it); pins 15 suites 134/0/2, latest 8 app-free suites 85/0/2; RESULTS.md regenerated; P4.4d added for the latest set's app-driven suites.
 - 2026-12-18 P4.4b 049fd03: Python cases fixed (GUID externalIds for the Azure directory) and checked by a Node replay of their requests on env-c, 52/52; Python still needs approval, so [owner] (needs-owner §19); P4.4c added for the Node evidence.
 - 2026-12-18 P4.4b (started): Python Directory Sync cases written, not run (Python needed approval); task left [~].
 - 2026-12-18 P4.4a f76e2ab: P4.4 split; Node acceptance suite `directory-sync` (SCIM through WorkOS's URL on the stack, every directorySync method, dsync webhooks); 7/7 on both SDK sets.

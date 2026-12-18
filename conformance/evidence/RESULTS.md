@@ -1,11 +1,11 @@
 # Acceptance results
 
-Generated 2026-12-02T13:47:26.390Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
+Generated 2026-12-18T04:40:32.527Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
 
 | Run | Passed | Failed | Skipped |
 |---|---|---|---|
-| Regression pins: @workos-inc/node 12.3.0, authkit-nextjs 4.6.3 (`evidence/twerkos/`) | 127 | 0 | 2 |
-| Latest: @workos-inc/node 12.4.0, authkit-nextjs 4.6.3 (`evidence/twerkos-latest/`) | 127 | 0 | 2 |
+| Regression pins: @workos-inc/node 12.3.0, authkit-nextjs 4.6.3 (`evidence/twerkos/`) | 134 | 0 | 2 |
+| Latest: @workos-inc/node 12.4.0, authkit-nextjs 4.6.3 (`evidence/twerkos-latest/`) | 134 | 0 | 2 |
 | Python: workos 10.9.0 (`evidence/python/`) | 6 | 0 | 0 |
 
 Skipped checks are the Okta and Entra sign-ins that need the owner at the browser (`OWNER_SIGNIN=1`); their recorded runs are in `evidence/twerkos/providers/`.
@@ -26,6 +26,18 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 | CU9 sign out: the logout URL (api.workos.com) ends the session and returns to the app | passed | passed |
 | CU10 sign-in endpoint (/api/auth/initiate): hosted sign-in through provider=authkit, back to the app | passed | passed |
 | CU11 nothing reached WorkOS: every connection of the example's server went to the local proxy, which mapped api.workos.com to this stack | passed | passed |
+
+## directory-sync
+
+| Check | Pins (12.3.0) | Latest (12.4.0) |
+|---|---|---|
+| DS1 a directory made in the dashboard API, provisioned through WorkOS's SCIM URL with its token: linked, its users and groups on the API | passed | passed |
+| DS2 directories: listDirectories (organization, search, paging), getDirectory, the wire's field order and 404 | passed | passed |
+| DS3 directory users and groups: listDirectoryUsers/Groups and getDirectoryUser/Group with their filters, paging and 404s | passed | passed |
+| DS4 the deprecated methods the SDK still has: listUsers, getUser (with groups), listGroups, getGroup | passed | passed |
+| DS5 the IdP's changes: an update, a deactivation (hidden from the API, D-3), a member removed, a group renamed and deleted | passed | passed |
+| DS6 dsync.* webhooks: each verified by the SDK, the ones the writes call for, data keys as in WorkOS's OpenAPI document; the same events on the Events API | passed | passed |
+| DS7 deleteDirectory: dsync.deleted, the directory and its users gone from the API and from SCIM, the member kept | passed | passed |
 
 ## enterprise-idps
 
@@ -86,7 +98,7 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 | Check | Pins (12.3.0) | Latest (12.4.0) | WorkOS emulator 0.20.0 |
 |---|---|---|---|
 | H1 password sign-in: one org, verified, no MFA; session refreshes, switches and signs out like a hosted one | passed | passed | FAILED: The expression evaluated to a falsy value:    assert.ok(Array.isArray(claims.permissions)) |
-| H2 wrong password: invalid_credentials as a code and a message, no tokens | passed | passed | not run |
+| H2 wrong password: invalid_credentials as a code and a message, no tokens | passed | passed | passed |
 | H3 unverified email: email_verification_required, emailed code completes the sign-in, method Password | passed | passed | passed |
 | H4 TOTP: mfa_challenge lists the factor; challenge + authenticateWithTotp completes | passed | passed | FAILED: Expected values to be strictly equal:  false !== true |
 | H5 enrolment: factor listed and challenged only after its enrolment challenge is verified | passed | passed | FAILED: Expected values to be strictly equal:  false !== true |
@@ -105,7 +117,7 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 | N-H disabled user: no tokens and the same answer for right and wrong passwords | passed | passed | skipped: disabling a user is not in the WorkOS API |
 | N-H Magic Auth code for one email used with another: refused | passed | passed | passed |
 | N-H password reset token reused, or used after 15 minutes: refused | passed | passed | passed |
-| N-H a member removed from the session's organization: naming it fails, otherwise the organization is dropped | passed | passed | FAILED: Expected values to be strictly equal: + actual - expected  + 'org_01M7GK7JVWKW9VDDRBD1D1KQV9' - undefined |
+| N-H a member removed from the session's organization: naming it fails, otherwise the organization is dropped | passed | passed | FAILED: Expected values to be strictly equal: + actual - expected  + 'org_01M8VG5XKGS5GKZY908NP3EA05' - undefined |
 
 ## hosted
 
