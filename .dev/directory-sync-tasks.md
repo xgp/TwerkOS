@@ -336,10 +336,16 @@ Short facts a later run needs and the code does not say (newest first). Move any
   removed, checked), `KeysetTest` 6/6 with the probe's cases, `IdsTest` 6/6, `DirectoryCleanupTest`
   3/3 (the organization case now checks the directory is gone; the user rows need P4.2's routes,
   moved there); full suite (`mvn install`) 240/0.
-- [ ] **P4.2** Directory users and groups routes, current and deprecated. Check: `DirectoryApiTest`;
+- [x] **P4.2** Directory users and groups routes, current and deprecated. Check: `DirectoryApiTest`;
   `DirectoryCleanupTest`'s three cases assert the directory user rows are gone through these routes
   (moved from P4.1, whose routes read only directories), and `DirectoryApiTest`'s delete case that
   the deleted directory's users and groups answer 404.
+  — 5d4a7fc: D-102 from a live probe (`captures/dsync/workos-directory-users.json`: absolute
+  cursors, `limit` above 100 refused, deactivated users hidden, deprecated routes' `groups`,
+  `listMetadata`, 422s and bare 404); `DirectoryApiTest` 4/4 (the users case fails when deleted
+  users are listed, checked), `DirectoryCleanupTest` 3/3 (user and organization cases read the rows
+  back through `/directory_users/{id}` and `/directory_groups/{id}`; the environment case has no API
+  left to ask, log check only), `KeysetTest` 8/8; full suite (`mvn install`) 243/0.
 - [ ] **P4.3** Flip the 501 checks (`WorkOSApiTest.unsupportedOperationsSaySo` and §10.4's list).
 - [ ] **P4.4** Acceptance: `conformance/tests/directory-sync.test.mjs` (Node 12.3.0 and 12.4.0),
   the Python SDK cases, `bin/poc test directory-sync` and `bin/poc python` green against the stack.
@@ -389,6 +395,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P4.2 5d4a7fc: directory users and groups, current and deprecated routes, from a live probe (D-102); DirectoryApiTest 4/4, DirectoryCleanupTest 3/3; full suite 243/0.
 - 2026-12-18 P4.1 6414506: GET/DELETE /directories with WorkOS's absolute cursors from a live probe (D-101), dsync.deleted, members kept unmanaged; DirectoryApiTest 3/3; full suite 240/0.
 - 2026-12-18 P3.5 f04a5bd: Phase 3 gate; full suite 234/0; progress.md entry, plan §11 Phase 3 done; stack not restarted (approval).
 - 2026-12-18 P3.4 f29a2bd: dsync.group.* events following a live WorkOS probe (D-100); DsyncPayloadsTest 9/9; full suite 234/0.
