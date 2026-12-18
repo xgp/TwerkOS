@@ -1,12 +1,12 @@
 # Acceptance results
 
-Generated 2026-12-18T04:40:32.527Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
+Generated 2026-12-18T06:45:24.184Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
 
 | Run | Passed | Failed | Skipped |
 |---|---|---|---|
 | Regression pins: @workos-inc/node 12.3.0, authkit-nextjs 4.6.3 (`evidence/twerkos/`) | 134 | 0 | 2 |
 | Latest: @workos-inc/node 12.4.0, authkit-nextjs 4.6.3 (`evidence/twerkos-latest/`) | 134 | 0 | 2 |
-| Python: workos 10.9.0 (`evidence/python/`) | 6 | 0 | 0 |
+| Python: workos 10.9.0 (`evidence/python/`) | 9 | 0 | 0 |
 
 Skipped checks are the Okta and Entra sign-ins that need the owner at the browser (`OWNER_SIGNIN=1`); their recorded runs are in `evidence/twerkos/providers/`.
 
@@ -226,6 +226,9 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 
 | Check | Result |
 |---|---|
+| test_python_sdk | passed |
+| test_python_sdk | passed |
+| test_python_sdk | passed |
 | test_python_sdk | passed |
 | test_python_sdk | passed |
 | test_python_sdk | passed |

@@ -21,7 +21,7 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
-- P4.4b (`[owner]`): Python needed approval again in two runs (`bin/poc python`, the venv's
+- P4.4b (run by the owner's session on 18 Dec, 9/0): Python needed approval again in two runs (`bin/poc python`, the venv's
   `python -m pytest` by any path); do not retry it, and do not start Python through `node`. The
   three `test_k3_directory_sync_*` cases were checked by replaying their requests in Node (a
   throwaway script, as the SDK sends them: every list carries `order=desc`, `statuses` is
@@ -49,9 +49,9 @@ Short facts a later run needs and the code does not say (newest first). Move any
   latest set's app-driven suites need `SDK_SET=latest bin/poc apps` first (approval here; `env
   SDK_SET=latest …` too). In this run plain `node …` (pipes allowed) ran without approval; shell
   loops with variables, redirections and globs did not, so each suite was one literal `node`
-  command, and the junit paths were made relative with a `node -e` (what `relpaths` does). Until
-  the owner runs P4.4d, `RESULTS.md`'s latest row counts the seven app-driven suites from the 2 Dec
-  run; the apps stay on pins, so no run should leave them on latest.
+  command, and the junit paths were made relative with a `node -e` (what `relpaths` does). P4.4d
+  was run by the owner's session on 18 Dec, so `RESULTS.md`'s latest row is now all from 18 Dec.
+  The apps stay on pins, so no run should leave them on latest.
 - P4.3: SCIM through the stack's WorkOS URL is checked (P4.4a: creates, PATCHes, group delete,
   401, 404 after the directory delete). After any `bin/poc setup`, run `bin/poc apps` (the apps
   hold the old API keys; the env-c "hosted sign-in" failure of P4.3 was this).
@@ -371,7 +371,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   P5.4); `WorkOSApiTest` and `roles.test.mjs` already had only those. On the restarted stack:
   `bin/poc test environments` 7/8 (R4 passes; env-c hosted sign-in fails, unrelated, see notes),
   `bin/poc python` 6/6.
-- [owner] **P4.4** Acceptance: `conformance/tests/directory-sync.test.mjs` (Node 12.3.0 and 12.4.0),
+- [x] **P4.4** Acceptance: `conformance/tests/directory-sync.test.mjs` (Node 12.3.0 and 12.4.0),
   the Python SDK cases, `bin/poc test directory-sync` and `bin/poc python` green against the stack.
   Split in two: the Node suite, then the Python cases and the full evidence. `[owner]` because
   P4.4b and P4.4d wait for the owner's runs; a, c done.
@@ -384,7 +384,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
     directly with `node --test`, as `bin/poc test` does, which needed approval); every `dsync.*`
     delivery verified by `constructEvent`, data keys matching `@workos/openapi-spec`, counts one
     per change. No server change was needed.
-  - [owner] **P4.4b** Python SDK cases in `python/test_python_sdk.py` (`list_directories` with and
+  - [x] **P4.4b** Python SDK cases in `python/test_python_sdk.py` (`list_directories` with and
     without `domain`, `get_directory`, users and groups current and deprecated,
     `delete_directory`); `bin/poc python` green. Python cannot run unattended (`needs-owner.md`
     §19): the owner runs `bin/poc python` once.
@@ -393,6 +393,8 @@ Short facts a later run needs and the code does not say (newest first). Move any
     10.9.0's parameters (`order=desc`, comma-joined `statuses`, `after`-only paging), replayed
     against env-c in Node: 52/52. SDK models, error classes (501 not retried, `ServerError`) and
     `DeprecationWarning`s read against the assertions. Not run under pytest.
+    — Run by the owner's session on 18 Dec: `bin/poc python` 9 passed, 0 failed (the three
+    `test_k3_directory_sync_*` cases included); evidence in `conformance/evidence/python/`.
   - [x] **P4.4c** The Node suites in full on both SDK sets (`bin/poc test`'s defaults, run with
     `node --test` as P4.4a's notes say), the env-c sign-in failure of P4.3's notes looked at (and
     fixed if this server broke it), `report.mjs` rerun, and `conformance/evidence/` committed with
@@ -405,12 +407,14 @@ Short facts a later run needs and the code does not say (newest first). Move any
     (12.4.0), the 8 suites that do not drive the apps (headless, enterprise-idps, groundwork,
     management, roles, events, directory-sync, extras): 85 passed, 0 failed, 2 skipped.
     `report.mjs`: `RESULTS.md` 134/0/2 on both sets, Python 6/0/0 (P4.3's run).
-  - [owner] **P4.4d** The latest set's seven app-driven suites (environments, hosted, providers,
+  - [x] **P4.4d** The latest set's seven app-driven suites (environments, hosted, providers,
     custom-ui, invitations, portal, matrix) after `SDK_SET=latest bin/poc apps`, then `bin/poc apps`
     back to pins, `report.mjs`, evidence committed. Check: those suites green on 12.4.0. If the
     apps restart needs approval again, mark this `[owner]` (`needs-owner.md` §19) and go on.
     — `SDK_SET=latest bin/poc apps` needed approval again (both with and without a pipe); the run
     goes to the owner (`needs-owner.md` §19). The apps still run on pins; nothing was restarted.
+    — Done by the owner's session on 18 Dec: `SDK_SET=latest bin/poc apps`, the seven suites green
+    (exit 0, no failures), `bin/poc apps` back to pins; `RESULTS.md` 134/0/2 on both sets.
 - [ ] **P4.5** `bin/poc emulator directory-sync` as a differential check (§10.4).
 - [ ] **P4.6** Phase 4 gate: full extension suite and `bin/poc test`; `progress.md` entry.
 

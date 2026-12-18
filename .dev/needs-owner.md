@@ -417,7 +417,7 @@ delete or fill roles such as `admin`.
   does it also emit `dsync.user.updated`. [Defaults taken in D-99: (1) left to the API until the
   first mapping; (2) accepted, then overwritten at the next recomputation; (3) at once, with
   `organization_membership.updated` only.]
-- **Run the Python SDK suite once** (P4.4b, 2026-12-18). The unattended runs cannot start Python:
+- **Run the Python SDK suite once** (P4.4b, 2026-12-18): **done (2026-12-18)**, 9 passed, 0 failed. The unattended runs cannot start Python:
   `bin/poc python` and every direct `pytest` call need approval. With the stack up (`bin/poc up &&
   bin/poc setup`), run `bin/poc python` once and commit what it writes under
   `conformance/evidence/python/` (or hand the failures to the next run). The three
@@ -425,7 +425,7 @@ delete or fill roles such as `admin`.
   SDK's parameters, was replayed against env-c in Node (52/52), and the SDK's models, errors and
   paging were read against them. [Default taken: P4.4b is `[owner]` and the loop goes on with the
   Node evidence (P4.4c) and P4.5; P4.6's gate lists the Python run as not done until this is.]
-- **Run the latest SDK set's app-driven suites once** (P4.4d, 2026-12-18). The unattended run
+- **Run the latest SDK set's app-driven suites once** (P4.4d, 2026-12-18): **done (2026-12-18)**, the seven suites green on 12.4.0 and the apps back on pins. The unattended run
   cannot restart the apps on the latest set: `SDK_SET=latest bin/poc apps` needs approval. With the
   stack up, run `SDK_SET=latest bin/poc apps`, then `SDK_SET=latest bin/poc test environments
   hosted providers custom-ui invitations portal matrix`, then `bin/poc apps` (back to pins), and
