@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Button, Card, Checkbox, ConfirmDialog, MaskedSecret, SecretOnceDialog, Table, TextField, useToast } from "../../../ui";
+import { useNavigate } from "react-router";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button, Card, Checkbox, ConfirmDialog, FormDialog, MaskedSecret, SecretOnceDialog, SelectField, StatusBadge, Table, TextField, useToast } from "../../../ui";
 import { Can, usePermissions } from "../../permissions";
 import { check, formatDate, useCursor, useEnvApi, useWrite, type Schemas } from "../../api";
 import { useOrgRoles } from "../organizations/queries";
+import { EventsBrowser } from "../developer/EventsPages";
 import { useDirectory } from "./DirectoryPage";
-import { TOKEN_SOURCE, count, dirKeys, effectiveMappings, overrideRows, overridesBody, type DirectoryGroup, type OverrideRow } from "./directory";
+import { TOKEN_SOURCE, TYPE_LABEL, count, dirKeys, effectiveMappings, overrideRows, overridesBody, type Directory, type DirectoryGroup, type OverrideRow } from "./directory";
 
 type Token = Schemas["DirectoryToken"];
 
@@ -217,6 +219,173 @@ export function DirectoryAttributesTab() {
     </div>
   );
 }
+
+/** Phase Two's switches of a directory, as the Settings tab names them (plan §5.5). */
+export const SWITCHES = [
+  { key: "enabled", label: "Enabled", description: "A disabled directory refuses the identity provider's requests and shows as Inactive." },
+  { key: "email_as_username", label: "Email as username", description: "Provisioned users are keyed by their email, as WorkOS keys them." },
+  { key: "link_idp", label: "Link to the organization's identity provider", description: "Provisioned users sign in through the organization's SSO connection." },
+  { key: "adopt_federated_users", label: "Adopt users who signed in by SSO", description: "A user who signed in by SSO before being provisioned is taken over instead of refused." },
+  { key: "manage_all_users", label: "Manage all members", description: "The directory manages every member of the organization, not only those it provisioned." },
+] as const;
+
+type Switches = Record<(typeof SWITCHES)[number]["key"], boolean>;
+
+/** Settings tab (plan §8.1, D-104): name and type, Phase Two's five switches. */
+export function DirectorySettingsTab() {
+  const d = useDirectory();
+  const { api, realm } = useEnvApi();
+  const [dialog, setDialog] = useState<null | "details" | "switches">(null);
+  const save = useWrite(
+    async (body: Partial<Switches> & { name?: string; type?: Directory["type"] }) => check(await api.PATCH("/dashboard/directories/{id}", { params: { path: { id: d.id } }, body })),
+    { invalidate: [dirKeys.one(realm, d.id), dirKeys.ofOrg(realm, d.organization_id)], success: "Saved" },
+  );
+  const switches = Object.fromEntries(SWITCHES.map((s) => [s.key, d[s.key]])) as Switches;
+  return (
+    <div className="space-y-4">
+      <Card
+        title="Directory"
+        actions={
+          <Can permission="manage_identity_providers">
+            <Button size="sm" onClick={() => setDialog("details")} data-testid="edit-directory">
+              Edit
+            </Button>
+          </Can>
+        }
+        rows={[
+          ["Name", <span key="n" data-testid="setting-name">{d.name}</span>],
+          ["Type", <span key="t" data-testid="setting-type">{TYPE_LABEL[d.type] ?? d.type}</span>],
+        ]}
+      />
+      <Card
+        title="Provisioning"
+        description="How the SCIM server treats the users this directory provisions."
+        actions={
+          <Can permission="manage_identity_providers">
+            <Button size="sm" onClick={() => setDialog("switches")} data-testid="edit-switches">
+              Edit
+            </Button>
+          </Can>
+        }
+        rows={SWITCHES.map((s) => [
+          s.label,
+          <span key={s.key} data-testid={`switch-${s.key}`}>
+            <StatusBadge tone={d[s.key] ? "success" : "neutral"}>{d[s.key] ? "On" : "Off"}</StatusBadge>
+          </span>,
+        ])}
+      />
+      <FormDialog
+        open={dialog === "details"}
+        onOpenChange={(o) => setDialog(o ? "details" : null)}
+        title="Edit directory"
+        initial={{ name: d.name, type: d.type }}
+        onSave={(v) => save.mutateAsync({ name: v.name, type: v.type })}
+      >
+        {(v, set, errors) => (
+          <>
+            <TextField label="Name" value={v.name} onChange={(e) => set({ ...v, name: e.target.value })} error={errors.name} data-testid="directory-name" />
+            <SelectField
+              label="Type"
+              value={v.type}
+              error={errors.type}
+              options={Object.entries(TYPE_LABEL).map(([value, label]) => ({ value, label }))}
+              onChange={(e) => set({ ...v, type: e.target.value as Directory["type"] })}
+              data-testid="directory-type-select"
+            />
+          </>
+        )}
+      </FormDialog>
+      <FormDialog<Switches>
+        open={dialog === "switches"}
+        onOpenChange={(o) => setDialog(o ? "switches" : null)}
+        title="Provisioning"
+        initial={switches}
+        onSave={(v) => save.mutateAsync(v)}
+      >
+        {(v, set) => (
+          <div className="space-y-3">
+            {SWITCHES.map((s) => (
+              <Checkbox key={s.key} testId={`toggle-${s.key}`} label={s.label} description={s.description} checked={v[s.key]} onChange={(on) => set({ ...v, [s.key]: on })} />
+            ))}
+          </div>
+        )}
+      </FormDialog>
+    </div>
+  );
+}
+
+/**
+ * Events tab (plan §8.1, D-105): the Events page limited to `dsync.*`, the directory's organization
+ * and the time since the directory was made. An organization has one directory at a time, so these
+ * are this directory's events.
+ */
+export function DirectoryEventsTab() {
+  const d = useDirectory();
+  return (
+    <EventsBrowser
+      scope={{ prefix: "dsync.", organization_id: d.organization_id, since: d.created_at }}
+      header={(exportAs) => (
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm text-muted">The Directory Sync events of this directory. Events are kept for 30 days.</p>
+          <span className="flex gap-2">
+            <Button size="sm" onClick={() => void exportAs("csv")} data-testid="export-csv">
+              Export CSV
+            </Button>
+            <Button size="sm" onClick={() => void exportAs("jsonl")}>
+              Export JSON lines
+            </Button>
+          </span>
+        </div>
+      )}
+    />
+  );
+}
+
+/** Delete (plan §8.1, §5.5): typed `DELETE DIRECTORY`, then back to the organization. */
+export function DirectoryDeleteTab() {
+  const d = useDirectory();
+  const { api, realm, envId } = useEnvApi();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const perms = usePermissions();
+  const [open, setOpen] = useState(false);
+  if (!perms.manage_identity_providers) return <p className="text-sm text-muted">Deleting a directory needs the Manage identity providers permission.</p>;
+  return (
+    <>
+      <section className="rounded-xl border border-danger/40 bg-surface">
+        <div className="flex items-start justify-between gap-4 px-5 py-4">
+          <div className="space-y-1">
+            <h2 className="text-[15px] font-semibold">Delete directory</h2>
+            <p className="text-sm text-muted">
+              The identity provider can no longer reach this directory, and its directory users and groups are deleted. The organization&apos;s members and
+              their users stay, no longer managed by a directory.
+            </p>
+          </div>
+          <Button variant="danger" size="sm" onClick={() => setOpen(true)} data-testid="delete-directory">
+            Delete directory
+          </Button>
+        </div>
+      </section>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Delete directory"
+        consequence={`The ${d.name} directory, its tokens, directory users and groups will be deleted. This action is immediate and cannot be undone.`}
+        confirmLabel="Delete directory"
+        phrase={DELETE_DIRECTORY}
+        onConfirm={async () => {
+          check(await api.DELETE("/dashboard/directories/{id}", { params: { path: { id: d.id } }, body: { confirm: DELETE_DIRECTORY } }));
+          queryClient.removeQueries({ queryKey: dirKeys.one(realm, d.id) });
+          await queryClient.invalidateQueries({ queryKey: dirKeys.ofOrg(realm, d.organization_id) });
+          setOpen(false);
+          navigate(`/${envId}/organizations/${d.organization_id}`);
+        }}
+      />
+    </>
+  );
+}
+
+const DELETE_DIRECTORY = "DELETE DIRECTORY";
 
 /** Tokens tab (plan §8.1, D-89): at most two bearer tokens, each shown once; source and suffix. */
 export function DirectoryTokensTab() {

@@ -40,7 +40,7 @@ import { WebhookPage, WebhooksPage } from "./pages/developer/WebhooksPages";
 import { AdminPortalPage, DomainsPage } from "./pages/developer/PortalDomainsPages";
 import { ConnectionPage } from "./pages/sso/ConnectionPage";
 import { DirectoryGroupsTab, DirectoryPage, DirectoryUserPage, DirectoryUsersTab } from "./pages/directories/DirectoryPage";
-import { DirectoryAttributesTab, DirectoryRolesTab, DirectoryTokensTab } from "./pages/directories/DirectoryConfigTabs";
+import { DirectoryAttributesTab, DirectoryDeleteTab, DirectoryEventsTab, DirectoryRolesTab, DirectorySettingsTab, DirectoryTokensTab } from "./pages/directories/DirectoryConfigTabs";
 import { AnalyticsPage } from "./pages/p2/AnalyticsPage";
 import { JwtTemplatePage } from "./pages/p2/JwtTemplatePage";
 import { EmailEventsPage } from "./pages/p2/EmailEventsPage";
@@ -123,6 +123,9 @@ export function App() {
               <Route path="roles" element={<DirectoryRolesTab />} />
               <Route path="attributes" element={<DirectoryAttributesTab />} />
               <Route path="tokens" element={<DirectoryTokensTab />} />
+              <Route path="settings" element={<DirectorySettingsTab />} />
+              <Route path="events" element={<DirectoryEventsTab />} />
+              <Route path="delete" element={<DirectoryDeleteTab />} />
             </Route>
             <Route path="directories/:directoryId/users/:directoryUserId" element={<DirectoryUserPage />} />
             {NAV.filter((n) => !BUILT.includes(n.path)).map((n) => (

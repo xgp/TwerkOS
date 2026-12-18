@@ -70,6 +70,9 @@ export function DirectoryPage() {
           { label: "Role assignment", to: "roles" },
           { label: "Attributes", to: "attributes" },
           { label: "Tokens", to: "tokens" },
+          { label: "Settings", to: "settings" },
+          { label: "Events", to: "events" },
+          { label: "Delete", to: "delete" },
         ]}
       />
       <Outlet context={d} />

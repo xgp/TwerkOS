@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { count, directoryState, directoryUserName, effectiveMappings, overrideRows, overridesBody } from "./directory";
+import { laterOf } from "../developer/EventsPages";
 
 describe("directory", () => {
   it("shows a disabled directory as inactive whatever its stored state", () => {
@@ -41,5 +42,13 @@ describe("directory", () => {
       { name: "employee_id", path: "employeeNumber", source: "directory" },
     ]);
     expect(effectiveMappings(env, [], {})).toHaveLength(3);
+  });
+
+  it("starts the Events tab at the later of the chosen range and the directory's creation", () => {
+    const created = "2026-12-18T10:00:00.000Z";
+    expect(laterOf(undefined, created)).toBe(created);
+    expect(laterOf("2026-12-01T00:00:00.000Z", created)).toBe(created);
+    expect(laterOf("2026-12-18T11:00:00.000Z", created)).toBe("2026-12-18T11:00:00.000Z");
+    expect(laterOf(undefined, undefined)).toBeUndefined();
   });
 });

@@ -2133,3 +2133,24 @@ the setting itself. Recomputing on save is left for later; it needs no schema ch
 The admin UI's delete is the WorkOS API's (`Directories.delete`), behind the confirmation phrase
 `DELETE DIRECTORY` as the other dashboard deletes. The migration routes of §8.2 come with the
 tracker (P7.4).
+
+## D-105 A directory's Events tab: `dsync.*`, its organization, and the time since it was made
+
+P5.2c (Directory Sync plan §8.1). The Events tab shows "the Events page filtered to `dsync.*` and
+this directory". Events carry no directory column: `WOS_EVENT` has the organization (`ORG_ID`), and
+every `dsync.*` event is emitted with it (`core/Dsync`). An organization has one directory at a time,
+and a directory's delete (`dsync.deleted`) comes before the next one is made, so the events of the
+directory's organization with a `dsync.` name, from the directory's `created_at` on, are this
+directory's. The tab uses the existing `GET /dashboard/events` filters (`events`, `organization_id`,
+`range_start`) and needs no server change; a date range the reader picks starts at the later of the
+two. The admin UI's Events page and the tab share one component (`EventsBrowser`), so the tab has
+the page's search, type filter (only `dsync.*` names offered), detail pane and export.
+
+A filter on `data.directory_id` was not added: it would need a JSON match or a new column on
+`WOS_EVENT` for no difference while an organization has one directory. If several directories per
+organization come (`docs/not-implemented.md`), add a `DIRECTORY_ID` column then.
+
+The Settings tab edits the name and type in one dialog and Phase Two's five switches (`enabled`,
+`email_as_username`, `link_idp`, `adopt_federated_users`, `manage_all_users`) in another, each a
+`PATCH` of the fields it holds (D-104). The Delete tab is a danger zone with the typed
+`DELETE DIRECTORY`, then the organization's page, whose Features card offers "Set up" again.

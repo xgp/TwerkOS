@@ -704,6 +704,10 @@ P5.2a: the directory object of the dashboard also carries `user_count` (director
 API lists) and `group_count`, for the Features card. The card's "Invite IT admin" is the existing IT
 contact card until P5.4 adds `dsync` to setup links.
 
+P5.2c (D-105): the Events tab is the Events page limited to `dsync.*` names, the directory's
+organization and the time since the directory was made, through the existing event filters; events
+have no directory filter, and need none while an organization has one directory.
+
 ### 8.3 Admin Portal `dsync`
 
 - `Portal.SUPPORTED` gains `dsync`. `generate_link` and setup links accept it.

@@ -19,7 +19,7 @@ async function scim(key: string, token: string, path: string, body: unknown) {
   return r.json();
 }
 
-test("directory sync: set up from Features, users and groups, a directory user, roles, attributes, tokens", async ({ page }) => {
+test("directory sync: set up from Features, users and groups, a directory user, roles, attributes, tokens, settings, events, delete", async ({ page }) => {
   test.setTimeout(120_000);
   const t = Date.now().toString(36);
   const org = await kc("POST", `${D}/organizations`, { name: `PW Dsync ${t}` });
@@ -129,6 +129,48 @@ test("directory sync: set up from Features, users and groups, a directory user, 
     await expect(page.getByTestId("table-row")).toHaveCount(1);
     await expect(page.getByTestId("generate-token")).toBeEnabled();
     expect((await kc("GET", `${D}/directories/${dirId}/tokens`)).data).toHaveLength(1);
+
+    // Settings: a new name and type; a switch turned off and read back
+    await page.getByRole("tab", { name: "Settings" }).click();
+    await expect(page.getByTestId("switch-adopt_federated_users")).toHaveText("On");
+    await page.getByTestId("edit-directory").click();
+    await page.getByRole("dialog").getByTestId("directory-name").fill(`PW Dsync ${t} renamed`);
+    await page.getByRole("dialog").getByTestId("directory-type-select").selectOption("generic scim v2.0");
+    await page.getByRole("dialog").getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByRole("heading", { name: `PW Dsync ${t} renamed` })).toBeVisible();
+    await expect(page.getByTestId("setting-type")).toHaveText("Custom SCIM v2.0");
+    await page.getByTestId("edit-switches").click();
+    await page.getByRole("dialog").getByTestId("toggle-adopt_federated_users").uncheck();
+    await page.getByRole("dialog").getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByTestId("switch-adopt_federated_users")).toHaveText("Off");
+    const changed = await kc("GET", `${D}/directories/${dirId}`);
+    expect([changed.name, changed.type, changed.adopt_federated_users, changed.enabled]).toEqual([`PW Dsync ${t} renamed`, "generic scim v2.0", false, true]);
+
+    // Events: this directory's dsync.* events only
+    await page.getByRole("tab", { name: "Events" }).click();
+    await expect(page.getByTestId("event-row").first()).toBeVisible();
+    const names = await page.getByTestId("event-row").locator(".font-mono").allTextContents();
+    expect(names.every((n) => n.startsWith("dsync."))).toBe(true);
+    for (const n of ["dsync.activated", "dsync.user.created", "dsync.group.created", "dsync.token.revoked"]) expect(names).toContain(n);
+
+    // Delete: the typed phrase, back to the organization, which can set up a directory again
+    await page.getByRole("tab", { name: "Delete" }).click();
+    await page.getByTestId("delete-directory").click();
+    const confirm = page.getByRole("alertdialog");
+    await expect(confirm.getByRole("button", { name: "Delete directory" })).toBeDisabled();
+    await confirm.getByTestId("confirm-phrase").fill("DELETE DIRECTORY");
+    await confirm.getByRole("button", { name: "Delete directory" }).click();
+    await expect(page).toHaveURL(new RegExp(`/organizations/${org.id}$`));
+    await expect(page.locator("section").filter({ hasText: "Directory Sync" })).toContainText("Set up a SCIM directory");
+    await kc("GET", `${D}/directories/${dirId}`, undefined, { ok: [404] });
+
+    // the Events page, which the tab shares, still lists every event of the environment
+    await page.goto(`${base}/events`);
+    await expect(page.getByTestId("export-csv")).toBeVisible();
+    await expect(page.getByTestId("event-row").first()).toBeVisible();
+    const all = await page.getByTestId("event-row").locator(".font-mono").allTextContents();
+    expect(all).toContain("dsync.deleted");
+    expect(all.some((n) => !n.startsWith("dsync."))).toBe(true);
   } finally {
     await kc("DELETE", `${D}/organizations/${org.id}`, { confirm: "DELETE ORGANIZATION" }, { ok: [204, 404] });
   }
