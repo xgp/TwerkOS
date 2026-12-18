@@ -3135,6 +3135,30 @@ paths:
               schema:
                 $ref: "#/components/schemas/MigrationDirectory"
         "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/directories/{id}/role-mappings:
+    post:
+      operationId: confirmMigrationDirectoryRoles
+      summary: "Confirm group-to-role mappings inferred from the imported memberships"
+      description: "Migration from WorkOS (Directory Sync plan §7.1, D-123). manage_users and manage_realm. Each group takes its inferred role, then every directory user is recomputed once. 400 not_inferred for a group with no inferred mapping."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [group_ids]
+              properties:
+                group_ids: { type: array, items: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationDirectory"
+        "400": { $ref: "#/components/responses/BadRequest" }
   /dashboard/migration/directories/{id}/token:
     post:
       operationId: enterMigrationDirectoryToken
@@ -5280,6 +5304,21 @@ components:
         sent_at: { type: [string, "null"] }
         verified_at: { type: [string, "null"] }
         message: { type: string, description: the IT admin message (single directory only) }
+        inferred_roles:
+          type: object
+          description: "Single directory only. Group-to-role mappings inferred from the imported memberships (plan §7.1, D-123), for the operator to confirm; empty once the directory maps a group"
+          properties:
+            mappings:
+              type: array
+              items:
+                type: object
+                properties:
+                  group_id: { type: string }
+                  name: { type: [string, "null"] }
+                  role_slug: { type: string }
+                  members: { type: integer }
+            memberships_changed: { type: integer, description: "memberships whose roles confirming every mapping would change" }
+        memberships_updated: { type: integer, description: "after a confirmation: memberships whose roles changed" }
     MigrationDirectoryList:
       type: object
       required: [object, data, skipped]

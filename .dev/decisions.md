@@ -2849,3 +2849,34 @@ Directory Sync plan §7.4, §7.5, P7.4a. `core/migration/DirectoryTracker`, tabl
   /dashboard/directories/{id}/tokens` (D-120's checks and answers) and answers the tracker row.
 - **Skipped directories.** WorkOS directories the import skipped (not SCIM, D-117) are listed
   under `skipped` with the import item's message; they have no row.
+
+## D-123 Inferred group-to-role mappings: one common role per group, explained groups left out, confirmed together
+
+Directory Sync plan §7.1, P7.6a. WorkOS has no API for a directory's group-to-role mappings, and
+P7.1's import carried each membership's role but mapped no group, so after the migration the
+IdP's next change to a member followed D-99's "directory maps no group" rule: roles stayed with
+the API, and a new member of an admins' group got the default role. The plan's rule ("the role
+every one of its members holds when they are all in no other mapped group") is circular at
+import time, when nothing is mapped yet; this is the form built (`DirectoryRoles.infer`):
+
+- **A group's candidate** is the one role besides the environment's default that every member
+  of the group holds (the intersection of their membership roles, minus the default). No
+  candidate when the members share none, or share more than one, or the group is empty. A group
+  whose members all hold only the default role infers nothing: the default comes anyway.
+- **Explained groups are left out.** A candidate group whose members are all in another candidate
+  group of the same role that is larger (or the same size and older by id) is dropped: its
+  members hold the role because of the other group (a "Leads" group inside "Admins").
+- **The check.** The tracker's single-directory read carries `inferred_roles`: the mappings
+  (group, name, role, member count) and `memberships_changed`, how many directory-managed
+  memberships confirming them all would change (D-99's resolver over the inferred mappings,
+  against the roles held now). A non-zero count is a member whose role WorkOS did not get from a
+  group (set by hand on WorkOS, or by a mapping no inference finds); the operator sees it before
+  confirming. The list does not compute it (it reads every member's roles).
+- **Confirming** (`POST /dashboard/migration/directories/{id}/role-mappings` with `group_ids`)
+  accepts only inferred groups (400 `not_inferred`), sets them all, then recomputes every
+  directory user once (`DirectoryRoles.confirm`), so no member passes through the default role
+  between two mappings, and each changed membership emits one `organization_membership.updated`.
+  Once the directory maps a group nothing more is inferred; further mappings are the directory's
+  Role assignment tab (D-99).
+- **Not automatic.** The import does not map groups on its own: a wrong inference would rewrite
+  roles on the IdP's next write, and the operator is the one who knows WorkOS's table.

@@ -80,7 +80,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   reactivated directory user and leave with a deleted one; `IDP_ID` kept through a rename, D-100;
   the admin UI's group list),
   `DirectoryRoles` (roles from group-to-role mappings: the resolver, and recomputation of
-  directory-managed memberships once the directory maps a group, D-99), `DirectoryUserFields` (pure: a directory user's WorkOS fields
+  directory-managed memberships once the directory maps a group, D-99; a migrated directory's
+  mappings inferred from its imported memberships and confirmed together, D-123), `DirectoryUserFields` (pure: a directory user's WorkOS fields
   and `custom_attributes` from `RAW`, the `dsync-custom-attributes` mappings, D-92), `Dsync`
   (Directory Sync's events: `dsync.activated`, `dsync.deleted`, `dsync.user.*` with `previous_attributes`, one per
   SCIM write by what the API shows, `dsync.group.*` one per real change, emitted by `ScimGroups`,
@@ -105,7 +106,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `DirectoryTracker` (the directory tracker of `WOS_MIGRATION_DIRECTORY`: per imported directory
   its WorkOS and new SCIM URLs, the IdP change of plan §7.4, token status and sources, mapped
   counts, the IT admin message; `verified` from the IdP's first authenticated SCIM request,
-  recorded by `Directories.seen`; the cutover checklist's two directory warnings; D-122),
+  recorded by `Directories.seen`; the cutover checklist's two directory warnings; D-122; the
+  inferred group-to-role mappings and their confirmation, D-123),
   `AppInventory`, `Cutover`. Services gain import entry points (`Users.importUser`, `Orgs.importOrg`,
   `Members.importMembership`, `Roles.importEnvRole`/`importOrgRole`/`importPermission`,
   `Invitations.importInvitation`, `Webhooks.importEndpoint`, `ApiKeys.importKey`, and Directory
@@ -252,7 +254,9 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   D-121), `SamlLegacyAcsTest`,
   `TrackerCutoverTest` (also the directory tracker: URLs, IdP change, token status, the token
   entered through it and the mapped counts, skipped non-SCIM directories, the message and its
-  sending, verified on the IdP's first request, the checklist's warnings; D-122), on `support/WorkOSStub` (a WorkOS API stand-in following the live behaviour of
+  sending, verified on the IdP's first request, the checklist's warnings; D-122; group-to-role
+  mappings inferred from the imported memberships, explained groups left out, the memberships a
+  confirmation would change, confirmed together; D-123), on `support/WorkOSStub` (a WorkOS API stand-in following the live behaviour of
   D-70; each API key is its own WorkOS environment; Directory Sync's directories, directory users
   and groups, current and deprecated routes, with their `dsync.*` events for adds, updates,
   member changes and deletes; each directory's SCIM URL `/scim/v2.0/{external_key}` with its own

@@ -248,6 +248,112 @@ class TrackerCutoverTest extends AbstractMigrationTest {
         .body("status", is("verified"));
   }
 
+  /**
+   * Directory Sync plan §7.1 (D-123): WorkOS has no API for a directory's group-to-role mappings,
+   * so the tracker infers them from the imported memberships, says how many memberships confirming
+   * them would change, and the operator confirms them.
+   */
+  @Test
+  void directoryRolesInferred() throws Exception {
+    WorkOSStub.Env src = source();
+    src.addRole("admin", "Admin");
+    src.addRole("viewer", "Viewer");
+    var acme = src.addOrganization("Acme Roles", null, List.of());
+    var dirx = src.addDirectory(acme, "okta scim v2.0", "Acme Roles Okta");
+    String[][] people = {
+      {"ann", "admin"}, {"ben", "admin"}, {"cat", "viewer"},
+      {"dan", "member"}, {"eve", "admin"}, {"fay", "admin"}
+    };
+    Map<String, Map<String, Object>> du = new java.util.LinkedHashMap<>();
+    Map<String, Object> membership = new java.util.HashMap<>();
+    int n = 0;
+    for (String[] p : people) {
+      String email = p[0] + "@acme-r.example";
+      var u = src.addUser(email, p[0], "R", true);
+      membership.put(p[0], src.addMembership(acme, u, "active", p[1]).get("id"));
+      du.put(
+          p[0],
+          src.addDirectoryUser(
+              dirx, email, p[0], "R", String.format("00uROLE%013d", ++n), "active", null));
+    }
+    var admins = src.addDirectoryGroup(dirx, "Admins", "00gADMINS00000000001");
+    for (String p : List.of("ann", "ben", "eve")) src.addGroupMember(admins, du.get(p));
+    // all admins because they are also in Admins: says nothing about Leads
+    var leads = src.addDirectoryGroup(dirx, "Leads", "00gLEADS000000000001");
+    for (String p : List.of("ann", "ben")) src.addGroupMember(leads, du.get(p));
+    var viewers = src.addDirectoryGroup(dirx, "Viewers", "00gVIEWERS0000000001");
+    src.addGroupMember(viewers, du.get("cat"));
+    // mixed roles, and everyone: no single role
+    var mixed = src.addDirectoryGroup(dirx, "Mixed", "00gMIXED000000000001");
+    for (String p : List.of("ann", "dan")) src.addGroupMember(mixed, du.get(p));
+    var everyone = src.addDirectoryGroup(dirx, "Everyone", "00gEVERYONE000000001");
+    for (String p : du.keySet()) src.addGroupMember(everyone, du.get(p));
+    // fay is an admin in no group: the mappings would make her a member
+    String dirId = String.valueOf(dirx.get("id"));
+
+    Env env = createEnvironment();
+    connect(env, src, false);
+    startImport(env);
+    awaitState(env, "syncing", Duration.ofSeconds(120));
+
+    Map<String, Object> d = directory(env, dirId);
+    @SuppressWarnings("unchecked")
+    Map<String, Object> inferred = (Map<String, Object>) d.get("inferred_roles");
+    @SuppressWarnings("unchecked")
+    List<Map<String, Object>> mappings = (List<Map<String, Object>>) inferred.get("mappings");
+    assertThat(
+        mappings.stream().map(m -> m.get("name") + "=" + m.get("role_slug")).toList(),
+        is(List.of("Admins=admin", "Viewers=viewer")));
+    assertThat(mappings.get(0).get("group_id"), is(admins.get("id")));
+    assertThat(mappings.get(0).get("members"), is(3));
+    assertThat(inferred.get("memberships_changed"), is(1));
+    // the list does not compute them
+    JsonPath list =
+        admin(env.realm(), "migration", "directories")
+            .get()
+            .then()
+            .statusCode(200)
+            .extract()
+            .jsonPath();
+    assertThat(list.getString("data[0].id"), is(dirId));
+    assertThat(list.get("data[0].inferred_roles"), is((Object) null));
+
+    // only inferred groups, as a non-empty list
+    admin(env.realm(), "migration", "directories", dirId, "role-mappings")
+        .body(Map.of("group_ids", List.of(leads.get("id"))))
+        .post()
+        .then()
+        .statusCode(400)
+        .body("code", is("not_inferred"));
+    admin(env.realm(), "migration", "directories", dirId, "role-mappings")
+        .body(Map.of("group_ids", List.of()))
+        .post()
+        .then()
+        .statusCode(400)
+        .body("code", is("invalid_group_ids"));
+
+    // confirmed together: only fay's membership changes, and nothing is inferred any more
+    admin(env.realm(), "migration", "directories", dirId, "role-mappings")
+        .body(Map.of("group_ids", List.of(admins.get("id"), viewers.get("id"))))
+        .post()
+        .then()
+        .statusCode(200)
+        .body("memberships_updated", is(1))
+        .body("inferred_roles.mappings", is(List.of()))
+        .body("inferred_roles.memberships_changed", is(0));
+    // fay, in no mapped group, now has the default role; the others keep theirs
+    Map<String, String> expected =
+        Map.of(
+            "ann", "admin", "ben", "admin", "cat", "viewer", "dan", "member", "eve", "admin", "fay",
+            "member");
+    for (var e : expected.entrySet())
+      workos(env, "user_management/organization_memberships/" + membership.get(e.getKey()))
+          .get()
+          .then()
+          .statusCode(200)
+          .body("role.slug", is(e.getValue()));
+  }
+
   @Test
   void trackerAppsAndCutover() throws Exception {
     WorkOSStub.Env src = source();

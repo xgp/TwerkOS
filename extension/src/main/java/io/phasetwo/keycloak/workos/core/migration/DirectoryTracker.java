@@ -4,6 +4,7 @@ import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.Directories;
 import io.phasetwo.keycloak.workos.core.Directory;
 import io.phasetwo.keycloak.workos.core.DirectoryGroups;
+import io.phasetwo.keycloak.workos.core.DirectoryRoles;
 import io.phasetwo.keycloak.workos.core.DirectoryUsers;
 import io.phasetwo.keycloak.workos.core.Emails;
 import io.phasetwo.keycloak.workos.core.Hostnames;
@@ -204,6 +205,57 @@ public final class DirectoryTracker {
         .with("note", r == null ? null : r.getNote())
         .with("sent_at", r == null ? null : Json.iso(r.getSentAt()))
         .with("verified_at", verifiedAt);
+  }
+
+  /**
+   * Plan §7.1 (D-123): the group-to-role mappings inferred from the imported memberships, for the
+   * operator to confirm, and how many memberships confirming them all would change. Single
+   * directory only: it reads every member's roles.
+   */
+  public Map<String, Object> inferredRoles(Migrated m) {
+    DirectoryRoles.Inference inf = new DirectoryRoles(ctx).infer(m.org());
+    List<Map<String, Object>> mappings = new ArrayList<>();
+    for (DirectoryRoles.Inferred i : inf.mappings())
+      mappings.add(
+          Json.obj()
+              .with("group_id", i.group().getId())
+              .with("name", i.group().getName())
+              .with("role_slug", i.role())
+              .with("members", i.members()));
+    return Json.obj()
+        .with("mappings", mappings)
+        .with("memberships_changed", inf.membershipsChanged());
+  }
+
+  /** The tracker row with the IT admin message and the inferred mappings. */
+  public Map<String, Object> detail(Migrated m) {
+    Map<String, Object> j = json(m);
+    j.put("message", message(m));
+    j.put("inferred_roles", inferredRoles(m));
+    return j;
+  }
+
+  /**
+   * Confirms inferred mappings ({@code group_ids}), as {@link DirectoryRoles#confirm}: answers the
+   * directory's detail with {@code memberships_updated}.
+   */
+  public Map<String, Object> confirmRoles(String directoryId, Map<String, Object> b) {
+    Migrated m = require(directoryId);
+    if (!(b.get("group_ids") instanceof List<?> ids)
+        || ids.isEmpty()
+        || !ids.stream().allMatch(i -> i instanceof String))
+      throw new Migration.Refused(
+          "invalid_group_ids", "group_ids is a non-empty list of group IDs");
+    int changed;
+    try {
+      changed =
+          new DirectoryRoles(ctx).confirm(m.org(), ids.stream().map(String::valueOf).toList());
+    } catch (IllegalArgumentException e) {
+      throw new Migration.Refused("not_inferred", e.getMessage());
+    }
+    Map<String, Object> j = detail(m);
+    j.put("memberships_updated", changed);
+    return j;
   }
 
   private String contact(OrganizationModel o, WosMigrationDirectoryEntity r) {

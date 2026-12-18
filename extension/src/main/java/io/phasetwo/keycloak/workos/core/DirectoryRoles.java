@@ -11,6 +11,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import lombok.extern.jbosslog.JBossLog;
 import org.keycloak.models.UserModel;
 
@@ -194,5 +195,114 @@ public final class DirectoryRoles {
     List<WosDirectoryUserEntity> affected =
         wasInUse ? new DirectoryGroups(ctx).members(g) : directoryUsers(o.getId());
     return recomputeAndReport(o, affected);
+  }
+
+  // ------------------------------------------------------------------ inferred mappings (§7.1)
+
+  /** A group-to-role mapping inferred from an imported directory's memberships. */
+  public record Inferred(WosDirectoryGroupEntity group, String role, int members) {}
+
+  /** The inferred mappings, and how many memberships confirming all of them would change. */
+  public record Inference(List<Inferred> mappings, int membershipsChanged) {}
+
+  /**
+   * WorkOS has no API for a directory's group-to-role mappings (plan §7.1, D-123), so they are
+   * inferred from the roles its imported memberships hold: a group maps to role R when R is the one
+   * role besides the default that every member of the group holds, and no larger group of the same
+   * role already holds all its members (a group whose members are all admins because they are also
+   * in the admins' group says nothing). Nothing is inferred once the directory maps a group: the
+   * operator has decided.
+   */
+  public Inference infer(OrganizationModel o) {
+    if (o == null || inUse(o.getId())) return new Inference(List.of(), 0);
+    String def = roles.defaultRole();
+    DirectoryGroups groups = new DirectoryGroups(ctx);
+    Map<String, Set<String>> heldBy = new LinkedHashMap<>();
+    List<Inferred> candidates = new ArrayList<>();
+    Map<String, Set<String>> membersOf = new LinkedHashMap<>();
+    for (WosDirectoryGroupEntity g : groups.list(o.getId(), null, null, null, 0, 10_000)) {
+      List<WosDirectoryUserEntity> members = groups.members(g);
+      if (members.isEmpty()) continue;
+      Set<String> common = null;
+      Set<String> ids = new HashSet<>();
+      for (WosDirectoryUserEntity e : members) {
+        Set<String> held = heldBy.computeIfAbsent(e.getId(), k -> held(o, e));
+        if (common == null) common = new HashSet<>(held);
+        else common.retainAll(held);
+        ids.add(e.getId());
+      }
+      common.remove(def);
+      if (common.size() != 1) continue;
+      candidates.add(new Inferred(g, common.iterator().next(), members.size()));
+      membersOf.put(g.getId(), ids);
+    }
+    List<Inferred> out = new ArrayList<>();
+    for (Inferred c : candidates) {
+      Set<String> mine = membersOf.get(c.group().getId());
+      boolean explained =
+          candidates.stream()
+              .filter(h -> h != c && h.role().equals(c.role()))
+              .anyMatch(
+                  h -> {
+                    Set<String> theirs = membersOf.get(h.group().getId());
+                    return theirs.containsAll(mine)
+                        && (theirs.size() > mine.size()
+                            || h.group().getId().compareTo(c.group().getId()) < 0);
+                  });
+      if (!explained) out.add(c);
+    }
+    return new Inference(out, changedBy(o, out, heldBy));
+  }
+
+  /** The roles the directory user's membership holds; empty when it has none here. */
+  private Set<String> held(OrganizationModel o, WosDirectoryUserEntity e) {
+    UserModel u = ctx.session.users().getUserById(ctx.realm, e.getUserId());
+    if (u == null || !o.hasMembership(u)) return Set.of();
+    return new HashSet<>(roles.rolesOf(o, u));
+  }
+
+  /** How many directory-managed memberships the mappings would change, as {@link #recompute}. */
+  private int changedBy(
+      OrganizationModel o, List<Inferred> mappings, Map<String, Set<String>> heldBy) {
+    if (mappings.isEmpty()) return 0;
+    Map<String, String> roleOf = new LinkedHashMap<>();
+    for (Inferred i : mappings) roleOf.put(i.group().getId(), i.role());
+    DirectoryGroups groups = new DirectoryGroups(ctx);
+    List<String> priority = roles.effectivePriority(o);
+    int n = 0;
+    for (WosDirectoryUserEntity e : directoryUsers(o.getId())) {
+      UserModel u = ctx.session.users().getUserById(ctx.realm, e.getUserId());
+      if (u == null || !o.hasMembership(u) || !dir.directoryManaged(o, u)) continue;
+      List<String> mapped =
+          groups.groupsOf(e).stream()
+              .map(g -> roleOf.get(g.getId()))
+              .filter(Objects::nonNull)
+              .toList();
+      List<String> wanted = resolve(mapped, priority, roles.multipleRoles(), roles.defaultRole());
+      Set<String> held = heldBy.computeIfAbsent(e.getId(), k -> held(o, e));
+      if (!held.equals(new HashSet<>(wanted))) n++;
+    }
+    return n;
+  }
+
+  /**
+   * Confirms inferred mappings: the named groups take their inferred roles together, then every
+   * directory user is recomputed once (so no member passes through the default role on the way).
+   *
+   * @return how many memberships changed
+   * @throws IllegalArgumentException naming a group that has no inferred mapping
+   */
+  public int confirm(OrganizationModel o, Collection<String> groupIds) {
+    Map<String, Inferred> byId = new LinkedHashMap<>();
+    for (Inferred i : infer(o).mappings()) byId.put(i.group().getId(), i);
+    for (String id : groupIds)
+      if (!byId.containsKey(id))
+        throw new IllegalArgumentException("No inferred role mapping for group " + id);
+    for (String id : new LinkedHashSet<>(groupIds)) {
+      Inferred i = byId.get(id);
+      i.group().setRoleSlug(i.role());
+    }
+    ctx.em.flush();
+    return recomputeAndReport(o, directoryUsers(o.getId()));
   }
 }

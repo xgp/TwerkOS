@@ -107,7 +107,12 @@ announced those changes, and your receivers would otherwise get each one twice.
    The page also shows whether the token is stored and how, how many users and groups have
    WorkOS's SCIM IDs, and lets you enter the IdP's token (`POST
    /dashboard/migration/directories/{id}/token` with `value`, checked against WorkOS first). Copy or
-   send the prepared message to the organization's IT contact. The IdP's first authenticated
+   send the prepared message to the organization's IT contact. WorkOS does not export which
+   directory group maps to which role, so the page proposes mappings from the imported members'
+   roles (a group maps to a role when every member holds it and no larger group of that role
+   explains it), with the number of memberships that confirming them would change; confirm them
+   (`POST /dashboard/migration/directories/{id}/role-mappings` with `group_ids`) or map groups on
+   the directory's *Role assignment* tab. The IdP's first authenticated
    request here marks the directory verified; do not delete the WorkOS directory before that.
    Directories that are not SCIM are listed as staying on WorkOS.
 8. **Cutover.** When the checklist is clear (directories not verified, or whose token TwerkOS

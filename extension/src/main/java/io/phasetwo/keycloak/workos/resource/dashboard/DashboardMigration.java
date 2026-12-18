@@ -383,11 +383,20 @@ public class DashboardMigration {
     return read(
         () -> {
           DirectoryTracker t = new DirectoryTracker(call.ctx);
-          DirectoryTracker.Migrated m = t.require(id);
-          Map<String, Object> j = t.json(m);
-          j.put("message", t.message(m));
-          return j;
+          return t.detail(t.require(id));
         });
+  }
+
+  /**
+   * {@code {group_ids}}: confirms group-to-role mappings inferred from the imported memberships
+   * (Directory Sync plan §7.1, D-123); answers the directory with {@code memberships_updated}.
+   */
+  @POST
+  @Path("directories/{id}/role-mappings")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response confirmDirectoryRoles(@PathParam("id") String id, String raw) {
+    Map<String, Object> b = call.body(raw);
+    return write(() -> new DirectoryTracker(call.ctx).confirmRoles(id, b));
   }
 
   @PATCH

@@ -26,10 +26,9 @@ Short facts a later run needs and the code does not say (newest first). Move any
   is `run.mjs directories` (results under `3-directories`), between `sync` and `signin`. Not yet
   run against the stack (P7.5c, owner). Earlier rehearsals' emulator still holds :4100 (pid from
   `pgrep -fl workos-emulate`); `kill`/`pkill` and `env TWERKOS_MIGRATION_BASE_URL=… bin/poc up`
-  needed approval in this run. A gap the rehearsal shows: plan §7.1's inferred group-to-role
-  mappings are not built: the import carries each membership's role, but no group of the imported
-  directory is mapped, so roles for the IdP's later changes follow D-99's unmapped rule until the
-  operator maps the groups. P7.6 or P8.1 must build it or record it as a departure.
+  needed approval in this run. The rehearsal's seed maps a role on WorkOS; since
+  P7.6a the tracker infers it (`inferred_roles`), but `run.mjs directories` does not check or
+  confirm it yet (add it with P7.6b or at P7.5c).
 - P7.5b: `migration.spec.ts`'s directory step expects the tracker row before the IdP's change
   (`checked on first use`, `0 of 5`, `Groups 0 of 2`); it has never run (P7.5c). Rerun
   `node stack/scripts/workos-live/check-dsync-migration-reads.mjs` (plain `node`, no approval) after
@@ -891,7 +890,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
     `directory-sync.spec.ts` 4/0; the spec added to `bin/poc test directory-ui`. The rehearsal spec
     `migration.spec.ts` was not run as a check: it fails at its first step on the stack as left by an
     earlier rehearsal (env-m already migrated); it needs `rehearse.sh` (P7.5). No server change.
-- [~] **P7.5** Rehearsal additions (§11 Phase 7) in `stack/scripts/migration-rehearsal/`; a live
+- [x] **P7.5** Rehearsal additions (§11 Phase 7) in `stack/scripts/migration-rehearsal/`; a live
   check script under `stack/scripts/workos-live/` against the WorkOS test directories.
   Split in three: the rehearsal's directory, the live check and the admin UI's rehearsal spec,
   and the rehearsal's run (P7.5c, which needs approval to restart the stack).
@@ -930,6 +929,21 @@ Short facts a later run needs and the code does not say (newest first). Move any
     (`needs-owner.md` §19: `TWERKOS_MIGRATION_BASE_URL=… bin/poc up` and stopping the earlier
     emulator need approval). Check: no failed step, `3-directories` included.
 - [ ] **P7.6** Phase 7 gate; `progress.md` entry.
+  Split in three: plan §7.1's inferred group-to-role mappings were never built (P7.5a's note), so
+  the gate waits for them.
+  - [~] **P7.6a** Inferred group-to-role mappings (§7.1) on the server: `DirectoryRoles.infer`
+    from the imported memberships' roles, `inferred_roles` on the tracker's single read with the
+    memberships a confirmation would change, `POST /dashboard/migration/directories/{id}/role-mappings`
+    confirming them together; `dashboard.yaml`. Check: a `TrackerCutoverTest` case,
+    `DashboardContractTest`, `SupportViewerWritesTest`, `RoleMappingTest`.
+    — Approach: a group's candidate is the one non-default role all its members hold; a candidate
+    whose members all sit in a larger candidate of the same role is dropped; confirm sets all,
+    then recomputes every directory user once.
+  - [ ] **P7.6b** The Migration → Directories page shows the inferred mappings and the count, and
+    confirms them. Check: `tsc -b`, Vitest, `e2e/migration-directories.spec.ts` on the stack.
+  - [ ] **P7.6c** The gate: full extension suite, the database matrix (changelog 20261221 has not
+    run on it), `progress.md` Phase 7 entry, plan §11 Phase 7 done (P7.5c and P6.4's validator
+    still the owner's).
 
 ## Phase 8: documentation (§11 Phase 8)
 
