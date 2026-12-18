@@ -27,7 +27,7 @@ on an environment's hostname.
 
 | Product | SDK namespace | Routes | Closest thing in Phase Two today |
 |---|---|---|---|
-| Directory Sync | `directorySync` | `/directories`, `/directory_users`, `/directory_groups` | keycloak-orgs has a SCIM server. Members it provisions appear here with the default role and `directory_managed: false`; there is no directory, directory user or directory group object |
+| Directory Sync | `directorySync` | `/directories`, `/directory_users`, `/directory_groups` | keycloak-orgs has a SCIM server. Members it provisions appear here with the default role and `directory_managed: true`; the directory, directory user and directory group routes are not served yet |
 | Audit Logs | `auditLogs` | `/audit_logs/events`, `/audit_logs/exports`, `/audit_logs/actions/{action}/schemas`, `/organizations/{id}/audit_logs_retention` | Keycloak's own event store; not exposed in WorkOS's format |
 | Fine-Grained Authorization | `authorization` (resources, `check`, role assignments) | `/authorization/resources`, `/authorization/organizations/{id}/resources/…`, `/authorization/organization_memberships/{id}/check`, `…/role_assignments`, `/authorization/groups/{id}/role_assignments` | None. Roles and permissions (RBAC) are implemented; resource-scoped authorization is not |
 | Groups | `groups` | `/organizations/{id}/groups` and members of a group | None |

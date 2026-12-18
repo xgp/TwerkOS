@@ -645,12 +645,16 @@ paths:
     delete:
       operationId: removeOrganizationMember
       summary: Remove the membership; for a pending row, revoke its invitation
-      description: manage_users.
+      description: >-
+        manage_users. A directory-managed membership is refused with 422
+        `organization_membership_directory_managed`, as WorkOS refuses it (D-95).
       responses:
         "204":
           description: Removed
         "404":
           $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Invalid"
   /dashboard/organizations/{id}/members/{membershipId}/deactivate:
     parameters:
       - $ref: "#/components/parameters/OrgId"

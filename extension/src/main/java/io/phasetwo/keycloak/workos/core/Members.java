@@ -159,6 +159,7 @@ public final class Members {
     Object[] m = dir.requireMembership(id);
     OrganizationModel o = (OrganizationModel) m[0];
     UserModel u = (UserModel) m[1];
+    if (dir.directoryManaged(o, u)) throw directoryManaged();
     dir.touchMembership(o, u);
     Map<String, Object> data = eventData(dir.membershipJson(o, u));
     o.revokeMembership(u);
@@ -179,17 +180,58 @@ public final class Members {
    * As {@link #setStatus(String, boolean)} for a member: also Directory Sync's deactivation and
    * reactivation (D-3). Nothing happens for someone who is not a member or already has the status.
    */
-  public void setStatus(OrganizationModel o, UserModel u, boolean active) {
-    if (o == null || u == null || !o.hasMembership(u)) return;
+  public boolean setStatus(OrganizationModel o, UserModel u, boolean active) {
+    if (o == null || u == null || !o.hasMembership(u)) return false;
     boolean isActive = "active".equals(dir.status(o, u));
-    if (isActive != active) {
-      OrganizationMemberModel mm = o.getMembershipDetails(u);
-      if (active) mm.removeAttribute(Directory.STATUS_ATTR);
-      else mm.setSingleAttribute(Directory.STATUS_ATTR, "inactive");
-      dir.touchMembership(o, u);
-      if (!active) new Cleanup(ctx).endSessions(u.getId(), o.getId());
-      emit("organization_membership.updated", o, u);
-    }
+    if (isActive == active) return false;
+    OrganizationMemberModel mm = o.getMembershipDetails(u);
+    if (active) mm.removeAttribute(Directory.STATUS_ATTR);
+    else mm.setSingleAttribute(Directory.STATUS_ATTR, "inactive");
+    dir.touchMembership(o, u);
+    if (!active) new Cleanup(ctx).endSessions(u.getId(), o.getId());
+    emit("organization_membership.updated", o, u);
+    return true;
+  }
+
+  /**
+   * WorkOS's answer to deleting a directory-managed membership (the emulator's message; production's
+   * was not captured, D-95).
+   */
+  static WorkOSException directoryManaged() {
+    return WorkOSException.coded(
+        422,
+        "organization_membership_directory_managed",
+        "A directory-managed organization membership cannot be deleted. Remove the user from the directory instead.");
+  }
+
+  /**
+   * Directory Sync (plan §5.3.3, D-95): a SCIM write made the member a directory user of this
+   * directory, so the membership is {@code directory_managed}. Emits nothing; returns true when the
+   * membership was not managed by this directory before, for the caller to report.
+   */
+  public boolean manage(OrganizationModel o, UserModel u, String directoryId) {
+    if (o == null || u == null || !o.hasMembership(u)) return false;
+    OrganizationMemberModel mm = o.getMembershipDetails(u);
+    boolean was =
+        "true".equals(mm.getFirstAttribute(Directory.DIRECTORY_MANAGED_ATTR))
+            && java.util.Objects.equals(
+                directoryId, mm.getFirstAttribute(Directory.DIRECTORY_ID_ATTR));
+    if (was) return false;
+    mm.setSingleAttribute(Directory.DIRECTORY_MANAGED_ATTR, "true");
+    if (directoryId != null) mm.setSingleAttribute(Directory.DIRECTORY_ID_ATTR, directoryId);
+    else mm.removeAttribute(Directory.DIRECTORY_ID_ATTR);
+    dir.touchMembership(o, u);
+    return true;
+  }
+
+  /** {@code organization_membership.created} for a membership a SCIM create made. */
+  public void emitCreated(OrganizationModel o, UserModel u) {
+    emit("organization_membership.created", o, u);
+  }
+
+  /** {@code organization_membership.updated}, for a membership a SCIM write made directory-managed. */
+  public void emitUpdated(OrganizationModel o, UserModel u) {
+    emit("organization_membership.updated", o, u);
   }
 
   public Map<String, Object> json(Item it) {

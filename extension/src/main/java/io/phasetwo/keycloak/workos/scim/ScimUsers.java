@@ -72,6 +72,9 @@ final class ScimUsers {
     if (refused != null) return refused;
     WosDirectoryUserEntity deleted = removedRow(ctx, request);
     if (deleted != null) return createAgain(ctx, deleted, request, raw);
+    // an adopted member (SCIM_ADOPT_FEDERATED_USERS) keeps their membership: no created event
+    UserModel before = userNamed(ctx, request.getUserName());
+    boolean wasMember = before != null && org(ctx).hasMembership(before);
     // D-3: SCIM never disables the Keycloak user; the directory user holds active
     request.setActive(null);
     Response r = phasetwo.createUser(ctx, request);
@@ -80,6 +83,14 @@ final class ScimUsers {
     // the new user's directory user, whose RAW is the request (D-91); a row it already had (an
     // adopted member seen before) takes the request as the IdP's write
     users(ctx).write(ctx.getOrganizationId(), u.getId(), raw);
+    // the membership Phase Two's create made is reported here, directory-managed and with the
+    // directory user's custom attributes; the listener leaves SCIM's own admin event alone (D-95)
+    OrganizationModel o = org(ctx);
+    UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), u.getId());
+    Members members = new Members(ctx(ctx));
+    boolean managed = members.manage(o, user, directoryId(ctx));
+    if (!wasMember) members.emitCreated(o, user);
+    else if (managed) members.emitUpdated(o, user);
     lifecycle(ctx, u.getId(), raw);
     return ScimIds.outbound(ctx, r);
   }
@@ -103,8 +114,11 @@ final class ScimUsers {
     if (r.getStatus() / 100 != 2 || !(r.getEntity() instanceof User u)) return r;
     users(ctx).recreate(row);
     users(ctx).write(ctx.getOrganizationId(), userId, raw);
-    new Members(ctx(ctx)).setStatus(org(ctx), user, true);
-    lifecycle(ctx, userId, raw);
+    Members members = new Members(ctx(ctx));
+    boolean managed = members.manage(org(ctx), user, directoryId(ctx));
+    boolean changed = members.setStatus(org(ctx), user, true);
+    changed |= lifecycle(ctx, userId, raw);
+    if (managed && !changed) members.emitUpdated(org(ctx), user);
     // the location is rebuilt by ScimIds
     Response created =
         Response.status(Response.Status.CREATED)
@@ -120,13 +134,37 @@ final class ScimUsers {
    * null.
    */
   private WosDirectoryUserEntity removedRow(OrganizationScimContext ctx, User request) {
-    String name = request.getUserName();
-    if (name == null || name.isBlank()) return null;
-    UserModel u = ctx.getSession().users().getUserByUsername(ctx.getRealm(), name);
-    if (u == null) u = ctx.getSession().users().getUserByEmail(ctx.getRealm(), name);
+    UserModel u = userNamed(ctx, request.getUserName());
     if (u == null) return null;
     WosDirectoryUserEntity e = users(ctx).byUser(ctx.getOrganizationId(), u.getId());
     return ScimIds.removed(e) ? e : null;
+  }
+
+  /** The Keycloak user a SCIM {@code userName} names: by username, then by email; or null. */
+  private static UserModel userNamed(OrganizationScimContext ctx, String name) {
+    if (name == null || name.isBlank()) return null;
+    UserModel u = ctx.getSession().users().getUserByUsername(ctx.getRealm(), name);
+    return u != null ? u : ctx.getSession().users().getUserByEmail(ctx.getRealm(), name);
+  }
+
+  /**
+   * After a successful PUT or PATCH: the membership becomes directory-managed (a member first seen
+   * by a list, D-91, whom the IdP now writes), then follows {@code active}. One {@code
+   * organization_membership.updated} either way.
+   */
+  private void written(OrganizationScimContext ctx, String userId, Map<String, Object> raw) {
+    users(ctx).write(ctx.getOrganizationId(), userId, raw);
+    UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), userId);
+    Members members = new Members(ctx(ctx));
+    boolean managed = members.manage(org(ctx), user, directoryId(ctx));
+    boolean changed = lifecycle(ctx, userId, raw);
+    if (managed && !changed) members.emitUpdated(org(ctx), user);
+  }
+
+  /** The directory's {@code directory_…} id, filled on the request's first sight (D-87). */
+  private static String directoryId(OrganizationScimContext ctx) {
+    ComponentModel c = new Directories(ctx(ctx)).component(ctx.getOrganizationId());
+    return c == null ? null : c.get(Directories.ID);
   }
 
   Response update(OrganizationScimContext ctx, String userId, User request) {
@@ -138,10 +176,7 @@ final class ScimUsers {
     UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), userId);
     request.setActive(user == null ? null : user.isEnabled());
     Response r = phasetwo.updateUser(ctx, userId, request);
-    if (r.getStatus() / 100 == 2) {
-      users(ctx).write(ctx.getOrganizationId(), userId, raw);
-      lifecycle(ctx, userId, raw);
-    }
+    if (r.getStatus() / 100 == 2) written(ctx, userId, raw);
     return ScimIds.outbound(ctx, r);
   }
 
@@ -169,17 +204,18 @@ final class ScimUsers {
    * active user deletes it (or, with {@code keep}, makes it inactive), deactivates the membership
    * and ends the user's sessions in the organization; {@code true} on a deactivated one brings both
    * back (a deleted one with a new {@code directory_user_…} id). The Keycloak user is never told.
+   * Returns true when the membership's status changed (and its updated event was emitted).
    */
-  private void lifecycle(OrganizationScimContext ctx, String userId, Map<String, Object> raw) {
+  private boolean lifecycle(OrganizationScimContext ctx, String userId, Map<String, Object> raw) {
     Boolean active = ScimPatch.active(raw);
-    if (active == null) return;
+    if (active == null) return false;
     DirectoryUsers users = users(ctx);
     WosDirectoryUserEntity e = users.byUser(ctx.getOrganizationId(), userId);
-    if (e == null || ScimIds.removed(e)) return;
+    if (e == null || ScimIds.removed(e)) return false;
     boolean changed = active ? users.reactivate(e) != null : users.deactivate(e);
-    if (!changed) return;
+    if (!changed) return false;
     UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), userId);
-    new Members(ctx(ctx)).setStatus(org(ctx), user, active);
+    return new Members(ctx(ctx)).setStatus(org(ctx), user, active);
   }
 
   private static OrganizationModel org(OrganizationScimContext ctx) {
@@ -208,10 +244,7 @@ final class ScimUsers {
         forPhaseTwo.getOperations().isEmpty()
             ? current
             : phasetwo.patchUser(ctx, userId, forPhaseTwo);
-    if (r.getStatus() / 100 == 2) {
-      users(ctx).write(ctx.getOrganizationId(), userId, raw);
-      lifecycle(ctx, userId, raw);
-    }
+    if (r.getStatus() / 100 == 2) written(ctx, userId, raw);
     return ScimIds.outbound(ctx, r);
   }
 

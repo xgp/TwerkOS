@@ -1807,3 +1807,32 @@ Decisions:
   resource's. No client is known to read it.
 - The `dsync.user.*` events of these transitions are P2.9's (`deleted` on deactivation and
   `DELETE`, `created` on reactivation of a `deleted` user, `updated` with `keep`).
+
+## D-95 Directory-managed memberships: marked by every SCIM write, reported by `ScimUsers`
+
+Directory Sync P2.8 (plan §5.3.3, §5.7).
+
+- **The mark.** Membership attributes `workos.directory_managed = true` and `workos.directory_id`
+  (the directory's `directory_…` id) are set by every successful SCIM create, PUT and PATCH of the
+  user (`Members.manage`), not only by a create: a member first seen through a SCIM list (D-91)
+  whom the IdP then writes is the directory's, as WorkOS links a provisioned user to an existing
+  one. Deactivation and `DELETE` keep the mark (the membership stays, inactive, D-94). Clearing it
+  is the directory delete's (§5.5, Phase 4).
+- **`membershipJson`** reads `directory_managed` from the attribute, and a managed membership's
+  `custom_attributes` are its directory user's `CUSTOM_ATTRIBUTES` (D-92); others stay `{}`.
+- **Events.** Phase Two's SCIM create sends its `ORGANIZATION_MEMBERSHIP` admin event (path
+  `organizations/{orgId}/members`, no user ID; details `username`, `email`) during Metatavu's
+  create, before TwerkOS has written `RAW`, so the listener cannot report the membership with its
+  custom attributes or its mark. The listener therefore leaves SCIM's own membership events
+  (`authDetails.userId = SCIM_CLIENT`, no client) to `scim/ScimUsers`, apart from the invitation
+  reconciliation Phase Two's member add needs, and `ScimUsers` emits `organization_membership.created`
+  after the write (`updated` instead for an adopted member who was one before; one `updated` when a
+  PUT or PATCH first marks a member, folded into the status change when the write also deactivates
+  or reactivates). The listener now also reads the `organizations/{id}/members[/{uid}]` path, with
+  the user from the details when the path has none, for any other sender.
+- **`DELETE /user_management/organization_memberships/{id}`** of a managed membership answers 422
+  `organization_membership_directory_managed`, "A directory-managed organization membership cannot
+  be deleted. Remove the user from the directory instead." The message is the WorkOS emulator's
+  (`@workos/emulate` 0.x `routes/memberships.js`); production's was not captured. The dashboard's
+  delete goes through the same code. Deactivation through the API is still allowed, as WorkOS does
+  not refuse it as far as is known.

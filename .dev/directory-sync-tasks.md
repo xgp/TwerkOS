@@ -21,6 +21,12 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P2.8 (D-95): SCIM membership events come from `ScimUsers` (`Members.emitCreated`/`emitUpdated`
+  after `Members.manage`), never the listener; P2.9's `dsync.user.*` go in the same places. The
+  directory delete (P4.1) must clear `workos.directory_managed`/`workos.directory_id` and leave the
+  memberships active (§5.5). The full suite once failed `DirectoryMembershipsTest` at `createRealm`
+  (404 on the admin token right after the container start); a rerun passed. If it recurs, look at
+  the static container's restart in `AbstractTestBase`, not at the membership code.
 - P2.7b (D-94): `WOS_DIRECTORY_USER.STATE` has two internal values besides `active`/`inactive`:
   `deleted` (deactivated with `delete`; the WorkOS API must hide it, as `GET /directory_users` does
   on WorkOS) and `removed` (SCIM `DELETE`; hidden everywhere). P4's lists and gets show only
@@ -224,9 +230,15 @@ Short facts a later run needs and the code does not say (newest first). Move any
     `DashboardOrganizationsTest`, `WorkOSApiTest`, `WorkOSAdminResourceTest`, `FoundationsTest`:
     89/0. Not done: the new `directory_user_…` id is not observable until P2.9/P4 (no reader);
     `DirectoryCleanupTest` row assertions moved to P4.1. Full suite not run.
-- [ ] **P2.8** Memberships: `workos.directory_managed`, `workos.directory_id`; `Directory.membershipJson`;
+- [x] **P2.8** Memberships: `workos.directory_managed`, `workos.directory_id`; `Directory.membershipJson`;
   422 `organization_membership_directory_managed` on delete; the listener's
   `organizations/{id}/members[/{uid}]` path (Phase 0.6). Check: container tests and the events.
+  — COMMIT: D-95 (every SCIM write marks the membership; `ScimUsers` emits the membership events,
+  the listener leaves `SCIM_CLIENT` ones to it; the emulator's 422 message); `DirectoryMembershipsTest`
+  2/2 (fails with two `created` events when the listener's SCIM skip is removed, checked),
+  `ScimProvisioningTest` 4/4; full suite (`mvn install`) 209 run, 207 passed, 2 errors: both
+  `DirectoryMembershipsTest` cases at `createRealm` (token request 404 one second after the container
+  start), which pass on a rerun with `DirectoriesTest`, `ScimIdsTest`, `DashboardContractTest` (12/0).
 - [ ] **P2.9** Events (§5.7): `core/Dsync`, `dsync.activated`, `dsync.user.*`, `dsync.token.*`,
   `previous_attributes`, `Events.TYPES`, `conformance/lib/event-schemas.mjs`. Check:
   `DsyncPayloadsTest`, `PreviousAttributesTest`.
@@ -297,6 +309,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P2.8 COMMIT: directory-managed memberships, 422 on delete, SCIM membership events from ScimUsers (D-95); DirectoryMembershipsTest 2/2, ScimProvisioningTest 4/4; full suite 207/209 (2 setup errors, passed on rerun).
 - 2026-12-17 P2.7b 0e58abf: SCIM deactivation and DELETE act on the directory user and membership, externalId not unique (D-94, live probe); ScimProvisioningTest 4/4, related SCIM, directory and membership tests 89/0.
 - 2026-12-17 P2.7a 2a46c03: P2.7 split; SCIM user writes keep RAW, Metatavu sees only what it stores (D-93); ScimProvisioningTest 2/2, related SCIM and directory tests 51/0.
 - 2026-12-17 P2.6 829ac50: directory user fields and custom attributes from RAW (D-92); DirectoryUserFieldsTest 9/9, related SCIM and config tests 54/0.

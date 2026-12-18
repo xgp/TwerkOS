@@ -368,6 +368,11 @@ the hard-coded `false`, and `custom_attributes` from the directory user.
 `DELETE /user_management/organization_memberships/{id}` on a directory-managed membership answers
 422 `organization_membership_directory_managed`.
 
+P2.8 (D-95): every successful SCIM create, PUT and PATCH marks the membership (`Members.manage`),
+not only a create. The listener cannot report a SCIM membership (Phase Two's admin event comes
+before `RAW` is written), so it leaves `SCIM_CLIENT` membership events to `ScimUsers`, which emits
+`organization_membership.created` after the write. The 422's message is the WorkOS emulator's.
+
 P2.7a (D-93): `scim/ScimUsers` does the `RAW`, PATCH-split and `externalId` rows above. A PATCH
 left with no operation Metatavu stores is not passed on; a PUT is passed on with the Keycloak user's
 own `enabled`, since Metatavu writes `enabled = active` on every PUT. A second directory user with
@@ -487,7 +492,8 @@ cleaned up on realm, organization and user removal (`core/Cleanup`, `WorkOSEvent
 - `WorkOSEventListener` keeps emitting `user.created`/`updated` and
   `organization_membership.created`/`updated` for the same writes, as WorkOS with Directory
   Provisioning does. It recognises SCIM writes (`authDetails.userId == "SCIM_CLIENT"`, no
-  `clientId`) only to skip `ORGANIZATION_MEMBERSHIP` DELETE, which TwerkOS no longer sends (§5.3.3).
+  `clientId`) to leave their `ORGANIZATION_MEMBERSHIP` events to `scim/ScimUsers`, which emits the
+  membership's events after it has written `RAW` and marked the membership directory-managed (D-95).
 - **Phase 0.6 (done):** a SCIM create sends `CREATE USER users/{id}` and `CREATE
   ORGANIZATION_MEMBERSHIP organizations/{orgId}/members` (details `email`, `username`); a PATCH
   sends `UPDATE USER users/{id}`. They reach `ext-event-workos`, which is on the environment's

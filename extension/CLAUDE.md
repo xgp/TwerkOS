@@ -105,7 +105,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   from the row, and `/Users/{id}` is translated back; D-91), `ScimUsers` (create, PUT, PATCH and DELETE:
   `RAW` kept, only what Metatavu stores passed on and never `active`, `externalId eq` answered from
   `IDP_ID`, the azure GUID rule; `active` and `DELETE` act on the directory user's state and the
-  membership (`Members.setStatus`), never the Keycloak user; D-3, D-93, D-94)
+  membership (`Members.setStatus`), never the Keycloak user; D-3, D-93, D-94; every write marks the
+  membership `workos.directory_managed` (`Members.manage`) and `ScimUsers` emits its
+  `organization_membership.*` events, which the listener leaves to it, D-95)
   and `ScimPatch` (RFC 7644 PATCH on a resource's JSON, `RAW`, with Okta's and Entra ID's formats,
   D-90; `ScimPatch.read` reads a path for custom attribute mappings).
 - `events/` — `WorkOSEventListenerFactory` (id `ext-event-workos`) and `WorkOSEventListener`.
@@ -211,7 +213,10 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   (Entra ID's captured requests answered as WorkOS answered them: the GUID rule, PATCHes Metatavu
   alone refuses, `"False"`/`"True"`; `externalId` filter, duplicates accepted; `active` never
   reaching the Keycloak user; deactivation, reactivation, `DELETE` and a create after it, with the
-  membership's status; `dsync-inactive-users`; D-93, D-94). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
+  membership's status; `dsync-inactive-users`; D-93, D-94), `DirectoryMembershipsTest`
+  (`directory_managed` and the directory user's `custom_attributes` on the membership and its one
+  `created` event, 422 `organization_membership_directory_managed` on delete, an API-made membership
+  unchanged; D-95). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
   the login theme (`../login-theme/dist_keycloak`), and selects the stack's email providers. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.

@@ -1,6 +1,7 @@
 package io.phasetwo.keycloak.workos.core;
 
 import io.phasetwo.keycloak.workos.WorkOS;
+import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosIdMapEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosOrgDomainEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosOrgEntity;
@@ -55,6 +56,15 @@ public final class Directory {
 
   /** Membership status (NS-11): a Phase Two member attribute; absent means active. */
   public static final String STATUS_ATTR = "workos.status";
+
+  /**
+   * Directory Sync (plan §5.3.3): {@code true} on a membership a directory provisioned; WorkOS's
+   * {@code directory_managed}. Absent means false.
+   */
+  public static final String DIRECTORY_MANAGED_ATTR = "workos.directory_managed";
+
+  /** The {@code directory_…} id of the directory that manages the membership. */
+  public static final String DIRECTORY_ID_ATTR = "workos.directory_id";
 
   /** The technical user Phase Two needs as "creator" of organizations made through this API. Never listed. */
   public static final String INTERNAL_USER = "workos-api-internal";
@@ -411,6 +421,24 @@ public final class Directory {
         .collect(Collectors.toList());
   }
 
+  /** Whether a directory manages the membership (WorkOS's {@code directory_managed}). */
+  public boolean directoryManaged(OrganizationModel o, UserModel u) {
+    OrganizationMemberModel m = o == null || u == null ? null : o.getMembershipDetails(u);
+    return m != null && "true".equals(m.getFirstAttribute(DIRECTORY_MANAGED_ATTR));
+  }
+
+  /**
+   * A directory-managed membership's {@code custom_attributes}: its directory user's (plan §5.3.3).
+   * Empty for any other membership.
+   */
+  private Map<String, Object> membershipCustomAttributes(OrganizationModel o, UserModel u) {
+    if (!directoryManaged(o, u)) return Map.of();
+    WosDirectoryUserEntity e = new DirectoryUsers(ctx).byUser(o.getId(), u.getId());
+    if (e == null || e.getCustomAttributes() == null) return Map.of();
+    Map<String, Object> m = Json.read(e.getCustomAttributes());
+    return m == null ? Map.of() : m;
+  }
+
   public boolean isMember(OrganizationModel o, UserModel u) {
     return o != null && u != null && o.hasMembership(u);
   }
@@ -501,10 +529,10 @@ public final class Directory {
         .with("organization_name", orgName(o))
         .with("user_id", userId(u))
         .with("status", status)
-        .with("directory_managed", false)
+        .with("directory_managed", directoryManaged(o, u))
         .with("role", Json.obj().with("slug", roles.get(0)))
         .with("roles", roles.stream().map(r -> (Object) Json.obj().with("slug", r)).toList())
-        .with("custom_attributes", Map.of())
+        .with("custom_attributes", membershipCustomAttributes(o, u))
         .with("created_at", created)
         .with("updated_at", updated)
         .with("user", user);
