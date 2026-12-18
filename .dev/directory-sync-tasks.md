@@ -547,15 +547,14 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 ## Phase 6: SCIM conformance (§11 Phase 6)
 
-- [owner] **P6.1** scim-bridge's `docs/workos-scim-requirements.md` rules as `ScimProvisioningTest`
+- [ ] **P6.1** scim-bridge's `docs/workos-scim-requirements.md` rules as `ScimProvisioningTest`
   cases.
-  — The document is not on this machine and could not be fetched (WebFetch, `gh api`, `git clone`
-  all need approval); `needs-owner.md` §19 asks for it under `local/scim-bridge/`.
-- [owner] **P6.2** Phase 0.7: scim-bridge demo mode as a client against a directory on the stack.
-  — Needs scim-bridge's source, blocked as P6.1 (the same `git clone` was refused).
-- [owner] **P6.3** Okta's SCIM 2.0 test files ported to `conformance/scim/` (`node:test`).
-  — Okta's files are not on this machine; fetching needs approval as for P6.1
-  (`needs-owner.md` §19, `local/okta-scim-files/`).
+  — Source fetched by the owner's session on 18 Dec: `local/scim-bridge/` (shallow clone).
+- [ ] **P6.2** Phase 0.7: scim-bridge demo mode as a client against a directory on the stack.
+  — Source in `local/scim-bridge/`; its `npm install` and run are approved.
+- [ ] **P6.3** Okta's SCIM 2.0 test files ported to `conformance/scim/` (`node:test`).
+  — In `local/okta-scim-files/` (`Okta-SCIM-20-SPEC-Test.json`, `Okta-SCIM-20-CRUD-Test.json`),
+  fetched 18 Dec. The SCIMFiles/ index page now 404s; the files are still served by name.
 - [owner] **P6.4** Real Okta and Entra ID runs, and the Entra SCIM Validator, through the owner's
   tunnel (`needs-owner.md` §19). Needs Chrome with the owner signed in; not for an unattended run.
 - [ ] **P6.5** Phase 6 gate; `progress.md` entry.

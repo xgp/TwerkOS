@@ -433,7 +433,7 @@ delete or fill roles such as `admin`.
   row counts those seven suites from the 2 December run; the eight suites that do not drive the
   apps passed on 12.4.0 on 18 December (85/0/2, P4.4c). [Default taken: P4.4d is `[owner]` and the
   loop goes on with P4.5; P4.6's gate lists this run as not done until it is.]
-- **Fetch the third-party SCIM sources for Phase 6** (P6.1–P6.3, 2026-12-18): open. P6.1 turns
+- **Fetch the third-party SCIM sources for Phase 6** (P6.1–P6.3, 2026-12-18): **done (2026-12-18)**, both sources are under `local/` and P6.1–P6.3 are back to `[ ]`. P6.1 turns
   the rules of WorkOS's `scim-bridge` `docs/workos-scim-requirements.md` into test cases, P6.2 runs
   `scim-bridge`'s demo mode against the stack, and P6.3 ports Okta's SCIM 2.0 spec and CRUD test
   files. None of the three exists on this machine, and the unattended run cannot fetch them:
