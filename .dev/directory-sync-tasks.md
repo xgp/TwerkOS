@@ -309,7 +309,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   reactivation, `idp_id` fixed through renames); `DsyncPayloadsTest` 9/9 (3 fail with the member
   events and the `idp_id` rule removed, checked); full suite (`mvn install`) 234/0.
 - [x] **P3.5** Phase 3 gate: full extension suite; `progress.md` entry.
-  — HASH: full suite (`mvn install`) on 87ea44c 234/0, first run, 18.3 minutes; `progress.md`
+  — f04a5bd: full suite (`mvn install`) on 87ea44c 234/0, first run, 18.3 minutes; `progress.md`
   Phase 3 entry; plan §11 Phase 3 done. Stack check not run (`bin/poc up` needs approval).
 
 ## Phase 4: WorkOS API (§11 Phase 4)
@@ -367,7 +367,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P3.5 HASH: Phase 3 gate; full suite 234/0; progress.md entry, plan §11 Phase 3 done; stack not restarted (approval).
+- 2026-12-18 P3.5 f04a5bd: Phase 3 gate; full suite 234/0; progress.md entry, plan §11 Phase 3 done; stack not restarted (approval).
 - 2026-12-18 P3.4 f29a2bd: dsync.group.* events following a live WorkOS probe (D-100); DsyncPayloadsTest 9/9; full suite 234/0.
 - 2026-12-18 P3.3 5af449d: roles from directory group mappings, decided once the directory maps a group (D-99); RoleMappingTest 6/6, ScimGroupsTest 4/4 with token claims, related tests 51/0.
 - 2026-12-18 P3.2 9ab3e25: SCIM groups from TwerkOS's directory groups with WorkOS's rules (D-98, live probe); ScimGroupsTest 3/3, related SCIM tests 57/0.
