@@ -29,8 +29,12 @@ Short facts a later run needs and the code does not say (newest first). Move any
   needed approval in this run. A gap the rehearsal shows: plan §7.1's inferred group-to-role
   mappings are not built: the import carries each membership's role, but no group of the imported
   directory is mapped, so roles for the IdP's later changes follow D-99's unmapped rule until the
-  operator maps the groups. P7.6 or P8.1 must build it or record it as a departure. P7.5b's `migration.spec.ts`
-  addition can be written against the seed's directory (`Acme Okta`, key `acmeRehearsalOkta01`).
+  operator maps the groups. P7.6 or P8.1 must build it or record it as a departure.
+- P7.5b: `migration.spec.ts`'s directory step expects the tracker row before the IdP's change
+  (`checked on first use`, `0 of 5`, `Groups 0 of 2`); it has never run (P7.5c). Rerun
+  `node stack/scripts/workos-live/check-dsync-migration-reads.mjs` (plain `node`, no approval) after
+  any change to what the import or the token check reads; it seeds and deletes two users and a group
+  in the generic directory only. Next is P7.6 (P7.5c is the owner's).
 - P7.4b: the Migration → Directories page (`MigrationDirectoriesPage`, `DirectoryDetail`) is
   checked by `admin-ui/e2e/migration-directories.spec.ts` on routed tracker answers (env-a has no
   migration); in `bin/poc test directory-ui`, so `RESULTS.md`'s directory-ui count rises to 4 at
@@ -909,10 +913,19 @@ Short facts a later run needs and the code does not say (newest first). Move any
     `scim_user_…` ids and `externalId`s, groups with members, a control change emitting
     `dsync.user.updated` on the emulator's `/events`; the Node scripts parse. Not run end to end:
     the stack restart with the stand-in and stopping the old emulator need approval (P7.5c).
-  - [ ] **P7.5b** A live check under `stack/scripts/workos-live/` of what the import and the token
+  - [x] **P7.5b** A live check under `stack/scripts/workos-live/` of what the import and the token
     check read from WorkOS's test directories (the routes and fields the stand-in and `WorkOSStub`
     serve), and `e2e/migration.spec.ts` opening the rehearsal directory's tracker row on the real
     server. Check: the live script green; the spec written for P7.5c's run.
+    — 323e749: `check-dsync-migration-reads.mjs` 58/0 on the generic, Okta and Entra ID test
+    directories (directory list paging and fields, the derived SCIM URL equal to WorkOS's, the ten
+    `dsync.*` names in one Events filter, users and groups paged by `after` with every field the
+    import reads, `?group=` members, the re-reads, the token check's 200 and 401, SCIM paging, every
+    REST user and group matched to one SCIM record as `ScimIdMapping` matches, single reads and
+    404); capture `workos-migration-reads.json`, whose keys the stand-in and the stub serve in the
+    same order. The spec's directory step (Migration → Directories, "Acme Rehearsal": base URL only,
+    both URLs, token checked on first use, 0 of 5 users, 0 of 2 groups, the message) parses
+    (`--list`); it runs in P7.5c. No server change.
   - [owner] **P7.5c** Run `rehearse.sh` on the stack started with the stand-in as WorkOS
     (`needs-owner.md` §19: `TWERKOS_MIGRATION_BASE_URL=… bin/poc up` and stopping the earlier
     emulator need approval). Check: no failed step, `3-directories` included.
@@ -928,6 +941,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P7.5b 323e749: live check of the migration's Directory Sync reads on WorkOS's three test directories 58/0 (stand-in and stub keys match); `migration.spec.ts` opens the rehearsal directory's tracker row (runs in P7.5c, owner).
 - 2026-12-18 P7.5a 0df7527: P7.5 split in three; the rehearsal's WorkOS stand-in (emulator + per-directory routes, SCIM endpoint, IdP control route), a SCIM directory in the seed, `run.mjs directories`; stand-in checked on its own; the run (P7.5c) needs approval to restart the stack, [owner] (needs-owner §19).
 
 - 2026-12-18 P7.4b 79e846a: the Migration → Directories tracker page (IdP change, URLs, token and its entry, status without verified, contact, message, send, CSV, skipped); tsc clean, Vitest 41/0, e2e migration-directories 2/2 and directory-sync 2/2 on the stack; P7.4 done.
