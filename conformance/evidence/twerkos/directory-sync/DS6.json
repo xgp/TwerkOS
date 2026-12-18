@@ -2,7 +2,7 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/events?events=dsync.activated%2Cdsync.deleted%2Cdsync.user.created%2Cdsync.user.updated%2Cdsync.user.deleted%2Cdsync.group.created%2Cdsync.group.updated%2Cdsync.group.deleted%2Cdsync.group.user_added%2Cdsync.group.user_removed&range_start=2026-12-18T11%3A42%3A23.273Z&limit=100",
+      "url": "https://env-a.localhost:8443/events?events=dsync.activated%2Cdsync.deleted%2Cdsync.user.created%2Cdsync.user.updated%2Cdsync.user.deleted%2Cdsync.group.created%2Cdsync.group.updated%2Cdsync.group.deleted%2Cdsync.group.user_added%2Cdsync.group.user_removed&range_start=2026-12-18T11%3A56%3A37.497Z&limit=100",
       "body": null
     },
     "response": {
@@ -12,45 +12,132 @@
         "data": [
           {
             "object": "event",
-            "id": "event_01MA4FFBH024YB8K4A5MH7W9Z0",
+            "id": "event_01MA4G9579EP2KJD75VM95TSFT",
             "event": "dsync.activated",
             "data": {
               "object": "directory",
-              "id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-              "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-              "name": "Dsync mxsx7lzv0",
-              "external_key": "jBpvPohxmkKkF6Wv",
+              "id": "directory_01MA4G94ZYPCS9T795D5YPGK0Q",
+              "organization_id": "org_01MA4G94S5BCWE4XMGZ0072KNW",
+              "name": "Okta SCIM spec mxsxpqdskc0",
+              "external_key": "1F0CYNMFoFGdr94C",
+              "type": "generic scim v2.0",
+              "state": "active",
+              "domains": [],
+              "created_at": "2026-12-18T11:58:28.350Z",
+              "updated_at": "2026-12-18T11:58:28.584Z"
+            },
+            "created_at": "2026-12-18T11:58:28.585Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01MA4G957G9PWGYX3K6SYQ7PEE",
+            "event": "dsync.user.created",
+            "data": {
+              "object": "directory_user",
+              "id": "directory_user_01MA4G956PSRKZDYTQKNM5ZXF1",
+              "directory_id": "directory_01MA4G94ZYPCS9T795D5YPGK0Q",
+              "organization_id": "org_01MA4G94S5BCWE4XMGZ0072KNW",
+              "idp_id": null,
+              "email": "okta-spec-seed-mxsxpqdskc0@example.test",
+              "first_name": "Seed",
+              "last_name": "Specuser",
+              "name": "Seed Specuser",
+              "job_title": null,
+              "username": null,
+              "emails": [],
+              "state": "active",
+              "raw_attributes": {},
+              "custom_attributes": {},
+              "created_at": "2026-12-18T11:58:28.566Z",
+              "updated_at": "2026-12-18T11:58:28.567Z",
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "role": {
+                "slug": "member"
+              }
+            },
+            "created_at": "2026-12-18T11:58:28.592Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01MA4G95A147CA10B4592FSWFF",
+            "event": "dsync.user.created",
+            "data": {
+              "object": "directory_user",
+              "id": "directory_user_01MA4G959TNFFF39DG7EAXRC1J",
+              "directory_id": "directory_01MA4G94ZYPCS9T795D5YPGK0Q",
+              "organization_id": "org_01MA4G94S5BCWE4XMGZ0072KNW",
+              "idp_id": null,
+              "email": "okta-spec-mxsxpqdskc0-mail@example.test",
+              "first_name": "Oktamxsxpqdskc0",
+              "last_name": "Specuser",
+              "name": "Oktamxsxpqdskc0 Specuser",
+              "job_title": null,
+              "username": null,
+              "emails": [],
+              "state": "active",
+              "raw_attributes": {},
+              "custom_attributes": {},
+              "created_at": "2026-12-18T11:58:28.666Z",
+              "updated_at": "2026-12-18T11:58:28.666Z",
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "role": {
+                "slug": "member"
+              }
+            },
+            "created_at": "2026-12-18T11:58:28.673Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01MA4G95CHCA8KR8PZMASFCCXF",
+            "event": "dsync.activated",
+            "data": {
+              "object": "directory",
+              "id": "directory_01MA4G953CJM1TQ6VQQXP7JNY8",
+              "organization_id": "org_01MA4G952WJZ4PMXAQENZDA58H",
+              "name": "Okta SCIM crud mxsxpqdskc0",
+              "external_key": "qtZpzetDSVOarmQC",
               "type": "okta scim v2.0",
               "state": "active",
               "domains": [],
-              "created_at": "2026-12-18T11:44:22.900Z",
-              "updated_at": "2026-12-18T11:44:23.072Z"
+              "created_at": "2026-12-18T11:58:28.460Z",
+              "updated_at": "2026-12-18T11:58:28.753Z"
             },
-            "created_at": "2026-12-18T11:44:23.072Z",
+            "created_at": "2026-12-18T11:58:28.753Z",
             "context": {}
           },
           {
             "object": "event",
-            "id": "event_01MA4FFBH92PQAZK6K6TJ1EQV3",
+            "id": "event_01MA4G95CQ6GE1HZ2BTVEE9P03",
             "event": "dsync.user.created",
             "data": {
               "object": "directory_user",
-              "id": "directory_user_01MA4FFBGB3BA5Q2SFD6E81DT7",
-              "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-              "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-              "idp_id": "00ua9ac3b10b4ad2a907",
-              "email": "dsync-a-mxsx7lzv0@example.test",
-              "first_name": "Dee",
-              "last_name": "Sync",
-              "name": null,
+              "id": "directory_user_01MA4G95C57QRFP2ZKX8G67EGF",
+              "directory_id": "directory_01MA4G953CJM1TQ6VQQXP7JNY8",
+              "organization_id": "org_01MA4G952WJZ4PMXAQENZDA58H",
+              "idp_id": "00u6c77de61821e1c951",
+              "email": "okta-crud-mxsxpqdskc0@example.test",
+              "first_name": "Oktamxsxpqdskc0",
+              "last_name": "Cruduser",
+              "name": "Oktamxsxpqdskc0 Cruduser",
               "job_title": null,
               "username": null,
               "emails": [],
               "state": "active",
               "raw_attributes": {},
               "custom_attributes": {},
-              "created_at": "2026-12-18T11:44:23.051Z",
-              "updated_at": "2026-12-18T11:44:23.053Z",
+              "created_at": "2026-12-18T11:58:28.741Z",
+              "updated_at": "2026-12-18T11:58:28.742Z",
               "roles": [
                 {
                   "slug": "member"
@@ -60,314 +147,473 @@
                 "slug": "member"
               }
             },
-            "created_at": "2026-12-18T11:44:23.081Z",
+            "created_at": "2026-12-18T11:58:28.759Z",
             "context": {}
           },
           {
             "object": "event",
-            "id": "event_01MA4FFBKD4476RE0G6M5MNEGS",
-            "event": "dsync.user.created",
-            "data": {
-              "object": "directory_user",
-              "id": "directory_user_01MA4FFBJYKQ1VXK867W1JEXX7",
-              "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-              "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-              "idp_id": "00u7533e91a72da78c78",
-              "email": "dsync-b-mxsx7lzv0@example.test",
-              "first_name": "Dee",
-              "last_name": "Sync",
-              "name": null,
-              "job_title": null,
-              "username": null,
-              "emails": [],
-              "state": "active",
-              "raw_attributes": {},
-              "custom_attributes": {},
-              "created_at": "2026-12-18T11:44:23.134Z",
-              "updated_at": "2026-12-18T11:44:23.135Z",
-              "roles": [
-                {
-                  "slug": "member"
-                }
-              ],
-              "role": {
-                "slug": "member"
-              }
-            },
-            "created_at": "2026-12-18T11:44:23.149Z",
-            "context": {}
-          },
-          {
-            "object": "event",
-            "id": "event_01MA4FFBMGD2G59JD6F5R1298Z",
-            "event": "dsync.user.created",
-            "data": {
-              "object": "directory_user",
-              "id": "directory_user_01MA4FFBM9EXJXD28C2THH1TFS",
-              "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-              "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-              "idp_id": "00u6638e3ad9f7aa7045",
-              "email": "dsync-c-mxsx7lzv0@example.test",
-              "first_name": "Dee",
-              "last_name": "Sync",
-              "name": null,
-              "job_title": null,
-              "username": null,
-              "emails": [],
-              "state": "active",
-              "raw_attributes": {},
-              "custom_attributes": {},
-              "created_at": "2026-12-18T11:44:23.177Z",
-              "updated_at": "2026-12-18T11:44:23.177Z",
-              "roles": [
-                {
-                  "slug": "member"
-                }
-              ],
-              "role": {
-                "slug": "member"
-              }
-            },
-            "created_at": "2026-12-18T11:44:23.184Z",
-            "context": {}
-          },
-          {
-            "object": "event",
-            "id": "event_01MA4FFBNEAEVE32GRSYRW4S5N",
-            "event": "dsync.user.created",
-            "data": {
-              "object": "directory_user",
-              "id": "directory_user_01MA4FFBN78JEGKT7BAF4FX79P",
-              "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-              "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-              "idp_id": "00uf257014a3338f441f",
-              "email": "dsync-d-mxsx7lzv0@example.test",
-              "first_name": "Dee",
-              "last_name": "Sync",
-              "name": null,
-              "job_title": null,
-              "username": null,
-              "emails": [],
-              "state": "active",
-              "raw_attributes": {},
-              "custom_attributes": {},
-              "created_at": "2026-12-18T11:44:23.207Z",
-              "updated_at": "2026-12-18T11:44:23.207Z",
-              "roles": [
-                {
-                  "slug": "member"
-                }
-              ],
-              "role": {
-                "slug": "member"
-              }
-            },
-            "created_at": "2026-12-18T11:44:23.214Z",
-            "context": {}
-          },
-          {
-            "object": "event",
-            "id": "event_01MA4FFBP3B5YJ1V69N66JG4CZ",
-            "event": "dsync.group.created",
-            "data": {
-              "object": "directory_group",
-              "id": "directory_group_01MA4FFBP1MTMHTSBG7H2ZBRRX",
-              "idp_id": "eng-mxsx7lzv0",
-              "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-              "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-              "name": "Engineering mxsx7lzv0",
-              "created_at": "2026-12-18T11:44:23.233Z",
-              "updated_at": "2026-12-18T11:44:23.233Z",
-              "raw_attributes": {
-                "schemas": [
-                  "urn:ietf:params:scim:schemas:core:2.0:Group"
-                ],
-                "displayName": "Engineering mxsx7lzv0",
-                "externalId": "eng-mxsx7lzv0"
-              }
-            },
-            "created_at": "2026-12-18T11:44:23.235Z",
-            "context": {}
-          },
-          {
-            "object": "event",
-            "id": "event_01MA4FFBP645H9A0KHKD24EVSK",
-            "event": "dsync.group.user_added",
-            "data": {
-              "user": {
-                "object": "directory_user",
-                "id": "directory_user_01MA4FFBGB3BA5Q2SFD6E81DT7",
-                "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-                "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-                "idp_id": "00ua9ac3b10b4ad2a907",
-                "email": "dsync-a-mxsx7lzv0@example.test",
-                "first_name": "Dee",
-                "last_name": "Sync",
-                "name": null,
-                "job_title": null,
-                "username": null,
-                "emails": [],
-                "state": "active",
-                "raw_attributes": {},
-                "custom_attributes": {},
-                "created_at": "2026-12-18T11:44:23.051Z",
-                "updated_at": "2026-12-18T11:44:23.053Z",
-                "roles": [
-                  {
-                    "slug": "member"
-                  }
-                ],
-                "role": {
-                  "slug": "member"
-                }
-              },
-              "group": {
-                "object": "directory_group",
-                "id": "directory_group_01MA4FFBP1MTMHTSBG7H2ZBRRX",
-                "idp_id": "eng-mxsx7lzv0",
-                "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-                "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-                "name": "Engineering mxsx7lzv0",
-                "created_at": "2026-12-18T11:44:23.233Z",
-                "updated_at": "2026-12-18T11:44:23.233Z",
-                "raw_attributes": {}
-              },
-              "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S"
-            },
-            "created_at": "2026-12-18T11:44:23.238Z",
-            "context": {}
-          },
-          {
-            "object": "event",
-            "id": "event_01MA4FFBP98ZFK5CC4ZVJJYNBM",
-            "event": "dsync.group.user_added",
-            "data": {
-              "user": {
-                "object": "directory_user",
-                "id": "directory_user_01MA4FFBJYKQ1VXK867W1JEXX7",
-                "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-                "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-                "idp_id": "00u7533e91a72da78c78",
-                "email": "dsync-b-mxsx7lzv0@example.test",
-                "first_name": "Dee",
-                "last_name": "Sync",
-                "name": null,
-                "job_title": null,
-                "username": null,
-                "emails": [],
-                "state": "active",
-                "raw_attributes": {},
-                "custom_attributes": {},
-                "created_at": "2026-12-18T11:44:23.134Z",
-                "updated_at": "2026-12-18T11:44:23.135Z",
-                "roles": [
-                  {
-                    "slug": "member"
-                  }
-                ],
-                "role": {
-                  "slug": "member"
-                }
-              },
-              "group": {
-                "object": "directory_group",
-                "id": "directory_group_01MA4FFBP1MTMHTSBG7H2ZBRRX",
-                "idp_id": "eng-mxsx7lzv0",
-                "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-                "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-                "name": "Engineering mxsx7lzv0",
-                "created_at": "2026-12-18T11:44:23.233Z",
-                "updated_at": "2026-12-18T11:44:23.233Z",
-                "raw_attributes": {}
-              },
-              "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S"
-            },
-            "created_at": "2026-12-18T11:44:23.241Z",
-            "context": {}
-          },
-          {
-            "object": "event",
-            "id": "event_01MA4FFBPK126K5RB24G71Y86C",
-            "event": "dsync.group.created",
-            "data": {
-              "object": "directory_group",
-              "id": "directory_group_01MA4FFBPJAZ2CDV5VVN33X080",
-              "idp_id": "sales-mxsx7lzv0",
-              "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-              "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-              "name": "Sales mxsx7lzv0",
-              "created_at": "2026-12-18T11:44:23.250Z",
-              "updated_at": "2026-12-18T11:44:23.250Z",
-              "raw_attributes": {
-                "schemas": [
-                  "urn:ietf:params:scim:schemas:core:2.0:Group"
-                ],
-                "displayName": "Sales mxsx7lzv0",
-                "externalId": "sales-mxsx7lzv0"
-              }
-            },
-            "created_at": "2026-12-18T11:44:23.251Z",
-            "context": {}
-          },
-          {
-            "object": "event",
-            "id": "event_01MA4FFBPNFWGYQWG2TVBPFDC5",
-            "event": "dsync.group.user_added",
-            "data": {
-              "user": {
-                "object": "directory_user",
-                "id": "directory_user_01MA4FFBJYKQ1VXK867W1JEXX7",
-                "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-                "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-                "idp_id": "00u7533e91a72da78c78",
-                "email": "dsync-b-mxsx7lzv0@example.test",
-                "first_name": "Dee",
-                "last_name": "Sync",
-                "name": null,
-                "job_title": null,
-                "username": null,
-                "emails": [],
-                "state": "active",
-                "raw_attributes": {},
-                "custom_attributes": {},
-                "created_at": "2026-12-18T11:44:23.134Z",
-                "updated_at": "2026-12-18T11:44:23.135Z",
-                "roles": [
-                  {
-                    "slug": "member"
-                  }
-                ],
-                "role": {
-                  "slug": "member"
-                }
-              },
-              "group": {
-                "object": "directory_group",
-                "id": "directory_group_01MA4FFBPJAZ2CDV5VVN33X080",
-                "idp_id": "sales-mxsx7lzv0",
-                "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-                "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-                "name": "Sales mxsx7lzv0",
-                "created_at": "2026-12-18T11:44:23.250Z",
-                "updated_at": "2026-12-18T11:44:23.250Z",
-                "raw_attributes": {}
-              },
-              "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S"
-            },
-            "created_at": "2026-12-18T11:44:23.253Z",
-            "context": {}
-          },
-          {
-            "object": "event",
-            "id": "event_01MA4FFC0JFCD8CY2HQ8M4V461",
+            "id": "event_01MA4G95DYBXDP1FTZF2V2MB3V",
             "event": "dsync.user.updated",
             "data": {
               "object": "directory_user",
-              "id": "directory_user_01MA4FFBGB3BA5Q2SFD6E81DT7",
-              "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-              "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-              "idp_id": "00ua9ac3b10b4ad2a907",
-              "email": "dsync-a-mxsx7lzv0@example.test",
+              "id": "directory_user_01MA4G95C57QRFP2ZKX8G67EGF",
+              "directory_id": "directory_01MA4G953CJM1TQ6VQQXP7JNY8",
+              "organization_id": "org_01MA4G952WJZ4PMXAQENZDA58H",
+              "idp_id": "00u6c77de61821e1c951",
+              "email": "okta-crud-mxsxpqdskc0@example.test",
+              "first_name": "Oktamxsxpqdskc0Updated",
+              "last_name": "Cruduser",
+              "name": "Oktamxsxpqdskc0Updated Cruduser",
+              "job_title": null,
+              "username": null,
+              "emails": [],
+              "state": "active",
+              "raw_attributes": {},
+              "custom_attributes": {},
+              "created_at": "2026-12-18T11:58:28.741Z",
+              "updated_at": "2026-12-18T11:58:28.796Z",
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "role": {
+                "slug": "member"
+              },
+              "previous_attributes": {
+                "first_name": "Oktamxsxpqdskc0",
+                "name": "Oktamxsxpqdskc0 Cruduser"
+              }
+            },
+            "created_at": "2026-12-18T11:58:28.799Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01MA4G95EP0EHVQTNCMZ8NDT94",
+            "event": "dsync.user.deleted",
+            "data": {
+              "object": "directory_user",
+              "id": "directory_user_01MA4G95C57QRFP2ZKX8G67EGF",
+              "directory_id": "directory_01MA4G953CJM1TQ6VQQXP7JNY8",
+              "organization_id": "org_01MA4G952WJZ4PMXAQENZDA58H",
+              "idp_id": "00u6c77de61821e1c951",
+              "email": "okta-crud-mxsxpqdskc0@example.test",
+              "first_name": "Oktamxsxpqdskc0Updated",
+              "last_name": "Cruduser",
+              "name": "Oktamxsxpqdskc0Updated Cruduser",
+              "job_title": null,
+              "username": null,
+              "emails": [],
+              "state": "active",
+              "raw_attributes": {},
+              "custom_attributes": {},
+              "created_at": "2026-12-18T11:58:28.741Z",
+              "updated_at": "2026-12-18T11:58:28.816Z",
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "role": {
+                "slug": "member"
+              }
+            },
+            "created_at": "2026-12-18T11:58:28.822Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01MA4G95FE9ZXAXNS2F0572T3B",
+            "event": "dsync.deleted",
+            "data": {
+              "object": "directory",
+              "id": "directory_01MA4G94ZYPCS9T795D5YPGK0Q",
+              "organization_id": "org_01MA4G94S5BCWE4XMGZ0072KNW",
+              "name": "Okta SCIM spec mxsxpqdskc0",
+              "type": "generic scim v2.0",
+              "state": "deleting",
+              "created_at": "2026-12-18T11:58:28.350Z",
+              "updated_at": "2026-12-18T11:58:28.846Z"
+            },
+            "created_at": "2026-12-18T11:58:28.846Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01MA4G95HVF0THTYFXWN2VPC7E",
+            "event": "dsync.deleted",
+            "data": {
+              "object": "directory",
+              "id": "directory_01MA4G953CJM1TQ6VQQXP7JNY8",
+              "organization_id": "org_01MA4G952WJZ4PMXAQENZDA58H",
+              "name": "Okta SCIM crud mxsxpqdskc0",
+              "type": "okta scim v2.0",
+              "state": "deleting",
+              "created_at": "2026-12-18T11:58:28.460Z",
+              "updated_at": "2026-12-18T11:58:28.923Z"
+            },
+            "created_at": "2026-12-18T11:58:28.923Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01MA4G9DQVE6BKWPWAC6QAY23M",
+            "event": "dsync.activated",
+            "data": {
+              "object": "directory",
+              "id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+              "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+              "name": "Dsync mxsxpxc50",
+              "external_key": "buBrCtcTrXMcqi58",
+              "type": "okta scim v2.0",
+              "state": "active",
+              "domains": [],
+              "created_at": "2026-12-18T11:58:37.177Z",
+              "updated_at": "2026-12-18T11:58:37.307Z"
+            },
+            "created_at": "2026-12-18T11:58:37.307Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01MA4G9DR166MC3G8TGCFBYX3P",
+            "event": "dsync.user.created",
+            "data": {
+              "object": "directory_user",
+              "id": "directory_user_01MA4G9DQFHF9W81XVJ7R52QSG",
+              "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+              "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+              "idp_id": "00u9cfaf55827e419dab",
+              "email": "dsync-a-mxsxpxc50@example.test",
+              "first_name": "Dee",
+              "last_name": "Sync",
+              "name": null,
+              "job_title": null,
+              "username": null,
+              "emails": [],
+              "state": "active",
+              "raw_attributes": {},
+              "custom_attributes": {},
+              "created_at": "2026-12-18T11:58:37.295Z",
+              "updated_at": "2026-12-18T11:58:37.296Z",
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "role": {
+                "slug": "member"
+              }
+            },
+            "created_at": "2026-12-18T11:58:37.313Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01MA4G9DSVAADBEBVF1WWN3W8J",
+            "event": "dsync.user.created",
+            "data": {
+              "object": "directory_user",
+              "id": "directory_user_01MA4G9DSDAB2PW8AAVYEK674C",
+              "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+              "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+              "idp_id": "00u898667233b1f996da",
+              "email": "dsync-b-mxsxpxc50@example.test",
+              "first_name": "Dee",
+              "last_name": "Sync",
+              "name": null,
+              "job_title": null,
+              "username": null,
+              "emails": [],
+              "state": "active",
+              "raw_attributes": {},
+              "custom_attributes": {},
+              "created_at": "2026-12-18T11:58:37.357Z",
+              "updated_at": "2026-12-18T11:58:37.357Z",
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "role": {
+                "slug": "member"
+              }
+            },
+            "created_at": "2026-12-18T11:58:37.371Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01MA4G9DV2DD4YKXQY26V86VST",
+            "event": "dsync.user.created",
+            "data": {
+              "object": "directory_user",
+              "id": "directory_user_01MA4G9DTQ5D4FSFB8ZPXQMPJB",
+              "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+              "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+              "idp_id": "00uaf582b81b705c77a7",
+              "email": "dsync-c-mxsxpxc50@example.test",
+              "first_name": "Dee",
+              "last_name": "Sync",
+              "name": null,
+              "job_title": null,
+              "username": null,
+              "emails": [],
+              "state": "active",
+              "raw_attributes": {},
+              "custom_attributes": {},
+              "created_at": "2026-12-18T11:58:37.399Z",
+              "updated_at": "2026-12-18T11:58:37.400Z",
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "role": {
+                "slug": "member"
+              }
+            },
+            "created_at": "2026-12-18T11:58:37.410Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01MA4G9DVYCW049EBZ7MSPAMTH",
+            "event": "dsync.user.created",
+            "data": {
+              "object": "directory_user",
+              "id": "directory_user_01MA4G9DVR6BHNPQV2A30XTVQM",
+              "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+              "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+              "idp_id": "00u3a0f296556e99d153",
+              "email": "dsync-d-mxsxpxc50@example.test",
+              "first_name": "Dee",
+              "last_name": "Sync",
+              "name": null,
+              "job_title": null,
+              "username": null,
+              "emails": [],
+              "state": "active",
+              "raw_attributes": {},
+              "custom_attributes": {},
+              "created_at": "2026-12-18T11:58:37.432Z",
+              "updated_at": "2026-12-18T11:58:37.433Z",
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "role": {
+                "slug": "member"
+              }
+            },
+            "created_at": "2026-12-18T11:58:37.438Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01MA4G9DWM2VCQ0P2JSBRR92X8",
+            "event": "dsync.group.created",
+            "data": {
+              "object": "directory_group",
+              "id": "directory_group_01MA4G9DWJ409DTC5F1GSJSDTA",
+              "idp_id": "eng-mxsxpxc50",
+              "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+              "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+              "name": "Engineering mxsxpxc50",
+              "created_at": "2026-12-18T11:58:37.458Z",
+              "updated_at": "2026-12-18T11:58:37.458Z",
+              "raw_attributes": {
+                "schemas": [
+                  "urn:ietf:params:scim:schemas:core:2.0:Group"
+                ],
+                "displayName": "Engineering mxsxpxc50",
+                "externalId": "eng-mxsxpxc50"
+              }
+            },
+            "created_at": "2026-12-18T11:58:37.460Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01MA4G9DWQ5D72SQDJH40MG4VJ",
+            "event": "dsync.group.user_added",
+            "data": {
+              "user": {
+                "object": "directory_user",
+                "id": "directory_user_01MA4G9DQFHF9W81XVJ7R52QSG",
+                "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+                "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+                "idp_id": "00u9cfaf55827e419dab",
+                "email": "dsync-a-mxsxpxc50@example.test",
+                "first_name": "Dee",
+                "last_name": "Sync",
+                "name": null,
+                "job_title": null,
+                "username": null,
+                "emails": [],
+                "state": "active",
+                "raw_attributes": {},
+                "custom_attributes": {},
+                "created_at": "2026-12-18T11:58:37.295Z",
+                "updated_at": "2026-12-18T11:58:37.296Z",
+                "roles": [
+                  {
+                    "slug": "member"
+                  }
+                ],
+                "role": {
+                  "slug": "member"
+                }
+              },
+              "group": {
+                "object": "directory_group",
+                "id": "directory_group_01MA4G9DWJ409DTC5F1GSJSDTA",
+                "idp_id": "eng-mxsxpxc50",
+                "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+                "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+                "name": "Engineering mxsxpxc50",
+                "created_at": "2026-12-18T11:58:37.458Z",
+                "updated_at": "2026-12-18T11:58:37.458Z",
+                "raw_attributes": {}
+              },
+              "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB"
+            },
+            "created_at": "2026-12-18T11:58:37.463Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01MA4G9DWTE098864SFAGYX3RZ",
+            "event": "dsync.group.user_added",
+            "data": {
+              "user": {
+                "object": "directory_user",
+                "id": "directory_user_01MA4G9DSDAB2PW8AAVYEK674C",
+                "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+                "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+                "idp_id": "00u898667233b1f996da",
+                "email": "dsync-b-mxsxpxc50@example.test",
+                "first_name": "Dee",
+                "last_name": "Sync",
+                "name": null,
+                "job_title": null,
+                "username": null,
+                "emails": [],
+                "state": "active",
+                "raw_attributes": {},
+                "custom_attributes": {},
+                "created_at": "2026-12-18T11:58:37.357Z",
+                "updated_at": "2026-12-18T11:58:37.357Z",
+                "roles": [
+                  {
+                    "slug": "member"
+                  }
+                ],
+                "role": {
+                  "slug": "member"
+                }
+              },
+              "group": {
+                "object": "directory_group",
+                "id": "directory_group_01MA4G9DWJ409DTC5F1GSJSDTA",
+                "idp_id": "eng-mxsxpxc50",
+                "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+                "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+                "name": "Engineering mxsxpxc50",
+                "created_at": "2026-12-18T11:58:37.458Z",
+                "updated_at": "2026-12-18T11:58:37.458Z",
+                "raw_attributes": {}
+              },
+              "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB"
+            },
+            "created_at": "2026-12-18T11:58:37.466Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01MA4G9DX52AWV00TD6ZFCVT1Z",
+            "event": "dsync.group.created",
+            "data": {
+              "object": "directory_group",
+              "id": "directory_group_01MA4G9DX40YRQKVFXBC72MB01",
+              "idp_id": "sales-mxsxpxc50",
+              "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+              "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+              "name": "Sales mxsxpxc50",
+              "created_at": "2026-12-18T11:58:37.476Z",
+              "updated_at": "2026-12-18T11:58:37.476Z",
+              "raw_attributes": {
+                "schemas": [
+                  "urn:ietf:params:scim:schemas:core:2.0:Group"
+                ],
+                "displayName": "Sales mxsxpxc50",
+                "externalId": "sales-mxsxpxc50"
+              }
+            },
+            "created_at": "2026-12-18T11:58:37.477Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01MA4G9DX8AXWX7A3SRGSCTM87",
+            "event": "dsync.group.user_added",
+            "data": {
+              "user": {
+                "object": "directory_user",
+                "id": "directory_user_01MA4G9DSDAB2PW8AAVYEK674C",
+                "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+                "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+                "idp_id": "00u898667233b1f996da",
+                "email": "dsync-b-mxsxpxc50@example.test",
+                "first_name": "Dee",
+                "last_name": "Sync",
+                "name": null,
+                "job_title": null,
+                "username": null,
+                "emails": [],
+                "state": "active",
+                "raw_attributes": {},
+                "custom_attributes": {},
+                "created_at": "2026-12-18T11:58:37.357Z",
+                "updated_at": "2026-12-18T11:58:37.357Z",
+                "roles": [
+                  {
+                    "slug": "member"
+                  }
+                ],
+                "role": {
+                  "slug": "member"
+                }
+              },
+              "group": {
+                "object": "directory_group",
+                "id": "directory_group_01MA4G9DX40YRQKVFXBC72MB01",
+                "idp_id": "sales-mxsxpxc50",
+                "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+                "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+                "name": "Sales mxsxpxc50",
+                "created_at": "2026-12-18T11:58:37.476Z",
+                "updated_at": "2026-12-18T11:58:37.476Z",
+                "raw_attributes": {}
+              },
+              "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB"
+            },
+            "created_at": "2026-12-18T11:58:37.480Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01MA4G9EAT8JXA1QXSSQXW8ZYV",
+            "event": "dsync.user.updated",
+            "data": {
+              "object": "directory_user",
+              "id": "directory_user_01MA4G9DQFHF9W81XVJ7R52QSG",
+              "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+              "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+              "idp_id": "00u9cfaf55827e419dab",
+              "email": "dsync-a-mxsxpxc50@example.test",
               "first_name": "Ada",
               "last_name": "Sync",
               "name": null,
@@ -377,8 +623,8 @@
               "state": "active",
               "raw_attributes": {},
               "custom_attributes": {},
-              "created_at": "2026-12-18T11:44:23.051Z",
-              "updated_at": "2026-12-18T11:44:23.568Z",
+              "created_at": "2026-12-18T11:58:37.295Z",
+              "updated_at": "2026-12-18T11:58:37.909Z",
               "roles": [
                 {
                   "slug": "member"
@@ -391,20 +637,20 @@
                 "first_name": "Dee"
               }
             },
-            "created_at": "2026-12-18T11:44:23.570Z",
+            "created_at": "2026-12-18T11:58:37.914Z",
             "context": {}
           },
           {
             "object": "event",
-            "id": "event_01MA4FFC174Q97X3CD7ZMGP8KW",
+            "id": "event_01MA4G9EC2D3KEA9G17B8E6HNE",
             "event": "dsync.user.deleted",
             "data": {
               "object": "directory_user",
-              "id": "directory_user_01MA4FFBM9EXJXD28C2THH1TFS",
-              "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-              "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-              "idp_id": "00u6638e3ad9f7aa7045",
-              "email": "dsync-c-mxsx7lzv0@example.test",
+              "id": "directory_user_01MA4G9DTQ5D4FSFB8ZPXQMPJB",
+              "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+              "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+              "idp_id": "00uaf582b81b705c77a7",
+              "email": "dsync-c-mxsxpxc50@example.test",
               "first_name": "Dee",
               "last_name": "Sync",
               "name": null,
@@ -414,8 +660,8 @@
               "state": "active",
               "raw_attributes": {},
               "custom_attributes": {},
-              "created_at": "2026-12-18T11:44:23.177Z",
-              "updated_at": "2026-12-18T11:44:23.584Z",
+              "created_at": "2026-12-18T11:58:37.399Z",
+              "updated_at": "2026-12-18T11:58:37.944Z",
               "roles": [
                 {
                   "slug": "member"
@@ -425,21 +671,21 @@
                 "slug": "member"
               }
             },
-            "created_at": "2026-12-18T11:44:23.591Z",
+            "created_at": "2026-12-18T11:58:37.954Z",
             "context": {}
           },
           {
             "object": "event",
-            "id": "event_01MA4FFC1S34D9W21THD3C33Y9",
+            "id": "event_01MA4G9ED9DC0SJFJMNAPYYYYQ",
             "event": "dsync.group.user_removed",
             "data": {
               "user": {
                 "object": "directory_user",
-                "id": "directory_user_01MA4FFBJYKQ1VXK867W1JEXX7",
-                "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-                "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-                "idp_id": "00u7533e91a72da78c78",
-                "email": "dsync-b-mxsx7lzv0@example.test",
+                "id": "directory_user_01MA4G9DSDAB2PW8AAVYEK674C",
+                "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+                "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+                "idp_id": "00u898667233b1f996da",
+                "email": "dsync-b-mxsxpxc50@example.test",
                 "first_name": "Dee",
                 "last_name": "Sync",
                 "name": null,
@@ -449,8 +695,8 @@
                 "state": "active",
                 "raw_attributes": {},
                 "custom_attributes": {},
-                "created_at": "2026-12-18T11:44:23.134Z",
-                "updated_at": "2026-12-18T11:44:23.135Z",
+                "created_at": "2026-12-18T11:58:37.357Z",
+                "updated_at": "2026-12-18T11:58:37.357Z",
                 "roles": [
                   {
                     "slug": "member"
@@ -462,63 +708,63 @@
               },
               "group": {
                 "object": "directory_group",
-                "id": "directory_group_01MA4FFBP1MTMHTSBG7H2ZBRRX",
-                "idp_id": "eng-mxsx7lzv0",
-                "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-                "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-                "name": "Engineering mxsx7lzv0",
-                "created_at": "2026-12-18T11:44:23.233Z",
-                "updated_at": "2026-12-18T11:44:23.233Z",
+                "id": "directory_group_01MA4G9DWJ409DTC5F1GSJSDTA",
+                "idp_id": "eng-mxsxpxc50",
+                "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+                "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+                "name": "Engineering mxsxpxc50",
+                "created_at": "2026-12-18T11:58:37.458Z",
+                "updated_at": "2026-12-18T11:58:37.458Z",
                 "raw_attributes": {}
               },
-              "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S"
+              "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB"
             },
-            "created_at": "2026-12-18T11:44:23.609Z",
+            "created_at": "2026-12-18T11:58:37.993Z",
             "context": {}
           },
           {
             "object": "event",
-            "id": "event_01MA4FFC239X5FGH8TKG57SX1M",
+            "id": "event_01MA4G9EDX49E1FD9ECKE8MZ2J",
             "event": "dsync.group.updated",
             "data": {
               "object": "directory_group",
-              "id": "directory_group_01MA4FFBP1MTMHTSBG7H2ZBRRX",
-              "idp_id": "eng-mxsx7lzv0",
-              "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-              "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-              "name": "Platform mxsx7lzv0",
-              "created_at": "2026-12-18T11:44:23.233Z",
-              "updated_at": "2026-12-18T11:44:23.618Z",
+              "id": "directory_group_01MA4G9DWJ409DTC5F1GSJSDTA",
+              "idp_id": "eng-mxsxpxc50",
+              "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+              "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+              "name": "Platform mxsxpxc50",
+              "created_at": "2026-12-18T11:58:37.458Z",
+              "updated_at": "2026-12-18T11:58:38.012Z",
               "raw_attributes": {},
               "previous_attributes": {
-                "name": "Engineering mxsx7lzv0"
+                "name": "Engineering mxsxpxc50"
               }
             },
-            "created_at": "2026-12-18T11:44:23.619Z",
+            "created_at": "2026-12-18T11:58:38.013Z",
             "context": {}
           },
           {
             "object": "event",
-            "id": "event_01MA4FFC2DEFDB2S68XMESHB5V",
+            "id": "event_01MA4G9EEM9JGCF49WXFQJQH7S",
             "event": "dsync.group.deleted",
             "data": {
               "object": "directory_group",
-              "id": "directory_group_01MA4FFBPJAZ2CDV5VVN33X080",
-              "idp_id": "sales-mxsx7lzv0",
-              "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-              "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-              "name": "Sales mxsx7lzv0",
-              "created_at": "2026-12-18T11:44:23.250Z",
-              "updated_at": "2026-12-18T11:44:23.629Z",
+              "id": "directory_group_01MA4G9DX40YRQKVFXBC72MB01",
+              "idp_id": "sales-mxsxpxc50",
+              "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+              "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+              "name": "Sales mxsxpxc50",
+              "created_at": "2026-12-18T11:58:37.476Z",
+              "updated_at": "2026-12-18T11:58:38.036Z",
               "raw_attributes": {
                 "schemas": [
                   "urn:ietf:params:scim:schemas:core:2.0:Group"
                 ],
-                "displayName": "Sales mxsx7lzv0",
-                "externalId": "sales-mxsx7lzv0"
+                "displayName": "Sales mxsxpxc50",
+                "externalId": "sales-mxsxpxc50"
               }
             },
-            "created_at": "2026-12-18T11:44:23.629Z",
+            "created_at": "2026-12-18T11:58:38.036Z",
             "context": {}
           }
         ],
@@ -534,7 +780,7 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/events?events=dsync.token.created&range_start=2026-12-18T11:42:23.273Z&limit=100",
+      "url": "https://env-a.localhost:8443/events?events=dsync.token.created&range_start=2026-12-18T11:56:37.497Z&limit=100",
       "body": null
     },
     "response": {
@@ -544,32 +790,62 @@
         "data": [
           {
             "object": "event",
-            "id": "event_01MA4FFBD41BMPBYM5Y05N9JSE",
+            "id": "event_01MA4G9514B6PKC5AH3NY2AHGJ",
             "event": "dsync.token.created",
             "data": {
               "object": "directory_token",
-              "id": "directory_token_01MA4FFBD2D33YWA9AZE71F8JE",
-              "directory_id": "directory_01MA4FFBBME99CD4TAMX9QZF0S",
-              "organization_id": "org_01MA4FFB55F9748M037GFZ9HF8",
-              "token_suffix": "Re8",
-              "created_at": "2026-12-18T11:44:22.946Z"
+              "id": "directory_token_01MA4G9511PVQSXSPQ43VXPSD6",
+              "directory_id": "directory_01MA4G94ZYPCS9T795D5YPGK0Q",
+              "organization_id": "org_01MA4G94S5BCWE4XMGZ0072KNW",
+              "token_suffix": "sYV",
+              "created_at": "2026-12-18T11:58:28.385Z"
             },
-            "created_at": "2026-12-18T11:44:22.948Z",
+            "created_at": "2026-12-18T11:58:28.388Z",
             "context": {}
           },
           {
             "object": "event",
-            "id": "event_01MA4FFBRR6269R2QNQ238P2MF",
+            "id": "event_01MA4G95415PFX0REG78AXGKJQ",
             "event": "dsync.token.created",
             "data": {
               "object": "directory_token",
-              "id": "directory_token_01MA4FFBRQMTFF6QM5ZZ4YBGS6",
-              "directory_id": "directory_01MA4FFBR7NGZZ1E7GY045WTAN",
-              "organization_id": "org_01MA4FFBQT5Z8JESCR2X46XSBB",
-              "token_suffix": "Tvp",
-              "created_at": "2026-12-18T11:44:23.319Z"
+              "id": "directory_token_01MA4G953Z750MDD9YAW40T2XN",
+              "directory_id": "directory_01MA4G953CJM1TQ6VQQXP7JNY8",
+              "organization_id": "org_01MA4G952WJZ4PMXAQENZDA58H",
+              "token_suffix": "d4a",
+              "created_at": "2026-12-18T11:58:28.479Z"
             },
-            "created_at": "2026-12-18T11:44:23.320Z",
+            "created_at": "2026-12-18T11:58:28.481Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01MA4G9DMWAKVZGW6TDEDKSDVX",
+            "event": "dsync.token.created",
+            "data": {
+              "object": "directory_token",
+              "id": "directory_token_01MA4G9DMSMR9AR90KSSGDZ0TJ",
+              "directory_id": "directory_01MA4G9DKSJKT65K1E9WFQ8WAB",
+              "organization_id": "org_01MA4G9DJ18TD3ZHATYXC5JD5F",
+              "token_suffix": "cau",
+              "created_at": "2026-12-18T11:58:37.209Z"
+            },
+            "created_at": "2026-12-18T11:58:37.212Z",
+            "context": {}
+          },
+          {
+            "object": "event",
+            "id": "event_01MA4G9DZ64HQ0M5GFT52BJY85",
+            "event": "dsync.token.created",
+            "data": {
+              "object": "directory_token",
+              "id": "directory_token_01MA4G9DZ48RE2GVM819CY2ETP",
+              "directory_id": "directory_01MA4G9DYJJF1C9KXFCTQH5F68",
+              "organization_id": "org_01MA4G9DY678HG8KNCMQA8Q38F",
+              "token_suffix": "Pnm",
+              "created_at": "2026-12-18T11:58:37.540Z"
+            },
+            "created_at": "2026-12-18T11:58:37.542Z",
             "context": {}
           }
         ],

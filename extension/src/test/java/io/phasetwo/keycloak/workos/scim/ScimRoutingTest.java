@@ -9,6 +9,7 @@ import static org.hamcrest.Matchers.startsWith;
 import io.phasetwo.keycloak.workos.AbstractTestBase;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -50,6 +51,20 @@ class ScimRoutingTest extends AbstractTestBase {
             .extract()
             .path("totalResults"),
         is(1));
+    // a list as WorkOS answers it: RFC 7644's schemas, which Okta's SPEC test requires, in
+    // WorkOS's key order, also when empty (D-114)
+    for (String filter :
+        List.of("userName eq \"routed@example.com\"", "userName eq \"none@x.y\"")) {
+      Response list = workosScim(env, orgId, "Users").queryParam("filter", filter).get();
+      assertThat(
+          list.asString(),
+          list.jsonPath().getList("schemas"),
+          is(List.of("urn:ietf:params:scim:api:messages:2.0:ListResponse")));
+      assertThat(
+          list.asString(),
+          new ArrayList<>(list.jsonPath().getMap("$").keySet()),
+          is(List.of("schemas", "totalResults", "Resources", "startIndex", "itemsPerPage")));
+    }
     workosScim(env, orgId, "ServiceProviderConfig").get().then().statusCode(200);
     workosScim(env, orgId, "Schemas").get().then().statusCode(200);
     workosScim(env, orgId, "ResourceTypes").get().then().statusCode(200);
@@ -79,6 +94,26 @@ class ScimRoutingTest extends AbstractTestBase {
             .path("id");
     workosScim(env, orgId, "Groups/" + groupId).get().then().statusCode(200);
     workosScim(env, orgId, "Groups/" + groupId).delete().then().statusCode(204);
+
+    // plain JSON, as Okta's SCIM 2.0 SPEC test file sends its creates and WorkOS takes them (D-114)
+    Response json =
+        workosScim(env, orgId, "Users")
+            .contentType("application/json")
+            .accept("application/scim+json; charset=utf-8")
+            .body(user("routed-json@example.com"))
+            .post();
+    assertThat(json.asString(), json.statusCode(), is(201));
+    workosScim(env, orgId, "Users/" + json.path("id"))
+        .contentType("application/json; charset=utf-8")
+        .body(
+            Map.of(
+                "schemas",
+                List.of("urn:ietf:params:scim:api:messages:2.0:PatchOp"),
+                "Operations",
+                List.of(Map.of("op", "replace", "path", "name.givenName", "value", "Json"))))
+        .patch()
+        .then()
+        .statusCode(200);
 
     // delete: the resource goes, the membership stays (inactive, plan §5.3.3)
     workosScim(env, orgId, "Users/" + id).delete().then().statusCode(204);

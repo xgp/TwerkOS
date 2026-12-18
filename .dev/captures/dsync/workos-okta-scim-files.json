@@ -1,0 +1,941 @@
+{
+  "captured_at": "2026-12-18",
+  "source": "conformance/scim/okta-scim.test.mjs with OKTA_SCIM_TARGET=workos: Okta's SCIM 2.0 SPEC and CRUD files against WorkOS's generic and Okta test directories",
+  "requests": [
+    {
+      "file": "SPEC",
+      "step": "seed: a user in the app",
+      "method": "POST",
+      "path": "Users",
+      "status": 201,
+      "request": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User"
+        ],
+        "userName": "okta-spec-seed-mxsxglm6489@example.test",
+        "name": {
+          "givenName": "Seed",
+          "familyName": "Specuser"
+        },
+        "emails": [
+          {
+            "primary": true,
+            "value": "okta-spec-seed-mxsxglm6489@example.test",
+            "type": "work"
+          }
+        ],
+        "displayName": "Seed Specuser",
+        "active": true
+      },
+      "response": {
+        "userName": "okta-spec-seed-mxsxglm6489@example.test",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "okta-spec-seed-mxsxglm6489@example.test"
+          }
+        ],
+        "name": {
+          "givenName": "Seed",
+          "familyName": "Specuser"
+        },
+        "displayName": "Seed Specuser",
+        "active": true,
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "id": "scim_user_<1>",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-18T11:51:22.119Z",
+          "lastModified": "2026-12-18T11:51:22.119Z"
+        }
+      }
+    },
+    {
+      "file": "SPEC",
+      "step": "Required Test: Test Users endpoint",
+      "method": "GET",
+      "path": "Users?count=1&startIndex=1",
+      "status": 200,
+      "response": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+        ],
+        "totalResults": 2,
+        "Resources": [
+          {
+            "name": {
+              "givenName": "Bob",
+              "familyName": "Babbage"
+            },
+            "active": false,
+            "emails": [
+              {
+                "type": "work",
+                "value": "bob@scim-test.example",
+                "primary": true
+              }
+            ],
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User",
+              "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+            ],
+            "userName": "bob@scim-test.example",
+            "externalId": "ext-bob-2",
+            "id": "scim_user_<2>",
+            "meta": {
+              "resourceType": "User",
+              "created": "2026-12-17T17:19:39.023Z",
+              "lastModified": "2026-12-17T17:20:30.632Z"
+            }
+          }
+        ],
+        "startIndex": 1,
+        "itemsPerPage": 1
+      }
+    },
+    {
+      "file": "SPEC",
+      "step": "Required Test: Get Users/{{id}}",
+      "method": "GET",
+      "path": "Users/scim_user_<2>",
+      "status": 200,
+      "response": {
+        "name": {
+          "givenName": "Bob",
+          "familyName": "Babbage"
+        },
+        "active": false,
+        "emails": [
+          {
+            "type": "work",
+            "value": "bob@scim-test.example",
+            "primary": true
+          }
+        ],
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "userName": "bob@scim-test.example",
+        "externalId": "ext-bob-2",
+        "id": "scim_user_<2>",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-17T17:19:39.023Z",
+          "lastModified": "2026-12-17T17:20:30.632Z"
+        }
+      }
+    },
+    {
+      "file": "SPEC",
+      "step": "Required Test: Test invalid User by username",
+      "method": "GET",
+      "path": "Users?filter=userName%20eq%20%22okta-spec-invalid-mxsxglm6489%40example.test%22",
+      "status": 200,
+      "response": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+        ],
+        "totalResults": 0,
+        "Resources": [],
+        "startIndex": 1,
+        "itemsPerPage": 0
+      }
+    },
+    {
+      "file": "SPEC",
+      "step": "Required Test: Test invalid User by ID",
+      "method": "GET",
+      "path": "Users/010101001010101010mxsxglm6489",
+      "status": 404,
+      "response": {
+        "detail": "User '010101001010101010mxsxglm6489' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "file": "SPEC",
+      "step": "Required Test: Make sure random user doesn't exist",
+      "method": "GET",
+      "path": "Users?filter=userName%20eq%20%22okta-spec-mxsxglm6489-mail%40example.test%22",
+      "status": 200,
+      "response": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+        ],
+        "totalResults": 0,
+        "Resources": [],
+        "startIndex": 1,
+        "itemsPerPage": 0
+      }
+    },
+    {
+      "file": "SPEC",
+      "step": "Required Test: Create Okta user with realistic values",
+      "method": "POST",
+      "path": "Users",
+      "status": 201,
+      "request": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User"
+        ],
+        "userName": "okta-spec-mxsxglm6489@example.test",
+        "name": {
+          "givenName": "Oktamxsxglm6489",
+          "familyName": "Specuser"
+        },
+        "emails": [
+          {
+            "primary": true,
+            "value": "okta-spec-mxsxglm6489-mail@example.test",
+            "type": "work"
+          }
+        ],
+        "displayName": "Oktamxsxglm6489 Specuser",
+        "active": true
+      },
+      "response": {
+        "userName": "okta-spec-mxsxglm6489@example.test",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "okta-spec-mxsxglm6489-mail@example.test"
+          }
+        ],
+        "name": {
+          "givenName": "Oktamxsxglm6489",
+          "familyName": "Specuser"
+        },
+        "displayName": "Oktamxsxglm6489 Specuser",
+        "active": true,
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "id": "scim_user_<3>",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-18T11:51:23.039Z",
+          "lastModified": "2026-12-18T11:51:23.039Z"
+        }
+      }
+    },
+    {
+      "file": "SPEC",
+      "step": "Required Test: Verify that user was created",
+      "method": "GET",
+      "path": "Users/scim_user_<3>",
+      "status": 200,
+      "response": {
+        "name": {
+          "givenName": "Oktamxsxglm6489",
+          "familyName": "Specuser"
+        },
+        "active": true,
+        "emails": [
+          {
+            "type": "work",
+            "value": "okta-spec-mxsxglm6489-mail@example.test",
+            "primary": true
+          }
+        ],
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "userName": "okta-spec-mxsxglm6489@example.test",
+        "displayName": "Oktamxsxglm6489 Specuser",
+        "id": "scim_user_<3>",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-18T11:51:23.039Z",
+          "lastModified": "2026-12-18T11:51:23.194Z"
+        }
+      }
+    },
+    {
+      "file": "SPEC",
+      "step": "Required Test: Expect failure when recreating user with same values",
+      "method": "POST",
+      "path": "Users",
+      "status": 409,
+      "request": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User"
+        ],
+        "userName": "okta-spec-mxsxglm6489@example.test",
+        "name": {
+          "givenName": "Oktamxsxglm6489",
+          "familyName": "Specuser"
+        },
+        "emails": [
+          {
+            "primary": true,
+            "value": "okta-spec-mxsxglm6489@example.test",
+            "type": "work"
+          }
+        ],
+        "displayName": "Oktamxsxglm6489 Specuser",
+        "active": true
+      },
+      "response": {
+        "detail": "Another user already exists with this username 'okta-spec-mxsxglm6489@example.test'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "file": "SPEC",
+      "step": "Required Test: Username Case Sensitivity Check",
+      "method": "GET",
+      "path": "Users?filter=userName%20eq%20%22OKTA-SPEC-MXSXGLM6489%40EXAMPLE.TEST%22",
+      "status": 200,
+      "response": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+        ],
+        "totalResults": 1,
+        "Resources": [
+          {
+            "name": {
+              "givenName": "Oktamxsxglm6489",
+              "familyName": "Specuser"
+            },
+            "active": true,
+            "emails": [
+              {
+                "type": "work",
+                "value": "okta-spec-mxsxglm6489-mail@example.test",
+                "primary": true
+              }
+            ],
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User",
+              "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+            ],
+            "userName": "okta-spec-mxsxglm6489@example.test",
+            "displayName": "Oktamxsxglm6489 Specuser",
+            "id": "scim_user_<3>",
+            "meta": {
+              "resourceType": "User",
+              "created": "2026-12-18T11:51:23.039Z",
+              "lastModified": "2026-12-18T11:51:23.194Z"
+            }
+          }
+        ],
+        "startIndex": 1,
+        "itemsPerPage": 1
+      }
+    },
+    {
+      "file": "SPEC",
+      "step": "Optional Test: Verify Groups endpoint",
+      "method": "GET",
+      "path": "Groups",
+      "status": 200,
+      "response": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+        ],
+        "totalResults": 1,
+        "startIndex": 1,
+        "itemsPerPage": 1,
+        "Resources": [
+          {
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:Group"
+            ],
+            "externalId": "ext-grp-eng",
+            "displayName": "Engineering",
+            "members": [
+              {
+                "value": "scim_user_<2>",
+                "display": "bob@scim-test.example"
+              }
+            ],
+            "id": "scim_group_<4>",
+            "meta": {
+              "resourceType": "Group",
+              "created": "2026-12-17T17:19:39.391Z",
+              "lastModified": "2026-12-17T17:19:39.582Z"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "file": "SPEC",
+      "step": "Required Test: Check status 401",
+      "method": "GET",
+      "path": "Users?filter=userName%20eq%20%22OKTA-SPEC-MXSXGLM6489%40EXAMPLE.TEST%22",
+      "status": 401,
+      "response": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "detail": "Unauthorized",
+        "status": "401"
+      }
+    },
+    {
+      "file": "SPEC",
+      "step": "Required Test: Check status 404",
+      "method": "GET",
+      "path": "Users/00919288221112222",
+      "status": 404,
+      "response": {
+        "detail": "User '00919288221112222' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "file": "CRUD",
+      "step": "assign: Okta's lookup by userName",
+      "method": "GET",
+      "path": "Users?filter=userName%20eq%20%22okta-crud-mxsxglm6489%40example.test%22&startIndex=1&count=100",
+      "status": 200,
+      "response": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+        ],
+        "totalResults": 0,
+        "Resources": [],
+        "startIndex": 1,
+        "itemsPerPage": 0
+      }
+    },
+    {
+      "file": "CRUD",
+      "step": "assign: Okta's create",
+      "method": "POST",
+      "path": "Users",
+      "status": 201,
+      "request": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User"
+        ],
+        "userName": "okta-crud-mxsxglm6489@example.test",
+        "name": {
+          "givenName": "Oktamxsxglm6489",
+          "familyName": "Cruduser"
+        },
+        "emails": [
+          {
+            "primary": true,
+            "value": "okta-crud-mxsxglm6489@example.test",
+            "type": "work"
+          }
+        ],
+        "displayName": "Oktamxsxglm6489 Cruduser",
+        "locale": "en-US",
+        "externalId": "00ued9d401ee2e955e23",
+        "groups": [],
+        "active": true
+      },
+      "response": {
+        "userName": "okta-crud-mxsxglm6489@example.test",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "okta-crud-mxsxglm6489@example.test"
+          }
+        ],
+        "name": {
+          "givenName": "Oktamxsxglm6489",
+          "familyName": "Cruduser"
+        },
+        "displayName": "Oktamxsxglm6489 Cruduser",
+        "externalId": "00ued9d401ee2e955e23",
+        "active": true,
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "locale": "en-US",
+        "groups": [],
+        "id": "scim_user_<5>",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-18T11:51:24.402Z",
+          "lastModified": "2026-12-18T11:51:24.402Z"
+        }
+      }
+    },
+    {
+      "file": "CRUD",
+      "step": "Verify if user is created in SCIM App",
+      "method": "GET",
+      "path": "Users?filter=userName%20eq%20%22okta-crud-mxsxglm6489%40example.test%22",
+      "status": 200,
+      "response": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+        ],
+        "totalResults": 1,
+        "Resources": [
+          {
+            "name": {
+              "givenName": "Oktamxsxglm6489",
+              "familyName": "Cruduser"
+            },
+            "active": true,
+            "emails": [
+              {
+                "type": "work",
+                "value": "okta-crud-mxsxglm6489@example.test",
+                "primary": true
+              }
+            ],
+            "groups": [],
+            "locale": "en-US",
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User",
+              "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+            ],
+            "userName": "okta-crud-mxsxglm6489@example.test",
+            "externalId": "00ued9d401ee2e955e23",
+            "displayName": "Oktamxsxglm6489 Cruduser",
+            "id": "scim_user_<5>",
+            "meta": {
+              "resourceType": "User",
+              "created": "2026-12-18T11:51:24.402Z",
+              "lastModified": "2026-12-18T11:51:24.402Z"
+            }
+          }
+        ],
+        "startIndex": 1,
+        "itemsPerPage": 1
+      }
+    },
+    {
+      "file": "CRUD",
+      "step": "update: Okta's read",
+      "method": "GET",
+      "path": "Users/scim_user_<5>",
+      "status": 200,
+      "response": {
+        "name": {
+          "givenName": "Oktamxsxglm6489",
+          "familyName": "Cruduser"
+        },
+        "active": true,
+        "emails": [
+          {
+            "type": "work",
+            "value": "okta-crud-mxsxglm6489@example.test",
+            "primary": true
+          }
+        ],
+        "groups": [],
+        "locale": "en-US",
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "userName": "okta-crud-mxsxglm6489@example.test",
+        "externalId": "00ued9d401ee2e955e23",
+        "displayName": "Oktamxsxglm6489 Cruduser",
+        "id": "scim_user_<5>",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-18T11:51:24.402Z",
+          "lastModified": "2026-12-18T11:51:24.553Z"
+        }
+      }
+    },
+    {
+      "file": "CRUD",
+      "step": "update: Okta's PUT",
+      "method": "PUT",
+      "path": "Users/scim_user_<5>",
+      "status": 200,
+      "request": {
+        "name": {
+          "givenName": "Oktamxsxglm6489Updated",
+          "familyName": "Cruduser"
+        },
+        "active": true,
+        "emails": [
+          {
+            "primary": true,
+            "value": "okta-crud-mxsxglm6489@example.test",
+            "type": "work"
+          }
+        ],
+        "groups": [],
+        "locale": "en-US",
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User"
+        ],
+        "userName": "okta-crud-mxsxglm6489@example.test",
+        "externalId": "00ued9d401ee2e955e23",
+        "displayName": "Oktamxsxglm6489Updated Cruduser",
+        "id": "scim_user_<5>",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-18T11:51:24.402Z",
+          "lastModified": "2026-12-18T11:51:24.553Z"
+        }
+      },
+      "response": {
+        "id": "scim_user_<5>",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-18T11:51:24.402Z",
+          "lastModified": "2026-12-18T11:51:24.868Z"
+        },
+        "name": {
+          "givenName": "Oktamxsxglm6489Updated",
+          "familyName": "Cruduser"
+        },
+        "active": true,
+        "emails": [
+          {
+            "type": "work",
+            "value": "okta-crud-mxsxglm6489@example.test",
+            "primary": true
+          }
+        ],
+        "groups": [],
+        "locale": "en-US",
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "userName": "okta-crud-mxsxglm6489@example.test",
+        "externalId": "00ued9d401ee2e955e23",
+        "displayName": "Oktamxsxglm6489Updated Cruduser"
+      }
+    },
+    {
+      "file": "CRUD",
+      "step": "Verify firstname update in SCIM App",
+      "method": "GET",
+      "path": "Users/scim_user_<5>",
+      "status": 200,
+      "response": {
+        "id": "scim_user_<5>",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-18T11:51:24.402Z",
+          "lastModified": "2026-12-18T11:51:24.868Z"
+        },
+        "name": {
+          "givenName": "Oktamxsxglm6489Updated",
+          "familyName": "Cruduser"
+        },
+        "active": true,
+        "emails": [
+          {
+            "type": "work",
+            "value": "okta-crud-mxsxglm6489@example.test",
+            "primary": true
+          }
+        ],
+        "groups": [],
+        "locale": "en-US",
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "userName": "okta-crud-mxsxglm6489@example.test",
+        "externalId": "00ued9d401ee2e955e23",
+        "displayName": "Oktamxsxglm6489Updated Cruduser"
+      }
+    },
+    {
+      "file": "CRUD",
+      "step": "deactivate: Okta's PATCH",
+      "method": "PATCH",
+      "path": "Users/scim_user_<5>",
+      "status": 200,
+      "request": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "replace",
+            "value": {
+              "active": false
+            }
+          }
+        ]
+      },
+      "response": {
+        "id": "scim_user_<5>",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-18T11:51:24.402Z",
+          "lastModified": "2026-12-18T11:51:25.225Z"
+        },
+        "name": {
+          "givenName": "Oktamxsxglm6489Updated",
+          "familyName": "Cruduser"
+        },
+        "active": false,
+        "emails": [
+          {
+            "type": "work",
+            "value": "okta-crud-mxsxglm6489@example.test",
+            "primary": true
+          }
+        ],
+        "groups": [],
+        "locale": "en-US",
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "userName": "okta-crud-mxsxglm6489@example.test",
+        "externalId": "00ued9d401ee2e955e23",
+        "displayName": "Oktamxsxglm6489Updated Cruduser"
+      }
+    },
+    {
+      "file": "CRUD",
+      "step": "Verify if user is deactivated in SCIM App",
+      "method": "GET",
+      "path": "Users/scim_user_<5>",
+      "status": 404,
+      "response": {
+        "detail": "User 'scim_user_<5>' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "file": "CRUD",
+      "step": "deactivated: the userName filter",
+      "method": "GET",
+      "path": "Users?filter=userName%20eq%20%22okta-crud-mxsxglm6489%40example.test%22",
+      "status": 200,
+      "response": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+        ],
+        "totalResults": 0,
+        "Resources": [],
+        "startIndex": 1,
+        "itemsPerPage": 0
+      }
+    },
+    {
+      "file": "CRUD",
+      "step": "reactivate: Okta's PATCH",
+      "method": "PATCH",
+      "path": "Users/scim_user_<5>",
+      "status": 404,
+      "request": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "replace",
+            "value": {
+              "active": true
+            }
+          }
+        ]
+      },
+      "response": {
+        "detail": "User 'scim_user_<5>' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "file": "CRUD",
+      "step": "assign again: Okta's lookup by userName",
+      "method": "GET",
+      "path": "Users?filter=userName%20eq%20%22okta-crud-mxsxglm6489%40example.test%22&startIndex=1&count=100",
+      "status": 200,
+      "response": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+        ],
+        "totalResults": 0,
+        "Resources": [],
+        "startIndex": 1,
+        "itemsPerPage": 0
+      }
+    },
+    {
+      "file": "CRUD",
+      "step": "assign again: Okta's create",
+      "method": "POST",
+      "path": "Users",
+      "status": 201,
+      "request": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User"
+        ],
+        "userName": "okta-crud-mxsxglm6489@example.test",
+        "name": {
+          "givenName": "Oktamxsxglm6489Updated",
+          "familyName": "Cruduser"
+        },
+        "emails": [
+          {
+            "primary": true,
+            "value": "okta-crud-mxsxglm6489@example.test",
+            "type": "work"
+          }
+        ],
+        "displayName": "Oktamxsxglm6489Updated Cruduser",
+        "locale": "en-US",
+        "externalId": "00ued9d401ee2e955e23",
+        "groups": [],
+        "active": true
+      },
+      "response": {
+        "userName": "okta-crud-mxsxglm6489@example.test",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "okta-crud-mxsxglm6489@example.test"
+          }
+        ],
+        "name": {
+          "givenName": "Oktamxsxglm6489Updated",
+          "familyName": "Cruduser"
+        },
+        "displayName": "Oktamxsxglm6489Updated Cruduser",
+        "externalId": "00ued9d401ee2e955e23",
+        "active": true,
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "locale": "en-US",
+        "groups": [],
+        "id": "scim_user_<6>",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-18T11:51:26.104Z",
+          "lastModified": "2026-12-18T11:51:26.104Z"
+        }
+      }
+    },
+    {
+      "file": "CRUD",
+      "step": "Verify if user is reactivated in SCIM App",
+      "method": "GET",
+      "path": "Users/scim_user_<6>",
+      "status": 200,
+      "response": {
+        "name": {
+          "givenName": "Oktamxsxglm6489Updated",
+          "familyName": "Cruduser"
+        },
+        "active": true,
+        "emails": [
+          {
+            "type": "work",
+            "value": "okta-crud-mxsxglm6489@example.test",
+            "primary": true
+          }
+        ],
+        "groups": [],
+        "locale": "en-US",
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "userName": "okta-crud-mxsxglm6489@example.test",
+        "externalId": "00ued9d401ee2e955e23",
+        "displayName": "Oktamxsxglm6489Updated Cruduser",
+        "id": "scim_user_<6>",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-18T11:51:26.104Z",
+          "lastModified": "2026-12-18T11:51:26.104Z"
+        }
+      }
+    },
+    {
+      "file": "CRUD",
+      "step": "unassign: Okta's PATCH",
+      "method": "PATCH",
+      "path": "Users/scim_user_<6>",
+      "status": 200,
+      "request": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "replace",
+            "value": {
+              "active": false
+            }
+          }
+        ]
+      },
+      "response": {
+        "name": {
+          "givenName": "Oktamxsxglm6489Updated",
+          "familyName": "Cruduser"
+        },
+        "active": false,
+        "emails": [
+          {
+            "type": "work",
+            "value": "okta-crud-mxsxglm6489@example.test",
+            "primary": true
+          }
+        ],
+        "groups": [],
+        "locale": "en-US",
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "userName": "okta-crud-mxsxglm6489@example.test",
+        "externalId": "00ued9d401ee2e955e23",
+        "displayName": "Oktamxsxglm6489Updated Cruduser",
+        "id": "scim_user_<6>",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-18T11:51:26.104Z",
+          "lastModified": "2026-12-18T11:51:26.525Z"
+        }
+      }
+    },
+    {
+      "file": "CRUD",
+      "step": "Verify if user is deactivated in SCIM App (after unassignment)",
+      "method": "GET",
+      "path": "Users/scim_user_<6>",
+      "status": 404,
+      "response": {
+        "detail": "User 'scim_user_<6>' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    }
+  ]
+}

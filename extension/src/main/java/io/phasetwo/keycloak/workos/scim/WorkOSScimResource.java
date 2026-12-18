@@ -37,6 +37,10 @@ import org.keycloak.services.resource.RealmResourceProvider;
  * {@code v2/organizations/{organizationId}/...} methods; re-read them on a version bump.
  */
 public class WorkOSScimResource {
+  /**
+   * SCIM's media type. The write endpoints take {@code application/json} too, as WorkOS does: Okta's
+   * SCIM 2.0 SPEC test file sends its creates with it (P6.3, D-114).
+   */
   static final String SCIM = "application/scim+json";
 
   /**
@@ -71,7 +75,7 @@ public class WorkOSScimResource {
 
   @POST
   @Path("Users")
-  @Consumes(SCIM)
+  @Consumes({SCIM, MediaType.APPLICATION_JSON})
   @Produces(SCIM)
   public Response createUser(Map<String, Object> body) {
     Response big = tooLarge();
@@ -118,7 +122,7 @@ public class WorkOSScimResource {
 
   @PUT
   @Path("Users/{id}")
-  @Consumes(SCIM)
+  @Consumes({SCIM, MediaType.APPLICATION_JSON})
   @Produces(SCIM)
   public Response updateUser(@PathParam("id") String id, Map<String, Object> body) {
     Response big = tooLarge();
@@ -128,7 +132,7 @@ public class WorkOSScimResource {
 
   @PATCH
   @Path("Users/{id}")
-  @Consumes(SCIM)
+  @Consumes({SCIM, MediaType.APPLICATION_JSON})
   @Produces(SCIM)
   public Response patchUser(@PathParam("id") String id, PatchRequest body) {
     Response big = tooLarge();
@@ -147,7 +151,7 @@ public class WorkOSScimResource {
 
   @POST
   @Path("Groups")
-  @Consumes(SCIM)
+  @Consumes({SCIM, MediaType.APPLICATION_JSON})
   @Produces(SCIM)
   public Response createGroup(Map<String, Object> body) {
     Response big = tooLarge();
@@ -215,7 +219,7 @@ public class WorkOSScimResource {
 
   @PUT
   @Path("Groups/{id}")
-  @Consumes(SCIM)
+  @Consumes({SCIM, MediaType.APPLICATION_JSON})
   @Produces(SCIM)
   public Response updateGroup(@PathParam("id") String id, Map<String, Object> body) {
     Response big = tooLarge();
@@ -225,7 +229,7 @@ public class WorkOSScimResource {
 
   @PATCH
   @Path("Groups/{id}")
-  @Consumes(SCIM)
+  @Consumes({SCIM, MediaType.APPLICATION_JSON})
   @Produces(SCIM)
   public Response patchGroup(
       @PathParam("id") String id, @QueryParam("attributes") String attributes, PatchRequest body) {

@@ -21,6 +21,9 @@ import jakarta.ws.rs.NotAuthorizedException;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
 import java.net.URI;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 
@@ -64,7 +67,8 @@ public class TwerkOSScimServer extends OrganizationScimServer {
       Directories dirs = new Directories(new Ctx(session));
       if (dirs.hasTokens(orgId)) ctx = context(session, orgId);
       else if (dirs.withoutCredential(orgId))
-        throw new NotAuthorizedException("This directory has no token yet", "Bearer");
+        throw unauthorized(
+            session, new NotAuthorizedException("This directory has no token yet", "Bearer"));
       else throw e;
     }
     // keycloak-orgs 0.211: Phase Two's server returns its own context, whose base URI is the
@@ -129,10 +133,34 @@ public class TwerkOSScimServer extends OrganizationScimServer {
             && dirs.tokenMatches(orgId, auth.substring(BEARER.length()).trim());
     if (!token) {
       if (!dirs.hasPhaseTwoCredential(orgId))
-        throw new NotAuthorizedException("Invalid bearer token", "Bearer");
-      phasetwo.verifyPermissions(ctx);
+        throw unauthorized(session, new NotAuthorizedException("Invalid bearer token", "Bearer"));
+      try {
+        phasetwo.verifyPermissions(ctx);
+      } catch (NotAuthorizedException e) {
+        throw unauthorized(session, e);
+      }
     }
     seen(ctx, null);
+  }
+
+  /**
+   * A refused credential on WorkOS's URL answers as WorkOS does ({@code
+   * workos-okta-scim-files.json}): SCIM's error with {@code detail} "Unauthorized" and the status as
+   * a string, which Okta's SCIM 2.0 SPEC test requires (D-114). Phase Two's URL keeps Phase Two's
+   * answer.
+   */
+  static NotAuthorizedException unauthorized(KeycloakSession session, NotAuthorizedException e) {
+    if (!(session.getAttribute(WorkOSScimResource.BASE_ATTRIBUTE) instanceof String)) return e;
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("schemas", List.of("urn:ietf:params:scim:api:messages:2.0:Error"));
+    body.put("detail", "Unauthorized");
+    body.put("status", "401");
+    return new NotAuthorizedException(
+        Response.status(401)
+            .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+            .type(WorkOSScimResource.SCIM)
+            .entity(body)
+            .build());
   }
 
   private static final String BEARER = "Bearer ";

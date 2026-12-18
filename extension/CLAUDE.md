@@ -119,7 +119,7 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   organization ID or a directory's `external_key`, and builds the context on the URL the request
   came in on, or 401 for a directory with no credential yet, D-88; checks TwerkOS's directory tokens
   before Phase Two's credential and builds Phase Two's context itself for a directory with tokens
-  only, D-89; records each authenticated request and successful write on the directory through
+  only, D-89; a refused credential on WorkOS's URL answers WorkOS's SCIM 401 body, D-114; records each authenticated request and successful write on the directory through
   `core/Directories`; the metadata endpoints still Phase Two's), `ScimGroups` (the six group
   methods from TwerkOS's directory groups, not Phase Two's organization roles: D-1; WorkOS's rules
   from a live probe, PATCH through `ScimPatch` on `RAW` plus `members`, D-98; its `dsync.group.*`
@@ -127,10 +127,10 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `/scim/v2.0/{segment}/…`, mounted by `WorkOSRoot#scim`, calling Metatavu's `ScimResources`; D-84;
   group bodies read as JSON and kept for `ScimGroups`, since Metatavu's `Group` drops `externalId`;
   user bodies too, for `ScimUsers`' type checks, D-108; WorkOS's 413 for a write body over
-  2,000 KB, D-110),
+  2,000 KB, D-110; writes take `application/json` too, D-114),
   `ScimIds` (every user response names the directory user's `scim_user_…` id, with `meta` rebuilt
   from the row and the IdP's `userName` and `emails` from `RAW`, and `/Users/{id}` is translated
-  back; D-91, D-109), `ScimUsers` (create, PUT, PATCH and DELETE:
+  back; D-91, D-109; user lists carry `ListResponse`'s `schemas` in WorkOS's key order, D-114), `ScimUsers` (create, PUT, PATCH and DELETE:
   `RAW` kept, only what Metatavu stores passed on and never `active`, `externalId eq` answered from
   `IDP_ID`, the azure GUID and Okta user ID rules, a missing `externalId` refused too, D-113; WorkOS's required attributes and JSON types, with its answers, and
   Metatavu's copy named by the directory user's email when `userName` is not an address, D-108;
@@ -249,7 +249,8 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   revoked, permissions, isolation). Directory Sync (`scim/`): `ScimRealmSetupTest` (the SCIM flag and `scim-managed` role of D-82), `ScimProviderOrderTest`
   (`twerkos` chosen by order and by the SPI option, which a second server of its own checks; SCIM
   answers as Phase Two's), `ScimRoutingTest` (WorkOS's and Phase Two's SCIM URLs: create, PATCH,
-  groups, delete, locations, 404s, isolation), `DirectoriesTest` (keys filled on the first
+  groups, delete, locations, 404s, isolation; plain JSON bodies and the list's `schemas` and key
+  order, D-114), `DirectoriesTest` (keys filled on the first
   authenticated request or the admin UI's read, `external_key` routing, `linked`, Okta's type,
   disabled, a configuration made again, isolation; read through
   `GET /dashboard/organizations/{id}/directory`), `DirectoryCleanupTest` (`WOS_DIRECTORY_USER`,
@@ -271,7 +272,8 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   and the access token's `role`/`roles`), `PortalDsyncTest` (the Admin Portal's `dsync`
   intent: each directory type's idp-wizard SCIM wizard, the provider list before a directory, setup
   links with Directory Sync, the other intents still 501; D-107), `ScimAuthTest` (tokens then Phase Two's
-  secret on both URLs: wrong, missing, revoked, disabled, other organization, other environment),
+  secret on both URLs: wrong, missing, revoked, disabled, other organization, other environment;
+  WorkOS's 401 body on its URL, D-114),
   `ScimIdsTest` (no user response carries a Keycloak ID; `meta` and `Location`; a SCIM id only in its
   own directory; a user without a row, and a Keycloak ID still accepted, D-91; the
   `dsync-custom-attributes` setting checked and used on create, D-92), `ScimProvisioningTest`
@@ -299,7 +301,8 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.
 - Acceptance: `../conformance` (node:test and Playwright through the unchanged WorkOS SDKs and
-  example apps, pytest for the Python SDK). It needs the stack; it is the test of the wire contract.
+  example apps, pytest for the Python SDK; `scim/okta-scim.test.mjs`, Okta's SCIM 2.0 test files
+  ported, D-114). It needs the stack; it is the test of the wire contract.
 
 ## Conventions
 

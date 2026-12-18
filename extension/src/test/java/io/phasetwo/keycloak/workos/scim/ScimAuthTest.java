@@ -31,8 +31,14 @@ class ScimAuthTest extends AbstractDashboardTest {
     workosScim(d, token).get().then().statusCode(200);
     phasetwoScim(d, token).get().then().statusCode(200);
 
-    workosScim(d, "se_" + "x".repeat(25)).get().then().statusCode(401);
+    refusedAsWorkOS(workosScim(d, "se_" + "x".repeat(25)).get());
     phasetwoScim(d, "se_" + "x".repeat(25)).get().then().statusCode(401);
+    // Okta's SCIM 2.0 SPEC test sends no scheme at all
+    refusedAsWorkOS(
+        workos(env.host(), null, "scim/v2.0/" + d.key() + "/Users")
+            .accept("application/scim+json")
+            .header("Authorization", "non-token")
+            .get());
     workosScim(d, token.substring(0, token.length() - 1)).get().then().statusCode(401);
     workos(env.host(), null, "scim/v2.0/" + d.key() + "/Users")
         .accept("application/scim+json")
@@ -131,7 +137,23 @@ class ScimAuthTest extends AbstractDashboardTest {
     workosScim(d, token).get().then().statusCode(200);
     phasetwoScim(d, token).get().then().statusCode(200);
     workosScim(d, SECRET).get().then().statusCode(200);
-    workosScim(d, "se_" + "y".repeat(25)).get().then().statusCode(401);
+    // refused by Phase Two's check, answered as WorkOS on WorkOS's URL
+    refusedAsWorkOS(workosScim(d, "se_" + "y".repeat(25)).get());
+  }
+
+  /** WorkOS's 401 on its SCIM URL (`workos-okta-scim-files.json`, D-114). */
+  private static void refusedAsWorkOS(io.restassured.response.Response r) {
+    Map<String, Object> body = read(r, 401);
+    assertThat(
+        body,
+        is(
+            Map.of(
+                "schemas",
+                java.util.List.of("urn:ietf:params:scim:api:messages:2.0:Error"),
+                "detail",
+                "Unauthorized",
+                "status",
+                "401")));
   }
 
   /** A directory made in TwerkOS for a new organization. */

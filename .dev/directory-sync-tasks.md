@@ -21,11 +21,18 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P6.3a (D-114): run the Okta port from `conformance/` as `node --env-file=../local/conformance.env
+  --test scim/okta-scim.test.mjs` (the stack) or with `../local/okta-scim-workos.env` (git-ignored,
+  only `OKTA_SCIM_TARGET=workos`; rewrites `captures/dsync/workos-okta-scim-files.json`).
+  `bin/poc test okta-scim` runs it too, but it is not in the default suites until OS2 passes
+  (P6.3b). Each stack run leaves two "Okta SCIM … <tag>" organizations on env-a (directories
+  deleted). WorkOS's Okta directory forgets deactivated users, so deleting them afterwards answers
+  404 (expected). The stack runs this run's jar.
 - P6.2c (D-113): Okta and Azure directories refuse a user without the IdP's own ID as `externalId`
   (missing included). Any new test, fixture or script that writes users to an Okta directory needs
   `00u` + 17 letters or digits, to an Azure one a GUID (the Node suite's `oktaId(email)`). The stack
-  runs this run's jar (`mvn -q package -DskipTests`, `bin/poc ui`). P6.3's Okta CRUD file sends
-  Okta's own users: check its `externalId`s against the rule when porting. Next is P6.3.
+  was rebuilt with `mvn -q package -DskipTests` then `bin/poc ui`, run from the repository root
+  (from another directory it needed approval).
 - P6.2b (D-112): an existing user is taken by a SCIM create only when a member of the organization
   or on its verified domain; the adopting directory then writes `RAW` only (`Members.adopted`).
   env-c now has the "scim-bridge
@@ -661,6 +668,29 @@ Short facts a later run needs and the code does not say (newest first). Move any
 - [ ] **P6.3** Okta's SCIM 2.0 test files ported to `conformance/scim/` (`node:test`).
   — In `local/okta-scim-files/` (`Okta-SCIM-20-SPEC-Test.json`, `Okta-SCIM-20-CRUD-Test.json`),
   fetched 18 Dec. The SCIMFiles/ index page now 404s; the files are still served by name.
+  Split in three (D-114): the port and what its SPEC half found, then the two deactivation rules
+  its CRUD half found on WorkOS.
+  - [x] **P6.3a** `conformance/scim/okta-scim.test.mjs`, plain `fetch`, no SDK: the SPEC file's 12
+    requests and assertions on a new generic directory (OS1); the CRUD file with Okta's API steps
+    replaced by the SCIM requests Okta sends (OS2), on a new Okta directory;
+    `OKTA_SCIM_TARGET=workos` against WorkOS's test directories. Fix what OS1 finds. Check: OS1 and
+    OS2 green on WorkOS, OS1 green on the stack, `ScimRoutingTest`, `ScimAuthTest`.
+    — COMMIT: D-114 (WorkOS passes the SPEC file; TwerkOS fixed on WorkOS's URL: `application/json`
+    writes, the user list's `schemas` in WorkOS's key order, WorkOS's 401 body; the Okta and Azure
+    deactivation rules from `probe-dsync-deactivated-reads.mjs`); WorkOS OS1 and OS2 2/2; stack OS1
+    passes, OS2 fails at the Okta deactivation (P6.3b); `ScimRoutingTest` 3/3 and `ScimAuthTest`
+    4/4 (the 415 and the 401 body seen on the stack before the fix); SCIM and directory container
+    tests TESTS; Node `directory-sync` 7/7 on the restarted stack.
+  - [ ] **P6.3b** An Okta directory's deactivation (PATCH with or without a path, PUT) removes the
+    SCIM user as `DELETE` does (D-94's `removed`): `GET` 404, filters empty, PATCH 404, a create a
+    new SCIM id. Probe first what WorkOS's API and events show for it (the directory user,
+    `dsync.user.deleted`, the re-created user's `directory_user_…` id), and whether `dsync-inactive-users
+    = keep` changes it. Then add `okta-scim` to `bin/poc test`'s default suites. Check: a
+    `ScimProvisioningTest` case, OS2 green on the stack, the Okta replays and `DsyncPayloadsTest`.
+  - [ ] **P6.3c** An Azure directory's create naming a deactivated user's `userName` reactivates
+    that user (201, the same SCIM id, `active: true`), where a generic directory answers 409. Probe
+    the body it keeps (the create's or the old one), the `directory_user_…` id and the events first.
+    Check: a `ScimProvisioningTest` case, the Entra replays.
 - [owner] **P6.4** Real Okta and Entra ID runs, and the Entra SCIM Validator, through the owner's
   tunnel (`needs-owner.md` §19). Needs Chrome with the owner signed in; not for an unattended run.
   — Run by the owner's session on 18 Dec, evidence in

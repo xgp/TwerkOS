@@ -803,8 +803,11 @@ link cannot know the provider. The admin UI's IT contact dialog offers Directory
 - **Microsoft Entra SCIM Validator** (scimvalidator.microsoft.com): needs a public URL. Run it
   against a deployed TwerkOS environment before release and after SCIM server upgrades; record the
   result in `conformance/evidence/`. Needs the owner (§12).
-- **Okta's SCIM 2.0 spec and CRUD test files** (developer.okta.com/standards/SCIM/SCIMFiles/), run
-  in Runscope/BlazeMeter or ported to a `node:test` suite under `conformance/scim/`.
+- **Okta's SCIM 2.0 spec and CRUD test files** (developer.okta.com/standards/SCIM/SCIMFiles/),
+  ported to `conformance/scim/okta-scim.test.mjs` (`bin/poc test okta-scim`; `OKTA_SCIM_TARGET=workos`
+  against WorkOS's test directories), D-114. The CRUD file's Okta API steps are replaced by the SCIM
+  requests Okta sends for them; where WorkOS fails Okta's file (an Okta directory forgets a
+  deactivated user), the suite asserts WorkOS's answer.
 - **IdP fixtures** (Phase 0.8): `captures/dsync/okta-to-workos.json` and `entra-to-workos.json`
   hold the requests Okta and Entra ID sent WorkOS, and what WorkOS answered and emitted. Replay
   each as a case in `ScimProvisioningTest` and compare TwerkOS's events with WorkOS's.

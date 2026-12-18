@@ -2495,3 +2495,53 @@ Decisions:
   WorkOS.
 - The tests, the Node `directory-sync` suite and the admin UI's e2e spec now send Okta user IDs to
   their Okta directories (the Node suite derives one from the address).
+
+## D-114 Okta's SCIM test files: plain JSON, list `schemas`, WorkOS's 401; deactivation differs by directory type
+
+P6.3 (Directory Sync plan §10.3). Okta's two SCIM 2.0 test files are ported to
+`conformance/scim/okta-scim.test.mjs` (`node:test`, no SDK): the SPEC file's twelve requests and
+assertions against a generic directory, and the CRUD file with each Okta API step replaced by the
+SCIM requests Okta sends for it (`okta-to-workos.json`), against an Okta directory.
+`OKTA_SCIM_TARGET=workos` runs the same file against WorkOS's generic and Okta test directories
+(`captures/dsync/workos-okta-scim-files.json`). WorkOS passes the SPEC file. On TwerkOS it found
+three differences, now fixed on WorkOS's URL:
+
+- A SCIM write sent with `Content-Type: application/json` (the SPEC file's creates) answered 415.
+  `WorkOSScimResource`'s write endpoints now take `application/json` as well as
+  `application/scim+json`, as WorkOS does.
+- User lists had no `schemas` (Metatavu's `UsersList` has no field for it), and the SPEC file
+  requires `urn:ietf:params:scim:api:messages:2.0:ListResponse`. `ScimIds.outbound` now answers a
+  user list with `schemas`, `totalResults`, `Resources`, `startIndex`, `itemsPerPage`, WorkOS's
+  key order (on Phase Two's URL too, since RFC 7644 calls for `schemas` there as well).
+- A refused credential answered `{"error":"Invalid bearer token"}`. On WorkOS's URL it now answers
+  WorkOS's `{"schemas":[…Error],"detail":"Unauthorized","status":"401"}`, for TwerkOS's token check
+  and Phase Two's alike. Phase Two's URL keeps Phase Two's answer.
+
+The CRUD file found something new on WorkOS. A probe
+(`stack/scripts/workos-live/probe-dsync-deactivated-reads.mjs`,
+`captures/dsync/workos-deactivated-reads.json`) deactivated a user on each test directory three
+ways (pathless PATCH, PATCH `path: active`, PUT), and on the Okta directory with and without Okta's
+`User-Agent`. **The directory type decides, not the request:**
+
+| After `active: false` | generic | okta | azure |
+|---|---|---|---|
+| `GET /Users/{id}` | 200, `active: false` | 404 | 200, `active: false` |
+| `userName` / `externalId` filter | finds it | `totalResults` 0 | finds it |
+| create with the same `userName` | 409 `uniqueness` | 201, a new SCIM id | 201, **the same SCIM id**, active again |
+| PATCH `active: true` on the id | 200 | 404 | 200 |
+
+So D-94's table holds for generic directories only. On an Okta directory a deactivation removes
+the SCIM user as `DELETE` does, and Okta's own CRUD file fails its "Verify if user is deactivated"
+step on WorkOS. On an Azure directory, a create naming a deactivated user's `userName` reactivates
+that user.
+
+Decisions:
+
+- The port asserts WorkOS's answers. Where Okta's file expects something else (200 with `active:
+  false` after an Okta deactivation), the test says so and asserts WorkOS's 404. The reassignment
+  is modelled as Okta's lookup by `userName` (now empty) followed by a create.
+- P6.3 is split. P6.3a is the port and the three fixes above. P6.3b: an Okta directory's
+  deactivation (PATCH or PUT) removes the SCIM user as `DELETE` does (D-94's `removed`), with the
+  directory user's events and membership as for a deactivation. P6.3c: an Azure directory's create
+  that names a deactivated user's `userName` reactivates that user. The probe did not read the
+  WorkOS API or the events for these cases. P6.3b and P6.3c probe them first.

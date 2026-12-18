@@ -15,6 +15,7 @@ import jakarta.ws.rs.core.Response;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -62,26 +63,47 @@ final class ScimIds {
       if (r.getLocation() != null && location != null) b.location(location);
       return b.build();
     }
-    if (entity instanceof UsersList list && list.getResources() != null) {
+    if (entity instanceof UsersList list) {
       DirectoryUsers users = users(ctx);
+      List<User> all = list.getResources() == null ? List.of() : list.getResources();
       List<User> kept = new ArrayList<>();
-      for (User u : list.getResources()) {
+      for (User u : all) {
         if (u != null && removed(users.byUser(ctx.getOrganizationId(), u.getId()))) continue;
         rewrite(ctx, u);
         kept.add(u);
       }
-      int dropped = list.getResources().size() - kept.size();
+      int dropped = all.size() - kept.size();
+      Integer total = list.getTotalResults();
+      Integer perPage = list.getItemsPerPage();
       if (dropped > 0) {
         // keycloak-scim-server 1.10.0.2 counts them; the page's own count is exact, the total is
         // short by the deleted users on other pages
-        list.setResources(kept);
-        list.setItemsPerPage(kept.size());
-        if (list.getTotalResults() != null)
-          list.setTotalResults(Math.max(kept.size(), list.getTotalResults() - dropped));
+        perPage = kept.size();
+        if (total != null) total = Math.max(kept.size(), total - dropped);
       }
-      return Response.fromResponse(r).entity(list).build();
+      return Response.fromResponse(r)
+          .entity(listJson(total, kept, list.getStartIndex(), perPage))
+          .build();
     }
     return r;
+  }
+
+  static final String LIST_RESPONSE = "urn:ietf:params:scim:api:messages:2.0:ListResponse";
+
+  /**
+   * A user list as WorkOS answers it ({@code workos-okta-scim-files.json}): RFC 7644's {@code
+   * schemas}, which keycloak-scim-server 1.10.0.2's {@link UsersList} has no field for and Okta's
+   * SCIM 2.0 SPEC test requires (D-114), and WorkOS's key order.
+   */
+  private static Map<String, Object> listJson(
+      Integer total, List<User> resources, Integer startIndex, Integer itemsPerPage) {
+    Map<String, Object> out = new LinkedHashMap<>();
+    out.put("schemas", List.of(LIST_RESPONSE));
+    out.put("totalResults", total == null ? resources.size() : total);
+    out.put("Resources", resources);
+    out.put("startIndex", startIndex == null ? 1 : startIndex);
+    out.put("itemsPerPage", itemsPerPage == null ? resources.size() : itemsPerPage);
+    return out;
   }
 
   /** Rewrites one user; returns its location, or null when it has no id. */
