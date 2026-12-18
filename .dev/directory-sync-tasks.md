@@ -457,7 +457,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P4.4d: `SDK_SET=latest bin/poc apps` needed approval; [owner] (needs-owner §19); next P4.5.
+- 2026-12-18 P4.4d d27fb61: `SDK_SET=latest bin/poc apps` needed approval; [owner] (needs-owner §19); next P4.5.
 
 - 2026-12-18 P4.4c 59d2a8c: env-c failure was stale app keys (bin/poc apps fixed it); pins 15 suites 134/0/2, latest 8 app-free suites 85/0/2; RESULTS.md regenerated; P4.4d added for the latest set's app-driven suites.
 - 2026-12-18 P4.4b 049fd03: Python cases fixed (GUID externalIds for the Azure directory) and checked by a Node replay of their requests on env-c, 52/52; Python still needs approval, so [owner] (needs-owner §19); P4.4c added for the Node evidence.
