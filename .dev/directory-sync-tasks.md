@@ -1004,7 +1004,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   — Approach: `mvn install` in the background (rebuilds the jar; no stack test running), then
   `bin/poc ui` to serve it, `bin/poc test`'s defaults, `bin/poc python` (owner if it needs
   approval), `report.mjs`; `progress.md` summary, plan §11.
-  — HASH: full suite (`mvn install`) 268/0 on the second run, 21.3 minutes (the first lost
+  — 2a7b459: full suite (`mvn install`) 268/0 on the second run, 21.3 minutes (the first lost
   `DashboardOrganizationsTest`, 9 errors, to a 404 on the first admin token right after its
   container started; 10/0 rerun after `FirstRunTest`; `AbstractTestBase` now waits for the token);
   on the restarted stack `bin/poc test` (defaults, pins) all green, `RESULTS.md` 142/0/2;
@@ -1014,7 +1014,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P8.2 HASH: final gate; full suite 268/0 (setup race fixed in AbstractTestBase); bin/poc test 142/0/2; bin/poc python 9/0; progress.md summary; Status: done.
+- 2026-12-18 P8.2 2a7b459: final gate; full suite 268/0 (setup race fixed in AbstractTestBase); bin/poc test 142/0/2; bin/poc python 9/0; progress.md summary; Status: done.
 - 2026-12-18 P8.1 5dffce3: the §9 docs: new docs/directory-sync.md, supported-operations, not-implemented, data-model, admin-ui-differences, docker, tutorials, README, site pages and llms summary; site builds, links resolve.
 
 - 2026-12-18 P7.6c 0ef23b4: Phase 7 gate; full suite 268/0; database matrix 6/0; stack on the gate's jar, e2e 5/0, Node directory-sync 7/7; progress.md entry, plan §11 Phase 7 done (P7.5c the owner's).
