@@ -262,7 +262,9 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `AbstractTestBase` starts the stub before the container and passes it as the server's
   `migration-base-url`; it also loads the jars of `target/test-providers` (keycloak-bcrypt, fetched by
   the build with its digest pinned). Live checks against a real WorkOS account are scripts, not
-  tests: `../stack/scripts/workos-live/` (they read `.env` and skip without a key). The rehearsal
+  tests: `../stack/scripts/workos-live/` (they read `.env` and skip without a key);
+  `check-dsync-migration-reads.mjs` asks WorkOS's test directories for every route and field the
+  migration's Directory Sync readers use, which the stub and the rehearsal's stand-in serve. The rehearsal
   (plan §10) is `../stack/scripts/migration-rehearsal/rehearse.sh` with the admin UI's
   `e2e/migration.spec.ts`; its WorkOS is `workos-standin.mjs` (the emulator, plus Directory Sync's
   `/directories/{id}/users|groups`, a directory's SCIM endpoint with its token, and a control
