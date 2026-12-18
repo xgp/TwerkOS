@@ -418,3 +418,25 @@ asserted only from P4.1 (`DirectoryCleanupTest`). `dsync.deleted` has no webhook
 **Still not verified on the stack.** `bin/poc up` needed approval in this run too, so nothing from
 P1.3 onward has run on the stack's server; Phase 1's checks above still apply, plus a directory
 made through the dashboard, a token, and a create and DELETE through WorkOS's SCIM URL.
+
+## Phase 3: groups and roles
+
+| Task | Built | Tests (container unless marked) | Decisions |
+|---|---|---|---|
+| P3.1 | `WOS_DIRECTORY_GROUP` and `WOS_DIRECTORY_GROUP_MEMBER` (members carry `REALM_ID`; only the SCIM id unique), removed with their user, organization and realm | `DirectoryCleanupTest` (3); the database matrix's schema case on Postgres, MySQL and MariaDB | D-97 |
+| P3.2 | `scim/ScimGroups`: the six group methods served from `core/DirectoryGroups` (D-1) with WorkOS's rules: names repeat, a duplicate `externalId` answers 409, unknown members dropped, deactivated members listed, one member per PATCH, pathless renames, 204 on PATCH | `ScimGroupsTest` (3); a live probe against WorkOS (`probe-dsync-groups.mjs`, `captures/dsync/workos-groups.json`) | D-98 |
+| P3.3 | `core/DirectoryRoles`: roles from directory group mappings (priority, multiple roles, default role), decided by the directory only once it maps a group; dashboard routes to list groups and set a group's role | `RoleMappingTest` (6), `ScimGroupsTest` (4, with the access token's `role`/`roles`) | D-99 |
+| P3.4 | `dsync.group.created/updated/deleted` and `dsync.group.user_added/removed` through `core/Dsync`: one event per real change, none for a deactivated or deleted member or a deleted group's members, `user_added` again after a reactivation, `idp_id` fixed through renames | `DsyncPayloadsTest` (9); a live probe of WorkOS's Events API (`probe-dsync-group-events.mjs`, `captures/dsync/workos-group-events.json`) | D-100 |
+
+Gate (P3.5): the full extension suite (`mvn install`): **234 passed, 0 failed**, in 18.3 minutes,
+on the first run.
+
+**Left for later phases:** nothing reads directory groups through the WorkOS API yet (P4.2, with
+`Dsync.groupJson`). D-99's rule (roles decided only once a group is mapped) was not probed on
+WorkOS; the owner question is in `needs-owner.md` §19. Changes to priority, the multiple-roles
+setting or the default role do not recompute roles on their own. TwerkOS's SCIM user responses carry
+no `groups` attribute yet (P6.1). The database matrix's `migrationTablesWork` failed in full matrix
+runs during P3.1 with `source_unreachable (404)`, which looks like Testcontainers' host forwarding
+rather than the schema; still open (see the task list's notes).
+
+**Still not verified on the stack.** No run so far could restart it (`bin/poc up` needs approval).

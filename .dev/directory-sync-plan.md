@@ -841,6 +841,9 @@ see `progress.md`.
 
 ### Phase 3: groups and roles
 
+**Done 18 Dec 2026** (`progress.md`, Directory Sync; D-97 to D-100). Not yet checked on the stack:
+see `progress.md`.
+
 - `WOS_DIRECTORY_GROUP[_MEMBER]`, the group overrides, role mappings and recomputation,
   `dsync.group.*`. (If D-1 goes the other way: the PR 544 variant of §5.4.)
 - Tests: `ScimGroupsTest`, `RoleMappingTest`.
