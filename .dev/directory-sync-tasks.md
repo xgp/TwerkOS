@@ -778,7 +778,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   checked live); handlers re-read the directory, user or group and go through P7.1's import entry
   points; a directory that has had an authenticated SCIM request at TwerkOS (`last_request_at`)
   is `verified` and its events are ignored; stub fixtures for updates and deletes.
-  — HASH: D-118; `SyncTest` 3/3 (new case: a user changed and added, members added and removed, a
+  — e603dfc: D-118; `SyncTest` 3/3 (new case: a user changed and added, members added and removed, a
   group and a directory made and deleted on WorkOS, a user WorkOS made again with a new id, then
   after the first authenticated SCIM request a user change, a new group and the WorkOS directory's
   deletion all `ignored` with "verified"; fails with `Directories.verified` off: "applied", checked);
@@ -805,7 +805,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P7.2 HASH: the live sync follows `dsync.*` through the import entry points and stops for a directory once it is verified (its first authenticated SCIM request at TwerkOS, D-118); SyncTest 3/3, ImportTest 5/5, related tests 43/0.
+- 2026-12-18 P7.2 e603dfc: the live sync follows `dsync.*` through the import entry points and stops for a directory once it is verified (its first authenticated SCIM request at TwerkOS, D-118); SyncTest 3/3, ImportTest 5/5, related tests 43/0.
 - 2026-12-18 P7.1 49e58d4: directories, directory users and groups imported with WorkOS's ids in three steps, placeholder SCIM ids marked unmapped (D-117); ImportTest 5/5, full suite 260/0, database matrix 6/0.
 - 2026-12-18 P6.5 77ea50e: Phase 6 gate; full suite 259/0; stack restarted on the gate's jar, bin/poc test 139/0/2 (okta-scim 2/2), scim-bridge demo 19/0; progress.md entry, plan §11 Phase 6 done.
 - 2026-12-18 P6.3c e28c34a: an Azure create naming a user's externalId is a PUT to that user, 201 with its SCIM id, reactivating or updating it (D-116, live probe); ScimProvisioningTest 12/12, SCIM and directory tests 94/0; P6.3 done.
