@@ -30,6 +30,9 @@ Short facts a later run needs and the code does not say (newest first). Move any
   Migration → Directories route (`DashboardMigration.directories`) still says "not available yet"
   and pages `/directories` without `order=asc` (wrong on WorkOS's absolute cursors past one page):
   P7.4. Skipped (non-SCIM) directories are `skipped` items with "not supported", for P7.4's list.
+  The stack was not restarted; `target/keycloak-workos-compat.jar` is from P7.1's `mvn install`,
+  packaged before the index-7 changeset: rebuild (`mvn -q package -DskipTests`) before a stack run.
+  The database matrix (P3.1's note) passed 6/0 in this run, `migrationTablesWork` included.
 - P6.5: the stack runs the gate's jar (9bab9ba's code), restarted with `bin/poc ui`; `bin/poc test`
   (all defaults, in the background) and `node stack/scripts/scim-bridge-demo.mjs` ran without
   approval in this run. `okta-scim` and `directory-ui` have no latest-set run (`RESULTS.md` "not
@@ -752,10 +755,17 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 ## Phase 7: migration (§11 Phase 7)
 
-- [~] **P7.1** Import step for directories, users and groups, ids kept (§7.2). Check: `ImportTest`.
+- [x] **P7.1** Import step for directories, users and groups, ids kept (§7.2). Check: `ImportTest`.
   — Approach: three `Importer` steps (`directories`, `directory_users`, `directory_groups`) through
   `Directories.importDirectory`, `DirectoryUsers.importUser`, `DirectoryGroups.importGroup`; a
   placeholder SCIM id marked by a new `IMPORTED` column (D-117); the stub's Directory Sync routes.
+  — 49e58d4: D-117 (three steps; placeholder SCIM ids, changelog 20261220, which also creates the
+  `USER_NAME` index 20261219's reused name never made; D-112's rule for existing users; non-SCIM
+  types skipped); `ImportTest` 5/5 (new case: ids, fields, inactive state, groups and members,
+  matched and new users, directory-managed memberships, a conflict, no events, SCIM 401, re-runs;
+  fails with D-112's rule off, checked); full suite (`mvn install`) 260/0, 21 minutes, run before
+  the index changeset was added; database matrix with it and `ImportTest` again 11/0
+  (`migrationTablesWork` passed on all three vendors this time).
 - [ ] **P7.2** The `dsync` `EventSync` family, stopping after `verified`. Check: `SyncTest`.
 - [ ] **P7.3** Token methods (§7.3) including the WorkOS check (D-4), and the SCIM id mapping
   through WorkOS's SCIM endpoint; `WorkOSStub` gains a SCIM endpoint. Check: `ScimTokenCheckTest`.
@@ -775,6 +785,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P7.1 49e58d4: directories, directory users and groups imported with WorkOS's ids in three steps, placeholder SCIM ids marked unmapped (D-117); ImportTest 5/5, full suite 260/0, database matrix 6/0.
 - 2026-12-18 P6.5 77ea50e: Phase 6 gate; full suite 259/0; stack restarted on the gate's jar, bin/poc test 139/0/2 (okta-scim 2/2), scim-bridge demo 19/0; progress.md entry, plan §11 Phase 6 done.
 - 2026-12-18 P6.3c e28c34a: an Azure create naming a user's externalId is a PUT to that user, 201 with its SCIM id, reactivating or updating it (D-116, live probe); ScimProvisioningTest 12/12, SCIM and directory tests 94/0; P6.3 done.
 - 2026-12-18 P6.3b 2d758b0: an Okta directory's deactivation removes the SCIM user as DELETE does, keep included (D-115, live probe of API and events); ScimProvisioningTest and DsyncPayloadsTest new cases, SCIM and directory tests 93/0; stack OS1/OS2 2/2, directory-sync 7/7; okta-scim in the default suites.
