@@ -1,6 +1,6 @@
 # Acceptance results
 
-Generated 2026-12-18T06:45:24.184Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
+Generated 2026-12-18T06:51:58.495Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
 
 | Run | Passed | Failed | Skipped |
 |---|---|---|---|
@@ -29,15 +29,15 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 
 ## directory-sync
 
-| Check | Pins (12.3.0) | Latest (12.4.0) |
-|---|---|---|
-| DS1 a directory made in the dashboard API, provisioned through WorkOS's SCIM URL with its token: linked, its users and groups on the API | passed | passed |
-| DS2 directories: listDirectories (organization, search, paging), getDirectory, the wire's field order and 404 | passed | passed |
-| DS3 directory users and groups: listDirectoryUsers/Groups and getDirectoryUser/Group with their filters, paging and 404s | passed | passed |
-| DS4 the deprecated methods the SDK still has: listUsers, getUser (with groups), listGroups, getGroup | passed | passed |
-| DS5 the IdP's changes: an update, a deactivation (hidden from the API, D-3), a member removed, a group renamed and deleted | passed | passed |
-| DS6 dsync.* webhooks: each verified by the SDK, the ones the writes call for, data keys as in WorkOS's OpenAPI document; the same events on the Events API | passed | passed |
-| DS7 deleteDirectory: dsync.deleted, the directory and its users gone from the API and from SCIM, the member kept | passed | passed |
+| Check | Pins (12.3.0) | Latest (12.4.0) | WorkOS emulator 0.20.0 |
+|---|---|---|---|
+| DS1 a directory made in the dashboard API, provisioned through WorkOS's SCIM URL with its token: linked, its users and groups on the API | passed | passed | passed |
+| DS2 directories: listDirectories (organization, search, paging), getDirectory, the wire's field order and 404 | passed | passed | FAILED: Expected values to be strictly deep-equal: + actual - expected    [     'directory_01MA3YQQK6M0TSG7AX26694CZG', -   'directory_01MA3YQQJF3XRKCHW08Y30TY04'   ] |
+| DS3 directory users and groups: listDirectoryUsers/Groups and getDirectoryUser/Group with their filters, paging and 404s | passed | passed | FAILED: Not Found |
+| DS4 the deprecated methods the SDK still has: listUsers, getUser (with groups), listGroups, getGroup | passed | passed | FAILED: Expected values to be strictly deep-equal: + actual - expected    [     'object', -   'id',     'directory_id',     'organization_id',     'idp_id', -   'email' |
+| DS5 the IdP's changes: an update, a deactivation (hidden from the API, D-3), a member removed, a group renamed and deleted | passed | passed | skipped: the emulator has no SCIM endpoint; its directories come only from its seed file |
+| DS6 dsync.* webhooks: each verified by the SDK, the ones the writes call for, data keys as in WorkOS's OpenAPI document; the same events on the Events API | passed | passed | FAILED: dsync event data against @workos/openapi-spec 0.164.0 + actual - expected  + [ +   'dsync.user.created: not in the schema groups; required but absent -', +   'd |
+| DS7 deleteDirectory: dsync.deleted, the directory and its users gone from the API and from SCIM, the member kept | passed | passed | FAILED: expected 404 entity_not_found, got 404 not_found "Not Found" |
 
 ## enterprise-idps
 
@@ -117,7 +117,7 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 | N-H disabled user: no tokens and the same answer for right and wrong passwords | passed | passed | skipped: disabling a user is not in the WorkOS API |
 | N-H Magic Auth code for one email used with another: refused | passed | passed | passed |
 | N-H password reset token reused, or used after 15 minutes: refused | passed | passed | passed |
-| N-H a member removed from the session's organization: naming it fails, otherwise the organization is dropped | passed | passed | FAILED: Expected values to be strictly equal: + actual - expected  + 'org_01M8VG5XKGS5GKZY908NP3EA05' - undefined |
+| N-H a member removed from the session's organization: naming it fails, otherwise the organization is dropped | passed | passed | FAILED: Expected values to be strictly equal: + actual - expected  + 'org_01MA3YQR9FA57KZ81PJQ6P6FRJ' - undefined |
 
 ## hosted
 

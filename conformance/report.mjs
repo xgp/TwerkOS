@@ -21,7 +21,8 @@ function cases(target) {
 const sets = [['twerkos', 'Regression pins: @workos-inc/node 12.3.0, authkit-nextjs 4.6.3'], ['twerkos-latest', 'Latest: @workos-inc/node 12.4.0, authkit-nextjs 4.6.3']];
 const runs = Object.fromEntries(sets.map(([t]) => [t, cases(t)]));
 const em = cases('emulator'), py = cases('python');
-const emBy = new Map(em.map((c) => [c.name, c]));
+const emBy = new Map(em.map((c) => [`${c.suite}\n${c.name}`, c]));
+const emSuites = new Set(em.map((c) => c.suite));
 const count = (l, s) => l.filter((c) => c.status === s).length;
 const cell = (x) => (x ? `${x.status}${x.reason ? `: ${x.reason}` : ''}`.replace(/\|/g, '\\|') : 'not run');
 let md = `# Acceptance results\n\nGenerated ${new Date().toISOString()} by \`conformance/report.mjs\` from the JUnit output of the last run of each set.\n\n| Run | Passed | Failed | Skipped |\n|---|---|---|---|\n`;
@@ -30,10 +31,11 @@ md += `| Python: workos 10.9.0 (\`evidence/python/\`) | ${count(py, 'passed')} |
 md += `\nSkipped checks are the Okta and Entra sign-ins that need the owner at the browser (\`OWNER_SIGNIN=1\`); their recorded runs are in \`evidence/twerkos/providers/\`.\n`;
 const names = (s) => [...new Set(sets.flatMap(([t]) => runs[t].filter((c) => c.suite === s).map((c) => c.name)))];
 for (const suite of [...new Set(sets.flatMap(([t]) => runs[t].map((c) => c.suite)))]) {
-  md += `\n## ${suite}\n\n| Check | Pins (12.3.0) | Latest (12.4.0) |${suite === 'headless' ? ' WorkOS emulator 0.20.0 |' : ''}\n|---|---|---|${suite === 'headless' ? '---|' : ''}\n`;
+  const withEm = emSuites.has(suite);
+  md += `\n## ${suite}\n\n| Check | Pins (12.3.0) | Latest (12.4.0) |${withEm ? ' WorkOS emulator 0.20.0 |' : ''}\n|---|---|---|${withEm ? '---|' : ''}\n`;
   for (const n of names(suite)) {
     const row = sets.map(([t]) => cell(runs[t].find((c) => c.suite === suite && c.name === n)));
-    md += `| ${n.replace(/\|/g, '\\|')} | ${row.join(' | ')} |${suite === 'headless' ? ` ${cell(emBy.get(n))} |` : ''}\n`;
+    md += `| ${n.replace(/\|/g, '\\|')} | ${row.join(' | ')} |${withEm ? ` ${cell(emBy.get(`${suite}\n${n}`))} |` : ''}\n`;
   }
 }
 if (py.length) { md += `\n## python (workos 10.9.0)\n\n| Check | Result |\n|---|---|\n`; for (const c of py) md += `| ${c.name} | ${cell(c)} |\n`; }

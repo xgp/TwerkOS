@@ -795,7 +795,9 @@ per D-5; `SupportViewerWritesTest` covers the new write routes.
   `tests/roles.test.mjs:216-217`, `python/test_python_sdk.py:182-187`.
 - `bin/poc emulator directory-sync`: the same suite against `@workos/emulate` 0.20.0 as a
   differential check of the REST and event layer only (it has no SCIM endpoint, its directory user
-  lacks `name`, `roles`, `emails` and `job_title`, and its data comes from a seed file).
+  lacks `name`, `roles`, `emails` and `job_title`, and its data comes from a seed file). Done in
+  P4.5 (D-103): the suite seeds the emulator with DS1's data and skips the SCIM steps. The emulator
+  fails five checks, each where it differs from WorkOS's captures.
 - Add `directory-sync` to `bin/poc test`'s default suites.
 
 ## 11. Phases

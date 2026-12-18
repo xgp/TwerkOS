@@ -2,14 +2,42 @@
 // the dashboard API, seeded the way an IdP does it (WorkOS's SCIM URL on the environment's hostname,
 // with the directory's bearer token), then every `directorySync` method, current and deprecated,
 // and the `dsync.*` webhooks.
+//
+// TARGET=emulator (`bin/poc emulator directory-sync`, plan §10.4) runs the same checks against
+// @workos/emulate as a differential check of the REST and event layer: the emulator has no SCIM
+// endpoint and no way to make a directory but its seed file, so the directory and its users come
+// from the seed (`emulatorSeed`), the SCIM steps are skipped, and the seeded events, which it does
+// not deliver, are read from its Events API. Its failures are where the emulator differs.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { stack } from '../lib/env.mjs';
+import { stack, TARGET, seedEmulator, closeEmulator } from '../lib/env.mjs';
 import { suite, fails, tag, kc } from '../lib/suite.mjs';
 import { receiver } from '../lib/hook-receiver.mjs';
 import { eventSchemas, SPEC_VERSION } from '../lib/event-schemas.mjs';
 
-const REALM_A = stack().envs['env-a'].realm;
+const emu = TARGET === 'emulator';
+const NO_SCIM = 'the emulator has no SCIM endpoint; its directories come only from its seed file';
+const T = tag();
+const EMAILS = ['a', 'b', 'c', 'd'].map((x) => `dsync-${x}-${T}@example.test`);
+/** What DS1 provisions through SCIM on TwerkOS, as the emulator's seed file: the same names, users, groups and members. */
+function emulatorSeed() {
+  const [ea, eb, ec, ed] = EMAILS;
+  const eng = `Engineering ${T}`, sales = `Sales ${T}`;
+  const user = (email, groups) => ({ email, first_name: 'Dee', last_name: 'Sync', idp_id: `ext-${email}`, groups });
+  return {
+    users: EMAILS.map((email) => ({ email })),
+    organizations: [{ name: `Dsync ${T}`, memberships: EMAILS.map((email) => ({ email })) }, { name: `Dsync two ${T}` }],
+    directories: [
+      { name: `Dsync ${T}`, organization: `Dsync ${T}`, type: 'okta scim v2.0', groups: [eng, sales], users: [user(ea, [eng]), user(eb, [eng, sales]), user(ec, []), user(ed, [])] },
+      // the seed file cannot make a `validating` directory (one with a token and no request yet)
+      { name: `Dsync two ${T}`, organization: `Dsync two ${T}`, state: 'unlinked' },
+    ],
+  };
+}
+if (emu) seedEmulator(emulatorSeed());
+after(closeEmulator);
+
+const REALM_A = emu ? undefined : stack().envs['env-a'].realm;
 const S = suite('directory-sync');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const UNKNOWN_DIR = 'directory_01AAAAAAAAAAAAAAAAAAAAAAAA';
@@ -63,16 +91,28 @@ after(async () => { if (rx) await rx.close(); });
 
 test('DS1 a directory made in the dashboard API, provisioned through WorkOS\'s SCIM URL with its token: linked, its users and groups on the API', async () => {
   const { w, env, wire, raw, save, note } = await S.setup('DS1');
-  const t = tag();
+  const t = T;
   rx = await receiver();
-  ctx.endpoint = await w.webhooks.createWebhookEndpoint({ endpointUrl: rx.url('/dsync'), events: DSYNC });
+  ctx.endpoint = await w.webhooks.createWebhookEndpoint({ endpointUrl: emu ? rx.localUrl('/dsync') : rx.url('/dsync'), events: DSYNC });
+  if (emu) {
+    const seeded = (await raw('GET', '/directories?limit=100')).body.data.find((x) => x.name === `Dsync ${t}`);
+    const d = { id: seeded.id, external_key: seeded.external_key };
+    const dir = await w.directorySync.getDirectory({ id: d.id });
+    assert.equal(dir.state, 'active', 'linked');
+    assert.equal((await raw('GET', `/directories/${d.id}`)).body.state, 'linked');
+    assert.equal(dir.type, 'okta scim v2.0');
+    Object.assign(ctx, { t, org: { id: seeded.organization_id }, d, emails: EMAILS, from: new Date(Date.now() - 120000).toISOString() });
+    note(`directory ${d.id} with ${EMAILS.length} users and 2 groups from the emulator's seed file (${NO_SCIM})`);
+    save();
+    return;
+  }
   const org = await w.organizations.createOrganization({ name: `Dsync ${t}` });
   const d = await newDirectory(org.id, `Dsync ${t}`, 'okta scim v2.0');
   assert.match(d.id, /^directory_[0-9A-Z]{26}$/);
   assert.equal((await w.directorySync.getDirectory({ id: d.id })).state, 'validating', 'a directory with a token and no request yet');
   // a wrong token is refused, as WorkOS refuses it
   assert.equal((await scim(env, wire, { ...d, token: 'se_wrong' }, 'GET', 'Users?count=1')).status, 401);
-  const emails = ['a', 'b', 'c', 'd'].map((x) => `dsync-${x}-${t}@example.test`);
+  const emails = EMAILS;
   const scimIds = {};
   for (const e of emails) {
     const r = await scim(env, wire, d, 'POST', 'Users', scimUser(e));
@@ -106,9 +146,10 @@ test('DS1 a directory made in the dashboard API, provisioned through WorkOS\'s S
 test('DS2 directories: listDirectories (organization, search, paging), getDirectory, the wire\'s field order and 404', async () => {
   const { w, raw, save } = await S.setup('DS2');
   const { t, org, d } = ctx;
-  // a second directory, for the paging
-  const org2 = await w.organizations.createOrganization({ name: `Dsync two ${t}` });
-  const d2 = await newDirectory(org2.id, `Dsync two ${t}`);
+  // a second directory, for the paging (on the emulator, the seed's)
+  let d2;
+  if (emu) d2 = (await raw('GET', '/directories?limit=100')).body.data.find((x) => x.name === `Dsync two ${t}`);
+  else d2 = await newDirectory((await w.organizations.createOrganization({ name: `Dsync two ${t}` })).id, `Dsync two ${t}`);
   ctx.d2 = d2;
   const byOrg = await w.directorySync.listDirectories({ organizationId: org.id });
   assert.deepEqual(ids(byOrg.data), [d.id]);
@@ -120,7 +161,8 @@ test('DS2 directories: listDirectories (organization, search, paging), getDirect
   const searched = await w.directorySync.listDirectories({ search: `dsync two ${t}` });
   assert.deepEqual(ids(searched.data), [d2.id]);
   assert.equal(searched.data[0].type, 'generic scim v2.0', 'the default type');
-  assert.equal(searched.data[0].state, 'validating');
+  // the emulator's seeded `unlinked`, which the SDK shows as `inactive`
+  assert.equal(searched.data[0].state, emu ? 'inactive' : 'validating');
   const both = await w.directorySync.listDirectories({ search: t });
   assert.deepEqual(ids(both.data), [d2.id, d.id], 'newest first');
   assert.deepEqual(ids(await (await w.directorySync.listDirectories({ search: t })).autoPagination()), [d2.id, d.id]);
@@ -134,10 +176,12 @@ test('DS2 directories: listDirectories (organization, search, paging), getDirect
   assert.deepEqual(Object.keys((await raw('GET', `/directories/${d.id}`)).body), DIRECTORY_KEYS);
   const nf = await fails(() => w.directorySync.getDirectory({ id: UNKNOWN_DIR }), 404, 'entity_not_found');
   assert.equal(nf.rawData?.message ?? nf.message, `Directory not found: '${UNKNOWN_DIR}'.`);
-  // the other environment sees none of it
-  const b = await S.setup('DS2-env-b', 'env-b');
-  assert.deepEqual((await b.w.directorySync.listDirectories({ organizationId: org.id })).data, []);
-  await fails(() => b.w.directorySync.getDirectory({ id: d.id }), 404, 'entity_not_found');
+  // the other environment sees none of it (the emulator is one environment)
+  if (!emu) {
+    const b = await S.setup('DS2-env-b', 'env-b');
+    assert.deepEqual((await b.w.directorySync.listDirectories({ organizationId: org.id })).data, []);
+    await fails(() => b.w.directorySync.getDirectory({ id: d.id }), 404, 'entity_not_found');
+  }
   save();
 });
 
@@ -171,7 +215,8 @@ test('DS3 directory users and groups: listDirectoryUsers/Groups and getDirectory
   const [sales, eng] = groups;
   ctx.groups = { sales, eng };
   assert.match(eng.id, /^directory_group_[0-9A-Z]{26}$/);
-  assert.equal(eng.idpId, `eng-${t}`);
+  // the emulator's seed file cannot set a group's idp_id
+  if (!emu) assert.equal(eng.idpId, `eng-${t}`);
   assert.equal(eng.directoryId, d.id);
   assert.equal(eng.organizationId, ctx.org.id);
   assert.deepEqual(await ds.getDirectoryGroup({ directoryId: d.id, groupId: eng.id }), eng);
@@ -197,8 +242,14 @@ test('DS3 directory users and groups: listDirectoryUsers/Groups and getDirectory
 
 test('DS4 the deprecated methods the SDK still has: listUsers, getUser (with groups), listGroups, getGroup', async () => {
   const { w, raw, save } = await S.setup('DS4');
-  const { d, users: by, groups: { sales, eng }, emails: [ea, eb] } = ctx;
   const ds = w.directorySync;
+  if (!ctx.users || !ctx.groups) {
+    // DS3 stopped before it read them (on the emulator, at the current routes it lacks): read them here
+    ctx.users = Object.fromEntries((await ds.listUsers({ directory: ctx.d.id, limit: 100 })).data.map((u) => [u.email, u]));
+    const gs = (await ds.listGroups({ directory: ctx.d.id, limit: 100 })).data;
+    ctx.groups = { sales: gs.find((g) => g.name === `Sales ${ctx.t}`), eng: gs.find((g) => g.name === `Engineering ${ctx.t}`) };
+  }
+  const { d, users: by, groups: { sales, eng }, emails: [ea, eb] } = ctx;
   const listed = await (await ds.listUsers({ directory: d.id })).autoPagination();
   assert.deepEqual(ids(listed), ids(Object.values(by)));
   const ub = await ds.getUser({ id: by[eb].id });
@@ -221,7 +272,7 @@ test('DS4 the deprecated methods the SDK still has: listUsers, getUser (with gro
   save();
 });
 
-test('DS5 the IdP\'s changes: an update, a deactivation (hidden from the API, D-3), a member removed, a group renamed and deleted', async () => {
+test('DS5 the IdP\'s changes: an update, a deactivation (hidden from the API, D-3), a member removed, a group renamed and deleted', { skip: emu && NO_SCIM }, async () => {
   const { w, env, wire, save } = await S.setup('DS5');
   const { t, d, scimIds, users: by, groups: { sales }, emails: [ea, eb, ec], g1scim } = ctx;
   const ds = w.directorySync;
@@ -250,15 +301,24 @@ test('DS5 the IdP\'s changes: an update, a deactivation (hidden from the API, D-
 test('DS6 dsync.* webhooks: each verified by the SDK, the ones the writes call for, data keys as in WorkOS\'s OpenAPI document; the same events on the Events API', async () => {
   const { w, raw, save, note } = await S.setup('DS6');
   const { d, users: by, groups: { eng, sales } } = ctx;
-  const expected = { 'dsync.activated': 1, 'dsync.user.created': 4, 'dsync.group.created': 2, 'dsync.group.user_added': 3, 'dsync.user.updated': 1, 'dsync.user.deleted': 1,
-    'dsync.group.user_removed': 1, 'dsync.group.updated': 1, 'dsync.group.deleted': 1 };
+  // on the emulator, the seed's events alone (DS5 did not run)
+  const expected = emu ? { 'dsync.activated': 1, 'dsync.user.created': 4, 'dsync.group.created': 2, 'dsync.group.user_added': 3 }
+    : { 'dsync.activated': 1, 'dsync.user.created': 4, 'dsync.group.created': 2, 'dsync.group.user_added': 3, 'dsync.user.updated': 1, 'dsync.user.deleted': 1,
+      'dsync.group.user_removed': 1, 'dsync.group.updated': 1, 'dsync.group.deleted': 1 };
   const total = Object.values(expected).reduce((a, b) => a + b, 0);
   const mine = (body) => body.includes(d.id);
-  await rx.wait(total, (x) => mine(x.body), 30000);
-  await sleep(2000);
-  const deliveries = rx.got.filter((x) => mine(x.body));
-  const events = [];
-  for (const x of deliveries) events.push(await w.webhooks.constructEvent({ payload: JSON.parse(x.body), sigHeader: x.headers['workos-signature'], secret: ctx.endpoint.secret }));
+  let payloads, events;
+  if (emu) {
+    // the emulator logs its seeded events but never delivers them: read them from its Events API
+    payloads = (await raw('GET', `/events?events=${DSYNC.join(',')}&limit=100`)).body.data.filter((e) => mine(JSON.stringify(e.data)));
+    events = (await w.events.listEvents({ events: DSYNC, limit: 100 })).data.filter((e) => mine(JSON.stringify(e.data)));
+  } else {
+    await rx.wait(total, (x) => mine(x.body), 30000);
+    await sleep(2000);
+    payloads = rx.got.filter((x) => mine(x.body)).map((x) => JSON.parse(x.body));
+    events = [];
+    for (const x of rx.got.filter((y) => mine(y.body))) events.push(await w.webhooks.constructEvent({ payload: JSON.parse(x.body), sigHeader: x.headers['workos-signature'], secret: ctx.endpoint.secret }));
+  }
   const counts = {};
   for (const e of events) counts[e.event] = (counts[e.event] ?? 0) + 1;
   assert.deepEqual(counts, expected, 'one delivery per change');
@@ -271,20 +331,21 @@ test('DS6 dsync.* webhooks: each verified by the SDK, the ones the writes call f
   // what the SDK made of them
   const created = events.filter((e) => e.event === 'dsync.user.created').map((e) => e.data);
   assert.deepEqual(sorted(created.map((u) => u.id)), sorted(ids(Object.values(by))));
-  const updated = events.find((e) => e.event === 'dsync.user.updated');
-  assert.equal(updated.data.firstName, 'Ada');
-  const removed = events.find((e) => e.event === 'dsync.group.user_removed');
-  assert.equal(removed.data.directoryId, d.id);
-  assert.equal(removed.data.group.id, eng.id);
-  assert.equal(removed.data.user.id, by[ctx.emails[1]].id);
-  assert.equal(events.find((e) => e.event === 'dsync.group.deleted').data.id, sales.id);
   assert.equal(events.find((e) => e.event === 'dsync.activated').data.id, d.id);
-  // the raw deliveries against the schemas of @workos/openapi-spec
+  if (!emu) {
+    const updated = events.find((e) => e.event === 'dsync.user.updated');
+    assert.equal(updated.data.firstName, 'Ada');
+    const removed = events.find((e) => e.event === 'dsync.group.user_removed');
+    assert.equal(removed.data.directoryId, d.id);
+    assert.equal(removed.data.group.id, eng.id);
+    assert.equal(removed.data.user.id, by[ctx.emails[1]].id);
+    assert.equal(events.find((e) => e.event === 'dsync.group.deleted').data.id, sales.id);
+  }
+  // the raw payloads against the schemas of @workos/openapi-spec
   const schemas = eventSchemas();
   const differences = [], compared = new Set();
-  for (const x of deliveries) {
-    const e = JSON.parse(x.body);
-    assert.deepEqual(Object.keys(e), ['object', 'id', 'event', 'data', 'created_at', 'context']);
+  for (const e of payloads) {
+    if (!emu) assert.deepEqual(Object.keys(e), ['object', 'id', 'event', 'data', 'created_at', 'context']);
     const schema = schemas[e.event];
     if (!schema) continue;
     const k = Object.keys(e.data);
@@ -295,9 +356,11 @@ test('DS6 dsync.* webhooks: each verified by the SDK, the ones the writes call f
   }
   assert.deepEqual(differences, [], `dsync event data against @workos/openapi-spec ${SPEC_VERSION}`);
   note(`dsync event types whose data keys match their schema in @workos/openapi-spec ${SPEC_VERSION}: ${[...compared].join(', ')}`);
-  // token events are on the Events API only, never delivered
-  const tokens = await raw('GET', `/events?events=dsync.token.created&range_start=${ctx.from}&limit=100`);
-  assert.ok(tokens.body.data.some((e) => JSON.stringify(e.data).includes(d.id)), 'dsync.token.created on the Events API');
+  // token events are on the Events API only, never delivered (the emulator's seeded directory has no token)
+  if (!emu) {
+    const tokens = await raw('GET', `/events?events=dsync.token.created&range_start=${ctx.from}&limit=100`);
+    assert.ok(tokens.body.data.some((e) => JSON.stringify(e.data).includes(d.id)), 'dsync.token.created on the Events API');
+  }
   save();
 });
 
@@ -308,19 +371,19 @@ test('DS7 deleteDirectory: dsync.deleted, the directory and its users gone from 
   await ds.deleteDirectory({ id: d.id });
   await fails(() => ds.getDirectory({ id: d.id }), 404, 'entity_not_found');
   assert.deepEqual((await ds.listDirectories({ organizationId: org.id })).data, []);
-  await fails(() => ds.listDirectoryUsers({ directoryId: d.id }), 404, 'entity_not_found');
-  await fails(() => ds.getUser({ id: by[ctx.emails[0]].id }), 404, 'entity_not_found');
-  assert.equal((await scim(env, wire, d, 'GET', 'Users?count=1')).status, 404);
   const [hook] = await rx.wait(1, (x) => x.body.includes('"dsync.deleted"') && x.body.includes(d.id));
   assert.ok(hook, 'dsync.deleted delivered');
   const e = await w.webhooks.constructEvent({ payload: JSON.parse(hook.body), sigHeader: hook.headers['workos-signature'], secret: ctx.endpoint.secret });
   assert.equal(e.data.id, d.id);
   assert.equal(e.data.state, 'deleting');
-  // the organization keeps its members, no longer directory-managed (the one the IdP deactivated stays inactive)
+  // the organization keeps its members, no longer directory-managed (the one the IdP deactivated in DS5 stays inactive)
   const members = (await raw('GET', `/user_management/organization_memberships?organization_id=${org.id}&statuses=active&statuses=inactive&limit=100`)).body.data;
   assert.equal(members.length, 4);
   assert.deepEqual(members.map((m) => m.directory_managed), [false, false, false, false]);
-  assert.deepEqual(members.map((m) => m.status).sort(), ['active', 'active', 'active', 'inactive']);
+  assert.deepEqual(members.map((m) => m.status).sort(), emu ? ['active', 'active', 'active', 'active'] : ['active', 'active', 'active', 'inactive']);
+  await fails(() => ds.listDirectoryUsers({ directoryId: d.id }), 404, 'entity_not_found');
+  await fails(() => ds.getUser({ id: by[ctx.emails[0]].id }), 404, 'entity_not_found');
+  if (!emu) assert.equal((await scim(env, wire, d, 'GET', 'Users?count=1')).status, 404);
   await ds.deleteDirectory({ id: d2.id });
   await w.webhooks.deleteWebhookEndpoint({ id: ctx.endpoint.id });
   save();

@@ -21,6 +21,11 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P4.5 (D-103): `bin/poc emulator` now defaults to `headless directory-sync`. Without approval,
+  the emulator runs as `node --env-file=../local/conformance-emulator.env --test …` from
+  `conformance/` (the git-ignored file holds only `TARGET=emulator`). Its directory-sync failures are
+  expected (D-103 lists them). P4.6's `progress.md` entry should add them to the "Emulator
+  comparison" section, which mentions only headless.
 - P4.4b (run by the owner's session on 18 Dec, 9/0): Python needed approval again in two runs (`bin/poc python`, the venv's
   `python -m pytest` by any path); do not retry it, and do not start Python through `node`. The
   three `test_k3_directory_sync_*` cases were checked by replaying their requests in Node (a
@@ -373,8 +378,8 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `bin/poc python` 6/6.
 - [x] **P4.4** Acceptance: `conformance/tests/directory-sync.test.mjs` (Node 12.3.0 and 12.4.0),
   the Python SDK cases, `bin/poc test directory-sync` and `bin/poc python` green against the stack.
-  Split in two: the Node suite, then the Python cases and the full evidence. `[owner]` because
-  P4.4b and P4.4d wait for the owner's runs; a, c done.
+  Split into four: the Node suite, the Python cases, the full Node evidence, and the latest set's
+  app-driven suites. All four done (b and d by the owner's runs).
   - [x] **P4.4a** `conformance/tests/directory-sync.test.mjs`: seed through WorkOS's SCIM URL on
     the stack (directory and token from the dashboard API), every `directorySync` method current
     and deprecated, filters, paging, 404s, `dsync.*` webhooks verified by the SDK and their data
@@ -415,7 +420,14 @@ Short facts a later run needs and the code does not say (newest first). Move any
     goes to the owner (`needs-owner.md` §19). The apps still run on pins; nothing was restarted.
     — Done by the owner's session on 18 Dec: `SDK_SET=latest bin/poc apps`, the seven suites green
     (exit 0, no failures), `bin/poc apps` back to pins; `RESULTS.md` 134/0/2 on both sets.
-- [ ] **P4.5** `bin/poc emulator directory-sync` as a differential check (§10.4).
+- [x] **P4.5** `bin/poc emulator directory-sync` as a differential check (§10.4).
+  — COMMIT: D-103 (the suite seeds the emulator with DS1's data, skips the SCIM steps, reads the
+  seed's events from the Events API); emulator 1 passed, 5 failed, 1 skipped, each failure where the
+  emulator differs from WorkOS's captures (relative cursors, no `/directories/{id}/users|groups`,
+  user fields, `groups` in `dsync.user.created`); the stack 7/7 on 12.3.0 and 7/7 on 12.4.0 after
+  the change; headless on the emulator unchanged (11/7/4); `RESULTS.md` has the emulator column for
+  directory-sync. Run as `node --env-file=../local/conformance-emulator.env --test …`, as `bin/poc
+  emulator` does.
 - [ ] **P4.6** Phase 4 gate: full extension suite and `bin/poc test`; `progress.md` entry.
 
 ## Phase 5: admin UI and Admin Portal (§11 Phase 5)
@@ -461,6 +473,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P4.5 COMMIT: directory-sync against the seeded emulator (D-103); emulator 1/5/1, each failure an emulator difference from WorkOS's captures; stack 7/7 on both SDK sets.
 - 2026-12-18 P4.4d d27fb61: `SDK_SET=latest bin/poc apps` needed approval; [owner] (needs-owner §19); next P4.5.
 
 - 2026-12-18 P4.4c 59d2a8c: env-c failure was stale app keys (bin/poc apps fixed it); pins 15 suites 134/0/2, latest 8 app-free suites 85/0/2; RESULTS.md regenerated; P4.4d added for the latest set's app-driven suites.

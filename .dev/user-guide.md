@@ -308,7 +308,7 @@ bin/poc test headless hosted      # selected suites
 SDK_SET=latest bin/poc apps       # the same apps on the latest SDK set (node 12.4.0), in local/latest/
 SDK_SET=latest bin/poc test       # all suites on the latest set; writes conformance/evidence/twerkos-latest/
 bin/poc python                    # the Python suite (workos 10.9.0) against env-c; writes conformance/evidence/python/
-bin/poc emulator                  # the target-agnostic suite against @workos/emulate, for comparison
+bin/poc emulator                  # headless and directory-sync (seeded, no SCIM) against @workos/emulate, for comparison
 ```
 
 Suites:

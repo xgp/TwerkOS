@@ -2074,3 +2074,40 @@ directory through its SCIM endpoint, read every route, deactivated one user and 
   every other route, and TwerkOS answers the same.
 - Not probed: an unknown `group` on `/directory_users` alone (TwerkOS: empty list), and the group
   lists' `limit` validation (TwerkOS: as the user lists').
+
+## D-103 The emulator as a differential check of Directory Sync: where it differs, WorkOS's captures decide
+
+Directory Sync P4.5 (plan §10.4). `bin/poc emulator` now runs `directory-sync` as well as
+`headless`. The `@workos/emulate` 0.20.0 emulator has no SCIM endpoint and no route that makes a
+directory, so with `TARGET=emulator` the suite seeds it (`seedEmulator` in `conformance/lib/env.mjs`)
+with what DS1 provisions through SCIM on TwerkOS: the same organization, directory, four users, two
+groups and three group memberships. DS5 (the IdP's changes) is skipped. DS6 reads the seed's events
+from the Events API, because the emulator logs them but does not deliver them. The checks that need a
+second environment, a token or a group `idp_id` (which the seed file cannot set) run only on TwerkOS.
+Every other assertion is the same on both targets. The second directory is seeded `unlinked` (the
+SDK's `inactive`), because the seed file cannot make a `validating` one.
+
+Result: DS1 passes, DS5 is skipped, and DS2, DS3, DS4, DS6 and DS7 fail on the emulator. Each fails
+where the emulator differs from WorkOS's captured behaviour, and TwerkOS follows WorkOS there. A probe
+of the seeded emulator (every route, the Events API, the delete) found the differences below. None of
+them calls for a change in TwerkOS:
+
+- **Cursors** are relative (the first page of `limit=1` sets `after`, not `before`). WorkOS's cursors
+  are absolute on directories, users and groups (D-101, D-102). DS2 fails here.
+- **No `/directories/{id}/users|groups[/{id}]` routes** (404 `not_found`). WorkOS serves them, and the
+  Node SDK's `listDirectoryUsers`/`getDirectoryUser` and the Python SDK call them (D-102). DS3 and
+  DS7 fail here.
+- **Directory users** lack `name`, `job_title`, `emails` and `roles` and list their keys in another
+  order (`id` near the end). They carry `groups` on every route and in `dsync.user.created`, and fill
+  `raw_attributes`. WorkOS's users have the keys of §6 in WorkOS's order, `raw_attributes` `{}`, and
+  `groups` only on the deprecated routes (`captures/dsync/workos-generic-scim.json`, D-102). DS4 and
+  DS6 fail here.
+- **Validation and errors**: `/directory_users` with no filter answers 200, and `limit=101` is
+  accepted. WorkOS answers 422 to both on user lists. An unknown `/directory_groups/{id}` answers
+  `entity_not_found` with a body, where WorkOS answers the bare `{"message":"Not Found"}` (D-102).
+- **Directories** carry `domain` and no `listMetadata` duplicate. WorkOS's directories have no
+  `domain` key, and its list carries both spellings of the list metadata (D-101).
+- **The same on both**: 404 `Directory not found: '<id>'.`; `dsync.activated` with `state` `active`
+  and `domains`, as WorkOS sends it; `DELETE /directories/{id}` answering 202 `Accepted` and
+  delivering `dsync.deleted` in state `deleting`; the memberships kept, no longer
+  `directory_managed`.

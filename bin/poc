@@ -6,7 +6,7 @@
 #   bin/poc apps      start example app (env-a :3000, env-b :3001) and switch harness (env-a :3002) in the background
 #   bin/poc test [suite...]   run acceptance suites against this stack (default: all). SDK_SET=latest for the latest SDK set (apps too)
 #   bin/poc python    run the Python SDK suite against env-c
-#   bin/poc emulator [suite...]   run the target-agnostic suites against @workos/emulate
+#   bin/poc emulator [suite...]   run headless and directory-sync (default) against @workos/emulate
 #   bin/poc down      stop apps and the stack (keeps volumes)
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -97,10 +97,11 @@ case "$cmd" in
     ;;
   emulator)
     cd "$ROOT/conformance"
-    suites=${*:-"headless"}
+    # directory-sync: the emulator's directory comes from the suite's seed, its SCIM steps are skipped (plan §10.4)
+    suites=${*:-"headless directory-sync"}
     mkdir -p "$ROOT/conformance/evidence/emulator"
     for s in $suites; do TARGET=emulator node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$ROOT/conformance/evidence/emulator/$s.junit.xml" "tests/$s.test.mjs" || true; done
-    relpaths "$out"; relpaths "$ROOT/conformance/evidence/emulator"
+    relpaths "$ROOT/conformance/evidence/emulator"
     node "$ROOT/conformance/report.mjs"
     ;;
   down)

@@ -29,11 +29,13 @@ export function stack() {
   return s;
 }
 
-let emulator;
+let emulator, emulatorSeed;
+/** Data the emulator starts with (its only way to get a directory); set before the suite's first environment(). */
+export function seedEmulator(seed) { emulatorSeed = seed; }
 export async function emulatorInstance() {
   if (!emulator) {
     const { createEmulator } = await import('@workos/emulate');
-    emulator = await createEmulator({ port: 0 });
+    emulator = await createEmulator({ port: 0, ...(emulatorSeed ? { seed: emulatorSeed } : {}) });
   }
   return emulator;
 }

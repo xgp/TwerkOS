@@ -142,7 +142,7 @@ bin/poc apps        # example app :3000 (env-a), :3001 (env-b), :3004 (env-c); s
 bin/poc test        # all suites on the regression pins; writes conformance/evidence/twerkos/
 SDK_SET=latest bin/poc apps && SDK_SET=latest bin/poc test   # the same on the latest SDK set; writes conformance/evidence/twerkos-latest/
 bin/poc python      # the Python SDK suite against env-c; writes conformance/evidence/python/
-bin/poc emulator    # the target-agnostic suites against @workos/emulate, for comparison
+bin/poc emulator    # headless and directory-sync against @workos/emulate, for comparison
 bin/poc down
 ```
 
