@@ -22,7 +22,8 @@ import org.keycloak.models.KeycloakSession;
 /**
  * A client of the WorkOS API that can only read (plan §4): every method issues a {@code GET},
  * except {@link #authenticatePassword}, the password fallback's check, which changes no WorkOS
- * data. Pages with WorkOS's {@code after} cursor and {@code limit=100}, honours {@code Retry-After}
+ * data; {@link #scimTokenStatus} reads a directory's SCIM endpoint with the IdP's token instead of
+ * the key. Pages with WorkOS's {@code after} cursor and {@code limit=100}, honours {@code Retry-After}
  * on 429 and backs off on 5xx, times out after 10 s, and keeps to a per-environment request rate.
  * The key is sent only in the {@code Authorization} header and never logged.
  */
@@ -161,6 +162,28 @@ public final class WorkOSClient {
     } catch (IOException e) {
       log.debugf("WorkOS password check failed: %s", e.getClass().getSimpleName());
       return null;
+    }
+  }
+
+  /**
+   * The directory token check (plan §7.3, D-4): {@code GET {scimUrl}/Users?count=1} with the IdP's
+   * bearer token, which reads and changes nothing on WorkOS (Phase 0.3). Returns WorkOS's status, or
+   * 0 on a network error or timeout. 5 s timeout, no retry; the token goes only in the header and is
+   * never logged.
+   */
+  public static int scimTokenStatus(KeycloakSession session, String scimUrl, String token) {
+    HttpGet get = new HttpGet(scimUrl.replaceAll("/+$", "") + "/Users?count=1");
+    get.setConfig(AUTH_REQUEST);
+    get.setHeader("Authorization", "Bearer " + token);
+    get.setHeader("Accept", "application/scim+json");
+    get.setHeader("User-Agent", "TwerkOS-Migration/1.0");
+    try (CloseableHttpResponse res =
+        session.getProvider(HttpClientProvider.class).getHttpClient().execute(get)) {
+      if (res.getEntity() != null) EntityUtils.consume(res.getEntity());
+      return res.getStatusLine().getStatusCode();
+    } catch (IOException e) {
+      log.debugf("WorkOS SCIM token check failed: %s", e.getClass().getSimpleName());
+      return 0;
     }
   }
 

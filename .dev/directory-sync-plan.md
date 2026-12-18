@@ -452,7 +452,7 @@ the same component, which Phase Two's update keeps (§4.2):
 | `workos.directory.created_at`, `workos.directory.updated_at`, `workos.directory.last_request_at` | ISO 8601; `last_request_at` written at most every five minutes (D-87) |
 | `workos.directory.token` (multivalued, at most 2) | `{id, hash, suffix, created_at, source}` as JSON: `id` `directory_token_…`, `hash` Argon2id PHC (Phase Two's encoder), `suffix` last 3 characters as WorkOS's `token_suffix`, `source` `generated`, `entered` or `workos` (§7.3). A generated token is `se_` and 25 base62 characters, as WorkOS's (D-89) |
 | `workos.directory.custom_attributes` | Per-directory mapping overrides (JSON) |
-| `workos.directory.workos_scim_url`, `workos.directory.workos_check_until` | Migrated directories only: WorkOS's SCIM URL for the token check, and when the check stops (D-4) |
+| `workos.directory.workos_scim_url` | Migrated directories only: WorkOS's SCIM URL for the token check (D-4). The check stops with the migration's password fallback, read from the migration row, so no `workos_check_until` key (D-119) |
 
 Phase Two's keys are set by TwerkOS when it creates a directory: `ENABLED=true`,
 `SCIM_AUTHENTICATION_MODE=EXTERNAL`, `SCIM_EMAIL_AS_USERNAME=true` (WorkOS users are keyed by
@@ -641,7 +641,12 @@ Remove `directories`, `directory_users` and `directory_groups` from `not-impleme
    goes on; otherwise 401. Failures are cached by token hash for 5 minutes and rate-limited per
    directory. The token is never logged. This is the same pattern as the WorkOS password fallback
    (`FallbackTest`), and it writes nothing to WorkOS. Phase 0.3 confirmed it on WorkOS: 200 with a
-   valid token, 401 otherwise, and a `GET` does not change the directory's state.
+   valid token, 401 otherwise, and a `GET` does not change the directory's state. Built in P7.3a
+   (D-119, `core/migration/ScimTokenCheck`): the window is the password fallback's
+   (`Migration.fallbackOpen`); WorkOS unreachable, a 429 or 5xx, or the directory's checks over 10
+   a minute answer 503 and are not cached; a token just accepted is kept as accepted for 5 minutes
+   so concurrent requests do not store it twice; a directory that already has two tokens learns no
+   third.
 
 **Mapping the SCIM ids.** While TwerkOS holds the token in clear (the moment it is entered or
 checked), it reads WorkOS's SCIM endpoint with it, read-only:

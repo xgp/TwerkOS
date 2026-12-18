@@ -11,6 +11,7 @@ import fi.metatavu.keycloak.scim.server.organization.OrganizationScimContext;
 import fi.metatavu.keycloak.scim.server.organization.OrganizationScimServer;
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.Directories;
+import io.phasetwo.keycloak.workos.core.migration.ScimTokenCheck;
 import io.phasetwo.service.model.OrganizationModel;
 import io.phasetwo.service.model.OrganizationProvider;
 import io.phasetwo.service.scim.ComponentScimConfig;
@@ -18,6 +19,7 @@ import io.phasetwo.service.scim.PhasetwoOrganizationScimContext;
 import io.phasetwo.service.scim.spi.ScimConfigurationProvider;
 import jakarta.ws.rs.InternalServerErrorException;
 import jakarta.ws.rs.NotAuthorizedException;
+import jakarta.ws.rs.ServiceUnavailableException;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
 import java.net.URI;
@@ -65,7 +67,9 @@ public class TwerkOSScimServer extends OrganizationScimServer {
       // directory made in TwerkOS has none: with TwerkOS tokens the context is built here, and
       // without any credential it answers 401, as WorkOS does (D-88)
       Directories dirs = new Directories(new Ctx(session));
-      if (dirs.hasTokens(orgId)) ctx = context(session, orgId);
+      // a migrated directory in its window may learn its token from WorkOS (plan §7.3, D-119)
+      if (dirs.hasTokens(orgId) || new ScimTokenCheck(new Ctx(session)).applies(orgId))
+        ctx = context(session, orgId);
       else if (dirs.withoutCredential(orgId))
         throw unauthorized(
             session, new NotAuthorizedException("This directory has no token yet", "Bearer"));
@@ -127,10 +131,19 @@ public class TwerkOSScimServer extends OrganizationScimServer {
     String orgId = ctx.getOrganizationId();
     String auth =
         session.getContext().getRequestHeaders().getHeaderString(HttpHeaders.AUTHORIZATION);
-    boolean token =
-        auth != null
-            && auth.regionMatches(true, 0, BEARER, 0, BEARER.length())
-            && dirs.tokenMatches(orgId, auth.substring(BEARER.length()).trim());
+    String bearer =
+        auth != null && auth.regionMatches(true, 0, BEARER, 0, BEARER.length())
+            ? auth.substring(BEARER.length()).trim()
+            : null;
+    boolean token = bearer != null && dirs.tokenMatches(orgId, bearer);
+    if (!token && bearer != null) {
+      // a migrated directory: the IdP's WorkOS token, checked against WorkOS (plan §7.3, D-119)
+      ScimTokenCheck.Result r =
+          new ScimTokenCheck(new Ctx(session, ctx.getRealm())).check(orgId, bearer);
+      if (r == ScimTokenCheck.Result.ACCEPTED) token = true;
+      else if (r == ScimTokenCheck.Result.UNAVAILABLE && !dirs.hasPhaseTwoCredential(orgId))
+        throw unavailable(session);
+    }
     if (!token) {
       if (!dirs.hasPhaseTwoCredential(orgId))
         throw unauthorized(session, new NotAuthorizedException("Invalid bearer token", "Bearer"));
@@ -158,6 +171,23 @@ public class TwerkOSScimServer extends OrganizationScimServer {
     return new NotAuthorizedException(
         Response.status(401)
             .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+            .type(WorkOSScimResource.SCIM)
+            .entity(body)
+            .build());
+  }
+
+  /**
+   * WorkOS could not check a migrated directory's token (plan §7.3): 503, so the IdP retries later
+   * rather than taking the token for a wrong one. SCIM's error body on either URL.
+   */
+  static ServiceUnavailableException unavailable(KeycloakSession session) {
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("schemas", List.of("urn:ietf:params:scim:api:messages:2.0:Error"));
+    body.put("detail", "The token could not be checked; try again later");
+    body.put("status", "503");
+    return new ServiceUnavailableException(
+        Response.status(503)
+            .header(HttpHeaders.RETRY_AFTER, "60")
             .type(WorkOSScimResource.SCIM)
             .entity(body)
             .build());

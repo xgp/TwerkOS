@@ -92,7 +92,10 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `Migration` (state machine, source, settings), `WorkOSClient` (GET only, plus the fallback's
   password check), `Importer` (steps, one transaction per object, cursors), `EventSync` (Events API,
   dedupe, the overlapping rescan; Directory Sync's `dsync.*` family through the import entry
-  points, ignored for a directory once `Directories.verified`, D-118), `MigrationJobs` (the timer and the row lock), `PasswordHashes`,
+  points, ignored for a directory once `Directories.verified`, D-118), `ScimTokenCheck` (a migrated
+  directory's unknown bearer token checked once against its WorkOS SCIM URL while the password
+  fallback's window is open, `Migration.fallbackOpen`; stored with `source: workos`; refusals
+  cached, checks rate-limited per directory, 503 when WorkOS cannot answer, D-119), `MigrationJobs` (the timer and the row lock), `PasswordHashes`,
   `PasswordImport`, `ConnectionFile`, `ConnectionImport`, `SpKeys`, `SsoTracker`, `AppInventory`,
   `Cutover`. Services gain import entry points (`Users.importUser`, `Orgs.importOrg`,
   `Members.importMembership`, `Roles.importEnvRole`/`importOrgRole`/`importPermission`,
@@ -123,7 +126,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   organization ID or a directory's `external_key`, and builds the context on the URL the request
   came in on, or 401 for a directory with no credential yet, D-88; checks TwerkOS's directory tokens
   before Phase Two's credential and builds Phase Two's context itself for a directory with tokens
-  only, D-89; a refused credential on WorkOS's URL answers WorkOS's SCIM 401 body, D-114; records each authenticated request and successful write on the directory through
+  only, D-89; a migrated directory's unknown token checked against WorkOS (`ScimTokenCheck`,
+  D-119); a refused credential on WorkOS's URL answers WorkOS's SCIM 401 body, D-114; records each authenticated request and successful write on the directory through
   `core/Directories`; the metadata endpoints still Phase Two's), `ScimGroups` (the six group
   methods from TwerkOS's directory groups, not Phase Two's organization roles: D-1; WorkOS's rules
   from a live probe, PATCH through `ScimPatch` on `RAW` plus `members`, D-98; its `dsync.group.*`
@@ -228,11 +232,14 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `FoundationsTest`, `ImportTest` (also Directory Sync's directories, users and groups with WorkOS's
   ids, D-117), `SyncTest` (also `dsync.*` events: directories, directory users and groups
   followed, a user WorkOS made again, deletions, and nothing followed once the directory is
-  verified, D-118), `FallbackTest`, `SamlLegacyAcsTest`,
+  verified, D-118), `FallbackTest`, `ScimTokenCheckTest` (a migrated directory's WorkOS token
+  checked once and stored, refusals cached, 503 while WorkOS fails, the rate limit, the window
+  closed by the cutover, a directory made in TwerkOS never asking WorkOS; D-119), `SamlLegacyAcsTest`,
   `TrackerCutoverTest`, on `support/WorkOSStub` (a WorkOS API stand-in following the live behaviour of
   D-70; each API key is its own WorkOS environment; Directory Sync's directories, directory users
   and groups, current and deprecated routes, with their `dsync.*` events for adds, updates,
-  member changes and deletes) and `support/SamlIdp`
+  member changes and deletes; each directory's SCIM URL `/scim/v2.0/{external_key}` with its own
+  bearer token, `Env.scimToken`) and `support/SamlIdp`
   (signed SAML responses).
   `AbstractTestBase` starts the stub before the container and passes it as the server's
   `migration-base-url`; it also loads the jars of `target/test-providers` (keycloak-bcrypt, fetched by

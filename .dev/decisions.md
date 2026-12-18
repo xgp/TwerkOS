@@ -2698,3 +2698,42 @@ read of WorkOS's Events API with all 40 names answered 200 with `dsync.*` events
 - The stub gained `updateDirectoryUser`, `deleteDirectoryUser` (memberships dropped without
   removals, D-100), `removeGroupMember`, `deleteDirectoryGroup` and `deleteDirectory`
   (`dsync.deleted` with `state: deleting`, as `Dsync.deleted` sends).
+
+## D-119 A migrated directory's token checked against WorkOS: the fallback's window, 503 when WorkOS cannot answer
+
+P7.3a (Directory Sync plan §7.3, method 3; D-4). An imported directory gets
+`workos.directory.workos_scim_url`, `{WorkOS API base}/scim/v2.0/{external_key}` (Phase 0.1: the
+generic test directory's SCIM URL is on `api.workos.com` with the `external_key` as segment; that a
+directory set up on a custom API domain also answers on `api.workos.com` is assumed, unchecked). A
+directory made in TwerkOS has no such key and never asks WorkOS.
+
+- **The window.** D-4 says "until the migration is finished plus 14 days", the same window as the
+  password fallback (O-9). The plan's §5.5 had a component key `workos_check_until`; the code reads
+  the migration row instead (`Migration.fallbackOpen`, now shared with
+  `LegacyPasswordCredentialProvider`): open while importing, syncing, paused or failed, and in
+  cutover or finished until `fallback_until`. So the cutover's `fallback_days` ends both, and a
+  cancelled or draft migration checks nothing. No key to keep in step.
+- **The context.** An imported directory has Phase Two's `EXTERNAL` mode with no secret, so Phase
+  Two refuses its configuration and TwerkOS answered 401 before any token (D-88). It now builds the
+  context when the directory has tokens or the check applies, and `verifyPermissions` checks a
+  bearer value that matches no stored hash with one `GET …/Users?count=1` (Phase 0.3;
+  `ScimTokenCheck`, `WorkOSClient.scimTokenStatus`, 5 s, no retry). WorkOS's 200 stores the token
+  (`source: workos`, with `dsync.token.created` on the Events API as any stored token) and the
+  request goes on; that first authenticated request also makes the directory `verified` (D-118).
+- **Refusals.** Any 4xx other than 429 is a refusal: 401, cached 5 minutes by a SHA-256 of realm,
+  organization and token (only digests are kept). A request without a bearer token asks nothing.
+- **WorkOS cannot answer.** A network error, a 429 or a 5xx is not a verdict on the token: a 401
+  could make Okta or Entra ID stop provisioning on a credential error, so TwerkOS answers 503 with a
+  SCIM error body and `Retry-After: 60`, uncached. The same 503 when the directory has had 10 checks
+  in the current minute (the per-directory rate limit), which also keeps a flood of guessed tokens
+  from reaching WorkOS.
+- **Concurrency and the limit.** A token WorkOS has just accepted is kept as accepted in memory for
+  5 minutes, so requests arriving before the stored hash commits neither ask WorkOS again nor store
+  it twice. A revoked learned token is thus accepted for up to 5 more minutes, and then learned
+  again from WorkOS while the window is open: revoking does not lock out the IdP's WorkOS token
+  during the window. A directory that already has two tokens (WorkOS's limit) learns no third; its
+  unknown tokens are refused without asking WorkOS.
+- The caches are per node: in a cluster each node may ask WorkOS once for the same token.
+- `WorkOSStub` serves `/scim/v2.0/{external_key}/Users` with a token per directory
+  (`Env.scimToken`), WorkOS's SCIM 401 body for any other, and records each request without its
+  token. Its list is empty for now; P7.3c's mapping needs its users and groups.

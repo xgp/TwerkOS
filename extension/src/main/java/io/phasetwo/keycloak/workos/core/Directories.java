@@ -42,6 +42,13 @@ public final class Directories {
   public static final String LAST_REQUEST_AT = "workos.directory.last_request_at";
 
   /**
+   * A migrated directory's SCIM URL on WorkOS ({@code {api}/scim/v2.0/{external_key}}, Phase 0.1),
+   * set by {@link #importDirectory}: the token check of plan §7.3 asks it (D-4, D-119). Absent on a
+   * directory made in TwerkOS.
+   */
+  public static final String WORKOS_SCIM_URL = "workos.directory.workos_scim_url";
+
+  /**
    * The directory's custom attribute mapping overrides, JSON {@code [{name, path}]} over the
    * environment's {@code dsync-custom-attributes} ({@link DirectoryUserFields#merge}).
    */
@@ -227,6 +234,11 @@ public final class Directories {
     String updated = Params.str(w, "updated_at");
     if (created != null) c.put(CREATED_AT, created);
     if (updated != null) c.put(UPDATED_AT, updated);
+    // WorkOS answers a directory's SCIM on its API host with the external_key as segment (Phase
+    // 0.1); that a directory set up on a custom domain answers there too is unchecked (D-119)
+    c.put(
+        WORKOS_SCIM_URL,
+        io.phasetwo.keycloak.workos.core.migration.WorkOSClient.baseUrl() + "/scim/v2.0/" + key);
     // indexes the id and the key (both set)
     fill(c, orgId, ctx.now());
     if (made) ctx.realm.addComponentModel(c);
@@ -564,6 +576,18 @@ public final class Directories {
   /** Whether the directory can be authenticated to: a TwerkOS token, or one of Phase Two's. */
   static boolean hasCredential(ComponentModel c) {
     return hasTokens(c) || hasPhaseTwoCredential(c);
+  }
+
+  /** A migrated directory's SCIM URL on WorkOS, or null (a directory made in TwerkOS). */
+  public String workosScimUrl(String orgId) {
+    ComponentModel c = component(orgId);
+    return c == null ? null : c.get(WORKOS_SCIM_URL);
+  }
+
+  /** How many TwerkOS tokens the organization's directory has. */
+  public int tokenCount(String orgId) {
+    ComponentModel c = component(orgId);
+    return c == null ? 0 : c.getConfig().getOrDefault(TOKEN, List.of()).size();
   }
 
   /** Whether the organization's directory has a TwerkOS token. */

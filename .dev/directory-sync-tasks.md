@@ -787,8 +787,25 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `DirectoryApiTest`, `DirectoryCleanupTest`, `ScimProvisioningTest`, `ScimGroupsTest`,
   `DirectoriesTest`, `DirectoriesUnitTest` with `SyncTest`: 43/0. Full suite not run (no shared
   code touched).
-- [ ] **P7.3** Token methods (§7.3) including the WorkOS check (D-4), and the SCIM id mapping
+- [~] **P7.3** Token methods (§7.3) including the WorkOS check (D-4), and the SCIM id mapping
   through WorkOS's SCIM endpoint; `WorkOSStub` gains a SCIM endpoint. Check: `ScimTokenCheckTest`.
+  Split in three: the check on first use (method 3), the entered token (method 1, the dashboard
+  route), and the SCIM id mapping (job and lazy path).
+  - [~] **P7.3a** Method 3: an imported directory keeps WorkOS's SCIM URL
+    (`workos.directory.workos_scim_url`); while the migration's window is open (the password
+    fallback's, D-4) a bearer token matching no stored hash is checked with one `GET …/Users?count=1`
+    on that URL; 200 stores it (`source: workos`) and the request goes on, otherwise 401; refusals
+    cached 5 minutes by hash, checks rate-limited per directory, WorkOS unreachable 503, not cached.
+    The stub serves `/scim/v2.0/{external_key}/Users` with a token per directory. Check:
+    `ScimTokenCheckTest`, `ImportTest`, `SyncTest`, `FallbackTest`, `ScimAuthTest`.
+  - [ ] **P7.3b** Method 1: the operator enters the IdP's token (`POST
+    /dashboard/directories/{id}/tokens` with `value`), checked against WorkOS before it is stored
+    (`source: entered`); `dashboard.yaml`. Check: `ScimTokenCheckTest`, `DashboardContractTest`,
+    `SupportViewerWritesTest`.
+  - [ ] **P7.3c** SCIM id mapping while the token is held: the background job pages WorkOS's
+    `/Users` and `/Groups` and sets `SCIM_ID`, `RAW`, `IMPORTED = mapped`; a request naming an
+    unknown `scim_user_…`/`scim_group_…` resolves it with `GET …/Users/{id}` first. Check:
+    `ScimTokenCheckTest` (or a `ScimIdMappingTest`).
 - [ ] **P7.4** Tracker, checklist and Migration → Directories page (§7.5, §8.1). Check:
   `TrackerCutoverTest`, admin UI e2e.
 - [ ] **P7.5** Rehearsal additions (§11 Phase 7) in `stack/scripts/migration-rehearsal/`; a live

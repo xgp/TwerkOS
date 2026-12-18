@@ -89,13 +89,7 @@ public class LegacyPasswordCredentialProvider
     if (pw != null && pw.getCreatedDate() != null && pw.getCreatedDate() > markAt) return null;
     WosMigrationEntity m = new Migration(new Ctx(session, realm)).row();
     if (m == null || m.getSourceKeyEnc() == null || m.getSourceClientId() == null) return null;
-    long now = System.currentTimeMillis();
-    return switch (m.getState()) {
-      case Migration.IMPORTING, Migration.SYNCING, Migration.PAUSED, Migration.FAILED -> m;
-      case Migration.CUTOVER, Migration.FINISHED ->
-          m.getFallbackUntil() != null && now < m.getFallbackUntil() ? m : null;
-      default -> null;
-    };
+    return Migration.fallbackOpen(m, System.currentTimeMillis()) ? m : null;
   }
 
   @Override

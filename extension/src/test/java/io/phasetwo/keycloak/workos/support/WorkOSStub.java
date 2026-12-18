@@ -55,6 +55,9 @@ public final class WorkOSStub implements AutoCloseable {
     /** directory group id -> its members' directory user ids, in the order they joined. */
     public final Map<String, List<String>> groupMembers = new ConcurrentHashMap<>();
 
+    /** Directory Sync: each directory's bearer token on its SCIM URL, by {@code external_key}. */
+    public final Map<String, String> scimTokens = new ConcurrentHashMap<>();
+
     public final List<Map<String, Object>> events = new CopyOnWriteArrayList<>();
     public final Map<String, List<Map<String, Object>>> orgRoles = new ConcurrentHashMap<>();
     public final Map<String, List<String>> itContacts = new ConcurrentHashMap<>();
@@ -261,6 +264,16 @@ public final class WorkOSStub implements AutoCloseable {
       return d;
     }
 
+    /**
+     * Gives the directory a bearer token for its SCIM URL ({@code se_} and 25 letters or digits,
+     * as WorkOS mints them) and returns it.
+     */
+    public String scimToken(Map<String, Object> directory) {
+      String t = "se_" + String.format("STUB%021d", SEQ.incrementAndGet());
+      scimTokens.put(String.valueOf(directory.get("external_key")), t);
+      return t;
+    }
+
     /** A directory user, {@code state} active or inactive, with the organization's roles. */
     public Map<String, Object> addDirectoryUser(
         Map<String, Object> directory,
@@ -445,6 +458,10 @@ public final class WorkOSStub implements AutoCloseable {
       Map<String, List<String>> q = query(rawQuery);
       if ("POST".equals(x.getRequestMethod()) && "/user_management/authenticate".equals(path)) {
         authenticate(x);
+        return;
+      }
+      if (path.startsWith("/scim/v2.0/")) {
+        scim(x, path, rawQuery);
         return;
       }
       String auth = x.getRequestHeaders().getFirst("Authorization");
@@ -857,6 +874,52 @@ public final class WorkOSStub implements AutoCloseable {
         x,
         status,
         Map.of("code", outcome, "message", outcome, "pending_authentication_token", "p"));
+  }
+
+  /**
+   * A directory's SCIM endpoint, {@code /scim/v2.0/{external_key}/…} (Phase 0.1), with the bearer
+   * token of {@link Env#scimToken}: {@code GET /Users} answers 200 with a {@code ListResponse}, a
+   * wrong or missing token WorkOS's SCIM 401 ({@code workos-okta-scim-files.json}), an unknown key
+   * 404. Each request is recorded in the environment's {@code requests} without its token; {@code
+   * failWhen} answers 500 here too.
+   */
+  private void scim(HttpExchange x, String path, String rawQuery) throws IOException {
+    String[] p = path.substring("/scim/v2.0/".length()).split("/");
+    Env env = null;
+    for (Env e : envs.values())
+      if (e.directories.stream().anyMatch(d -> p[0].equals(d.get("external_key")))) env = e;
+    if (env == null) {
+      send(x, 404, Map.of("message", "Not Found"));
+      return;
+    }
+    String pq = x.getRequestMethod() + " " + path + (rawQuery == null ? "" : "?" + rawQuery);
+    env.requests.add(pq);
+    String fail = env.failWhen;
+    if (fail != null && pq.contains(fail)) {
+      send(x, 500, Map.of("message", "Internal Server Error"));
+      return;
+    }
+    String auth = x.getRequestHeaders().getFirst("Authorization");
+    String token = env.scimTokens.get(p[0]);
+    if (token == null || auth == null || !auth.equals("Bearer " + token)) {
+      Map<String, Object> err = new LinkedHashMap<>();
+      err.put("schemas", List.of("urn:ietf:params:scim:api:messages:2.0:Error"));
+      err.put("detail", "Unauthorized");
+      err.put("status", "401");
+      send(x, 401, err);
+      return;
+    }
+    if ("GET".equals(x.getRequestMethod()) && p.length == 2 && "Users".equals(p[1])) {
+      Map<String, Object> list = new LinkedHashMap<>();
+      list.put("schemas", List.of("urn:ietf:params:scim:api:messages:2.0:ListResponse"));
+      list.put("totalResults", 0);
+      list.put("itemsPerPage", 0);
+      list.put("startIndex", 1);
+      list.put("Resources", List.of());
+      send(x, 200, list);
+      return;
+    }
+    send(x, 404, Map.of("message", "Not Found"));
   }
 
   private static String first(Map<String, List<String>> q, String k) {
