@@ -2111,3 +2111,25 @@ them calls for a change in TwerkOS:
   and `domains`, as WorkOS sends it; `DELETE /directories/{id}` answering 202 `Accepted` and
   delivering `dsync.deleted` in state `deleting`; the memberships kept, no longer
   `directory_managed`.
+
+## D-104 The admin UI's directory routes page as the dashboard does, and settings apply on the next write
+
+P5.1 (Directory Sync plan §8.2). The admin UI's directory users and groups
+(`GET /dashboard/directories/{id}/users|groups`) are dashboard lists: newest first unless
+`order=asc`, relative cursors, `limit` 25 by default and at most 100 (`DashboardCall.page`), not
+the WorkOS API's absolute cursors and 422 above 100 (D-101, D-102), which belong to the wire
+contract only. They show what the WorkOS API shows: users in state `active` or `inactive`, never
+those deactivated with `delete` or removed by a SCIM `DELETE`; a group's `members` counts the same
+users. `search` matches part of the email, the first and last name, or `name`, in any case.
+
+`PATCH /dashboard/directories/{id}` changes only the fields sent. A new name or type moves
+`updated_at` (the WorkOS object's), Phase Two's switches do not. The type can change in any state:
+the Okta `User-Agent` rule still only corrects a generic directory that is not yet linked (D-6).
+Custom attribute overrides and the environment's `dsync-custom-attributes` (now also through
+`PUT /dashboard/directory-sync/settings`) are not recomputed over existing directory users: a
+user's stored `custom_attributes` follow on the IdP's next write of that user, as D-92 decided for
+the setting itself. Recomputing on save is left for later; it needs no schema change.
+
+The admin UI's delete is the WorkOS API's (`Directories.delete`), behind the confirmation phrase
+`DELETE DIRECTORY` as the other dashboard deletes. The migration routes of §8.2 come with the
+tracker (P7.4).

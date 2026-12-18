@@ -327,6 +327,7 @@ class ScimGroupsTest extends AbstractDashboardTest {
     assertThat(roleSlugs(d, aliceEmail), contains("member"));
     List<Map<String, Object>> groups =
         dashboard(admin, realm, "directories/" + d.id() + "/groups")
+            .queryParam("order", "asc")
             .get()
             .then()
             .statusCode(200)

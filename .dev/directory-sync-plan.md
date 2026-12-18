@@ -696,6 +696,10 @@ and says which row of this table applies. The URL is `…/scim/v2.0/{external_ke
 becomes the tracker, plus `PATCH …/{id}`, `POST …/{id}/send`, `POST …/{id}/token`. Permissions
 per D-5; `SupportViewerWritesTest` covers the new write routes.
 
+P5.1 (D-104): the directory routes and the settings exist; their lists page as the dashboard's
+(newest first, relative cursors), not with the WorkOS API's absolute cursors. Mapping changes
+apply to a directory user on the IdP's next write of it. The migration routes come with P7.4.
+
 ### 8.3 Admin Portal `dsync`
 
 - `Portal.SUPPORTED` gains `dsync`. `generate_link` and setup links accept it.

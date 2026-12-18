@@ -438,8 +438,11 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 ## Phase 5: admin UI and Admin Portal (§11 Phase 5)
 
-- [ ] **P5.1** Dashboard API `DashboardDirectories` (§8.2) in `dashboard.yaml`, D-5 permissions.
+- [~] **P5.1** Dashboard API `DashboardDirectories` (§8.2) in `dashboard.yaml`, D-5 permissions.
   Check: `DashboardContractTest`, `SupportViewerWritesTest`, a dashboard container test.
+  Approach: the routes still missing (`PATCH`/`DELETE /dashboard/directories/{id}`, `GET …/users`,
+  `…/users/{userId}`, the groups list paged, `GET/PUT /dashboard/directory-sync/settings`); the
+  migration routes of §8.2 stay with P7.4.
 - [ ] **P5.2** Organization → Features card; `directories/:directoryId` with its tabs (§8.1).
 - [ ] **P5.3** Environment settings page, membership badges, Users and Events filters (§8.1).
 - [ ] **P5.4** Admin Portal `dsync` (§8.3): `Portal.SUPPORTED`, setup links, launch to the

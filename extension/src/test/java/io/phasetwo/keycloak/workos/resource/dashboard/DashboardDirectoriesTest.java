@@ -4,6 +4,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 
 import io.restassured.common.mapper.TypeRef;
@@ -216,6 +217,412 @@ class DashboardDirectoriesTest extends AbstractDashboardTest {
 
     // a directory id answers only in its own environment
     dashboard(admin, otherEnv.realm(), "directories/" + id).get().then().statusCode(404);
+  }
+
+  @Test
+  void editsListsAndDeletesADirectory() {
+    Env env = environment();
+    String admin = getAdminAccessToken();
+    String orgId = createOrg(admin, env, "Edit dir " + tag(), null).getString("id");
+    Map<String, Object> d =
+        read(dashboard(admin, env.realm(), "organizations/" + orgId + "/directory").post(), 201);
+    String id = (String) d.get("id");
+    String base = "directories/" + id;
+    assertThat(d.get("email_as_username"), is(true));
+    assertThat(d.get("link_idp"), is(false));
+    assertThat(d.get("adopt_federated_users"), is(true));
+    assertThat(d.get("manage_all_users"), is(false));
+    assertThat(d.get("custom_attributes"), is(List.of()));
+
+    // a switch alone leaves updated_at; name, type, switches and overrides change
+    Map<String, Object> same =
+        read(dashboard(admin, env.realm(), base).body(Map.of("enabled", true)).patch(), 200);
+    assertThat(same.get("updated_at"), is(d.get("updated_at")));
+    String enterprise = "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User";
+    Map<String, Object> patch = new LinkedHashMap<>();
+    patch.put("name", "Renamed");
+    patch.put("type", "okta scim v2.0");
+    patch.put("link_idp", true);
+    patch.put("adopt_federated_users", false);
+    patch.put(
+        "custom_attributes",
+        List.of(
+            Map.of("name", "job_title"),
+            Map.of("name", "badge", "path", enterprise + ":employeeNumber")));
+    Map<String, Object> edited = read(dashboard(admin, env.realm(), base).body(patch).patch(), 200);
+    assertThat(edited.get("name"), is("Renamed"));
+    assertThat(edited.get("type"), is("okta scim v2.0"));
+    assertThat(edited.get("link_idp"), is(true));
+    assertThat(edited.get("adopt_federated_users"), is(false));
+    assertThat(edited.get("custom_attributes"), is(patch.get("custom_attributes")));
+    JsonPath p2 =
+        phasetwoOrgs(env.realm(), internalOrgId(d) + "/scim")
+            .get()
+            .then()
+            .statusCode(200)
+            .extract()
+            .jsonPath();
+    assertThat(p2.getBoolean("link_idp"), is(true));
+    assertThat(p2.getBoolean("adopt_federated_users"), is(false));
+    assertThat(p2.getBoolean("email_as_username"), is(true));
+
+    // invalid fields: 422, each named, nothing changed
+    Map<String, Object> bad = new LinkedHashMap<>();
+    bad.put("name", " ");
+    bad.put("type", "bamboohr");
+    bad.put("enabled", "yes");
+    bad.put("custom_attributes", "x");
+    JsonPath invalid =
+        dashboard(admin, env.realm(), base)
+            .body(bad)
+            .patch()
+            .then()
+            .statusCode(422)
+            .extract()
+            .jsonPath();
+    assertThat(
+        invalid.getList("errors.field"),
+        is(List.of("name", "type", "enabled", "custom_attributes")));
+    JsonPath noPath =
+        dashboard(admin, env.realm(), base)
+            .body(Map.of("custom_attributes", List.of(Map.of("name", "not_predefined"))))
+            .patch()
+            .then()
+            .statusCode(422)
+            .extract()
+            .jsonPath();
+    assertThat(noPath.getList("errors.field"), is(List.of("custom_attributes")));
+    assertThat(read(dashboard(admin, env.realm(), base).get(), 200), is(edited));
+
+    // two directory users through SCIM, one in a group
+    String token =
+        (String) read(dashboard(admin, env.realm(), base + "/tokens").post(), 201).get("value");
+    String alice = "alice-" + tag() + "@example.com";
+    String bob = "bob-" + tag() + "@example.com";
+    scim(env, edited, token, "Users")
+        .body(scimUser(alice, "Alice", "Engineer", Map.of("employeeNumber", "42")))
+        .post()
+        .then()
+        .statusCode(201);
+    scim(env, edited, token, "Users")
+        .body(scimUser(bob, "Bob", null, null))
+        .post()
+        .then()
+        .statusCode(201);
+
+    Map<String, Object> page = read(dashboard(admin, env.realm(), base + "/users").get(), 200);
+    List<Map<String, Object>> users = data(page);
+    assertThat(emails(users), is(List.of(bob, alice)));
+    assertThat(page.get("list_metadata"), is(cursors(null, null)));
+    String aliceId = (String) users.get(1).get("id");
+    String bobId = (String) users.get(0).get("id");
+    assertThat(aliceId, matchesPattern("directory_user_[0-9A-HJKMNP-TV-Z]{26}"));
+    assertThat(
+        users.get(1).get("custom_attributes"), is(Map.of("job_title", "Engineer", "badge", "42")));
+    // the dashboard's relative cursors and its filters
+    Map<String, Object> first =
+        read(
+            dashboard(admin, env.realm(), base + "/users")
+                .queryParam("limit", 1)
+                .queryParam("order", "asc")
+                .get(),
+            200);
+    assertThat(emails(data(first)), is(List.of(alice)));
+    assertThat(first.get("list_metadata"), is(cursors(null, aliceId)));
+    assertThat(
+        emails(
+            data(
+                read(
+                    dashboard(admin, env.realm(), base + "/users")
+                        .queryParam("limit", 1)
+                        .queryParam("order", "asc")
+                        .queryParam("after", aliceId)
+                        .get(),
+                    200))),
+        is(List.of(bob)));
+    assertThat(emails(users(admin, env, base, "search", "ALICE-")), is(List.of(alice)));
+    assertThat(emails(users(admin, env, base, "search", "bob b")), is(List.of(bob)));
+    assertThat(emails(users(admin, env, base, "state", "active")), is(List.of(bob, alice)));
+    assertThat(users(admin, env, base, "state", "inactive"), is(List.of()));
+    dashboard(admin, env.realm(), base + "/users")
+        .queryParam("state", "deleted")
+        .get()
+        .then()
+        .statusCode(422);
+
+    // a group of alice's; groups paged, by member
+    scim(env, edited, token, "Groups")
+        .body(
+            Map.of(
+                "schemas",
+                List.of("urn:ietf:params:scim:schemas:core:2.0:Group"),
+                "displayName",
+                "Ops",
+                "externalId",
+                "ops-" + tag(),
+                "members",
+                List.of(Map.of("value", scimIdOf(env, edited, token, alice)))))
+        .post()
+        .then()
+        .statusCode(201);
+    List<Map<String, Object>> groups =
+        data(read(dashboard(admin, env.realm(), base + "/groups").get(), 200));
+    assertThat(groups.size(), is(1));
+    assertThat(groups.get(0).get("name"), is("Ops"));
+    assertThat(groups.get(0).get("members"), is(1));
+    String opsId = (String) groups.get(0).get("id");
+    assertThat(
+        data(read(
+                dashboard(admin, env.realm(), base + "/groups").queryParam("user", aliceId).get(),
+                200))
+            .size(),
+        is(1));
+    assertThat(
+        data(
+            read(
+                dashboard(admin, env.realm(), base + "/groups").queryParam("user", bobId).get(),
+                200)),
+        is(List.of()));
+    assertThat(emails(users(admin, env, base, "group", opsId)), is(List.of(alice)));
+
+    // one directory user: the WorkOS fields, its user, SCIM id, groups and the IdP's record
+    Map<String, Object> one =
+        read(dashboard(admin, env.realm(), base + "/users/" + aliceId).get(), 200);
+    assertThat(one.get("object"), is("directory_user"));
+    assertThat(one.get("email"), is(alice));
+    assertThat((String) one.get("user_id"), matchesPattern("user_[0-9A-HJKMNP-TV-Z]{26}"));
+    assertThat((String) one.get("scim_id"), matchesPattern("scim_user_.+"));
+    assertThat(
+        ((List<?>) one.get("groups")).stream().map(g -> ((Map<?, ?>) g).get("id")).toList(),
+        is(List.of(opsId)));
+    assertThat(((Map<?, ?>) one.get("raw")).get("userName"), is(alice));
+    dashboard(admin, env.realm(), base + "/users/directory_user_unknown")
+        .get()
+        .then()
+        .statusCode(404);
+
+    // bob deactivated (dsync-inactive-users delete, the default): no longer listed
+    scim(env, edited, token, "Users/" + scimIdOf(env, edited, token, bob))
+        .body(
+            Map.of(
+                "schemas",
+                List.of("urn:ietf:params:scim:api:messages:2.0:PatchOp"),
+                "Operations",
+                List.of(Map.of("op", "replace", "value", Map.of("active", false)))))
+        .patch()
+        .then()
+        .statusCode(200);
+    assertThat(
+        emails(data(read(dashboard(admin, env.realm(), base + "/users").get(), 200))),
+        is(List.of(alice)));
+    dashboard(admin, env.realm(), base + "/users/" + bobId).get().then().statusCode(404);
+
+    // delete: confirmed only; then the directory, its users and groups are gone, the member stays
+    dashboard(admin, env.realm(), base).body(Map.of()).delete().then().statusCode(400);
+    dashboard(admin, env.realm(), base)
+        .body(Map.of("confirm", DashboardDirectories.DELETE_DIRECTORY))
+        .delete()
+        .then()
+        .statusCode(204);
+    dashboard(admin, env.realm(), base).get().then().statusCode(404);
+    dashboard(admin, env.realm(), base + "/users").get().then().statusCode(404);
+    dashboard(admin, env.realm(), base + "/groups").get().then().statusCode(404);
+    dashboard(admin, env.realm(), "organizations/" + orgId + "/directory")
+        .get()
+        .then()
+        .statusCode(404);
+    List<Map<String, Object>> members =
+        data(
+            read(
+                workos(env, "user_management/organization_memberships")
+                    .queryParam("organization_id", orgId)
+                    // bob's membership was deactivated with him
+                    .queryParam("statuses", "active,inactive")
+                    .get(),
+                200));
+    assertThat(members.size(), is(2));
+    assertThat(
+        members.stream().map(m -> m.get("directory_managed")).toList(), is(List.of(false, false)));
+  }
+
+  @Test
+  void environmentSettings() {
+    Env env = environment();
+    String admin = getAdminAccessToken();
+    Map<String, Object> s =
+        read(dashboard(admin, env.realm(), "directory-sync/settings").get(), 200);
+    assertThat(s.get("object"), is("directory_sync_settings"));
+    assertThat(s.get("inactive_users"), is("delete"));
+    assertThat(s.get("custom_attributes"), is(List.of()));
+    assertThat(((Map<?, ?>) s.get("predefined_custom_attributes")).get("job_title"), is("title"));
+
+    Map<String, Object> put = new LinkedHashMap<>();
+    put.put("inactive_users", "keep");
+    put.put("custom_attributes", List.of(Map.of("name", "department_name")));
+    Map<String, Object> set =
+        read(dashboard(admin, env.realm(), "directory-sync/settings").body(put).put(), 200);
+    assertThat(set.get("inactive_users"), is("keep"));
+    assertThat(set.get("custom_attributes"), is(put.get("custom_attributes")));
+
+    // invalid: 422 for each, nothing changed
+    Map<String, Object> bad = new LinkedHashMap<>();
+    bad.put("inactive_users", "archive");
+    bad.put("custom_attributes", List.of(Map.of("name", "not_predefined")));
+    JsonPath invalid =
+        dashboard(admin, env.realm(), "directory-sync/settings")
+            .body(bad)
+            .put()
+            .then()
+            .statusCode(422)
+            .extract()
+            .jsonPath();
+    assertThat(invalid.getList("errors.field"), is(List.of("inactive_users", "custom_attributes")));
+    assertThat(read(dashboard(admin, env.realm(), "directory-sync/settings").get(), 200), is(set));
+
+    // the settings at work: the mapping on a new directory user, which stays listed when
+    // deactivated
+    String orgId = createOrg(admin, env, "Settings " + tag(), null).getString("id");
+    Map<String, Object> d =
+        read(dashboard(admin, env.realm(), "organizations/" + orgId + "/directory").post(), 201);
+    String base = "directories/" + d.get("id");
+    String token =
+        (String) read(dashboard(admin, env.realm(), base + "/tokens").post(), 201).get("value");
+    String carol = "carol-" + tag() + "@example.com";
+    scim(env, d, token, "Users")
+        .body(scimUser(carol, "Carol", null, Map.of("department", "Sales")))
+        .post()
+        .then()
+        .statusCode(201);
+    scim(env, d, token, "Users/" + scimIdOf(env, d, token, carol))
+        .body(
+            Map.of(
+                "schemas",
+                List.of("urn:ietf:params:scim:api:messages:2.0:PatchOp"),
+                "Operations",
+                List.of(Map.of("op", "replace", "path", "active", "value", false))))
+        .patch()
+        .then()
+        .statusCode(200);
+    List<Map<String, Object>> inactive = users(admin, env, base, "state", "inactive");
+    assertThat(emails(inactive), is(List.of(carol)));
+    assertThat(inactive.get(0).get("custom_attributes"), is(Map.of("department_name", "Sales")));
+
+    // null removes the mappings
+    Map<String, Object> clear = new LinkedHashMap<>();
+    clear.put("custom_attributes", null);
+    Map<String, Object> cleared =
+        read(dashboard(admin, env.realm(), "directory-sync/settings").body(clear).put(), 200);
+    assertThat(cleared.get("custom_attributes"), is(List.of()));
+    assertThat(cleared.get("inactive_users"), is("keep"));
+  }
+
+  @Test
+  void newRoutesPermissionsAndIsolation() {
+    Env env = environment();
+    Env otherEnv = environment();
+    String admin = getAdminAccessToken();
+    String orgId = createOrg(admin, env, "Route perms " + tag(), null).getString("id");
+    String id =
+        (String)
+            read(dashboard(admin, env.realm(), "organizations/" + orgId + "/directory").post(), 201)
+                .get("id");
+    String base = "directories/" + id;
+
+    // view_identity_providers reads, and cannot change anything
+    String viewer = teamMember(env.realm(), "view-realm", "view-users", "view-identity-providers");
+    read(dashboard(viewer, env.realm(), base + "/users").get(), 200);
+    read(dashboard(viewer, env.realm(), base + "/groups").get(), 200);
+    read(dashboard(viewer, env.realm(), "directory-sync/settings").get(), 200);
+    dashboard(viewer, env.realm(), base).body(Map.of("name", "x")).patch().then().statusCode(403);
+    dashboard(viewer, env.realm(), base)
+        .body(Map.of("confirm", DashboardDirectories.DELETE_DIRECTORY))
+        .delete()
+        .then()
+        .statusCode(403);
+    dashboard(viewer, env.realm(), "directory-sync/settings")
+        .body(Map.of("inactive_users", "keep"))
+        .put()
+        .then()
+        .statusCode(403);
+    // a Support Viewer has no view_identity_providers
+    for (String path : List.of(base + "/users", base + "/groups", "directory-sync/settings"))
+      dashboard(supportViewer(env.realm()), env.realm(), path).get().then().statusCode(403);
+    assertThat(
+        read(dashboard(admin, env.realm(), "directory-sync/settings").get(), 200)
+            .get("inactive_users"),
+        is("delete"));
+
+    // a directory answers only in its own environment
+    for (String path : List.of(base, base + "/users", base + "/groups"))
+      dashboard(admin, otherEnv.realm(), path).get().then().statusCode(404);
+    dashboard(admin, otherEnv.realm(), base)
+        .body(Map.of("name", "x"))
+        .patch()
+        .then()
+        .statusCode(404);
+    dashboard(admin, otherEnv.realm(), base)
+        .body(Map.of("confirm", DashboardDirectories.DELETE_DIRECTORY))
+        .delete()
+        .then()
+        .statusCode(404);
+    assertThat(read(dashboard(admin, env.realm(), base).get(), 200).get("name"), is(not("x")));
+  }
+
+  private List<Map<String, Object>> users(String admin, Env env, String base, String k, Object v) {
+    return data(read(dashboard(admin, env.realm(), base + "/users").queryParam(k, v).get(), 200));
+  }
+
+  private RequestSpecification scim(Env env, Map<String, Object> d, String token, String path) {
+    return workos(env.host(), null, "scim/v2.0/" + d.get("external_key") + "/" + path)
+        .contentType("application/scim+json")
+        .accept("application/scim+json")
+        .header("Authorization", "Bearer " + token);
+  }
+
+  /** The SCIM resource id of the directory user with this userName. */
+  private String scimIdOf(Env env, Map<String, Object> d, String token, String email) {
+    return scim(env, d, token, "Users")
+        .queryParam("filter", "userName eq \"" + email + "\"")
+        .get()
+        .then()
+        .statusCode(200)
+        .extract()
+        .path("Resources[0].id");
+  }
+
+  private static Map<String, Object> scimUser(
+      String email, String given, String title, Map<String, Object> enterprise) {
+    String ext = "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User";
+    Map<String, Object> u = new LinkedHashMap<>();
+    u.put(
+        "schemas",
+        enterprise == null
+            ? List.of("urn:ietf:params:scim:schemas:core:2.0:User")
+            : List.of("urn:ietf:params:scim:schemas:core:2.0:User", ext));
+    u.put("userName", email);
+    u.put("externalId", "ext-" + email);
+    u.put("name", Map.of("givenName", given, "familyName", given + " B"));
+    u.put("emails", List.of(Map.of("value", email, "primary", true)));
+    if (title != null) u.put("title", title);
+    if (enterprise != null) u.put(ext, enterprise);
+    u.put("active", true);
+    return u;
+  }
+
+  @SuppressWarnings("unchecked")
+  private static List<Map<String, Object>> data(Map<String, Object> page) {
+    return (List<Map<String, Object>>) page.get("data");
+  }
+
+  private static List<Object> emails(List<Map<String, Object>> users) {
+    return users.stream().map(u -> u.get("email")).toList();
+  }
+
+  private static Map<String, Object> cursors(Object before, Object after) {
+    Map<String, Object> m = new LinkedHashMap<>();
+    m.put("before", before);
+    m.put("after", after);
+    return m;
   }
 
   private static Map<String, Object> read(io.restassured.response.Response r, int status) {

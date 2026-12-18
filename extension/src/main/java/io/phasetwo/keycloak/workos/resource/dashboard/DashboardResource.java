@@ -119,6 +119,12 @@ public class DashboardResource {
     return new DashboardDirectories(call);
   }
 
+  @Path("directory-sync")
+  public DashboardDirectorySync directorySync() {
+    permissions.requireViewIdentityProviders();
+    return new DashboardDirectorySync(call);
+  }
+
   @Path("emails")
   public DashboardEmails emails() {
     permissions.requireViewRealm();

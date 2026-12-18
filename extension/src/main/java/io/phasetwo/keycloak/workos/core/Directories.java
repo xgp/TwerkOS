@@ -335,7 +335,73 @@ public final class Directories {
     j.put("enabled", c.get(P2_ENABLED, true));
     j.put("scim_url", ctx.origin() + "/scim/v2.0/" + j.get("external_key"));
     j.put("phasetwo_scim_url", ctx.realmUrl() + "/scim/v2/organizations/" + o.getId());
+    j.put("email_as_username", c.get(P2_EMAIL_AS_USERNAME, false));
+    j.put("link_idp", c.get(P2_LINK_IDP, false));
+    j.put("adopt_federated_users", c.get(P2_ADOPT_FEDERATED_USERS, false));
+    j.put("manage_all_users", c.get(P2_MANAGE_ALL_USERS, false));
+    j.put("custom_attributes", customAttributes(c.get(CUSTOM_ATTRIBUTES)));
     return j;
+  }
+
+  /** The admin UI's switches of {@link #update}, with Phase Two's component key of each. */
+  public static final Map<String, String> SWITCHES =
+      Map.of(
+          "enabled", P2_ENABLED,
+          "email_as_username", P2_EMAIL_AS_USERNAME,
+          "link_idp", P2_LINK_IDP,
+          "adopt_federated_users", P2_ADOPT_FEDERATED_USERS,
+          "manage_all_users", P2_MANAGE_ALL_USERS);
+
+  /**
+   * Changes a directory from the admin UI (plan §8.1, Settings and Attributes tabs): {@code name}
+   * and {@code type} (a change moves {@code updated_at}, as on WorkOS), Phase Two's switches of
+   * {@link #SWITCHES}, and {@code custom_attributes}, the directory's mapping overrides ({@code
+   * null} or an empty list for none). The values are checked by the caller, except the overrides,
+   * which {@link DirectoryUserFields#parse} checks. Stored custom attributes of existing directory
+   * users follow on their next SCIM write. Null when the organization has no directory.
+   *
+   * @throws IllegalArgumentException for overrides that do not parse
+   */
+  public Map<String, Object> update(OrganizationModel o, Map<String, Object> changes) {
+    ComponentModel c = ensure(o.getId());
+    if (c == null) return null;
+    boolean touched = false;
+    for (String k : List.of("name", "type")) {
+      if (!changes.containsKey(k)) continue;
+      String v = ((String) changes.get(k)).trim();
+      String key = "name".equals(k) ? NAME : TYPE;
+      if (!v.equals(c.get(key))) {
+        c.put(key, v);
+        touched = true;
+      }
+    }
+    if (touched) c.put(UPDATED_AT, Json.iso(ctx.now()));
+    SWITCHES.forEach(
+        (field, key) -> {
+          if (changes.containsKey(field)) c.put(key, String.valueOf(changes.get(field)));
+        });
+    if (changes.containsKey("custom_attributes")) {
+      Object v = changes.get("custom_attributes");
+      String json = v == null ? null : Json.write(v);
+      DirectoryUserFields.parse(json, true);
+      if (v == null || (v instanceof List<?> l && l.isEmpty()))
+        c.getConfig().remove(CUSTOM_ATTRIBUTES);
+      else c.put(CUSTOM_ATTRIBUTES, json);
+    }
+    ctx.realm.updateComponent(c);
+    log.debugf(
+        "Directory %s of organization %s in %s changed", c.get(ID), o.getId(), ctx.realm.getName());
+    return view(o);
+  }
+
+  /** A directory's stored overrides as a list ({@code []} for none or for a value that no longer parses). */
+  private static Object customAttributes(String json) {
+    if (json == null || json.isBlank()) return List.of();
+    try {
+      return Json.MAPPER.readValue(json, List.class);
+    } catch (Exception e) {
+      return List.of();
+    }
   }
 
   /** Gives a component without TwerkOS's keys a directory id, key, name, type, state and times. */

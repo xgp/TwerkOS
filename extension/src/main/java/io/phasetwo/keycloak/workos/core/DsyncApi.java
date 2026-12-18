@@ -156,6 +156,31 @@ public final class DsyncApi {
     return new Dsync(ctx).groupJson(g, false);
   }
 
+  // the admin UI (plan §8.2)
+
+  /**
+   * The admin UI's directory users of an organization, oldest first: those the API shows ({@code
+   * active}, {@code inactive}), or one of those states; {@code group} a {@code directory_group_…}
+   * id; {@code search} part of the email or name, any case.
+   */
+  public Keyset.Source<WosDirectoryUserEntity> dashboardUsers(
+      String orgId, String state, String group, String search) {
+    List<String> states =
+        state == null ? List.of(DirectoryUsers.ACTIVE, DirectoryUsers.INACTIVE) : List.of(state);
+    return userSource(orgId, group, null, states, null, search);
+  }
+
+  /** The admin UI's directory user: one the API shows, of this organization, or null. */
+  public WosDirectoryUserEntity dashboardUser(String orgId, String id) {
+    WosDirectoryUserEntity u = userById(id);
+    return u != null && orgId.equals(u.getOrgId()) ? u : null;
+  }
+
+  /** The admin UI's groups of an organization, oldest first; {@code user} narrows to a member's. */
+  public Keyset.Source<WosDirectoryGroupEntity> dashboardGroups(String orgId, String user) {
+    return groupSource(orgId, user);
+  }
+
   // helpers
 
   /** The organization ID of this environment's directory, or 404 {@code Directory not found}. */
@@ -187,6 +212,15 @@ public final class DsyncApi {
     return j;
   }
 
+  /** Whether {@code name}, or the first and last name together, contain the lower-case text. */
+  private static boolean nameMatches(Map<String, Object> f, String part) {
+    String first = f.get("first_name") instanceof String s ? s : "";
+    String last = f.get("last_name") instanceof String s ? s : "";
+    String name = f.get("name") instanceof String s ? s : "";
+    return (first + " " + last).toLowerCase(Locale.ROOT).contains(part)
+        || name.toLowerCase(Locale.ROOT).contains(part);
+  }
+
   /** WorkOS's deprecated lists carry {@code listMetadata} as well. */
   private static Map<String, Object> withBothSpellings(Map<String, Object> page) {
     page.put("listMetadata", page.get("list_metadata"));
@@ -200,10 +234,20 @@ public final class DsyncApi {
    */
   private Keyset.Source<WosDirectoryUserEntity> userSource(
       String orgId, String group, String idpId, String email) {
+    return userSource(
+        orgId, group, idpId, List.of(DirectoryUsers.ACTIVE, DirectoryUsers.INACTIVE), email, null);
+  }
+
+  /**
+   * As {@link #userSource(String, String, String, String)}, for the given states, with {@code
+   * search} matching part of the email or the name in any case (in memory, as {@code email}).
+   */
+  private Keyset.Source<WosDirectoryUserEntity> userSource(
+      String orgId, String group, String idpId, List<String> states, String email, String search) {
     Map<String, Object> p = new HashMap<>();
     p.put("r", ctx.realm.getId());
     p.put("o", orgId);
-    p.put("states", List.of(DirectoryUsers.ACTIVE, DirectoryUsers.INACTIVE));
+    p.put("states", states);
     StringBuilder where =
         new StringBuilder("e.realmId = :r and e.orgId = :o and e.state in :states");
     if (idpId != null) {
@@ -217,8 +261,9 @@ public final class DsyncApi {
       p.put("g", group);
     }
     String w = where.toString();
-    if (email != null) {
-      String want = email.trim().toLowerCase(Locale.ROOT);
+    if (email != null || search != null) {
+      String want = email == null ? null : email.trim().toLowerCase(Locale.ROOT);
+      String part = search == null ? null : search.trim().toLowerCase(Locale.ROOT);
       List<Keyset.Row<WosDirectoryUserEntity>> rows = new ArrayList<>();
       for (Object[] r :
           Keyset.query(
@@ -233,9 +278,11 @@ public final class DsyncApi {
               true,
               Integer.MAX_VALUE)) {
         WosDirectoryUserEntity u = (WosDirectoryUserEntity) r[0];
-        Object e = DirectoryUsers.fields(u).get("email");
-        if (e instanceof String s && s.toLowerCase(Locale.ROOT).equals(want))
-          rows.add(new Keyset.Row<>(u, new Keyset.Key(u.getCreatedAt(), u.getId())));
+        Map<String, Object> f = DirectoryUsers.fields(u);
+        String e = f.get("email") instanceof String s ? s.toLowerCase(Locale.ROOT) : null;
+        if (want != null && !want.equals(e)) continue;
+        if (part != null && (e == null || !e.contains(part)) && !nameMatches(f, part)) continue;
+        rows.add(new Keyset.Row<>(u, new Keyset.Key(u.getCreatedAt(), u.getId())));
       }
       return Keyset.of(rows);
     }

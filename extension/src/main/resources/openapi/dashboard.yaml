@@ -2133,6 +2133,172 @@ paths:
               schema:
                 $ref: "#/components/schemas/DashboardDirectory"
         "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      operationId: updateDirectory
+      summary: Change the directory's name, type, Phase Two's switches or custom attribute overrides
+      description: >-
+        manage_identity_providers. Only the fields sent change. A new name or type moves updated_at.
+        custom_attributes overrides the environment's mappings for this directory ([{name, path}];
+        a null path removes an environment mapping here; null or [] for none); directory users'
+        stored custom attributes follow on their next SCIM write.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                type: { type: string, enum: ["generic scim v2.0", "okta scim v2.0", "azure scim v2.0"] }
+                enabled: { type: boolean }
+                email_as_username: { type: boolean }
+                link_idp: { type: boolean }
+                adopt_federated_users: { type: boolean }
+                manage_all_users: { type: boolean }
+                custom_attributes:
+                  type: [array, "null"]
+                  items: { $ref: "#/components/schemas/CustomAttributeMapping" }
+      responses:
+        "200":
+          description: The directory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardDirectory"
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    delete:
+      operationId: deleteDirectory
+      summary: Delete the directory (type DELETE DIRECTORY)
+      description: >-
+        manage_identity_providers. As DELETE /directories/{id}: emits dsync.deleted; the directory's
+        users and groups go; the members and their users stay, no longer directory-managed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Confirm"
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /dashboard/directories/{id}/users:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: The directory's directory_… id
+        schema: { type: string }
+    get:
+      operationId: listDirectoryUsers
+      summary: The directory's users, newest first, as the WorkOS API shows them
+      description: >-
+        view_identity_providers. Users deactivated with dsync-inactive-users = delete are not
+        listed, as on WorkOS. Search matches part of the email or the name, in any case.
+      parameters:
+        - name: state
+          in: query
+          schema: { type: string, enum: [active, inactive] }
+        - name: group
+          in: query
+          description: A directory_group_… id
+          schema: { type: string }
+        - $ref: "#/components/parameters/Search"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Before"
+        - $ref: "#/components/parameters/After"
+        - $ref: "#/components/parameters/Order"
+      responses:
+        "200":
+          description: A page of directory users
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, data, list_metadata]
+                properties:
+                  object: { type: string, const: list }
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/DirectoryUser" }
+                  list_metadata: { $ref: "#/components/schemas/ListMetadata" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /dashboard/directories/{id}/users/{userId}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: The directory's directory_… id
+        schema: { type: string }
+      - name: userId
+        in: path
+        required: true
+        description: The directory user's directory_user_… id
+        schema: { type: string }
+    get:
+      operationId: getDirectoryUser
+      summary: A directory user, with its environment user, groups and SCIM record
+      description: view_identity_providers.
+      responses:
+        "200":
+          description: The directory user
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/DirectoryUser"
+                  - type: object
+                    required: [user_id, scim_id, groups, raw]
+                    properties:
+                      user_id: { type: [string, "null"], description: "The environment user's user_… id" }
+                      scim_id: { type: [string, "null"], description: "The SCIM resource id the IdP uses (scim_user_…)" }
+                      groups:
+                        type: array
+                        items: { $ref: "#/components/schemas/DashboardDirectoryGroup" }
+                      raw: { type: object, description: The SCIM record as the IdP last sent it }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /dashboard/directory-sync/settings:
+    get:
+      operationId: getDirectorySyncSettings
+      summary: The environment's Directory Sync settings
+      description: >-
+        view_identity_providers. inactive_users is dsync-inactive-users (delete when unset);
+        custom_attributes is dsync-custom-attributes; predefined_custom_attributes are the names
+        that need no path, with their default SCIM paths.
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectorySyncSettings"
+    put:
+      operationId: updateDirectorySyncSettings
+      summary: Change the environment's Directory Sync settings
+      description: >-
+        manage_identity_providers. Only the fields sent change; custom_attributes null or [] removes
+        the mappings. Directory users' stored custom attributes follow on their next SCIM write.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                inactive_users: { type: string, enum: [delete, keep] }
+                custom_attributes:
+                  type: [array, "null"]
+                  items: { $ref: "#/components/schemas/CustomAttributeMapping" }
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectorySyncSettings"
+        "422": { $ref: "#/components/responses/Invalid" }
   /dashboard/directories/{id}/tokens:
     parameters:
       - name: id
@@ -2188,34 +2354,31 @@ paths:
         schema: { type: string }
     get:
       operationId: listDirectoryGroups
-      summary: The directory's groups, oldest first, with their mapped roles
-      description: view_identity_providers. Every group (not paged yet).
+      summary: The directory's groups, newest first, with their mapped roles
+      description: view_identity_providers. members counts the members the WorkOS API lists.
+      parameters:
+        - name: user
+          in: query
+          description: A directory_user_… id; only that user's groups
+          schema: { type: string }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Before"
+        - $ref: "#/components/parameters/After"
+        - $ref: "#/components/parameters/Order"
       responses:
         "200":
-          description: Groups
+          description: A page of groups
           content:
             application/json:
               schema:
                 type: object
-                required: [object, data]
+                required: [object, data, list_metadata]
                 properties:
                   object: { type: string, const: list }
                   data:
                     type: array
-                    items:
-                      type: object
-                      required:
-                        [object, id, directory_id, idp_id, name, role_slug, members, created_at, updated_at]
-                      properties:
-                        object: { type: string, const: directory_group }
-                        id: { type: string, description: "directory_group_…" }
-                        directory_id: { type: string }
-                        idp_id: { type: [string, "null"] }
-                        name: { type: [string, "null"] }
-                        role_slug: { type: [string, "null"] }
-                        members: { type: integer }
-                        created_at: { type: string }
-                        updated_at: { type: string }
+                    items: { $ref: "#/components/schemas/DashboardDirectoryGroup" }
+                  list_metadata: { $ref: "#/components/schemas/ListMetadata" }
         "404": { $ref: "#/components/responses/NotFound" }
   /dashboard/directories/{id}/groups/{groupId}/role:
     parameters:
@@ -4217,9 +4380,10 @@ components:
       type: object
       description: >-
         The WorkOS directory object (fields in WorkOS's order) plus the admin UI's fields: the last
-        SCIM request (written at most every five minutes), Phase Two's enabled switch, and the
-        directory's SCIM base URLs (WorkOS's, then Phase Two's).
-      required: [object, id, organization_id, name, external_key, type, state, created_at, updated_at, last_request_at, enabled, scim_url, phasetwo_scim_url]
+        SCIM request (written at most every five minutes), Phase Two's enabled switch, the
+        directory's SCIM base URLs (WorkOS's, then Phase Two's), Phase Two's other switches and the
+        directory's custom attribute overrides.
+      required: [object, id, organization_id, name, external_key, type, state, created_at, updated_at, last_request_at, enabled, scim_url, phasetwo_scim_url, email_as_username, link_idp, adopt_federated_users, manage_all_users, custom_attributes]
       properties:
         object: { type: string, const: directory }
         id: { type: string }
@@ -4234,6 +4398,72 @@ components:
         enabled: { type: boolean }
         scim_url: { type: string }
         phasetwo_scim_url: { type: string }
+        email_as_username: { type: boolean }
+        link_idp: { type: boolean, description: Link provisioned users to the organization's identity provider }
+        adopt_federated_users: { type: boolean, description: Take over a user who signed in by SSO before provisioning }
+        manage_all_users: { type: boolean }
+        custom_attributes:
+          type: array
+          items: { $ref: "#/components/schemas/CustomAttributeMapping" }
+    CustomAttributeMapping:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        path:
+          type: [string, "null"]
+          description: >-
+            A SCIM path (a predefined name may leave it out; in a directory's overrides, null
+            removes the environment's mapping of this name)
+    DirectorySyncSettings:
+      type: object
+      required: [object, inactive_users, custom_attributes, predefined_custom_attributes]
+      properties:
+        object: { type: string, const: directory_sync_settings }
+        inactive_users: { type: string, enum: [delete, keep] }
+        custom_attributes:
+          type: array
+          items: { $ref: "#/components/schemas/CustomAttributeMapping" }
+        predefined_custom_attributes:
+          type: object
+          additionalProperties: { type: string }
+    DirectoryUser:
+      type: object
+      description: The WorkOS directory user, as GET /directories/{id}/users/{userId} answers.
+      required: [object, id, directory_id, organization_id, idp_id, email, first_name, last_name, state, raw_attributes, custom_attributes, created_at, updated_at, role]
+      properties:
+        object: { type: string, const: directory_user }
+        id: { type: string }
+        directory_id: { type: string }
+        organization_id: { type: string }
+        idp_id: { type: [string, "null"] }
+        email: { type: [string, "null"] }
+        first_name: { type: [string, "null"] }
+        last_name: { type: [string, "null"] }
+        name: { type: [string, "null"] }
+        job_title: { type: [string, "null"] }
+        username: { type: [string, "null"] }
+        emails: { type: array, items: { type: object } }
+        state: { type: string, enum: [active, inactive] }
+        raw_attributes: { type: object }
+        custom_attributes: { type: object }
+        created_at: { type: string }
+        updated_at: { type: string }
+        roles: { type: array, items: { type: object } }
+        role: { type: object }
+    DashboardDirectoryGroup:
+      type: object
+      required: [object, id, directory_id, idp_id, name, role_slug, members, created_at, updated_at]
+      properties:
+        object: { type: string, const: directory_group }
+        id: { type: string, description: "directory_group_…" }
+        directory_id: { type: string }
+        idp_id: { type: [string, "null"] }
+        name: { type: [string, "null"] }
+        role_slug: { type: [string, "null"] }
+        members: { type: integer }
+        created_at: { type: string }
+        updated_at: { type: string }
     DirectoryToken:
       type: object
       description: >-

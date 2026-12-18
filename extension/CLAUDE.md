@@ -43,9 +43,11 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
     `DashboardError`, `DashboardCall` for error mapping, rollback and admin events; one class per
     area: `DashboardOrganizations`, `DashboardInvitations`, `DashboardUsers`, `DashboardApplications`,
     `DashboardApiKeys`, `DashboardBranding`, `DashboardEvents`, `DashboardWebhooks`,
-    `DashboardConnections`, `DashboardDirectories` (Directory Sync's `directories/{id}`, its tokens, its groups and their role
-    mappings; creation is
-    `organizations/{id}/directory` in `DashboardOrganizations`), `DashboardEmails`, `DashboardAdminPortal`, `DashboardTeam` (the master
+    `DashboardConnections`, `DashboardDirectories` (Directory Sync's `directories/{id}`: settings
+    (`PATCH`: name, type, Phase Two's switches, custom attribute overrides), delete, its directory
+    users and groups (paged), the groups' role mappings, its tokens; creation is
+    `organizations/{id}/directory` in `DashboardOrganizations`), `DashboardDirectorySync`
+    (`directory-sync/settings`: `dsync-inactive-users` and `dsync-custom-attributes`), `DashboardEmails`, `DashboardAdminPortal`, `DashboardTeam` (the master
     realm's `team/…`), `DashboardAuthorization`
     and `DashboardAuthentication`, which extends it (mounted with `@Path("")`: roles, permissions,
     settings, providers)). Every route is in
@@ -220,7 +222,10 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `DashboardBrandingTest`, `EnvironmentNameTest`, `DashboardDeveloperTest` (with `support/SmtpStub`, an
   in-test SMTP server), `DashboardTeamTest`, `SupportViewerWritesTest` (every write route of
   `dashboard.yaml` refuses a Support Viewer), `DashboardP2Test` (step 11), `DashboardDirectoriesTest` (a directory made in TwerkOS: Phase Two's
-settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions, isolation),
+settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions, isolation; the
+  `PATCH` of name, type, switches and overrides, the users and groups lists with their filters and
+  cursors, one directory user with its groups and SCIM record, the confirmed delete; the
+  environment's Directory Sync settings at work on a SCIM user),
   `DirectoryTokensTest` (generated once, WorkOS's format and suffix, `validating`, two at most,
   revoked, permissions, isolation). Directory Sync (`scim/`): `ScimRealmSetupTest` (the SCIM flag and `scim-managed` role of D-82), `ScimProviderOrderTest`
   (`twerkos` chosen by order and by the SPI option, which a second server of its own checks; SCIM
