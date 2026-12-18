@@ -80,6 +80,7 @@ final class ScimUsers {
   Response create(OrganizationScimContext ctx, User request) {
     Map<String, Object> raw = raw(request);
     Response refused = refuse(ctx, raw, Write.CREATE, null);
+    if (refused == null) refused = taken(ctx, raw, null);
     if (refused != null) return refused;
     namedByEmail(ctx, request, raw);
     WosDirectoryUserEntity deleted = removedRow(ctx, request);
@@ -166,16 +167,23 @@ final class ScimUsers {
    * one that is not an address ({@code OrganizationScimServer.createUser}/{@code updateUser}).
    * WorkOS takes any {@code userName} beside an email (scim-bridge's {@code ACME\jdoe}, D-108), so
    * Metatavu's copy of such a request names the user by WorkOS's choice of email, without {@code
-   * emails} (which its PUT requires to equal {@code userName}). {@code RAW} keeps the IdP's {@code
-   * userName}. A request with no address WorkOS would choose is passed on as it is, for Metatavu's
-   * 400.
+   * emails}. {@code RAW} keeps the IdP's {@code userName}. A request with no address WorkOS would
+   * choose is passed on as it is, for Metatavu's 400.
+   *
+   * <p>Metatavu's copy never carries {@code emails} with that option (D-109): Metatavu stores only
+   * {@code userName} then, but its create checks the realm for {@code emails[0]} ({@code
+   * AbstractScimServer.validateCreateUserConflicts}), refusing a user whose address another user
+   * has only in {@code RAW}, and its PUT refuses {@code emails} that differ from {@code userName},
+   * which WorkOS accepts. WorkOS's own email rule is {@link #taken}.
    */
   private static void namedByEmail(
       OrganizationScimContext ctx, User request, Map<String, Object> raw) {
-    if (!ctx.getConfig().getEmailAsUsername() || isAddress(request.getUserName())) return;
-    String email = DirectoryUserFields.email(raw);
-    if (!isAddress(email)) return;
-    request.setUserName(email);
+    if (!ctx.getConfig().getEmailAsUsername()) return;
+    if (!isAddress(request.getUserName())) {
+      String email = DirectoryUserFields.email(raw);
+      if (!isAddress(email)) return;
+      request.setUserName(email);
+    }
     request.setEmails(null);
   }
 
@@ -252,6 +260,7 @@ final class ScimUsers {
     WosDirectoryUserEntity row = users(ctx).byUser(ctx.getOrganizationId(), userId);
     String scimId = row != null && row.getScimId() != null ? row.getScimId() : userId;
     Response refused = refuse(ctx, raw, Write.PUT, scimId);
+    if (refused == null) refused = taken(ctx, raw, userId);
     if (refused != null) return refused;
     namedByEmail(ctx, request, raw);
     // keycloak-scim-server 1.10.0.2: a PUT writes enabled = active (absent = true); the Keycloak
@@ -323,6 +332,7 @@ final class ScimUsers {
     }
     raw = withoutNulls(raw);
     Response refused = refuse(ctx, raw, Write.PATCH, null);
+    if (refused == null) refused = taken(ctx, raw, userId);
     if (refused != null) return refused;
     PatchRequest forPhaseTwo = forPhaseTwo(request);
     Response r =
@@ -413,6 +423,39 @@ final class ScimUsers {
         && Directories.AZURE.equals(c.get(Directories.TYPE))
         && !GUID.matcher(externalId).matches()) {
       return ScimErrors.invalidValue(AZURE_GUID_DETAIL);
+    }
+    return null;
+  }
+
+  /**
+   * WorkOS's uniqueness rules ({@code workos-scim-uniqueness.json}, D-109), on a create, PUT or PATCH
+   * and so on a reactivation: no other user of the directory has this {@code userName},
+   * case-insensitively, deactivated users included and users the IdP deleted left out; and, when the
+   * user is active after the write, no other active user has its email ({@link
+   * DirectoryUserFields#email}, WorkOS's choice; other entries of {@code emails} do not count). 409
+   * {@code uniqueness} with WorkOS's detail, naming the {@code userName} as sent and the email
+   * lowercased. Null when the write may go on.
+   *
+   * @param userId the Keycloak user written; null on a create
+   */
+  private static Response taken(
+      OrganizationScimContext ctx, Map<String, Object> raw, String userId) {
+    DirectoryUsers users = users(ctx);
+    String orgId = ctx.getOrganizationId();
+    if (raw.get("userName") instanceof String name
+        && users.userNameHolder(orgId, name, userId) != null) {
+      return ScimErrors.error(
+          Response.Status.CONFLICT,
+          "uniqueness",
+          "Another user already exists with this username '" + name + "'");
+    }
+    if (Boolean.FALSE.equals(ScimPatch.active(raw))) return null;
+    String email = DirectoryUserFields.email(raw);
+    if (email != null && users.emailHolder(orgId, email, userId) != null) {
+      return ScimErrors.error(
+          Response.Status.CONFLICT,
+          "uniqueness",
+          "Another user already exists with this email '" + email + "'");
     }
     return null;
   }

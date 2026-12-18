@@ -156,7 +156,7 @@ public final class DirectoryUserFields {
    * {@code type} {@code work}, else the first of {@code type} {@code home}; null when none is, or
    * when the chosen value is not an email address (WorkOS accepts the user without an email). A
    * user with no entry with a value has {@code userName} when it is an email address, as WorkOS
-   * fills {@code emails} from it.
+   * fills {@code emails} from it. Lowercased, as WorkOS shows it (D-109).
    */
   public static String email(Map<String, Object> raw) {
     if (raw == null) return null;
@@ -176,9 +176,14 @@ public final class DirectoryUserFields {
         else if (home == null && type.equalsIgnoreCase("home")) home = value;
       }
     }
-    if (!any) return get(raw, "userName") instanceof String u && isEmail(u) ? u : null;
+    if (!any) return get(raw, "userName") instanceof String u && isEmail(u) ? lower(u) : null;
     String chosen = primary != null ? primary : work != null ? work : home;
-    return chosen != null && isEmail(chosen.trim()) ? chosen.trim() : null;
+    return chosen != null && isEmail(chosen.trim()) ? lower(chosen) : null;
+  }
+
+  /** WorkOS's REST API shows the email lowercased ({@code workos-scim-uniqueness.json}, D-109). */
+  private static String lower(String email) {
+    return email.trim().toLowerCase(Locale.ROOT);
   }
 
   /**

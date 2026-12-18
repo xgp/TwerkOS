@@ -5,6 +5,7 @@ import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import io.phasetwo.keycloak.workos.util.Ids;
 import io.phasetwo.keycloak.workos.util.Json;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import lombok.extern.jbosslog.JBossLog;
 import org.keycloak.component.ComponentModel;
@@ -155,6 +156,8 @@ public final class DirectoryUsers {
     n.setIdpId(e.getIdpId());
     n.setState(ACTIVE);
     n.setRaw(e.getRaw());
+    n.setUserName(e.getUserName());
+    n.setEmail(e.getEmail());
     n.setCustomAttributes(e.getCustomAttributes());
     long now = ctx.now();
     n.setCreatedAt(now);
@@ -187,6 +190,7 @@ public final class DirectoryUsers {
     if (e == null) return null;
     ComponentModel c = new Directories(ctx).component(orgId);
     e.setRaw(Json.write(raw));
+    keys(e, raw);
     e.setIdpId(raw.get("externalId") instanceof String s ? s : null);
     e.setCustomAttributes(Json.write(DirectoryUserFields.customAttributes(raw, mappings(c))));
     e.setUpdatedAt(Math.max(ctx.now(), e.getUpdatedAt() == null ? 0 : e.getUpdatedAt()));
@@ -216,8 +220,9 @@ public final class DirectoryUsers {
     e.setState(ACTIVE);
     e.setRaw(raw);
     if (raw != null) {
-      e.setCustomAttributes(
-          Json.write(DirectoryUserFields.customAttributes(Json.read(raw), mappings(c))));
+      Map<String, Object> view = Json.read(raw);
+      keys(e, view);
+      e.setCustomAttributes(Json.write(DirectoryUserFields.customAttributes(view, mappings(c))));
     }
     e.setCreatedAt(now);
     e.setUpdatedAt(now);
@@ -253,6 +258,78 @@ public final class DirectoryUsers {
           directory.get(Directories.ID), ex.getMessage());
       return env;
     }
+  }
+
+  /** The lookup copies of {@code RAW}'s {@code userName} and the chosen email, lowercased (D-109). */
+  private static void keys(WosDirectoryUserEntity e, Map<String, Object> raw) {
+    e.setUserName(lower(raw.get("userName") instanceof String u ? u : null));
+    e.setEmail(lower(DirectoryUserFields.email(raw)));
+  }
+
+  /** WorkOS compares {@code userName} and emails case-insensitively (D-109). */
+  public static String lower(String s) {
+    return s == null || s.isBlank() ? null : s.trim().toLowerCase(Locale.ROOT);
+  }
+
+  /**
+   * Another of the directory's users with this {@code userName}, case-insensitively: deactivated
+   * ones count, users the IdP deleted do not, as on WorkOS (D-109). Null when none.
+   *
+   * @param userId the Keycloak user being written, who does not count; null on a create
+   */
+  public WosDirectoryUserEntity userNameHolder(String orgId, String userName, String userId) {
+    return holder(orgId, "e.userName", lower(userName), userId, "e.state <> :s", REMOVED);
+  }
+
+  /**
+   * Another of the directory's active users with this email, case-insensitively; a deactivated
+   * user's email is free, as on WorkOS (D-109). Null when none.
+   */
+  public WosDirectoryUserEntity emailHolder(String orgId, String email, String userId) {
+    return holder(orgId, "e.email", lower(email), userId, "e.state = :s", ACTIVE);
+  }
+
+  private WosDirectoryUserEntity holder(
+      String orgId, String column, String value, String userId, String stateRule, String state) {
+    if (orgId == null || value == null) return null;
+    var q =
+        ctx.em
+            .createQuery(
+                "select e from WosDirectoryUserEntity e where e.realmId = :r and e.orgId = :o and "
+                    + column
+                    + " = :v and "
+                    + stateRule
+                    + (userId == null ? "" : " and e.userId <> :u")
+                    + " order by e.createdAt, e.id",
+                WosDirectoryUserEntity.class)
+            .setParameter("r", ctx.realm.getId())
+            .setParameter("o", orgId)
+            .setParameter("v", value)
+            .setParameter("s", state);
+    if (userId != null) q.setParameter("u", userId);
+    return q.setMaxResults(1).getResultStream().findFirst().orElse(null);
+  }
+
+  /**
+   * Start-up back-fill of the lookup columns for rows written before they existed (D-109),
+   * idempotent. Returns the number of rows filled.
+   */
+  public int backfillKeys() {
+    List<WosDirectoryUserEntity> rows =
+        ctx.em
+            .createQuery(
+                "select e from WosDirectoryUserEntity e where e.realmId = :r and e.raw is not null"
+                    + " and e.userName is null and e.email is null",
+                WosDirectoryUserEntity.class)
+            .setParameter("r", ctx.realm.getId())
+            .getResultList();
+    int n = 0;
+    for (WosDirectoryUserEntity e : rows) {
+      keys(e, Json.read(e.getRaw()));
+      if (e.getUserName() != null || e.getEmail() != null) n++;
+    }
+    ctx.em.flush();
+    return n;
   }
 
   /**

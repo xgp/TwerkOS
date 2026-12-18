@@ -58,6 +58,14 @@ public class WosDirectoryUserEntity {
   @Column(name = "RAW", length = 1000000)
   protected String raw;
 
+  /** RAW's {@code userName}, lowercased: unique in the directory but for removed rows (D-109). */
+  @Column(name = "USER_NAME", length = 255)
+  protected String userName;
+
+  /** the directory user's email, lowercased: unique among the directory's active rows (D-109). */
+  @Column(name = "EMAIL", length = 255)
+  protected String email;
+
   /** computed from RAW and the environment's and directory's mappings (JSON). */
   @Column(name = "CUSTOM_ATTRIBUTES", length = 1000000)
   protected String customAttributes;

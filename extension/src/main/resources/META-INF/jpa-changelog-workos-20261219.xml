@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.5.xsd">
+  <!-- WHY: WorkOS's SCIM uniqueness rules (.dev/directory-sync-plan.md 5.3.3, D-109): a directory's
+       userName is unique case-insensitively among its users not deleted through SCIM, and its email
+       among its active users. Both are lowercased copies of what RAW says, kept by every write
+       (core/DirectoryUsers) and filled for older rows at start-up; neither is unique in the
+       database, because the state decides which rows count. -->
+  <changeSet author="phasetwo" id="workos-wos-directory-user-lookup-columns">
+    <addColumn tableName="WOS_DIRECTORY_USER">
+      <column name="USER_NAME" type="VARCHAR(255)"/>
+      <column name="EMAIL" type="VARCHAR(255)"/>
+    </addColumn>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-directory-user-index-5">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_DIRECTORY_USER_5"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_DIRECTORY_USER_5" tableName="WOS_DIRECTORY_USER"><column name="DIRECTORY_ID"/><column name="USER_NAME"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-directory-user-index-6">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_DIRECTORY_USER_6"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_DIRECTORY_USER_6" tableName="WOS_DIRECTORY_USER"><column name="DIRECTORY_ID"/><column name="EMAIL"/></createIndex>
+  </changeSet>
+</databaseChangeLog>

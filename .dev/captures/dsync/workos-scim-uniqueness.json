@@ -1,0 +1,382 @@
+{
+  "source": "Generic SCIM directory on WorkOS, 2026-12-18, probe-dsync-uniqueness.mjs: userName and email uniqueness on create, PUT, PATCH and reactivation. SCIM bodies trimmed to the error or the user's identity; REST reads filtered to the probe's users.",
+  "steps": [
+    {
+      "step": "POST u1",
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA497SQYA9NFVK55ABDP0YT7",
+        "userName": "ACME\\jdoe-6mtdnt",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "uq-u1-6mtdnt@example.com"
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "POST u2",
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA497SX7TQR4CGN1SAWSZP2H",
+        "userName": "ACME\\other-6mtdnt",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "uq-u2-6mtdnt@example.com"
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "PUT u2 with u1 userName other case",
+      "status": 409,
+      "body": {
+        "detail": "Another user already exists with this username 'acme\\JDOE-6mtdnt'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "PATCH u2 userName to u1 other case",
+      "status": 409,
+      "body": {
+        "detail": "Another user already exists with this username 'Acme\\Jdoe-6mtdnt'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "PUT u2 own userName other case",
+      "status": 200,
+      "body": {
+        "id": "scim_user_01MA497SX7TQR4CGN1SAWSZP2H",
+        "userName": "acme\\OTHER-6mtdnt",
+        "emails": [
+          {
+            "type": "work",
+            "value": "uq-u2-6mtdnt@example.com",
+            "primary": true
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "PATCH u1 active false",
+      "status": 200,
+      "body": {
+        "id": "scim_user_01MA497SQYA9NFVK55ABDP0YT7",
+        "userName": "ACME\\jdoe-6mtdnt",
+        "emails": [
+          {
+            "type": "work",
+            "value": "uq-u1-6mtdnt@example.com",
+            "primary": true
+          }
+        ],
+        "active": false
+      }
+    },
+    {
+      "step": "POST u3 with deactivated u1 userName",
+      "status": 409,
+      "body": {
+        "detail": "Another user already exists with this username 'acme\\jdoe-6mtdnt'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "DELETE u1",
+      "status": 204,
+      "body": ""
+    },
+    {
+      "step": "POST u4 with deleted u1 userName",
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA497V2764C2TP9RB7KP9C2Y",
+        "userName": "ACME\\jdoe-6mtdnt",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "uq-u4-6mtdnt@example.com"
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "POST mA shared",
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA497V7P2DYSQ680P6ZQJE8C",
+        "userName": "uq-mA-6mtdnt@example.com",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "uq-shared-6mtdnt@example.com"
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "POST mB shared mixed case",
+      "status": 409,
+      "body": {
+        "detail": "Another user already exists with this email 'uq-shared-6mtdnt@example.com'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "POST mE shared as a second, non-primary email",
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA497VJ3K3WG9VBVRRM853PC",
+        "userName": "uq-mE-6mtdnt@example.com",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "uq-mE-6mtdnt@example.com"
+          },
+          {
+            "type": "home",
+            "value": "uq-shared-6mtdnt@example.com"
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "POST mF shared as userName, no emails",
+      "status": 409,
+      "body": {
+        "detail": "Another user already exists with this email 'uq-shared-6mtdnt@example.com'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "POST mG own email, userName the shared address",
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA497VZ4RZXT21P74XX27ZHH",
+        "userName": "uq-shared-6mtdnt@example.com",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "uq-mG-6mtdnt@example.com"
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "POST mD",
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA497W49HV96RPT1TP5PQRKN",
+        "userName": "uq-mD-6mtdnt@example.com",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "uq-mD-6mtdnt@example.com"
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "PUT mD with shared",
+      "status": 409,
+      "body": {
+        "detail": "Another user already exists with this email 'uq-shared-6mtdnt@example.com'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "PATCH mD emails to shared",
+      "status": 409,
+      "body": {
+        "detail": "Another user already exists with this email 'uq-shared-6mtdnt@example.com'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "PATCH mA active false",
+      "status": 200,
+      "body": {
+        "id": "scim_user_01MA497V7P2DYSQ680P6ZQJE8C",
+        "userName": "uq-mA-6mtdnt@example.com",
+        "emails": [
+          {
+            "type": "work",
+            "value": "uq-shared-6mtdnt@example.com",
+            "primary": true
+          }
+        ],
+        "active": false
+      }
+    },
+    {
+      "step": "POST mC shared after mA deactivated",
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA497WVCHGKZ9D90S5M4RRQ5",
+        "userName": "uq-mC-6mtdnt@example.com",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "uq-shared-6mtdnt@example.com"
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "REST after mC",
+      "status": 200,
+      "body": [
+        {
+          "idp_id": "uq-mC-6mtdnt",
+          "email": "uq-shared-6mtdnt@example.com",
+          "state": "active"
+        },
+        {
+          "idp_id": "uq-mD-6mtdnt",
+          "email": "uq-md-6mtdnt@example.com",
+          "state": "active"
+        },
+        {
+          "idp_id": "uq-mG-6mtdnt",
+          "email": "uq-mg-6mtdnt@example.com",
+          "state": "active"
+        },
+        {
+          "idp_id": "uq-mE-6mtdnt",
+          "email": "uq-me-6mtdnt@example.com",
+          "state": "active"
+        }
+      ]
+    },
+    {
+      "step": "PATCH mA active true while mC active",
+      "status": 409,
+      "body": {
+        "detail": "Another user already exists with this email 'uq-shared-6mtdnt@example.com'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "GET mA",
+      "status": 200,
+      "body": {
+        "id": "scim_user_01MA497V7P2DYSQ680P6ZQJE8C",
+        "userName": "uq-mA-6mtdnt@example.com",
+        "emails": [
+          {
+            "type": "work",
+            "value": "uq-shared-6mtdnt@example.com",
+            "primary": true
+          }
+        ],
+        "active": false
+      }
+    },
+    {
+      "step": "PUT mA active true while mC active",
+      "status": 409,
+      "body": {
+        "detail": "Another user already exists with this email 'uq-shared-6mtdnt@example.com'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "REST after mA reactivation attempts",
+      "status": 200,
+      "body": [
+        {
+          "idp_id": "uq-mC-6mtdnt",
+          "email": "uq-shared-6mtdnt@example.com",
+          "state": "active"
+        },
+        {
+          "idp_id": "uq-mD-6mtdnt",
+          "email": "uq-md-6mtdnt@example.com",
+          "state": "active"
+        },
+        {
+          "idp_id": "uq-mG-6mtdnt",
+          "email": "uq-mg-6mtdnt@example.com",
+          "state": "active"
+        },
+        {
+          "idp_id": "uq-mE-6mtdnt",
+          "email": "uq-me-6mtdnt@example.com",
+          "state": "active"
+        }
+      ]
+    },
+    {
+      "step": "PUT mC with its own email again",
+      "status": 200,
+      "body": {
+        "id": "scim_user_01MA497WVCHGKZ9D90S5M4RRQ5",
+        "userName": "uq-mC-6mtdnt@example.com",
+        "emails": [
+          {
+            "type": "work",
+            "value": "uq-shared-6mtdnt@example.com",
+            "primary": true
+          }
+        ],
+        "active": true
+      }
+    }
+  ]
+}

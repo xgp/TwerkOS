@@ -5,6 +5,7 @@ import com.google.common.util.concurrent.MoreExecutors;
 import io.phasetwo.keycloak.workos.WorkOS;
 import io.phasetwo.keycloak.workos.core.Activity;
 import io.phasetwo.keycloak.workos.core.Ctx;
+import io.phasetwo.keycloak.workos.core.DirectoryUsers;
 import io.phasetwo.keycloak.workos.core.Environment;
 import io.phasetwo.keycloak.workos.core.Flows;
 import io.phasetwo.keycloak.workos.core.OrgPolicies;
@@ -172,6 +173,12 @@ public class WorkOSResourceProviderFactory implements RealmResourceProviderFacto
                 log.infof(
                     "Organization policies of %s: back-filled %d organizations",
                     realm.getName(), n);
+              // the directory users' userName and email lookups (D-109)
+              int d = new DirectoryUsers(new Ctx(session, realm)).backfillKeys();
+              if (d > 0)
+                log.infof(
+                    "Directory users of %s: back-filled %d userName and email lookups",
+                    realm.getName(), d);
             });
       } catch (Throwable e) {
         log.warn("Organization policy back-fill failed; it runs again at the next start", e);

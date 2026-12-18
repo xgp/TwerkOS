@@ -70,7 +70,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   API's list with WorkOS's absolute cursors (`Keyset.absolutePage`), get, and delete, which keeps
   the members, no longer directory-managed (`Members.unmanage`, `Cleanup.directoryRemoved`), D-101),
   `DirectoryUsers` (the rows of `WOS_DIRECTORY_USER`, made on a SCIM create or on first sight, D-91;
-  their custom attribute mappings; states and transitions, `dsync-inactive-users`, D-94),
+  their custom attribute mappings; states and transitions, `dsync-inactive-users`, D-94; the
+  lowercased `USER_NAME` and `EMAIL` lookups of WorkOS's uniqueness rules, back-filled at start-up,
+  D-109),
   `DirectoryGroups` (the rows of `WOS_DIRECTORY_GROUP` and `_MEMBER`: ids, `IDP_ID` from
   `externalId` or the name, the `externalId` uniqueness of D-98, members that move with a
   reactivated directory user and leave with a deleted one; `IDP_ID` kept through a rename, D-100;
@@ -125,10 +127,13 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   group bodies read as JSON and kept for `ScimGroups`, since Metatavu's `Group` drops `externalId`;
   user bodies too, for `ScimUsers`' type checks, D-108),
   `ScimIds` (every user response names the directory user's `scim_user_…` id, with `meta` rebuilt
-  from the row, and `/Users/{id}` is translated back; D-91), `ScimUsers` (create, PUT, PATCH and DELETE:
+  from the row and the IdP's `userName` and `emails` from `RAW`, and `/Users/{id}` is translated
+  back; D-91, D-109), `ScimUsers` (create, PUT, PATCH and DELETE:
   `RAW` kept, only what Metatavu stores passed on and never `active`, `externalId eq` answered from
   `IDP_ID`, the azure GUID rule; WorkOS's required attributes and JSON types, with its answers, and
   Metatavu's copy named by the directory user's email when `userName` is not an address, D-108;
+  WorkOS's uniqueness of `userName` and of active users' emails (`taken`), Metatavu's copy without
+  `emails`, D-109;
   `active` and `DELETE` act on the directory user's state and the
   membership (`Members.setStatus`), never the Keycloak user; D-3, D-93, D-94; every write marks the
   membership `workos.directory_managed` (`Members.manage`) and `ScimUsers` emits its
@@ -191,7 +196,8 @@ Operator API: table in README. WorkOS API: `../docs/supported-operations.md`.
 file; add `jpa-changelog-workos-<yyyymmdd>.xml`. Index and constraint names are prefixed
 `IDX_P2_`/`PK_P2_`, each index has a precondition, there are no foreign keys to Keycloak tables.
 Every entity must be listed in `WorkOSEntityProvider`. Data back-fills run on `PostMigrationEvent`
-in `WorkOSResourceProviderFactory` (environment IDs and names, organization policies), idempotently. Rows are
+in `WorkOSResourceProviderFactory` (environment IDs and names, organization policies, directory
+users' lookup columns), idempotently. Rows are
 removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `core/Cleanup`).
 
 ## Test Infrastructure
@@ -266,7 +272,10 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   reaching the Keycloak user; deactivation, reactivation, `DELETE` and a create after it, with the
   membership's status; `dsync-inactive-users`; D-93, D-94; scim-bridge's user rules as WorkOS
   answers them: `userName` and a usable email required, JSON types, the PUT's 404, a PATCH's null
-  value, a `userName` that is not an address, the directory user's email choice; D-108), `DirectoryMembershipsTest`
+  value, a `userName` that is not an address, the directory user's email choice; D-108;
+  `userName` unique case-insensitively on create, PUT and PATCH, deactivated users included and
+  deleted ones not; an active user's chosen email unique, free once deactivated, refused on a
+  reactivation; the email lowercased; D-109), `DirectoryMembershipsTest`
   (`directory_managed` and the directory user's `custom_attributes` on the membership and its one
   `created` event, 422 `organization_membership_directory_managed` on delete, an API-made membership
   unchanged; D-95), `DsyncPayloadsTest` (`dsync.token.*`, `dsync.activated` once and first,

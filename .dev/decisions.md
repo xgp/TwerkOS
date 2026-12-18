@@ -2255,3 +2255,52 @@ Decisions:
 - **Not probed, guessed:** `'emails.0.value'` and other paths' type errors (only the three above
   are checked), an empty-string `userName` (taken as blank), a PATCH that removes `userName` (the
   PATCH message), the order WorkOS reports several errors in.
+
+## D-109 SCIM user uniqueness: `userName` among the directory's users, the email among its active ones
+
+P6.1b (Directory Sync plan §5.3.3, §10.3). scim-bridge's `workos-scim-requirements.md` says
+`userName` is unique per directory case-insensitively and no two active users share an email. The
+P6.1a probe covered creates (`captures/dsync/workos-scim-requirements.json`); a second probe of the
+generic test directory (`stack/scripts/workos-live/probe-dsync-uniqueness.mjs`,
+`captures/dsync/workos-scim-uniqueness.json`) sent the rest:
+
+| Request | WorkOS |
+|---|---|
+| Create, PUT or PATCH with another user's `userName` in another case | 409 `uniqueness`, `Another user already exists with this username '<userName as sent>'` |
+| The user's own `userName` in another case (PUT) | 200 |
+| Create with a deactivated user's `userName` | 409; after that user's `DELETE`, 201 |
+| Create, PUT or PATCH whose primary email an active user has, in another case | 409 `uniqueness`, `Another user already exists with this email '<email lowercased>'` |
+| The same address as a second, non-primary entry | 201: only the chosen email counts |
+| No `emails`, the address as `userName` | 409: it is the user's email (D-108) |
+| The address as `userName` beside another email | 201 |
+| Create with a deactivated user's email | 201 |
+| Reactivating (PATCH or PUT `active: true`) the deactivated user while another active user has its email | 409 `uniqueness`; the user stays deactivated |
+| The REST API's `email` | lowercased (`uq-md-…` for `uq-mD-…`) |
+
+Decisions:
+
+- **`ScimUsers.taken`**, after `refuse` on a create, PUT and PATCH: the `userName` against the
+  directory's other users not `removed`, then, when the user is active after the write, the email
+  WorkOS chooses (`DirectoryUserFields.email`) against its other `active` users. Both are compared
+  lowercased through two new columns of `WOS_DIRECTORY_USER`, `USER_NAME` and `EMAIL` (changelog
+  `jpa-changelog-workos-20261219.xml`, indexed by directory, not unique because the state decides
+  which rows count), kept by every write and filled for older rows at start-up
+  (`DirectoryUsers.backfillKeys`). The details are WorkOS's. A user that no write has described
+  (first seen through a list, D-91) has no `RAW` and counts for neither until the IdP writes it.
+  Not probed, decided: an inactive result (a create or PUT with `active: false`) skips the email
+  check, as only active users hold their email.
+- **The directory user's `email` is lowercased**, as WorkOS's REST API shows it.
+- **Metatavu's copy carries no `emails`** whenever `SCIM_EMAIL_AS_USERNAME` is on, not only when
+  `userName` is not an address (D-108). Metatavu then stores only `userName`, but its create checks
+  the realm for `emails[0]` and refused a user whose address another user had only in `RAW` (the
+  test's case: the address as one user's `userName`, then another user's email); its PUT refuses
+  `emails` that differ from `userName`, which WorkOS accepts.
+- **SCIM responses show the IdP's `userName` and `emails`** from `RAW` (`ScimIds.outbound`), as
+  WorkOS echoes them, not Metatavu's copy named by the email. A `RAW` without `emails` keeps
+  Metatavu's (WorkOS answers none there: not followed, no client known to read it).
+- **Left as is:** the Keycloak user is still named by an address (the `userName` or the chosen
+  email), unique in the environment. Where WorkOS sees no clash but two users of the directory would
+  need the same Keycloak username (a deactivated user named by its email through a non-address
+  `userName`, and a new user with that email and another non-address `userName`), Metatavu's 409
+  `User already exists with username` stands. So does its check against users outside the
+  directory (another organization's, or the environment's own), which WorkOS cannot see.

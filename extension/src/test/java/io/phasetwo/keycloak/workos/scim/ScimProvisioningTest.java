@@ -446,6 +446,197 @@ class ScimProvisioningTest extends AbstractDashboardTest {
     assertThat(directoryUser(d, "ext-bad").get("email"), is((Object) null));
     assertThat(directoryUser(d, "ext-nt").get("email"), is((Object) null));
     assertThat(directoryUser(d, "ext-home").get("email"), is("home@example.com"));
+    // lowercased, as WorkOS shows it (D-109)
+    scim(d, "Users")
+        .body(
+            with(
+                user("case@example.com", "ext-case"),
+                "emails",
+                List.of(Map.of("primary", true, "value", "Case.Mixed@Example.COM"))))
+        .post()
+        .then()
+        .statusCode(201);
+    assertThat(directoryUser(d, "ext-case").get("email"), is("case.mixed@example.com"));
+  }
+
+  /**
+   * {@code userName} is unique in the directory case-insensitively, on create, PUT and PATCH;
+   * deactivated users keep theirs, deleted ones free it ({@code workos-scim-requirements.json},
+   * {@code workos-scim-uniqueness.json}, D-109).
+   */
+  @Test
+  void userNameIsUniqueCaseInsensitively() {
+    Dir d = directory("generic scim v2.0");
+    String u1 =
+        read(
+                scim(d, "Users")
+                    .body(with(user("u1@example.com", "ext-u1"), "userName", "ACME\\jdoe"))
+                    .post(),
+                201)
+            .get("id")
+            .toString();
+    refused(
+        scim(d, "Users")
+            .body(with(user("u2@example.com", "ext-u2"), "userName", "acme\\JDOE"))
+            .post(),
+        409,
+        "uniqueness",
+        "Another user already exists with this username 'acme\\JDOE'");
+    String u2 =
+        read(
+                scim(d, "Users")
+                    .body(with(user("u2@example.com", "ext-u2"), "userName", "ACME\\other"))
+                    .post(),
+                201)
+            .get("id")
+            .toString();
+    // PUT and PATCH onto another user's userName
+    refused(
+        scim(d, "Users/" + u2)
+            .body(with(user("u2@example.com", "ext-u2"), "userName", "acme\\JDOE"))
+            .put(),
+        409,
+        "uniqueness",
+        "Another user already exists with this username 'acme\\JDOE'");
+    refused(
+        scim(d, "Users/" + u2).body(patch(op("replace", "userName", "Acme\\Jdoe"))).patch(),
+        409,
+        "uniqueness",
+        "Another user already exists with this username 'Acme\\Jdoe'");
+    assertThat(scim(d, "Users/" + u2).get().path("userName"), is("ACME\\other"));
+    // the user's own userName in another case is no clash
+    Response own =
+        scim(d, "Users/" + u2)
+            .body(with(user("u2@example.com", "ext-u2"), "userName", "acme\\OTHER"))
+            .put();
+    assertThat(own.asString(), own.statusCode(), is(200));
+
+    // a deactivated user keeps its userName
+    scim(d, "Users/" + u1)
+        .body(patch(op("replace", "active", false)))
+        .patch()
+        .then()
+        .statusCode(200);
+    refused(
+        scim(d, "Users")
+            .body(with(user("u3@example.com", "ext-u3"), "userName", "acme\\jdoe"))
+            .post(),
+        409,
+        "uniqueness",
+        "Another user already exists with this username 'acme\\jdoe'");
+    // a deleted one frees it
+    scim(d, "Users/" + u1).delete().then().statusCode(204);
+    Response again =
+        scim(d, "Users")
+            .body(with(user("u4@example.com", "ext-u4"), "userName", "ACME\\jdoe"))
+            .post();
+    assertThat(again.asString(), again.statusCode(), is(201));
+    assertThat(directoryUser(d, "ext-u4").get("email"), is("u4@example.com"));
+  }
+
+  /**
+   * No two active users of the directory share their email, case-insensitively: WorkOS's chosen
+   * email only, on create, PUT, PATCH and reactivation; a deactivated user's email is free ({@code
+   * workos-scim-uniqueness.json}, D-109).
+   */
+  @Test
+  void emailIsUniqueAmongActiveUsers() {
+    Dir d = directory("generic scim v2.0");
+    List<Map<String, Object>> shared =
+        List.of(Map.of("primary", true, "value", "shared@example.com"));
+    String a =
+        read(
+                scim(d, "Users")
+                    .body(with(user("ma@example.com", "ext-ma"), "emails", shared))
+                    .post(),
+                201)
+            .get("id")
+            .toString();
+    String taken = "Another user already exists with this email 'shared@example.com'";
+    refused(
+        scim(d, "Users")
+            .body(
+                with(
+                    user("mb@example.com", "ext-mb"),
+                    "emails",
+                    List.of(Map.of("primary", true, "value", "Shared@Example.COM"))))
+            .post(),
+        409,
+        "uniqueness",
+        taken);
+    // the address as userName, with no emails, is the user's email
+    Map<String, Object> fromUserName = new LinkedHashMap<>(user("shared@example.com", "ext-mf"));
+    fromUserName.remove("emails");
+    refused(scim(d, "Users").body(fromUserName).post(), 409, "uniqueness", taken);
+    // an email WorkOS does not choose does not count, nor a userName beside another email
+    Response second =
+        scim(d, "Users")
+            .body(
+                with(
+                    user("me@example.com", "ext-me"),
+                    "emails",
+                    List.of(
+                        Map.of("primary", true, "value", "me@example.com"),
+                        Map.of("type", "home", "value", "shared@example.com"))))
+            .post();
+    assertThat(second.asString(), second.statusCode(), is(201));
+    Response asUserName =
+        scim(d, "Users")
+            .body(with(user("mg@example.com", "ext-mg"), "userName", "shared@example.com"))
+            .post();
+    assertThat(asUserName.asString(), asUserName.statusCode(), is(201));
+    assertThat(directoryUser(d, "ext-mg").get("email"), is("mg@example.com"));
+
+    // PUT and PATCH onto the email
+    String dUser =
+        read(scim(d, "Users").body(user("md@example.com", "ext-md")).post(), 201)
+            .get("id")
+            .toString();
+    refused(
+        scim(d, "Users/" + dUser)
+            .body(with(user("md@example.com", "ext-md"), "emails", shared))
+            .put(),
+        409,
+        "uniqueness",
+        taken);
+    refused(
+        scim(d, "Users/" + dUser).body(patch(op("replace", "emails", shared))).patch(),
+        409,
+        "uniqueness",
+        taken);
+    assertThat(directoryUser(d, "ext-md").get("email"), is("md@example.com"));
+
+    // deactivated, its email is free; reactivated while another active user has it, refused
+    scim(d, "Users/" + a)
+        .body(patch(op("replace", "active", false)))
+        .patch()
+        .then()
+        .statusCode(200);
+    String c =
+        read(
+                scim(d, "Users")
+                    .body(with(user("mc@example.com", "ext-mc"), "emails", shared))
+                    .post(),
+                201)
+            .get("id")
+            .toString();
+    assertThat(directoryUser(d, "ext-mc").get("email"), is("shared@example.com"));
+    refused(
+        scim(d, "Users/" + a).body(patch(op("replace", "active", true))).patch(),
+        409,
+        "uniqueness",
+        taken);
+    refused(
+        scim(d, "Users/" + a).body(with(user("ma@example.com", "ext-ma"), "emails", shared)).put(),
+        409,
+        "uniqueness",
+        taken);
+    assertThat(scim(d, "Users/" + a).get().path("active"), is(false));
+    assertThat(membershipStatus(d, "ma@example.com"), is("inactive"));
+    // the holder's own write is no clash
+    Response self =
+        scim(d, "Users/" + c).body(with(user("mc@example.com", "ext-mc"), "emails", shared)).put();
+    assertThat(self.asString(), self.statusCode(), is(200));
   }
 
   // helpers

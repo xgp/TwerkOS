@@ -356,7 +356,8 @@ directories of several organizations.
 | SCIM request | TwerkOS | Phase Two / Metatavu |
 |---|---|---|
 | `POST /Users` | Mint the id, store `RAW`. For an `azure scim v2.0` directory, refuse a non-GUID `externalId` with WorkOS's 400 | Creates the Keycloak user (grants `scim-managed`), adds the membership, links the IdP when `SCIM_LINK_IDP` |
-| `POST` for a user the IdP deactivated (`inactive`/`deleted`) | 409 `uniqueness`, as WorkOS answers (D-94) | Its create answers the 409 |
+| `POST`, `PUT`, `PATCH` naming another user's `userName` (case-insensitive; deactivated users count, deleted ones do not) | 409 `uniqueness`, `Another user already exists with this username '…'`, before Metatavu (D-109) | Not called |
+| `POST`, `PUT`, `PATCH` or reactivation whose chosen email another **active** user has (case-insensitive) | 409 `uniqueness`, `Another user already exists with this email '…'`; a deactivated user's email is free (D-109) | Not called; its copy carries no `emails` |
 | `POST` for a user the IdP deleted (`removed`) | New `scim_user_…` and `directory_user_…` ids, the membership reactivated, 201, as WorkOS does (D-94) | Its update stores the attributes |
 | `active: true` (PUT or PATCH) on a deleted directory user | The SCIM id stays; a new `directory_user_…` id and `dsync.user.created` (WorkOS, Phase 0.8); the membership is reactivated | Not told |
 | `PUT`, `PATCH` | Update `RAW`, recompute fields; strip `active` and unstored paths | Updates the stored attributes |
