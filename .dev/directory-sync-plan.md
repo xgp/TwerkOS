@@ -910,6 +910,10 @@ there.
 
 ### Phase 6: SCIM conformance
 
+**Done 18 Dec 2026** (`progress.md`, Directory Sync; D-108 to D-116). Okta's SCIM files are
+`bin/poc test okta-scim`; the Entra SCIM Validator failed in its own page and is still to run
+(P6.4).
+
 - §10.3: scim-bridge rules as tests, Okta's files, the Entra validator and the real tenants.
 
 ### Phase 7: migration

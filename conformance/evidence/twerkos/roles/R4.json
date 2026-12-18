@@ -4,7 +4,7 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/authorization/permissions",
       "body": {
-        "slug": "desk:use-mxsn3qv63",
+        "slug": "desk:use-mxt0rb0y3",
         "name": "Use desk"
       }
     },
@@ -12,14 +12,14 @@
       "status": 201,
       "body": {
         "object": "permission",
-        "id": "permission_01MA3Z98E3QY8RTWE1B11RKM57",
-        "slug": "desk:use-mxsn3qv63",
+        "id": "permission_01MA4N554J2MQTFJHWDA8H25RB",
+        "slug": "desk:use-mxt0rb0y3",
         "name": "Use desk",
         "description": null,
         "system": false,
         "resource_type_slug": "organization",
-        "created_at": "2026-12-18T07:01:26.083Z",
-        "updated_at": "2026-12-18T07:01:26.083Z"
+        "created_at": "2026-12-18T13:23:40.306Z",
+        "updated_at": "2026-12-18T13:23:40.306Z"
       }
     }
   },
@@ -28,7 +28,7 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/authorization/permissions",
       "body": {
-        "slug": "desk:book-mxsn3qv63",
+        "slug": "desk:book-mxt0rb0y3",
         "name": "Book desk"
       }
     },
@@ -36,14 +36,14 @@
       "status": 201,
       "body": {
         "object": "permission",
-        "id": "permission_01MA3Z98E58HFJB8T2NZQ6602X",
-        "slug": "desk:book-mxsn3qv63",
+        "id": "permission_01MA4N554MCMEXHAFZBTT0WKJ7",
+        "slug": "desk:book-mxt0rb0y3",
         "name": "Book desk",
         "description": null,
         "system": false,
         "resource_type_slug": "organization",
-        "created_at": "2026-12-18T07:01:26.085Z",
-        "updated_at": "2026-12-18T07:01:26.085Z"
+        "created_at": "2026-12-18T13:23:40.308Z",
+        "updated_at": "2026-12-18T13:23:40.308Z"
       }
     }
   },
@@ -52,18 +52,18 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/organizations",
       "body": {
-        "name": "Org mxsn3qv63"
+        "name": "Org mxt0rb0y3"
       }
     },
     "response": {
       "status": 201,
       "body": {
         "object": "organization",
-        "id": "org_01MA3Z98ECV0NTXXJAFE3HBJHE",
-        "name": "Org mxsn3qv63",
+        "id": "org_01MA4N554SEZ8R1VZBNBF6TNYM",
+        "name": "Org mxt0rb0y3",
         "allow_profiles_outside_organization": false,
-        "created_at": "2026-12-18T07:01:26.092Z",
-        "updated_at": "2026-12-18T07:01:26.092Z",
+        "created_at": "2026-12-18T13:23:40.313Z",
+        "updated_at": "2026-12-18T13:23:40.313Z",
         "domains": [],
         "metadata": {},
         "external_id": null
@@ -73,9 +73,9 @@
   {
     "request": {
       "method": "POST",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA3Z98ECV0NTXXJAFE3HBJHE/roles",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA4N554SEZ8R1VZBNBF6TNYM/roles",
       "body": {
-        "slug": "org-desk-mxsn3qv63",
+        "slug": "org-desk-mxt0rb0y3",
         "name": "Desk",
         "description": "x"
       }
@@ -84,22 +84,22 @@
       "status": 201,
       "body": {
         "object": "role",
-        "id": "role_01MA3Z98EGX71ZGNSS2FXCYDRY",
+        "id": "role_01MA4N554Y14SZE104R8G5F4MZ",
         "description": "x",
         "name": "Desk",
-        "slug": "org-desk-mxsn3qv63",
+        "slug": "org-desk-mxt0rb0y3",
         "type": "OrganizationRole",
         "resource_type_slug": "organization",
         "permissions": [],
-        "created_at": "2026-12-18T07:01:26.096Z",
-        "updated_at": "2026-12-18T07:01:26.096Z"
+        "created_at": "2026-12-18T13:23:40.318Z",
+        "updated_at": "2026-12-18T13:23:40.318Z"
       }
     }
   },
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA3Z98ECV0NTXXJAFE3HBJHE/roles",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA4N554SEZ8R1VZBNBF6TNYM/roles",
       "body": null
     },
     "response": {
@@ -328,6 +328,86 @@
           },
           {
             "object": "role",
+            "id": "role_01MA3Z98FZZ8PX0FTCYRG1HDVC",
+            "description": null,
+            "name": "First",
+            "slug": "first-mxsn3qwn4",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "multi:a-mxsn3qwn4",
+              "multi:b-mxsn3qwn4"
+            ],
+            "created_at": "2026-12-18T07:01:26.143Z",
+            "updated_at": "2026-12-18T07:01:26.143Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01MA3Z98TS37FYYWRQMYYJWTJS",
+            "description": null,
+            "name": "Dup",
+            "slug": "dup-mxsn3r616",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-18T07:01:26.489Z",
+            "updated_at": "2026-12-18T07:01:26.489Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01MA3ZA1P89KTAV03ZY88RTJVF",
+            "description": null,
+            "name": "Ev",
+            "slug": "ev-role-mxsn4asl0",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-18T07:01:51.944Z",
+            "updated_at": "2026-12-18T07:01:51.944Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01MA4N54QK16DAVKH05J1BEQFS",
+            "description": "Reads everything",
+            "name": "Auditor",
+            "slug": "auditor-mxt0raog0",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [],
+            "created_at": "2026-12-18T13:23:39.891Z",
+            "updated_at": "2026-12-18T13:23:39.891Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01MA4N54WWSZR9651VXSB7VBHF",
+            "description": "updated",
+            "name": "Reporter (updated)",
+            "slug": "reporter-mxt0raty1",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "reports:read-mxt0raty1",
+              "reports:write-mxt0raty1"
+            ],
+            "created_at": "2026-12-18T13:23:40.060Z",
+            "updated_at": "2026-12-18T13:23:40.166Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01MA4N551FRVMQBRT4AAVYC0JN",
+            "description": null,
+            "name": "Filer",
+            "slug": "filer-mxt0raxk2",
+            "type": "EnvironmentRole",
+            "resource_type_slug": "organization",
+            "permissions": [
+              "files:read-mxt0raxk2"
+            ],
+            "created_at": "2026-12-18T13:23:40.207Z",
+            "updated_at": "2026-12-18T13:23:40.207Z"
+          },
+          {
+            "object": "role",
             "id": "role_01MA3NGXGR9YTM4DF3P9PGVJ3G",
             "description": "The default user role",
             "name": "Member",
@@ -343,15 +423,15 @@
           },
           {
             "object": "role",
-            "id": "role_01MA3Z98EGX71ZGNSS2FXCYDRY",
+            "id": "role_01MA4N554Y14SZE104R8G5F4MZ",
             "description": "x",
             "name": "Desk",
-            "slug": "org-desk-mxsn3qv63",
+            "slug": "org-desk-mxt0rb0y3",
             "type": "OrganizationRole",
             "resource_type_slug": "organization",
             "permissions": [],
-            "created_at": "2026-12-18T07:01:26.096Z",
-            "updated_at": "2026-12-18T07:01:26.096Z"
+            "created_at": "2026-12-18T13:23:40.318Z",
+            "updated_at": "2026-12-18T13:23:40.318Z"
           }
         ]
       }
@@ -360,29 +440,29 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA3Z98ECV0NTXXJAFE3HBJHE/roles/org-desk-mxsn3qv63",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA4N554SEZ8R1VZBNBF6TNYM/roles/org-desk-mxt0rb0y3",
       "body": null
     },
     "response": {
       "status": 200,
       "body": {
         "object": "role",
-        "id": "role_01MA3Z98EGX71ZGNSS2FXCYDRY",
+        "id": "role_01MA4N554Y14SZE104R8G5F4MZ",
         "description": "x",
         "name": "Desk",
-        "slug": "org-desk-mxsn3qv63",
+        "slug": "org-desk-mxt0rb0y3",
         "type": "OrganizationRole",
         "resource_type_slug": "organization",
         "permissions": [],
-        "created_at": "2026-12-18T07:01:26.096Z",
-        "updated_at": "2026-12-18T07:01:26.096Z"
+        "created_at": "2026-12-18T13:23:40.318Z",
+        "updated_at": "2026-12-18T13:23:40.318Z"
       }
     }
   },
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA3Z98ECV0NTXXJAFE3HBJHE/roles/admin",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA4N554SEZ8R1VZBNBF6TNYM/roles/admin",
       "body": null
     },
     "response": {
@@ -410,7 +490,7 @@
   {
     "request": {
       "method": "PATCH",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA3Z98ECV0NTXXJAFE3HBJHE/roles/org-desk-mxsn3qv63",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA4N554SEZ8R1VZBNBF6TNYM/roles/org-desk-mxt0rb0y3",
       "body": {
         "name": "Desk 2"
       }
@@ -419,26 +499,26 @@
       "status": 200,
       "body": {
         "object": "role",
-        "id": "role_01MA3Z98EGX71ZGNSS2FXCYDRY",
+        "id": "role_01MA4N554Y14SZE104R8G5F4MZ",
         "description": "x",
         "name": "Desk 2",
-        "slug": "org-desk-mxsn3qv63",
+        "slug": "org-desk-mxt0rb0y3",
         "type": "OrganizationRole",
         "resource_type_slug": "organization",
         "permissions": [],
-        "created_at": "2026-12-18T07:01:26.096Z",
-        "updated_at": "2026-12-18T07:01:26.105Z"
+        "created_at": "2026-12-18T13:23:40.318Z",
+        "updated_at": "2026-12-18T13:23:40.328Z"
       }
     }
   },
   {
     "request": {
       "method": "PUT",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA3Z98ECV0NTXXJAFE3HBJHE/roles/org-desk-mxsn3qv63/permissions",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA4N554SEZ8R1VZBNBF6TNYM/roles/org-desk-mxt0rb0y3/permissions",
       "body": {
         "permissions": [
-          "desk:use-mxsn3qv63",
-          "desk:book-mxsn3qv63"
+          "desk:use-mxt0rb0y3",
+          "desk:book-mxt0rb0y3"
         ]
       }
     },
@@ -446,76 +526,76 @@
       "status": 200,
       "body": {
         "object": "role",
-        "id": "role_01MA3Z98EGX71ZGNSS2FXCYDRY",
+        "id": "role_01MA4N554Y14SZE104R8G5F4MZ",
         "description": "x",
         "name": "Desk 2",
-        "slug": "org-desk-mxsn3qv63",
+        "slug": "org-desk-mxt0rb0y3",
         "type": "OrganizationRole",
         "resource_type_slug": "organization",
         "permissions": [
-          "desk:use-mxsn3qv63",
-          "desk:book-mxsn3qv63"
+          "desk:use-mxt0rb0y3",
+          "desk:book-mxt0rb0y3"
         ],
-        "created_at": "2026-12-18T07:01:26.096Z",
-        "updated_at": "2026-12-18T07:01:26.105Z"
+        "created_at": "2026-12-18T13:23:40.318Z",
+        "updated_at": "2026-12-18T13:23:40.328Z"
       }
     }
   },
   {
     "request": {
       "method": "DELETE",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA3Z98ECV0NTXXJAFE3HBJHE/roles/org-desk-mxsn3qv63/permissions/desk:book-mxsn3qv63",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA4N554SEZ8R1VZBNBF6TNYM/roles/org-desk-mxt0rb0y3/permissions/desk:book-mxt0rb0y3",
       "body": null
     },
     "response": {
       "status": 200,
       "body": {
         "object": "role",
-        "id": "role_01MA3Z98EGX71ZGNSS2FXCYDRY",
+        "id": "role_01MA4N554Y14SZE104R8G5F4MZ",
         "description": "x",
         "name": "Desk 2",
-        "slug": "org-desk-mxsn3qv63",
+        "slug": "org-desk-mxt0rb0y3",
         "type": "OrganizationRole",
         "resource_type_slug": "organization",
         "permissions": [
-          "desk:use-mxsn3qv63"
+          "desk:use-mxt0rb0y3"
         ],
-        "created_at": "2026-12-18T07:01:26.096Z",
-        "updated_at": "2026-12-18T07:01:26.105Z"
+        "created_at": "2026-12-18T13:23:40.318Z",
+        "updated_at": "2026-12-18T13:23:40.328Z"
       }
     }
   },
   {
     "request": {
       "method": "POST",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA3Z98ECV0NTXXJAFE3HBJHE/roles/org-desk-mxsn3qv63/permissions",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA4N554SEZ8R1VZBNBF6TNYM/roles/org-desk-mxt0rb0y3/permissions",
       "body": {
-        "slug": "desk:book-mxsn3qv63"
+        "slug": "desk:book-mxt0rb0y3"
       }
     },
     "response": {
       "status": 200,
       "body": {
         "object": "role",
-        "id": "role_01MA3Z98EGX71ZGNSS2FXCYDRY",
+        "id": "role_01MA4N554Y14SZE104R8G5F4MZ",
         "description": "x",
         "name": "Desk 2",
-        "slug": "org-desk-mxsn3qv63",
+        "slug": "org-desk-mxt0rb0y3",
         "type": "OrganizationRole",
         "resource_type_slug": "organization",
         "permissions": [
-          "desk:use-mxsn3qv63",
-          "desk:book-mxsn3qv63"
+          "desk:use-mxt0rb0y3",
+          "desk:book-mxt0rb0y3"
         ],
-        "created_at": "2026-12-18T07:01:26.096Z",
-        "updated_at": "2026-12-18T07:01:26.105Z"
+        "created_at": "2026-12-18T13:23:40.318Z",
+        "updated_at": "2026-12-18T13:23:40.328Z"
       }
     }
   },
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/organizations/org_01MA3Z98ECV0NTXXJAFE3HBJHE/roles",
+      "url": "https://env-a.localhost:8443/organizations/org_01MA4N554SEZ8R1VZBNBF6TNYM/roles",
       "body": null
     },
     "response": {
@@ -728,6 +808,80 @@
           },
           {
             "object": "role",
+            "id": "role_01MA3Z98FZZ8PX0FTCYRG1HDVC",
+            "description": null,
+            "name": "First",
+            "slug": "first-mxsn3qwn4",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "multi:a-mxsn3qwn4",
+              "multi:b-mxsn3qwn4"
+            ],
+            "created_at": "2026-12-18T07:01:26.143Z",
+            "updated_at": "2026-12-18T07:01:26.143Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01MA3Z98TS37FYYWRQMYYJWTJS",
+            "description": null,
+            "name": "Dup",
+            "slug": "dup-mxsn3r616",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-18T07:01:26.489Z",
+            "updated_at": "2026-12-18T07:01:26.489Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01MA3ZA1P89KTAV03ZY88RTJVF",
+            "description": null,
+            "name": "Ev",
+            "slug": "ev-role-mxsn4asl0",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-18T07:01:51.944Z",
+            "updated_at": "2026-12-18T07:01:51.944Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01MA4N54QK16DAVKH05J1BEQFS",
+            "description": "Reads everything",
+            "name": "Auditor",
+            "slug": "auditor-mxt0raog0",
+            "type": "EnvironmentRole",
+            "permissions": [],
+            "created_at": "2026-12-18T13:23:39.891Z",
+            "updated_at": "2026-12-18T13:23:39.891Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01MA4N54WWSZR9651VXSB7VBHF",
+            "description": "updated",
+            "name": "Reporter (updated)",
+            "slug": "reporter-mxt0raty1",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "reports:read-mxt0raty1",
+              "reports:write-mxt0raty1"
+            ],
+            "created_at": "2026-12-18T13:23:40.060Z",
+            "updated_at": "2026-12-18T13:23:40.166Z"
+          },
+          {
+            "object": "role",
+            "id": "role_01MA4N551FRVMQBRT4AAVYC0JN",
+            "description": null,
+            "name": "Filer",
+            "slug": "filer-mxt0raxk2",
+            "type": "EnvironmentRole",
+            "permissions": [
+              "files:read-mxt0raxk2"
+            ],
+            "created_at": "2026-12-18T13:23:40.207Z",
+            "updated_at": "2026-12-18T13:23:40.207Z"
+          },
+          {
+            "object": "role",
             "id": "role_01MA3NGXGR9YTM4DF3P9PGVJ3G",
             "description": "The default user role",
             "name": "Member",
@@ -742,17 +896,17 @@
           },
           {
             "object": "role",
-            "id": "role_01MA3Z98EGX71ZGNSS2FXCYDRY",
+            "id": "role_01MA4N554Y14SZE104R8G5F4MZ",
             "description": "x",
             "name": "Desk 2",
-            "slug": "org-desk-mxsn3qv63",
+            "slug": "org-desk-mxt0rb0y3",
             "type": "OrganizationRole",
             "permissions": [
-              "desk:use-mxsn3qv63",
-              "desk:book-mxsn3qv63"
+              "desk:use-mxt0rb0y3",
+              "desk:book-mxt0rb0y3"
             ],
-            "created_at": "2026-12-18T07:01:26.096Z",
-            "updated_at": "2026-12-18T07:01:26.105Z"
+            "created_at": "2026-12-18T13:23:40.318Z",
+            "updated_at": "2026-12-18T13:23:40.328Z"
           }
         ]
       }
@@ -761,7 +915,7 @@
   {
     "request": {
       "method": "DELETE",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA3Z98ECV0NTXXJAFE3HBJHE/roles/org-desk-mxsn3qv63",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA4N554SEZ8R1VZBNBF6TNYM/roles/org-desk-mxt0rb0y3",
       "body": null
     },
     "response": {
@@ -772,15 +926,15 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA3Z98ECV0NTXXJAFE3HBJHE/roles/org-desk-mxsn3qv63",
+      "url": "https://env-a.localhost:8443/authorization/organizations/org_01MA4N554SEZ8R1VZBNBF6TNYM/roles/org-desk-mxt0rb0y3",
       "body": null
     },
     "response": {
       "status": 404,
       "body": {
-        "message": "Organization Role not found: 'org-desk-mxsn3qv63'.",
+        "message": "Organization Role not found: 'org-desk-mxt0rb0y3'.",
         "code": "entity_not_found",
-        "entity_id": "org-desk-mxsn3qv63"
+        "entity_id": "org-desk-mxt0rb0y3"
       }
     }
   }

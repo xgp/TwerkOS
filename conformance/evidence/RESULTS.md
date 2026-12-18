@@ -1,10 +1,10 @@
 # Acceptance results
 
-Generated 2026-12-18T08:21:49.822Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
+Generated 2026-12-18T13:26:55.725Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
 
 | Run | Passed | Failed | Skipped |
 |---|---|---|---|
-| Regression pins: @workos-inc/node 12.3.0, authkit-nextjs 4.6.3 (`evidence/twerkos/`) | 137 | 0 | 2 |
+| Regression pins: @workos-inc/node 12.3.0, authkit-nextjs 4.6.3 (`evidence/twerkos/`) | 139 | 0 | 2 |
 | Latest: @workos-inc/node 12.4.0, authkit-nextjs 4.6.3 (`evidence/twerkos-latest/`) | 135 | 0 | 2 |
 | Python: workos 10.9.0 (`evidence/python/`) | 9 | 0 | 0 |
 
@@ -190,6 +190,13 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 |---|---|---|
 | K2 the suites and the apps run on the pins SDK set, unchanged | passed | not run |
 | K1 the suites and the apps run on the latest SDK set, unchanged | not run | passed |
+
+## okta-scim
+
+| Check | Pins (12.3.0) | Latest (12.4.0) |
+|---|---|---|
+| OS1 Okta SCIM 2.0 SPEC Test: the twelve requests and assertions of Okta's file, on a generic directory | passed | not run |
+| OS2 Okta SCIM 2.0 CRUD Test: assign, update, deactivate, reactivate and unassign as Okta's client sends them, read back as Okta's file reads them, on an Okta directory | passed | not run |
 
 ## portal
 

@@ -501,3 +501,35 @@ into idp-wizard (Node `portal`).
 needed approval); it uses no SDK, so its latest column in `RESULTS.md` reads "not run" until a full
 latest run. Python's changed K3 portal case (P5.4) waits for the owner's `bin/poc python`. The
 Migration → Directories page and the migration routes are P7.4.
+
+## Phase 6: SCIM conformance
+
+Each rule came from a live probe of WorkOS's test directories (generic, Okta, Azure) before the
+code changed; the probes are under `stack/scripts/workos-live/`, their trimmed answers under
+`.dev/captures/dsync/`.
+
+| Task | Built | Tests (container unless marked) | Decisions |
+|---|---|---|---|
+| P6.1 | scim-bridge's `docs/workos-scim-requirements.md` as WorkOS answers it: `userName` and a usable email required, JSON types checked, WorkOS's choice of the directory user's email; `userName` and an active user's email unique case-insensitively in the directory (lookup columns `USER_NAME`/`EMAIL`, changelog 20261219); SCIM responses carry the IdP's `userName` and `emails`; group identity (current `externalId`, else current name), WorkOS's schema errors, 413 over 2,000 KB | `ScimProvisioningTest`, `DirectoryUserFieldsTest`, `ScimGroupsTest`; three live probes (`probe-dsync-requirements.mjs`, `workos-scim-requirements.json`, `workos-group-identity.json`) | D-108, D-109, D-110 |
+| P6.2 | scim-bridge's IdP simulator, the bridge unchanged, against a TwerkOS directory (`stack/scripts/scim-bridge-demo.mjs`, a forwarder behind `PUBLIC_URL`); a SCIM create takes an existing user who is a member of the organization or on its verified domain, others refused; Okta directories take only an Okta user ID (`00u` + 17) as `externalId`, Okta and Azure refuse a missing one | `ScimProvisioningTest`; the demo on the stack and on WorkOS's generic directory | D-111, D-112, D-113 |
+| P6.3 | Okta's SCIM 2.0 SPEC and CRUD test files ported to `conformance/scim/okta-scim.test.mjs` (OS1, OS2; `bin/poc test okta-scim`); WorkOS's URL takes `application/json` writes, lists `schemas` in WorkOS's order and answers WorkOS's 401 body; an Okta directory's deactivation removes the SCIM user as `DELETE` does; an Azure directory's create naming a user's `externalId` is a PUT to that user | `ScimProvisioningTest` (12), `DsyncPayloadsTest` (10), `ScimRoutingTest`, `ScimAuthTest`; OS1 and OS2 on WorkOS and on the stack | D-114, D-115, D-116 |
+| P6.4 | The owner's runs of real Okta and Entra ID tenants against env-a through a tunnel: the event sequences WorkOS gave in the captures; Entra's default `mailNickname` mapping refused with WorkOS's 400 | evidence `conformance/evidence/twerkos/directory-sync/P6.4-real-idps.json` (owner's browser) | |
+
+Gate (P6.5): the full extension suite (`mvn install`): **259 passed, 0 failed**, in 19.7 minutes, on
+the first run. On the restarted stack (Keycloak on the gate's jar, `bin/poc ui`), `bin/poc test`'s
+17 default suites on the regression pins: every suite green, `RESULTS.md` **139 passed, 0 failed,
+2 skipped** (enterprise-idps, the owner's browser), with `okta-scim` OS1 and OS2, `directory-sync`
+7/7 and `directory-ui` 2/2. `scim-bridge-demo.mjs` on env-c: **19 checks passed, 0 failed**
+(evidence `directory-sync/P6.2-scim-bridge.json`).
+
+**Verified on the stack.** Okta's SPEC and CRUD files, scim-bridge's simulator (a fixed run and a
+churn, every request answered as WorkOS answered it, one event per change) and the real Okta and
+Entra ID tenants (P6.4) all provision through WorkOS's SCIM URL on the stack.
+
+**Left for later phases:** the Entra SCIM Validator failed in its own page before sending a request
+(P6.4; retry later). `okta-scim` has not run on the latest SDK set (it uses no SDK; its latest
+column reads "not run"). Owner questions in `needs-owner.md` §19: directory users outside the
+verified domains (D-112: no invitations), and `keep` for Okta directories (D-115: not applied).
+`userName eq` filters still go to Metatavu (D-109, unchecked). An on-demand Entra run that re-sends
+unchanged attributes emits `dsync.user.updated` (P6.4; not seen on WorkOS). SCIM through Phase
+Two's URL is still checked only in container tests.
