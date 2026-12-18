@@ -417,7 +417,7 @@ final class ScimUsers {
     return out;
   }
 
-  private static final com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>> MAP =
+  static final com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>> MAP =
       new com.fasterxml.jackson.core.type.TypeReference<>() {};
 
   private static Ctx ctx(OrganizationScimContext ctx) {

@@ -63,7 +63,10 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   keys on the organization's SCIM component, made in TwerkOS or filled on first sight, the
   `directory` and `directory_key` id-map kinds, states, bearer tokens, D-87 to D-89),
   `DirectoryUsers` (the rows of `WOS_DIRECTORY_USER`, made on a SCIM create or on first sight, D-91;
-  their custom attribute mappings; states and transitions, `dsync-inactive-users`, D-94), `DirectoryUserFields` (pure: a directory user's WorkOS fields
+  their custom attribute mappings; states and transitions, `dsync-inactive-users`, D-94),
+  `DirectoryGroups` (the rows of `WOS_DIRECTORY_GROUP` and `_MEMBER`: ids, `IDP_ID` from
+  `externalId` or the name, the `externalId` uniqueness of D-98, members that move with a
+  reactivated directory user and leave with a deleted one), `DirectoryUserFields` (pure: a directory user's WorkOS fields
   and `custom_attributes` from `RAW`, the `dsync-custom-attributes` mappings, D-92), `Dsync`
   (Directory Sync's events: `dsync.activated`, `dsync.user.*` with `previous_attributes`, one per
   SCIM write by what the API shows, `dsync.token.*` on the Events API only; the directory user's API
@@ -102,8 +105,11 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   came in on, or 401 for a directory with no credential yet, D-88; checks TwerkOS's directory tokens
   before Phase Two's credential and builds Phase Two's context itself for a directory with tokens
   only, D-89; records each authenticated request and successful write on the directory through
-  `core/Directories`; every other method still Phase Two's), `WorkOSScimResource` (WorkOS's
-  `/scim/v2.0/{segment}/…`, mounted by `WorkOSRoot#scim`, calling Metatavu's `ScimResources`; D-84),
+  `core/Directories`; the metadata endpoints still Phase Two's), `ScimGroups` (the six group
+  methods from TwerkOS's directory groups, not Phase Two's organization roles: D-1; WorkOS's rules
+  from a live probe, PATCH through `ScimPatch` on `RAW` plus `members`, D-98), `WorkOSScimResource` (WorkOS's
+  `/scim/v2.0/{segment}/…`, mounted by `WorkOSRoot#scim`, calling Metatavu's `ScimResources`; D-84;
+  group bodies read as JSON and kept for `ScimGroups`, since Metatavu's `Group` drops `externalId`),
   `ScimIds` (every user response names the directory user's `scim_user_…` id, with `meta` rebuilt
   from the row, and `/Users/{id}` is translated back; D-91), `ScimUsers` (create, PUT, PATCH and DELETE:
   `RAW` kept, only what Metatavu stores passed on and never `active`, `externalId eq` answered from
@@ -211,7 +217,10 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   disabled, a configuration made again, isolation; read through
   `GET /dashboard/organizations/{id}/directory`), `DirectoryCleanupTest` (`WOS_DIRECTORY_USER`,
   `WOS_DIRECTORY_GROUP` and `_MEMBER` removed with their user, organization and environment, D-86,
-  D-97), `ScimAuthTest` (tokens then Phase Two's
+  D-97; a removed user's group membership gone through SCIM), `ScimGroupsTest` (Okta's and Entra
+  ID's captured group requests; WorkOS's rules of D-98: names repeat, `externalId` 409, unknown
+  members dropped, filters, paging, attribute selection, 204, PUT, DELETE, deactivated and deleted
+  members; isolation; Phase Two's URL), `ScimAuthTest` (tokens then Phase Two's
   secret on both URLs: wrong, missing, revoked, disabled, other organization, other environment),
   `ScimIdsTest` (no user response carries a Keycloak ID; `meta` and `Location`; a SCIM id only in its
   own directory; a user without a row, and a Keycloak ID still accepted, D-91; the

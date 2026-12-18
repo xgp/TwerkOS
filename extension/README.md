@@ -46,6 +46,12 @@ Both URLs accept a directory's bearer tokens, generated in the admin UI (`se_…
 most, stored as Argon2id hashes), and, beside them, a secret set through Phase Two's own SCIM
 configuration. A directory with neither answers 401.
 
+SCIM groups are the directory's own groups, not Phase Two's organization roles (the groups-as-roles
+of keycloak-orgs 0.211 are not used): `scim_group_…` ids, members by their `scim_user_…` ids, and
+WorkOS's rules (a repeated name is accepted, a repeated `externalId` is a 409, an unknown member is
+dropped). On Phase Two's URL a group's `externalId` is not read, because keycloak-scim-server's group
+model drops it; IdPs should use WorkOS's URL.
+
 ## Build, format, test
 
 ```

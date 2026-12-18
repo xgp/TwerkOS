@@ -4,6 +4,7 @@ import fi.metatavu.keycloak.scim.server.ScimResources;
 import fi.metatavu.keycloak.scim.server.model.Group;
 import fi.metatavu.keycloak.scim.server.model.PatchRequest;
 import fi.metatavu.keycloak.scim.server.model.User;
+import io.phasetwo.keycloak.workos.util.Json;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.DefaultValue;
@@ -17,6 +18,8 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.services.resource.RealmResourceProvider;
 
@@ -113,8 +116,21 @@ public class WorkOSScimResource {
   @Path("Groups")
   @Consumes(SCIM)
   @Produces(SCIM)
-  public Response createGroup(Group body) {
-    return scim.createOrganizationGroup(session, segment, body);
+  public Response createGroup(Map<String, Object> body) {
+    return scim.createOrganizationGroup(session, segment, group(body));
+  }
+
+  /**
+   * keycloak-scim-server 1.10.0.2: its {@link Group} drops {@code externalId}; the body is read as
+   * JSON here and kept for {@link ScimGroups} ({@link ScimGroups#BODY_ATTRIBUTE}, D-98).
+   */
+  private Group group(Map<String, Object> body) {
+    if (body == null) return null;
+    session.setAttribute(ScimGroups.BODY_ATTRIBUTE, body);
+    // read-only, and its times would have to parse
+    Map<String, Object> copy = new LinkedHashMap<>(body);
+    copy.remove("meta");
+    return Json.MAPPER.convertValue(copy, Group.class);
   }
 
   @GET
@@ -144,8 +160,8 @@ public class WorkOSScimResource {
   @Path("Groups/{id}")
   @Consumes(SCIM)
   @Produces(SCIM)
-  public Response updateGroup(@PathParam("id") String id, Group body) {
-    return scim.updateOrganizationGroup(session, id, segment, body);
+  public Response updateGroup(@PathParam("id") String id, Map<String, Object> body) {
+    return scim.updateOrganizationGroup(session, id, segment, group(body));
   }
 
   @PATCH

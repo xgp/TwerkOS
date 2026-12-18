@@ -53,7 +53,7 @@ class ScimRoutingTest extends AbstractTestBase {
     workosScim(env, orgId, "ServiceProviderConfig").get().then().statusCode(200);
     workosScim(env, orgId, "Schemas").get().then().statusCode(200);
     workosScim(env, orgId, "ResourceTypes").get().then().statusCode(200);
-    // a PATCH, and a group (still Phase Two's, an organization role, until Phase 3)
+    // a PATCH, and a group (TwerkOS's directory group, D-1)
     workosScim(env, orgId, "Users/" + id)
         .body(
             Map.of(

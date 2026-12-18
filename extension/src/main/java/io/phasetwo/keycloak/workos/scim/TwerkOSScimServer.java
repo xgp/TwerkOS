@@ -34,8 +34,9 @@ import org.keycloak.models.RealmModel;
  * translate ids ({@link ScimIds}: {@code scim_user_…} out, the Keycloak user ID in, D-91); the
  * user writes keep the IdP's view and pass on only what Metatavu stores, and {@code active} and
  * {@code DELETE} act on the directory user and its membership, never on the Keycloak user ({@link
- * ScimUsers}, D-3, D-93, D-94); otherwise every method is still Phase Two's (keycloak-orgs 0.211).
- * The group methods are replaced in Phase 3 (D-1).
+ * ScimUsers}, D-3, D-93, D-94); the group methods are served from TwerkOS's directory groups
+ * ({@link ScimGroups}, D-1, D-98); the metadata endpoints are still Phase Two's (keycloak-orgs
+ * 0.211).
  */
 public class TwerkOSScimServer extends OrganizationScimServer {
 
@@ -205,11 +206,12 @@ public class TwerkOSScimServer extends OrganizationScimServer {
     return ScimErrors.notFound("User not found");
   }
 
-  // groups (Phase Two: the organization's roles)
+  // groups: TwerkOS's directory groups, not Phase Two's organization roles (D-1, ScimGroups).
+  // keycloak-orgs 0.211: Phase Two's server would answer them from the roles (PR 544)
 
   @Override
   public Response createGroup(OrganizationScimContext ctx, Group request) {
-    return seen(ctx, phasetwo.createGroup(ctx, request));
+    return seen(ctx, new ScimGroups(ctx).create(request));
   }
 
   @Override
@@ -219,28 +221,28 @@ public class TwerkOSScimServer extends OrganizationScimServer {
       int first,
       int max,
       AttributeSelection selection) {
-    return phasetwo.listGroups(ctx, filter, first, max, selection);
+    return new ScimGroups(ctx).list(filter, first, max, selection);
   }
 
   @Override
   public Response findGroup(OrganizationScimContext ctx, String id, AttributeSelection selection) {
-    return phasetwo.findGroup(ctx, id, selection);
+    return new ScimGroups(ctx).find(id, selection);
   }
 
   @Override
   public Response updateGroup(OrganizationScimContext ctx, String id, Group request) {
-    return seen(ctx, phasetwo.updateGroup(ctx, id, request));
+    return seen(ctx, new ScimGroups(ctx).update(id, request));
   }
 
   @Override
   public Response patchGroup(
       OrganizationScimContext ctx, String id, PatchRequest request, AttributeSelection selection) {
-    return seen(ctx, phasetwo.patchGroup(ctx, id, request, selection));
+    return seen(ctx, new ScimGroups(ctx).patch(id, request, selection));
   }
 
   @Override
   public Response deleteGroup(OrganizationScimContext ctx, String id) {
-    return seen(ctx, phasetwo.deleteGroup(ctx, id));
+    return seen(ctx, new ScimGroups(ctx).delete(id));
   }
 
   // metadata

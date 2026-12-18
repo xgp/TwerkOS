@@ -1,0 +1,437 @@
+package io.phasetwo.keycloak.workos.scim;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.startsWith;
+
+import io.phasetwo.keycloak.workos.resource.dashboard.AbstractDashboardTest;
+import io.phasetwo.keycloak.workos.util.Json;
+import io.restassured.common.mapper.TypeRef;
+import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+/**
+ * SCIM groups served from TwerkOS's directory groups (Directory Sync plan §5.4, D-1, D-98): Okta's
+ * and Entra ID's captured group requests answered as WorkOS answered them, and WorkOS's rules from
+ * the live probe ({@code .dev/captures/dsync/workos-groups.json}): duplicate names accepted, a
+ * duplicate {@code externalId} refused, unknown members dropped, filters, paging, attribute
+ * selection, 204 on PATCH, PUT, DELETE; ids and isolation.
+ */
+class ScimGroupsTest extends AbstractDashboardTest {
+  /** {@code orgId} is WorkOS's {@code org_…}; {@code p2OrgId} Phase Two's organization ID. */
+  record Dir(Env env, String orgId, String p2OrgId, String key, String token) {}
+
+  @Test
+  void oktasAndEntraIdsGroupRequestsAreAnsweredAsWorkOSAnswered() throws Exception {
+    Dir d = directory("okta scim v2.0");
+    String alice = createUser(d, "alice@example.com", "ext-alice");
+    String bob = createUser(d, "bob@example.com", "ext-bob");
+
+    // Okta's group push: a POST with the member, then the same member by PATCH
+    Map<String, Object> push = capture("okta-to-workos.json", "push group (Push Groups");
+    push.put("members", List.of(Map.of("value", alice, "display", "alice@example.com")));
+    Response created = scim(d, "Groups").body(push).post();
+    assertThat(created.asString(), created.statusCode(), is(201));
+    String id = created.path("id");
+    assertThat(id, startsWith("scim_group_"));
+    assertThat(created.path("displayName"), is("SCIM Capture Engineering"));
+    assertThat(created.path("members.value"), contains(alice));
+    assertThat(created.path("members.display"), contains("alice@example.com"));
+    // Okta sends no externalId, and none is shown
+    assertThat(body(created), not(hasKey("externalId")));
+    assertThat(created.path("meta.resourceType"), is("Group"));
+    assertThat(created.path("meta.location"), is(created.header("Location")));
+    assertThat(created.header("Location"), startsWith(base(d) + "Groups/" + id));
+    assertThat((String) created.path("meta.created"), startsWith("20"));
+    // not a Phase Two organization role (D-1)
+    assertThat(roles(d), not(hasItem("SCIM Capture Engineering")));
+
+    Map<String, Object> again = capture("okta-to-workos.json", "push group membership");
+    again.put("Operations", List.of(op("add", "members", List.of(Map.of("value", alice)))));
+    assertThat(scim(d, "Groups/" + id).body(again).patch().statusCode(), is(204));
+    assertThat(scim(d, "Groups/" + id).get().path("members.value"), contains(alice));
+
+    // Okta's rename: a pathless replace of {id, displayName}, sent twice
+    Map<String, Object> rename = capture("okta-to-workos.json", "rename group in Okta");
+    rename.put(
+        "Operations",
+        List.of(op("replace", null, Map.of("id", id, "displayName", "SCIM Capture Platform"))));
+    assertThat(scim(d, "Groups/" + id).body(rename).patch().statusCode(), is(204));
+    assertThat(scim(d, "Groups/" + id).body(rename).patch().statusCode(), is(204));
+    Response renamed = scim(d, "Groups/" + id).get();
+    assertThat(renamed.path("displayName"), is("SCIM Capture Platform"));
+    assertThat(renamed.path("members.value"), contains(alice));
+
+    // Entra ID: the group first with no members and its object ID, then one member per PATCH
+    Response entra =
+        scim(d, "Groups").body(capture("entra-to-workos.json", "group on demand (scope")).post();
+    assertThat(entra.asString(), entra.statusCode(), is(201));
+    String entraId = entra.path("id");
+    assertThat(entra.path("externalId"), is("a5fcec1c-9ee3-4851-9173-20c6778f7d46"));
+    assertThat(entra.path("members"), is(empty()));
+    for (String member : List.of(alice, bob)) {
+      Map<String, Object> add = capture("entra-to-workos.json", "group on demand: one member");
+      add.put("Operations", List.of(op("Add", "members", List.of(Map.of("value", member)))));
+      Response r = scim(d, "Groups/" + entraId).body(add).patch();
+      assertThat(r.asString(), r.statusCode(), is(204));
+    }
+    Response filled = scim(d, "Groups/" + entraId).get();
+    assertThat(filled.path("members.value"), contains(alice, bob));
+    assertThat(filled.path("members.display"), contains("alice@example.com", "bob@example.com"));
+    // Entra ID looks groups up by displayName before creating them
+    Response byName =
+        scim(d, "Groups")
+            .queryParam("filter", "displayName eq \"SCIM Capture Engineering\"")
+            .queryParam("excludedAttributes", "members")
+            .get();
+    assertThat(byName.path("totalResults"), is(1));
+    assertThat(byName.path("Resources[0].id"), is(entraId));
+    assertThat(byName.<Map<String, Object>>path("Resources[0]"), not(hasKey("members")));
+
+    // Entra ID's removal: {path: members, value: [{value}]}
+    Response removed =
+        scim(d, "Groups/" + entraId)
+            .body(patch(op("Remove", "members", List.of(Map.of("value", alice)))))
+            .patch();
+    assertThat(removed.statusCode(), is(204));
+    assertThat(scim(d, "Groups/" + entraId).get().path("members.value"), contains(bob));
+  }
+
+  /** WorkOS's group rules, from the live probe ({@code workos-groups.json}, D-98). */
+  @Test
+  void groupsFollowWorkOSsRules() {
+    Dir d = directory("generic scim v2.0");
+    String a = createUser(d, "rules-a@example.com", "rules-a");
+    String b = createUser(d, "rules-b@example.com", "rules-b");
+
+    String g1 = createGroup(d, group("Eng", "grp-ext", a), 201).path("id");
+    // a duplicate displayName is accepted
+    String g2 = createGroup(d, group("Eng", "grp-ext-other"), 201).path("id");
+    // a duplicate externalId is refused with WorkOS's 409
+    Response dupExt = createGroup(d, group("Ops", "grp-ext"), 409);
+    assertThat(dupExt.path("scimType"), is("uniqueness"));
+    assertThat(dupExt.path("detail"), is("Another group already exists with this ID 'grp-ext'"));
+    // without externalId (Okta), and with a member no user of this directory has
+    String g3 = createGroup(d, group("Okta", null), 201).path("id");
+    Response unknown =
+        createGroup(d, group("Unknown", "grp-unk", "scim_user_01AAAAAAAAAAAAAAAAAAAAAAAA"), 201);
+    assertThat(unknown.path("members"), is(empty()));
+    // a displayName is required
+    createGroup(d, Map.of("schemas", List.of(ScimPatch.CORE_GROUP)), 400);
+
+    // reads: attribute selection; 404 for an id this directory does not have
+    Response full = scim(d, "Groups/" + g1).get();
+    assertThat(full.path("externalId"), is("grp-ext"));
+    assertThat(full.path("members.value"), contains(a));
+    Response excluded = scim(d, "Groups/" + g1).queryParam("excludedAttributes", "members").get();
+    assertThat(body(excluded), not(hasKey("members")));
+    assertThat(excluded.path("externalId"), is("grp-ext"));
+    Response only = scim(d, "Groups/" + g1).queryParam("attributes", "displayName").get();
+    assertThat(only.path("displayName"), is("Eng"));
+    assertThat(body(only), not(hasKey("members")));
+    assertThat(body(only), not(hasKey("externalId")));
+    assertThat(only.path("id"), is(g1));
+    scim(d, "Groups/scim_group_01AAAAAAAAAAAAAAAAAAAAAAAA").get().then().statusCode(404);
+
+    // filters: displayName exact (WorkOS: case-sensitive), externalId, id; paging is 1-based
+    assertThat(filter(d, "displayName eq \"Eng\"").path("Resources.id"), contains(g1, g2));
+    assertThat(filter(d, "displayName eq \"ENG\"").path("totalResults"), is(0));
+    assertThat(filter(d, "externalId eq \"grp-ext\"").path("Resources.id"), contains(g1));
+    // an Okta group's idp_id is its name, but it has no externalId to filter on
+    assertThat(filter(d, "externalId eq \"Okta\"").path("totalResults"), is(0));
+    assertThat(filter(d, "id eq \"" + g3 + "\"").path("Resources.id"), contains(g3));
+    assertThat(
+        filter(d, "displayName eq \"Eng\" and externalId eq \"grp-ext-other\"")
+            .path("Resources.id"),
+        contains(g2));
+    Response page = scim(d, "Groups").queryParam("startIndex", 2).queryParam("count", 1).get();
+    assertThat(page.path("totalResults"), is(4));
+    assertThat(page.path("startIndex"), is(2));
+    assertThat(page.path("itemsPerPage"), is(1));
+    assertThat(page.path("Resources.id"), contains(g2));
+
+    // PATCH: 204; an unknown member is dropped; removing a non-member succeeds
+    patchGroup(d, g1, 204, op("Add", "members", List.of(Map.of("value", b))));
+    patchGroup(
+        d,
+        g1,
+        204,
+        op("add", "members", List.of(Map.of("value", "scim_user_01AAAAAAAAAAAAAAAAAAAAAAAA"))));
+    assertThat(scim(d, "Groups/" + g1).get().path("members.value"), contains(a, b));
+    patchGroup(d, g1, 204, op("remove", "members[value eq \"" + a + "\"]", null));
+    patchGroup(d, g1, 204, op("remove", "members[value eq \"" + a + "\"]", null));
+    assertThat(scim(d, "Groups/" + g1).get().path("members.value"), contains(b));
+    // a rename onto another group's name is accepted
+    patchGroup(d, g3, 204, op("replace", "displayName", "Eng"));
+    // a PATCH that cannot apply changes nothing: the rename and the member stay out
+    patchGroup(
+        d,
+        g1,
+        400,
+        op("replace", "displayName", "Never"),
+        op("add", "members", List.of(Map.of("value", a))),
+        op("replace", "meta", Map.of()));
+    assertThat(scim(d, "Groups/" + g1).get().path("displayName"), is("Eng"));
+    assertThat(scim(d, "Groups/" + g1).get().path("members.value"), contains(b));
+    // the externalId of another group is refused on PATCH too
+    patchGroup(d, g3, 409, op("replace", "externalId", "grp-ext"));
+    // with attributes: 200 and the selected attributes
+    Response withBody =
+        scim(d, "Groups/" + g1)
+            .queryParam("attributes", "displayName")
+            .body(patch(op("replace", "displayName", "Eng renamed")))
+            .patch();
+    assertThat(withBody.statusCode(), is(200));
+    assertThat(withBody.path("displayName"), is("Eng renamed"));
+    assertThat(body(withBody), not(hasKey("members")));
+
+    // PUT replaces the attributes and the members
+    Response put = scim(d, "Groups/" + g1).body(group("Eng put", "grp-ext", a)).put();
+    assertThat(put.asString(), put.statusCode(), is(200));
+    assertThat(put.path("displayName"), is("Eng put"));
+    assertThat(put.path("members.value"), contains(a));
+
+    // a member the IdP deactivates stays listed; one it deletes leaves the group
+    scim(d, "Users/" + a)
+        .body(patch(op("replace", null, Map.of("active", false))))
+        .patch()
+        .then()
+        .statusCode(200);
+    assertThat(scim(d, "Groups/" + g1).get().path("members.value"), contains(a));
+    scim(d, "Users/" + a).body(patch(op("replace", "active", true))).patch().then().statusCode(200);
+    assertThat(scim(d, "Groups/" + g1).get().path("members.value"), contains(a));
+    scim(d, "Users/" + a).delete().then().statusCode(204);
+    assertThat(scim(d, "Groups/" + g1).get().path("members"), is(empty()));
+
+    // DELETE: 204, then 404
+    scim(d, "Groups/" + g1).delete().then().statusCode(204);
+    scim(d, "Groups/" + g1).get().then().statusCode(404);
+    scim(d, "Groups/" + g1).delete().then().statusCode(404);
+    patchGroup(d, g1, 404, op("replace", "displayName", "Gone"));
+  }
+
+  /** A directory's groups and members are its own; Phase Two's URL serves the same groups. */
+  @Test
+  void groupsAreIsolatedAndServedOnBothUrls() {
+    Dir d = directory("generic scim v2.0");
+    Dir other = directory("generic scim v2.0");
+    String mine = createUser(d, "iso-mine@example.com", "iso-mine");
+    String theirs = createUser(other, "iso-theirs@example.com", "iso-theirs");
+
+    // a member from another directory is dropped
+    Response g = createGroup(d, group("Iso", "iso", mine, theirs), 201);
+    String id = g.path("id");
+    assertThat(g.path("members.value"), contains(mine));
+    // the group is not the other directory's
+    scim(other, "Groups/" + id).get().then().statusCode(404);
+    scim(other, "Groups/" + id)
+        .body(patch(op("replace", "displayName", "Taken")))
+        .patch()
+        .then()
+        .statusCode(404);
+    scim(other, "Groups/" + id).delete().then().statusCode(404);
+    assertThat(scim(other, "Groups").get().path("totalResults"), is(0));
+    // the same externalId in another directory is no conflict
+    createGroup(other, group("Iso", "iso"), 201);
+
+    // Phase Two's URL: the same group and ids
+    Response p2 = phasetwoScim(d, "Groups/" + id).get();
+    assertThat(p2.asString(), p2.statusCode(), is(200));
+    assertThat(p2.path("externalId"), is("iso"));
+    assertThat(p2.path("members.value"), contains(mine));
+    assertThat(
+        (String) p2.path("meta.location"),
+        startsWith(
+            "http://"
+                + d.env().host()
+                + ":8080/realms/"
+                + d.env().realm()
+                + "/scim/v2/organizations/"
+                + d.p2OrgId()));
+    // keycloak-scim-server's Group drops externalId there: a PUT keeps the stored one
+    phasetwoScim(d, "Groups/" + id)
+        .body(group("Iso put", "ignored", mine))
+        .put()
+        .then()
+        .statusCode(200);
+    Response after = scim(d, "Groups/" + id).get();
+    assertThat(after.path("displayName"), is("Iso put"));
+    assertThat(after.path("externalId"), is("iso"));
+    // a create there has no externalId
+    Response made = phasetwoScim(d, "Groups").body(group("Made on P2", "lost")).post();
+    assertThat(made.asString(), made.statusCode(), is(201));
+    assertThat(made.path("id"), startsWith("scim_group_"));
+    assertThat(made.path("externalId"), nullValue());
+  }
+
+  // helpers
+
+  private Dir directory(String type) {
+    Env env = environment();
+    String admin = getAdminAccessToken();
+    String name = "Groups " + tag();
+    String orgId = createOrg(admin, env, name, null).getString("id");
+    Map<String, Object> d =
+        read(
+            dashboard(admin, env.realm(), "organizations/" + orgId + "/directory")
+                .body(Map.of("name", "Groups", "type", type))
+                .post(),
+            201);
+    String token =
+        (String)
+            read(
+                    dashboard(admin, env.realm(), "directories/" + d.get("id") + "/tokens").post(),
+                    201)
+                .get("value");
+    List<Map<String, Object>> orgs =
+        given()
+            .baseUri(getAuthUrl())
+            .basePath("realms/" + env.realm() + "/orgs")
+            .queryParam("search", name)
+            .auth()
+            .oauth2(admin)
+            .get()
+            .then()
+            .statusCode(200)
+            .extract()
+            .path("");
+    List<Map<String, Object>> named =
+        orgs.stream().filter(o -> name.equals(o.get("name"))).toList();
+    assertThat(named.size(), is(1));
+    String p2OrgId = (String) named.get(0).get("id");
+    return new Dir(env, orgId, p2OrgId, (String) d.get("external_key"), token);
+  }
+
+  private static String base(Dir d) {
+    return "http://" + d.env().host() + ":8080/scim/v2.0/" + d.key() + "/";
+  }
+
+  private RequestSpecification scim(Dir d, String path) {
+    return workos(d.env().host(), null, "scim/v2.0/" + d.key() + "/" + path)
+        .contentType("application/scim+json")
+        .accept("application/scim+json")
+        .header("Authorization", "Bearer " + d.token());
+  }
+
+  private RequestSpecification phasetwoScim(Dir d, String path) {
+    return given()
+        .baseUri(getAuthUrl())
+        .basePath(
+            "realms/" + d.env().realm() + "/scim/v2/organizations/" + d.p2OrgId() + "/" + path)
+        .contentType("application/scim+json")
+        .accept("application/scim+json")
+        .header("Authorization", "Bearer " + d.token());
+  }
+
+  private List<String> roles(Dir d) {
+    return given()
+        .baseUri(getAuthUrl())
+        .basePath("realms/" + d.env().realm() + "/orgs/" + d.p2OrgId() + "/roles")
+        .auth()
+        .oauth2(getAdminAccessToken())
+        .get()
+        .then()
+        .statusCode(200)
+        .extract()
+        .path("name");
+  }
+
+  private String createUser(Dir d, String email, String externalId) {
+    Response r =
+        scim(d, "Users")
+            .body(
+                Map.of(
+                    "schemas",
+                    List.of("urn:ietf:params:scim:schemas:core:2.0:User"),
+                    "userName",
+                    email,
+                    "externalId",
+                    externalId,
+                    "name",
+                    Map.of("givenName", "Group", "familyName", "Member"),
+                    "emails",
+                    List.of(Map.of("value", email, "primary", true)),
+                    "active",
+                    true))
+            .post();
+    assertThat(r.asString(), r.statusCode(), is(201));
+    return r.path("id");
+  }
+
+  private Response createGroup(Dir d, Map<String, Object> body, int status) {
+    Response r = scim(d, "Groups").body(body).post();
+    assertThat(r.asString(), r.statusCode(), is(status));
+    return r;
+  }
+
+  private Response filter(Dir d, String filter) {
+    Response r = scim(d, "Groups").queryParam("filter", filter).get();
+    assertThat(r.asString(), r.statusCode(), is(200));
+    return r;
+  }
+
+  private void patchGroup(Dir d, String id, int status, Map<?, ?>... ops) {
+    Response r = scim(d, "Groups/" + id).body(patch(ops)).patch();
+    assertThat(r.asString(), r.statusCode(), is(status));
+  }
+
+  private static Map<String, Object> group(String name, String externalId, String... members) {
+    Map<String, Object> g = new LinkedHashMap<>();
+    g.put("schemas", List.of(ScimPatch.CORE_GROUP));
+    if (externalId != null) g.put("externalId", externalId);
+    g.put("displayName", name);
+    List<Object> list = new ArrayList<>();
+    for (String m : members) list.add(Map.of("value", m));
+    g.put("members", list);
+    return g;
+  }
+
+  /** A copy of the body of the captured request whose step starts with {@code step}. */
+  @SuppressWarnings("unchecked")
+  private static Map<String, Object> capture(String file, String step) throws Exception {
+    Map<String, Object> capture =
+        Json.read(Files.readString(Path.of("..", ".dev", "captures", "dsync", file)));
+    for (Object r : (List<Object>) capture.get("requests")) {
+      Map<String, Object> req = (Map<String, Object>) r;
+      if (((String) req.get("step")).startsWith(step)) {
+        return new LinkedHashMap<>((Map<String, Object>) req.get("body"));
+      }
+    }
+    throw new IllegalArgumentException("No captured step " + step + " in " + file);
+  }
+
+  private static Map<String, Object> patch(Map<?, ?>... ops) {
+    return Map.of("schemas", List.of(ScimPatch.PATCH_OP), "Operations", List.of(ops));
+  }
+
+  private static Map<String, Object> op(String op, String path, Object value) {
+    Map<String, Object> m = new LinkedHashMap<>();
+    m.put("op", op);
+    if (path != null) m.put("path", path);
+    if (value != null) m.put("value", value);
+    return m;
+  }
+
+  private static Map<String, Object> body(Response r) {
+    return r.as(new TypeRef<LinkedHashMap<String, Object>>() {});
+  }
+
+  private static Map<String, Object> read(Response r, int status) {
+    assertThat(r.asString(), r.statusCode(), is(status));
+    return r.as(new TypeRef<LinkedHashMap<String, Object>>() {});
+  }
+}

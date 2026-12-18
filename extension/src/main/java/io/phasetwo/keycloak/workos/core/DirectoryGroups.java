@@ -1,0 +1,261 @@
+package io.phasetwo.keycloak.workos.core;
+
+import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryGroupEntity;
+import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryGroupMemberEntity;
+import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
+import io.phasetwo.keycloak.workos.util.Ids;
+import io.phasetwo.keycloak.workos.util.Json;
+import jakarta.persistence.TypedQuery;
+import java.util.List;
+import java.util.Map;
+import lombok.extern.jbosslog.JBossLog;
+import org.keycloak.component.ComponentModel;
+
+/**
+ * Directory groups, the rows of {@code WOS_DIRECTORY_GROUP} and {@code WOS_DIRECTORY_GROUP_MEMBER}
+ * (Directory Sync plan §5.4, D-1). Like a directory user, a group has a {@code scim_group_…} id for
+ * the IdP and a {@code directory_group_…} id for the REST API. Its members are directory users of
+ * the same directory. Every lookup is scoped to the environment and the organization.
+ */
+@JBossLog
+public final class DirectoryGroups {
+  public static final String SCIM_PREFIX = "scim_group";
+  public static final String ID_PREFIX = "directory_group";
+
+  private final Ctx ctx;
+
+  public DirectoryGroups(Ctx ctx) {
+    this.ctx = ctx;
+  }
+
+  /** The organization's group with this {@code scim_group_…} id, or null. */
+  public WosDirectoryGroupEntity byScimId(String orgId, String scimId) {
+    if (orgId == null || scimId == null) return null;
+    return query("e.scimId = :s", orgId)
+        .setParameter("s", scimId)
+        .getResultStream()
+        .findFirst()
+        .orElse(null);
+  }
+
+  /**
+   * The organization's groups, oldest first, as WorkOS lists them; {@code name}, {@code idpId} and
+   * {@code scimId} narrow to exact matches when not null.
+   */
+  public List<WosDirectoryGroupEntity> list(
+      String orgId, String name, String idpId, String scimId, int first, int max) {
+    return where(
+            ctx.em.createQuery(
+                "select e from WosDirectoryGroupEntity e where "
+                    + clause(name, idpId, scimId)
+                    + " order by e.createdAt, e.id",
+                WosDirectoryGroupEntity.class),
+            orgId,
+            name,
+            idpId,
+            scimId)
+        .setFirstResult(first)
+        .setMaxResults(max)
+        .getResultList();
+  }
+
+  /** How many groups {@link #list} would give without paging. */
+  public long count(String orgId, String name, String idpId, String scimId) {
+    return where(
+            ctx.em.createQuery(
+                "select count(e) from WosDirectoryGroupEntity e where "
+                    + clause(name, idpId, scimId),
+                Long.class),
+            orgId,
+            name,
+            idpId,
+            scimId)
+        .getSingleResult();
+  }
+
+  private static String clause(String name, String idpId, String scimId) {
+    return "e.realmId = :r and e.orgId = :o"
+        + (name == null ? "" : " and e.name = :n")
+        + (idpId == null ? "" : " and e.idpId = :i")
+        + (scimId == null ? "" : " and e.scimId = :s");
+  }
+
+  private <T> TypedQuery<T> where(
+      TypedQuery<T> q, String orgId, String name, String idpId, String scimId) {
+    q.setParameter("r", ctx.realm.getId()).setParameter("o", orgId);
+    if (name != null) q.setParameter("n", name);
+    if (idpId != null) q.setParameter("i", idpId);
+    if (scimId != null) q.setParameter("s", scimId);
+    return q;
+  }
+
+  /**
+   * Another group of the organization whose SCIM {@code externalId} is this one, or null: WorkOS
+   * refuses such a group with 409 (D-98). A group sent without one (Okta) has none, whatever its
+   * {@code IDP_ID}.
+   */
+  public WosDirectoryGroupEntity otherWithExternalId(
+      String orgId, String externalId, String exceptId) {
+    if (externalId == null) return null;
+    for (WosDirectoryGroupEntity e :
+        query("e.idpId = :i", orgId).setParameter("i", externalId).getResultList()) {
+      if (e.getId().equals(exceptId)) continue;
+      Map<String, Object> raw = e.getRaw() == null ? Map.of() : Json.read(e.getRaw());
+      if (externalId.equals(raw.get("externalId"))) return e;
+    }
+    return null;
+  }
+
+  private TypedQuery<WosDirectoryGroupEntity> query(String cond, String orgId) {
+    return ctx.em
+        .createQuery(
+            "select e from WosDirectoryGroupEntity e where e.realmId = :r and e.orgId = :o and "
+                + cond,
+            WosDirectoryGroupEntity.class)
+        .setParameter("r", ctx.realm.getId())
+        .setParameter("o", orgId);
+  }
+
+  /**
+   * A new group with new ids, as the IdP described it ({@code raw}, without members). Null when
+   * the organization has no directory.
+   */
+  public WosDirectoryGroupEntity create(String orgId, Map<String, Object> raw) {
+    ComponentModel c = new Directories(ctx).ensure(orgId);
+    if (c == null) return null;
+    long now = ctx.now();
+    WosDirectoryGroupEntity e = new WosDirectoryGroupEntity();
+    e.setId(Ids.id(ID_PREFIX));
+    e.setScimId(Ids.id(SCIM_PREFIX));
+    e.setRealmId(ctx.realm.getId());
+    e.setOrgId(orgId);
+    e.setDirectoryId(c.get(Directories.ID));
+    e.setCreatedAt(now);
+    fill(e, raw, now);
+    ctx.em.persist(e);
+    ctx.em.flush();
+    log.debugf(
+        "Directory group %s (%s) in directory %s of %s",
+        e.getId(), e.getScimId(), e.getDirectoryId(), ctx.realm.getName());
+    return e;
+  }
+
+  /** The IdP wrote the group: {@code RAW}, {@code NAME} and {@code IDP_ID} follow it. */
+  public void write(WosDirectoryGroupEntity e, Map<String, Object> raw) {
+    fill(e, raw, Math.max(ctx.now(), e.getUpdatedAt() == null ? 0 : e.getUpdatedAt()));
+    ctx.em.flush();
+  }
+
+  /** Marks the group changed (its members), as WorkOS's {@code meta.lastModified} does. */
+  public void touch(WosDirectoryGroupEntity e) {
+    e.setUpdatedAt(Math.max(ctx.now(), e.getUpdatedAt() == null ? 0 : e.getUpdatedAt()));
+    ctx.em.flush();
+  }
+
+  /**
+   * {@code IDP_ID} is the {@code externalId}, or the {@code displayName} when the IdP sends none, as
+   * WorkOS does for Okta's groups (Phase 0.8).
+   */
+  private static void fill(WosDirectoryGroupEntity e, Map<String, Object> raw, long now) {
+    String name = raw.get("displayName") instanceof String s ? s : null;
+    e.setName(name);
+    e.setIdpId(raw.get("externalId") instanceof String s ? s : name);
+    e.setRaw(Json.write(raw));
+    e.setUpdatedAt(now);
+  }
+
+  /** Deletes the group and its members. */
+  public void delete(WosDirectoryGroupEntity e) {
+    ctx.em
+        .createQuery(
+            "delete from WosDirectoryGroupMemberEntity m where m.realmId = :r and m.groupId = :g")
+        .setParameter("r", ctx.realm.getId())
+        .setParameter("g", e.getId())
+        .executeUpdate();
+    ctx.em.remove(e);
+    ctx.em.flush();
+  }
+
+  /**
+   * The group's members, in the order they joined: directory users of any state but {@code
+   * removed}, as WorkOS still lists a member the IdP deactivated (D-98).
+   */
+  public List<WosDirectoryUserEntity> members(WosDirectoryGroupEntity g) {
+    return ctx.em
+        .createQuery(
+            "select u from WosDirectoryGroupMemberEntity m, WosDirectoryUserEntity u"
+                + " where m.realmId = :r and m.groupId = :g and u.id = m.directoryUserId"
+                + " and u.realmId = :r and u.orgId = :o and u.state <> :removed"
+                + " order by m.createdAt, u.id",
+            WosDirectoryUserEntity.class)
+        .setParameter("r", ctx.realm.getId())
+        .setParameter("g", g.getId())
+        .setParameter("o", g.getOrgId())
+        .setParameter("removed", DirectoryUsers.REMOVED)
+        .getResultList();
+  }
+
+  /** Adds the directory user to the group; returns false when it was a member already. */
+  public boolean addMember(WosDirectoryGroupEntity g, WosDirectoryUserEntity u) {
+    WosDirectoryGroupMemberEntity.Key key =
+        new WosDirectoryGroupMemberEntity.Key(g.getId(), u.getId());
+    if (ctx.em.find(WosDirectoryGroupMemberEntity.class, key) != null) return false;
+    WosDirectoryGroupMemberEntity m = new WosDirectoryGroupMemberEntity();
+    m.setGroupId(g.getId());
+    m.setDirectoryUserId(u.getId());
+    m.setRealmId(ctx.realm.getId());
+    m.setCreatedAt(ctx.now());
+    ctx.em.persist(m);
+    ctx.em.flush();
+    return true;
+  }
+
+  /** Removes the directory user from the group; returns false when it was not a member. */
+  public boolean removeMember(WosDirectoryGroupEntity g, WosDirectoryUserEntity u) {
+    WosDirectoryGroupMemberEntity m =
+        ctx.em.find(
+            WosDirectoryGroupMemberEntity.class,
+            new WosDirectoryGroupMemberEntity.Key(g.getId(), u.getId()));
+    if (m == null || !ctx.realm.getId().equals(m.getRealmId())) return false;
+    ctx.em.remove(m);
+    ctx.em.flush();
+    return true;
+  }
+
+  /**
+   * A directory user's new id (a reactivation, D-94): its group memberships go with it, so the
+   * groups the IdP put it in still list it under the same SCIM id.
+   */
+  public void moveMember(String fromDirectoryUserId, String toDirectoryUserId) {
+    // the directory user's id is half the key: new rows, not an update
+    for (WosDirectoryGroupMemberEntity old :
+        ctx.em
+            .createQuery(
+                "select m from WosDirectoryGroupMemberEntity m"
+                    + " where m.realmId = :r and m.directoryUserId = :from",
+                WosDirectoryGroupMemberEntity.class)
+            .setParameter("r", ctx.realm.getId())
+            .setParameter("from", fromDirectoryUserId)
+            .getResultList()) {
+      WosDirectoryGroupMemberEntity m = new WosDirectoryGroupMemberEntity();
+      m.setGroupId(old.getGroupId());
+      m.setDirectoryUserId(toDirectoryUserId);
+      m.setRealmId(old.getRealmId());
+      m.setCreatedAt(old.getCreatedAt());
+      ctx.em.remove(old);
+      ctx.em.persist(m);
+    }
+    ctx.em.flush();
+  }
+
+  /** The IdP deleted the user's SCIM resource: it leaves every group (D-98). */
+  public void removeEverywhere(String directoryUserId) {
+    ctx.em
+        .createQuery(
+            "delete from WosDirectoryGroupMemberEntity m"
+                + " where m.realmId = :r and m.directoryUserId = :u")
+        .setParameter("r", ctx.realm.getId())
+        .setParameter("u", directoryUserId)
+        .executeUpdate();
+  }
+}

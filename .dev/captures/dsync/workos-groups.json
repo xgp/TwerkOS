@@ -1,0 +1,645 @@
+{
+  "source": "Generic SCIM directory on WorkOS, 2026-12-18, probe-dsync-groups.mjs. REST list filtered to the probe's groups.",
+  "steps": [
+    {
+      "step": "POST user A",
+      "status": 201,
+      "location": null,
+      "body": {
+        "userName": "dsync-grp-a-r929cm@example.com",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "dsync-grp-a-r929cm@example.com"
+          }
+        ],
+        "name": {
+          "givenName": "Probe",
+          "familyName": "r929cm"
+        },
+        "externalId": "grp-a-r929cm",
+        "active": true,
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "id": "scim_user_01MA3CQFG6V1W4XK91W35B78AM",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-18T01:37:09.118Z",
+          "lastModified": "2026-12-18T01:37:09.118Z"
+        }
+      }
+    },
+    {
+      "step": "POST user B",
+      "status": 201,
+      "location": null,
+      "body": {
+        "userName": "dsync-grp-b-r929cm@example.com",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "dsync-grp-b-r929cm@example.com"
+          }
+        ],
+        "name": {
+          "givenName": "Probe",
+          "familyName": "r929cm"
+        },
+        "externalId": "grp-b-r929cm",
+        "active": true,
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "id": "scim_user_01MA3CQFPDZJXSBRCT3GR95QVH",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-18T01:37:09.310Z",
+          "lastModified": "2026-12-18T01:37:09.310Z"
+        }
+      }
+    },
+    {
+      "step": "POST group 1 with member A",
+      "status": 201,
+      "location": null,
+      "body": {
+        "externalId": "grp-ext-r929cm",
+        "displayName": "Probe Eng r929cm",
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "members": [
+          {
+            "value": "scim_user_01MA3CQFG6V1W4XK91W35B78AM",
+            "display": "dsync-grp-a-r929cm@example.com"
+          }
+        ],
+        "id": "scim_group_01MA3CQFV74K0SDHJ11VEBWDTM",
+        "meta": {
+          "resourceType": "Group",
+          "created": "2026-12-18T01:37:09.471Z",
+          "lastModified": "2026-12-18T01:37:09.471Z"
+        }
+      }
+    },
+    {
+      "step": "POST group with group 1's displayName",
+      "status": 201,
+      "location": null,
+      "body": {
+        "externalId": "grp-ext-other-r929cm",
+        "displayName": "Probe Eng r929cm",
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "members": [],
+        "id": "scim_group_01MA3CQG0TVPA16FF6PXPJHS61",
+        "meta": {
+          "resourceType": "Group",
+          "created": "2026-12-18T01:37:09.652Z",
+          "lastModified": "2026-12-18T01:37:09.652Z"
+        }
+      }
+    },
+    {
+      "step": "POST group with group 1's externalId",
+      "status": 409,
+      "location": null,
+      "body": {
+        "detail": "Another group already exists with this ID 'grp-ext-r929cm'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "POST group without externalId (Okta)",
+      "status": 201,
+      "location": null,
+      "body": {
+        "displayName": "Probe Okta r929cm",
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "members": [],
+        "id": "scim_group_01MA3CQGAFM2VSFF7ZG66RF86J",
+        "meta": {
+          "resourceType": "Group",
+          "created": "2026-12-18T01:37:09.960Z",
+          "lastModified": "2026-12-18T01:37:09.960Z"
+        }
+      }
+    },
+    {
+      "step": "POST group with an unknown member",
+      "status": 201,
+      "location": null,
+      "body": {
+        "externalId": "grp-unk-r929cm",
+        "displayName": "Probe Unknown r929cm",
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "members": [],
+        "id": "scim_group_01MA3CQGG1DH4F1DX8TH5A5H15",
+        "meta": {
+          "resourceType": "Group",
+          "created": "2026-12-18T01:37:10.137Z",
+          "lastModified": "2026-12-18T01:37:10.137Z"
+        }
+      }
+    },
+    {
+      "step": "GET group 1",
+      "status": 200,
+      "location": null,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "externalId": "grp-ext-r929cm",
+        "displayName": "Probe Eng r929cm",
+        "members": [
+          {
+            "value": "scim_user_01MA3CQFG6V1W4XK91W35B78AM",
+            "display": "dsync-grp-a-r929cm@example.com"
+          }
+        ],
+        "id": "scim_group_01MA3CQFV74K0SDHJ11VEBWDTM",
+        "meta": {
+          "resourceType": "Group",
+          "created": "2026-12-18T01:37:09.471Z",
+          "lastModified": "2026-12-18T01:37:09.595Z"
+        }
+      }
+    },
+    {
+      "step": "GET group 1 excludedAttributes=members",
+      "status": 200,
+      "location": null,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "externalId": "grp-ext-r929cm",
+        "displayName": "Probe Eng r929cm",
+        "id": "scim_group_01MA3CQFV74K0SDHJ11VEBWDTM",
+        "meta": {
+          "resourceType": "Group",
+          "created": "2026-12-18T01:37:09.471Z",
+          "lastModified": "2026-12-18T01:37:09.595Z"
+        }
+      }
+    },
+    {
+      "step": "GET group 1 attributes=displayName",
+      "status": 200,
+      "location": null,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "id": "scim_group_01MA3CQFV74K0SDHJ11VEBWDTM",
+        "meta": {
+          "resourceType": "Group",
+          "created": "2026-12-18T01:37:09.471Z",
+          "lastModified": "2026-12-18T01:37:09.595Z"
+        },
+        "displayName": "Probe Eng r929cm"
+      }
+    },
+    {
+      "step": "GET unknown group",
+      "status": 404,
+      "location": null,
+      "body": {
+        "code": "entity_not_found",
+        "entity_id": "scim_group_01AAAAAAAAAAAAAAAAAAAAAAAA",
+        "message": "Directory Group not found: 'scim_group_01AAAAAAAAAAAAAAAAAAAAAAAA'.",
+        "detail": "Directory Group not found: 'scim_group_01AAAAAAAAAAAAAAAAAAAAAAAA'.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "step": "filter displayName eq",
+      "status": 200,
+      "location": null,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+        ],
+        "totalResults": 2,
+        "startIndex": 1,
+        "itemsPerPage": 2,
+        "Resources": [
+          {
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:Group"
+            ],
+            "externalId": "grp-ext-r929cm",
+            "displayName": "Probe Eng r929cm",
+            "members": [
+              {
+                "value": "scim_user_01MA3CQFG6V1W4XK91W35B78AM",
+                "display": "dsync-grp-a-r929cm@example.com"
+              }
+            ],
+            "id": "scim_group_01MA3CQFV74K0SDHJ11VEBWDTM",
+            "meta": {
+              "resourceType": "Group",
+              "created": "2026-12-18T01:37:09.471Z",
+              "lastModified": "2026-12-18T01:37:09.595Z"
+            }
+          },
+          {
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:Group"
+            ],
+            "externalId": "grp-ext-other-r929cm",
+            "displayName": "Probe Eng r929cm",
+            "members": [],
+            "id": "scim_group_01MA3CQG0TVPA16FF6PXPJHS61",
+            "meta": {
+              "resourceType": "Group",
+              "created": "2026-12-18T01:37:09.652Z",
+              "lastModified": "2026-12-18T01:37:09.799Z"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "step": "filter displayName eq, other case",
+      "status": 200,
+      "location": null,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+        ],
+        "totalResults": 0,
+        "startIndex": 1,
+        "itemsPerPage": 0,
+        "Resources": []
+      }
+    },
+    {
+      "step": "filter externalId eq",
+      "status": 200,
+      "location": null,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+        ],
+        "totalResults": 1,
+        "startIndex": 1,
+        "itemsPerPage": 1,
+        "Resources": [
+          {
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:Group"
+            ],
+            "externalId": "grp-ext-r929cm",
+            "displayName": "Probe Eng r929cm",
+            "members": [
+              {
+                "value": "scim_user_01MA3CQFG6V1W4XK91W35B78AM",
+                "display": "dsync-grp-a-r929cm@example.com"
+              }
+            ],
+            "id": "scim_group_01MA3CQFV74K0SDHJ11VEBWDTM",
+            "meta": {
+              "resourceType": "Group",
+              "created": "2026-12-18T01:37:09.471Z",
+              "lastModified": "2026-12-18T01:37:09.595Z"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "step": "filter displayName eq, no match",
+      "status": 200,
+      "location": null,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+        ],
+        "totalResults": 0,
+        "startIndex": 1,
+        "itemsPerPage": 0,
+        "Resources": []
+      }
+    },
+    {
+      "step": "list startIndex=1 count=1",
+      "status": 200,
+      "location": null,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+        ],
+        "totalResults": 5,
+        "startIndex": 1,
+        "itemsPerPage": 1,
+        "Resources": [
+          {
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:Group"
+            ],
+            "externalId": "ext-grp-eng",
+            "displayName": "Engineering",
+            "members": [
+              {
+                "value": "scim_user_01MA2G8H0SQYJ8B3WC8EBXDQZY",
+                "display": "bob@scim-test.example"
+              }
+            ],
+            "id": "scim_group_01MA2G8HC971KGJS3SPVGVBGC9",
+            "meta": {
+              "resourceType": "Group",
+              "created": "2026-12-17T17:19:39.391Z",
+              "lastModified": "2026-12-17T17:19:39.582Z"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "step": "PATCH add member B",
+      "status": 204,
+      "location": null,
+      "body": ""
+    },
+    {
+      "step": "PATCH add an unknown member",
+      "status": 204,
+      "location": null,
+      "body": ""
+    },
+    {
+      "step": "GET group 1 after the adds",
+      "status": 200,
+      "location": null,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "externalId": "grp-ext-r929cm",
+        "displayName": "Probe Eng r929cm",
+        "members": [
+          {
+            "value": "scim_user_01MA3CQFG6V1W4XK91W35B78AM",
+            "display": "dsync-grp-a-r929cm@example.com"
+          },
+          {
+            "value": "scim_user_01MA3CQFPDZJXSBRCT3GR95QVH",
+            "display": "dsync-grp-b-r929cm@example.com"
+          }
+        ],
+        "id": "scim_group_01MA3CQFV74K0SDHJ11VEBWDTM",
+        "meta": {
+          "resourceType": "Group",
+          "created": "2026-12-18T01:37:09.471Z",
+          "lastModified": "2026-12-18T01:37:09.595Z"
+        }
+      }
+    },
+    {
+      "step": "PATCH remove member A by filter",
+      "status": 204,
+      "location": null,
+      "body": ""
+    },
+    {
+      "step": "PATCH remove a member not in the group",
+      "status": 204,
+      "location": null,
+      "body": ""
+    },
+    {
+      "step": "PATCH pathless rename (Okta)",
+      "status": 204,
+      "location": null,
+      "body": ""
+    },
+    {
+      "step": "PATCH rename onto group 1's name",
+      "status": 204,
+      "location": null,
+      "body": ""
+    },
+    {
+      "step": "PATCH with attributes=displayName",
+      "status": 200,
+      "location": null,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "id": "scim_group_01MA3CQFV74K0SDHJ11VEBWDTM",
+        "meta": {
+          "resourceType": "Group",
+          "created": "2026-12-18T01:37:09.471Z",
+          "lastModified": "2026-12-18T01:37:12.384Z"
+        },
+        "displayName": "Probe Eng r929cm renamed"
+      }
+    },
+    {
+      "step": "PUT group 1 with member B only",
+      "status": 200,
+      "location": null,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "externalId": "grp-ext-r929cm",
+        "displayName": "Probe Eng r929cm put",
+        "members": [
+          {
+            "value": "scim_user_01MA3CQFPDZJXSBRCT3GR95QVH",
+            "display": "dsync-grp-b-r929cm@example.com"
+          }
+        ],
+        "id": "scim_group_01MA3CQFV74K0SDHJ11VEBWDTM",
+        "meta": {
+          "resourceType": "Group",
+          "created": "2026-12-18T01:37:09.471Z",
+          "lastModified": "2026-12-18T01:37:12.728Z"
+        }
+      }
+    },
+    {
+      "step": "GET group 1 after PUT",
+      "status": 200,
+      "location": null,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "externalId": "grp-ext-r929cm",
+        "displayName": "Probe Eng r929cm put",
+        "members": [
+          {
+            "value": "scim_user_01MA3CQFPDZJXSBRCT3GR95QVH",
+            "display": "dsync-grp-b-r929cm@example.com"
+          }
+        ],
+        "id": "scim_group_01MA3CQFV74K0SDHJ11VEBWDTM",
+        "meta": {
+          "resourceType": "Group",
+          "created": "2026-12-18T01:37:09.471Z",
+          "lastModified": "2026-12-18T01:37:12.728Z"
+        }
+      }
+    },
+    {
+      "step": "PATCH user B active false",
+      "status": 200,
+      "location": null,
+      "body": {
+        "name": {
+          "givenName": "Probe",
+          "familyName": "r929cm"
+        },
+        "active": false,
+        "emails": [
+          {
+            "type": "work",
+            "value": "dsync-grp-b-r929cm@example.com",
+            "primary": true
+          }
+        ],
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "userName": "dsync-grp-b-r929cm@example.com",
+        "externalId": "grp-b-r929cm",
+        "id": "scim_user_01MA3CQFPDZJXSBRCT3GR95QVH",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-18T01:37:09.310Z",
+          "lastModified": "2026-12-18T01:37:13.221Z"
+        }
+      }
+    },
+    {
+      "step": "GET group 1 after B deactivated",
+      "status": 200,
+      "location": null,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "externalId": "grp-ext-r929cm",
+        "displayName": "Probe Eng r929cm put",
+        "members": [
+          {
+            "value": "scim_user_01MA3CQFPDZJXSBRCT3GR95QVH",
+            "display": "dsync-grp-b-r929cm@example.com"
+          }
+        ],
+        "id": "scim_group_01MA3CQFV74K0SDHJ11VEBWDTM",
+        "meta": {
+          "resourceType": "Group",
+          "created": "2026-12-18T01:37:09.471Z",
+          "lastModified": "2026-12-18T01:37:12.982Z"
+        }
+      }
+    },
+    {
+      "step": "REST groups",
+      "status": 200,
+      "body": [
+        {
+          "object": "directory_group",
+          "id": "directory_group_01MA3CQHMBXK6MZSX7P0FK7JB8",
+          "idp_id": "grp-unk-r929cm",
+          "directory_id": "directory_<redacted>",
+          "organization_id": "org_<redacted>",
+          "name": "Probe Unknown r929cm",
+          "created_at": "2026-12-18T01:37:11.301Z",
+          "updated_at": "2026-12-18T01:37:11.301Z",
+          "raw_attributes": {}
+        },
+        {
+          "object": "directory_group",
+          "id": "directory_group_01MA3CQGDF2EFFNF7PBMGJ4Y18",
+          "idp_id": "Probe Okta r929cm",
+          "directory_id": "directory_<redacted>",
+          "organization_id": "org_<redacted>",
+          "name": "Probe Eng r929cm renamed",
+          "created_at": "2026-12-18T01:37:10.058Z",
+          "updated_at": "2026-12-18T01:37:12.468Z",
+          "raw_attributes": {}
+        },
+        {
+          "object": "directory_group",
+          "id": "directory_group_01MA3CQG5DJWDS8RFBPKRE1J10",
+          "idp_id": "grp-ext-other-r929cm",
+          "directory_id": "directory_<redacted>",
+          "organization_id": "org_<redacted>",
+          "name": "Probe Eng r929cm",
+          "created_at": "2026-12-18T01:37:09.799Z",
+          "updated_at": "2026-12-18T01:37:09.799Z",
+          "raw_attributes": {}
+        },
+        {
+          "object": "directory_group",
+          "id": "directory_group_01MA3CQFZ17QFMPQ1CY23MJ90Q",
+          "idp_id": "grp-ext-r929cm",
+          "directory_id": "directory_<redacted>",
+          "organization_id": "org_<redacted>",
+          "name": "Probe Eng r929cm put",
+          "created_at": "2026-12-18T01:37:09.595Z",
+          "updated_at": "2026-12-18T01:37:12.982Z",
+          "raw_attributes": {}
+        }
+      ]
+    },
+    {
+      "step": "DELETE group 1",
+      "status": 204,
+      "location": null,
+      "body": ""
+    },
+    {
+      "step": "GET group 1 after DELETE",
+      "status": 404,
+      "location": null,
+      "body": {
+        "code": "entity_not_found",
+        "entity_id": "scim_group_01MA3CQFV74K0SDHJ11VEBWDTM",
+        "message": "Directory Group not found: 'scim_group_01MA3CQFV74K0SDHJ11VEBWDTM'.",
+        "detail": "Directory Group not found: 'scim_group_01MA3CQFV74K0SDHJ11VEBWDTM'.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "step": "DELETE group 1 again",
+      "status": 404,
+      "location": null,
+      "body": {
+        "detail": "Group 'scim_group_01MA3CQFV74K0SDHJ11VEBWDTM' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    }
+  ]
+}

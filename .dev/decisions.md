@@ -1894,3 +1894,45 @@ Cleanup: a removed user takes its directory users' group memberships before the 
 its groups. `DirectoryCleanupTest` runs these queries on every case (it fails when a query names a
 wrong field, checked); the group rows arrive with P3.2, which should add group and member rows to
 its cases. `RAW` on a group is the group without `members`: the members are the member rows.
+
+## D-98 SCIM groups follow WorkOS's rules, not Metatavu's: names repeat, `externalId` does not
+
+Directory Sync P3.2 (plan §5.4). A live probe of WorkOS's generic directory
+(`stack/scripts/workos-live/probe-dsync-groups.mjs`, `captures/dsync/workos-groups.json`) answered
+the questions D-97 left open, and in four places WorkOS differs from keycloak-scim-server and
+keycloak-orgs PR 544, whose rules the plan said to follow. TwerkOS follows WorkOS:
+
+- **A duplicate `displayName` is accepted**, on a create and by a rename (the plan said 409). Two
+  groups named alike are listed together by `displayName eq`, which is exact (case-sensitive), as on
+  WorkOS.
+- **A duplicate `externalId` answers 409** `uniqueness`, "Another group already exists with this ID
+  '…'", WorkOS's text; on a create, PUT or PATCH. Only a group the IdP sent an `externalId` counts:
+  an Okta group's `IDP_ID` is its name (Phase 0.8) but it has no `externalId`, and `externalId eq`
+  does not find it.
+- **A member reference that names no user of the directory is dropped**, on a create and on a PATCH
+  (Metatavu and PR 544 answer 400); removing a member who is not one answers 204.
+- **A member the IdP deactivates stays listed** (states `deleted` and `inactive`); one it deletes
+  (`removed`, D-94) leaves every group. A reactivation that mints a new `directory_user_…` id keeps
+  the user's groups (the member rows move to it); a create after `DELETE` starts with none.
+
+Kept from Metatavu, where WorkOS agreed or was not probed: PATCH answers 204, or 200 with the
+selected attributes when `attributes` is given; `attributes`/`excludedAttributes` on reads; 1-based
+paging; a filter TwerkOS cannot apply (anything but `eq` on `displayName`, `externalId` and `id`,
+joined by `and`) lists every group; a PUT replaces the members only when it names them; a missing
+`displayName` is 400 `invalidValue`; errors are Metatavu's `ScimErrors` (WorkOS's 404 body adds
+`code`, `entity_id` and `message`, which no IdP reads).
+
+**How.** `scim/ScimGroups` applies a PATCH with `ScimPatch` to the stored `RAW` plus the current
+members as `[{value: scim_user_…}]`, so Okta's pathless `{id, displayName}`, Entra ID's
+capitalised one-member `Add` and `{path: members, value}` removal, and `members[value eq "…"]` all
+go through one parser, and the result is checked before anything is written (all or nothing).
+Responses are built as JSON in WorkOS's order (`schemas`, `externalId`, `displayName`, `members`,
+`id`, `meta`), with a member's `display` the IdP's `userName`, and `meta` from the row with
+`location` (WorkOS omits `location`; TwerkOS keeps it, as for users). `meta.lastModified` follows
+`RAW` only: WorkOS did not change it when members were added.
+
+**keycloak-scim-server 1.10.0.2's `Group` drops `externalId`** (it has no such field and ignores
+unknown keys). On WorkOS's URL, `WorkOSScimResource` reads group bodies as JSON and keeps them in a
+session attribute for `ScimGroups`. On Phase Two's URL only `displayName` and `members` arrive: a
+group created there has no `externalId` (its `idp_id` is its name, as Okta's), and a PUT there
+keeps the stored one. Upstream change for §12: `additionalProperties` on `Group`, as `User` has.

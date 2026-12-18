@@ -400,10 +400,14 @@ Tables `WOS_DIRECTORY_GROUP` (`ID` = `directory_group_…`, `SCIM_ID` = `scim_gr
 `IDP_ID`, D-97) and `WOS_DIRECTORY_GROUP_MEMBER` (`GROUP_ID`, `DIRECTORY_USER_ID`, `REALM_ID`,
 `CREATED_AT`; PK on the first two; `jpa-changelog-workos-20261218.xml`).
 
-- The six group methods are overridden and served from these tables. The behaviour follows
-  Metatavu's and PR 544's rules, which match what Entra ID and Okta expect: `displayName eq` and
-  `externalId eq` filters, 1-based paging, `attributes`/`excludedAttributes`, PATCH answers 204,
-  all-or-nothing PATCH, 409 on a duplicate name, members only from this directory's users.
+- The six group methods are overridden and served from these tables (`scim/ScimGroups`). The
+  behaviour follows WorkOS's (a live probe, `captures/dsync/workos-groups.json`, D-98), and
+  Metatavu's where WorkOS was not probed: `displayName eq` (exact), `externalId eq` and `id eq`
+  filters, 1-based paging, `attributes`/`excludedAttributes`, PATCH answers 204, all-or-nothing
+  PATCH through `ScimPatch`, members only from this directory's users. A duplicate name is
+  accepted and a duplicate `externalId` answers 409, as on WorkOS (not Metatavu's 409 on a name);
+  an unknown member is dropped, not a 400. On Phase Two's URL Metatavu's `Group` drops
+  `externalId` (D-98).
 - **Role mappings.** A group maps to one role slug (`ROLE_SLUG`). A directory-managed membership's
   roles are recomputed when its groups or a mapping change: the mapped role with the highest
   priority (the environment's role order, `RolesOrder`), or every mapped role when the environment
@@ -884,7 +888,9 @@ see `progress.md`.
 **Upstream changes that would remove TwerkOS code later** (not needed for this plan):
 
 - keycloak-scim-server: an option to ignore unknown attributes on PATCH, as POST already does;
-  `externalId` storage without a user-profile attribute; a hook to choose the SCIM resource id.
+  `externalId` storage without a user-profile attribute; a hook to choose the SCIM resource id;
+  `additionalProperties` on `Group`, as `User` has, so `externalId` reaches a group method on any
+  URL (D-98).
 - keycloak-orgs: a switch to turn PR 544's groups-as-roles off per organization; letting
   `ComponentScimConfig` carry provider-defined keys explicitly.
 - idp-wizard: read the SCIM endpoint URL from the server instead of building it, so the wizard

@@ -127,11 +127,12 @@ public final class DirectoryUsers {
     return null;
   }
 
-  /** The IdP deleted the SCIM resource: {@link #REMOVED}. */
+  /** The IdP deleted the SCIM resource: {@link #REMOVED}, and out of every group (D-98). */
   public void remove(WosDirectoryUserEntity e) {
     if (e == null || REMOVED.equals(e.getState())) return;
     e.setState(REMOVED);
     touch(e);
+    new DirectoryGroups(ctx).removeEverywhere(e.getId());
   }
 
   /**
@@ -163,6 +164,10 @@ public final class DirectoryUsers {
     ctx.em.flush();
     ctx.em.persist(n);
     ctx.em.flush();
+    DirectoryGroups groups = new DirectoryGroups(ctx);
+    // a reactivation keeps the SCIM id and the groups; a create after DELETE has neither (D-98)
+    if (scimId.equals(e.getScimId())) groups.moveMember(e.getId(), n.getId());
+    else groups.removeEverywhere(e.getId());
     log.debugf("Directory user %s replaced by %s in %s", e.getId(), n.getId(), ctx.realm.getName());
     return n;
   }

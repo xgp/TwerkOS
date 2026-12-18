@@ -21,11 +21,15 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
-- P3.1 (D-97): groups are `WosDirectoryGroupEntity`, members `WosDirectoryGroupMemberEntity`
-  (composite key `Key(groupId, directoryUserId)`, with `REALM_ID`). Duplicate `displayName` and
-  `externalId` are P3.2's decision (no unique index); probe WorkOS with the generic directory's
-  token before choosing. `RAW` on a group excludes `members`. P3.2 should add group and member rows
-  to `DirectoryCleanupTest`'s cases and assert them gone once a reader exists.
+- P3.2 (D-98): `scim/ScimGroups` serves the six group methods from `core/DirectoryGroups`; WorkOS's
+  rules came from `stack/scripts/workos-live/probe-dsync-groups.mjs` (rerun it to check more).
+  P3.3's recomputation and P3.4's events hook into `ScimGroups.create`/`update`/`patch`/`delete`
+  and `setMembers` (members added and removed are known there; a PATCH that fails writes nothing,
+  so events after the checks are safe). `DirectoryUsers.remove` drops a deleted user's member rows
+  and `replace` moves them to a reactivated user's new id: P3.4 decides whether those emit
+  `dsync.group.user_removed`/`user_added` (not probed on WorkOS). Okta's user PUT echoes a
+  `groups` attribute WorkOS's user responses carry; TwerkOS's user responses have none yet (P6.1).
+  On Phase Two's URL a group's `externalId` is lost (Metatavu's `Group`); IdPs use WorkOS's URL.
 - P3.1, database matrix: `AbstractDbCompatibilityTest.migrationTablesWork` failed on all three
   vendors in two full matrix runs (`PUT migration/source` → 400 `source_unreachable`, "could not be
   read with this key (404)": something other than the stub, which serves `/organizations`,
@@ -62,8 +66,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
   `Dsync.userJson` inserts them).
 - P2.5 (D-91): `scim/ScimIds` wraps the user methods: `inbound` (null means answer 404),
   `created`, `outbound`; `meta.lastModified` comes from `UPDATED_AT`. Tests read the Keycloak user ID
-  by username (`users().searchByUsername(email, true)`); SCIM responses no longer carry it. Groups
-  still name members by Keycloak ID until P3.2.
+  by username (`users().searchByUsername(email, true)`); SCIM responses no longer carry it.
 - P2.3 (D-89): tokens live in `core/Directories` (`generateToken`, `addToken(orgId, value,
   source)` for P7.3's `entered`/`workos`, `tokens`, `revokeToken`, `tokenMatches`); `addToken`
   and `revokeToken` emit `dsync.token.*` themselves (D-96). Tests
@@ -272,8 +275,16 @@ Short facts a later run needs and the code does not say (newest first). Move any
   (2 fail with the group queries' fields misnamed, checked); full suite (`mvn install`) 220/0;
   database matrix: the schema case passed on Postgres, MySQL and MariaDB in every run, but
   `migrationTablesWork` failed in full matrix runs with `source_unreachable (404)` (see notes).
-- [ ] **P3.2** The six group methods served from TwerkOS's groups (D-1): ids, members (one per
+- [x] **P3.2** The six group methods served from TwerkOS's groups (D-1): ids, members (one per
   PATCH, pathless renames), filters, paging, 204 on PATCH. Check: `ScimGroupsTest`.
+  — COMMIT: D-98 from a live probe (names repeat, `externalId` 409, unknown members dropped,
+  deactivated members listed; `captures/dsync/workos-groups.json`); `ScimGroupsTest` 3/3 (all 3
+  fail when WorkOS's URL stops keeping the group body, checked), `DirectoryCleanupTest` 3/3 (group
+  rows; a removed user's membership gone through SCIM), `ScimProviderOrderTest` 3/3 (groups no
+  longer organization roles), `ScimRoutingTest` 3/3; `ScimProvisioningTest`, `DsyncPayloadsTest`,
+  `DirectoryMembershipsTest`, `ScimIdsTest`, `ScimAuthTest`, `DirectoriesTest`,
+  `DashboardDirectoriesTest`, `DirectoryTokensTest`, `ScimPatchTest`, `ScimRealmSetupTest`,
+  `DashboardContractTest` 45/0. Full suite not run (no shared code touched).
 - [ ] **P3.3** Role mappings and recomputation (§5.4): priority, multiple roles, default role.
   Check: `RoleMappingTest` and token claims in `ScimGroupsTest`.
 - [ ] **P3.4** `dsync.group.*` events. Check: `DsyncPayloadsTest` cases.
@@ -334,6 +345,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P3.2 COMMIT: SCIM groups from TwerkOS's directory groups with WorkOS's rules (D-98, live probe); ScimGroupsTest 3/3, related SCIM tests 57/0.
 - 2026-12-18 P3.1 775e4d6: WOS_DIRECTORY_GROUP and _MEMBER with cleanup (D-97); DirectoryCleanupTest 3/3; full suite 220/0; matrix schema case green, migrationTablesWork failing on host forwarding (open).
 - 2026-12-18 P2.10 f7f05d8: Phase 2 gate; full suite 220/0; progress.md entry, plan §11 Phase 2 done; stack not restarted (approval).
 - 2026-12-18 P2.9 48963cb: dsync.activated, dsync.user.*, dsync.token.* through core/Dsync (D-96); DsyncPayloadsTest 5/5, PreviousAttributesTest 5/5; full suite 220/0.

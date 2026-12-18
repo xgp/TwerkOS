@@ -136,20 +136,24 @@ class ScimProviderOrderTest extends AbstractTestBase {
         hasItem(id));
     scim(realm, orgId, "Users", "not-the-secret").get().then().statusCode(401);
 
-    // groups are Phase Two's: a group is an organization role
-    scim(realm, orgId, "Groups", SECRET)
-        .body(
-            Map.of(
-                "schemas",
-                List.of("urn:ietf:params:scim:schemas:core:2.0:Group"),
-                "displayName",
-                "order-engineers"))
-        .post()
-        .then()
-        .statusCode(201);
+    // groups are TwerkOS's directory groups, not Phase Two's organization roles (D-1)
+    String groupId =
+        scim(realm, orgId, "Groups", SECRET)
+            .body(
+                Map.of(
+                    "schemas",
+                    List.of("urn:ietf:params:scim:schemas:core:2.0:Group"),
+                    "displayName",
+                    "order-engineers"))
+            .post()
+            .then()
+            .statusCode(201)
+            .extract()
+            .path("id");
+    assertThat(groupId, startsWith("scim_group_"));
     assertThat(
         orgs(realm, orgId + "/roles").get().then().statusCode(200).extract().path("name"),
-        hasItem("order-engineers"));
+        not(hasItem("order-engineers")));
 
     // delete: the resource goes; the membership stays, inactive, as on WorkOS (plan §5.3.3), and
     // the account stays

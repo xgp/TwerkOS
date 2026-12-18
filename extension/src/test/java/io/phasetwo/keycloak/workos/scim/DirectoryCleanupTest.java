@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Test;
  * {@code WOS_DIRECTORY_USER} (plan §5.3), {@code WOS_DIRECTORY_GROUP} and {@code
  * WOS_DIRECTORY_GROUP_MEMBER} (§5.4, D-97) are cleaned up with the user, the organization and the
  * environment that their rows point at ({@code core/Cleanup}, {@code WorkOSEventListenerFactory}).
- * Group rows arrive with P3.2; until then the group queries run on empty tables, which still fails
- * the case when a query names an unmapped entity or field.
+ * Each case also makes a group with the user as its member (P3.2), so the group queries run on real
+ * rows; the removed user's case reads the group back through SCIM and finds no member.
  *
  * <p>The listener catches and logs a failed cleanup, so a query on an unmapped entity or a wrong
  * field would not fail the deletion: each case checks the server log for the listener's warning.
@@ -34,10 +34,15 @@ class DirectoryCleanupTest extends AbstractTestBase {
     Env env = createEnvironment();
     String orgId = scimOrganization(env.realm());
     String userId = scimUser(env, orgId, "removed-user@example.com");
+    String groupId = scimGroup(env, orgId, "removed-user@example.com");
+    assertThat(scim(env, orgId, "Groups/" + groupId).get().path("members.size()"), is(1));
 
     int mark = container.getLogs().length();
     assertThat(keycloak.realm(env.realm()).users().delete(userId).getStatus(), is(204));
     assertThat(container.getLogs().substring(mark), not(containsString(FAILED)));
+    var group = scim(env, orgId, "Groups/" + groupId).get();
+    assertThat(group.asString(), group.statusCode(), is(200));
+    assertThat(group.path("members.size()"), is(0));
   }
 
   @Test
@@ -45,6 +50,7 @@ class DirectoryCleanupTest extends AbstractTestBase {
     Env env = createEnvironment();
     String orgId = scimOrganization(env.realm());
     scimUser(env, orgId, "removed-org@example.com");
+    scimGroup(env, orgId, "removed-org@example.com");
 
     int mark = container.getLogs().length();
     orgs(env.realm(), orgId).delete().then().statusCode(204);
@@ -56,18 +62,50 @@ class DirectoryCleanupTest extends AbstractTestBase {
     Env env = createEnvironment();
     String orgId = scimOrganization(env.realm());
     scimUser(env, orgId, "removed-env@example.com");
+    scimGroup(env, orgId, "removed-env@example.com");
 
     int mark = container.getLogs().length();
     keycloak.realm(env.realm()).remove();
     assertThat(container.getLogs().substring(mark), not(containsString(FAILED)));
   }
 
+  /** A group whose one member is the SCIM user with this userName; returns its SCIM id. */
+  private String scimGroup(Env env, String orgId, String email) {
+    String member =
+        scim(env, orgId, "Users")
+            .queryParam("filter", "userName eq \"" + email + "\"")
+            .get()
+            .then()
+            .statusCode(200)
+            .extract()
+            .path("Resources[0].id");
+    var created =
+        scim(env, orgId, "Groups")
+            .body(
+                Map.of(
+                    "schemas",
+                    List.of("urn:ietf:params:scim:schemas:core:2.0:Group"),
+                    "externalId",
+                    "cleanup-" + System.nanoTime(),
+                    "displayName",
+                    "Cleanup",
+                    "members",
+                    List.of(Map.of("value", member))))
+            .post();
+    assertThat(created.asString(), created.statusCode(), is(201));
+    return created.path("id");
+  }
+
+  private RequestSpecification scim(Env env, String orgId, String path) {
+    return workos(env.host(), null, "scim/v2.0/" + orgId + "/" + path)
+        .contentType("application/scim+json")
+        .accept("application/scim+json")
+        .header("Authorization", "Bearer " + SECRET);
+  }
+
   private String scimUser(Env env, String orgId, String email) {
     var created =
-        workos(env.host(), null, "scim/v2.0/" + orgId + "/Users")
-            .contentType("application/scim+json")
-            .accept("application/scim+json")
-            .header("Authorization", "Bearer " + SECRET)
+        scim(env, orgId, "Users")
             .body(
                 Map.of(
                     "schemas",
