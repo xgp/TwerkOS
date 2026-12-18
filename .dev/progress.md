@@ -139,6 +139,13 @@ Differences, all on the emulator's side by its own documentation or by the real 
 - it omits `permissions` when a role has none;
 - after a user leaves the session's organization, a refresh naming no organization still returns the old `org_id` there; this stack drops it (D-24).
 
+Since Directory Sync P4.5, `bin/poc emulator` also runs `directory-sync`, seeding the emulator with
+the suite's data (it has no SCIM endpoint): 1 passed, 5 failed, 1 skipped. Each failure is the
+emulator differing from WorkOS's captures, where TwerkOS follows WorkOS (D-103): relative cursors
+where WorkOS's are absolute; no `/directories/{id}/users|groups` routes; directory users without
+`name`, `job_title`, `emails` and `roles`, in another key order, with `groups` on every route and in
+`dsync.user.created`.
+
 ## Other checks
 
 - Unit tests for the pure helpers (`mvn test` in `extension/`): see the end of this document.
@@ -440,3 +447,31 @@ runs during P3.1 with `source_unreachable (404)`, which looks like Testcontainer
 rather than the schema; still open (see the task list's notes).
 
 **Still not verified on the stack.** No run so far could restart it (`bin/poc up` needs approval).
+
+## Phase 4: WorkOS API
+
+| Task | Built | Tests (container unless marked) | Decisions |
+|---|---|---|---|
+| P4.1 | `DirectoriesResource`: `GET /directories` (filters `organization_id`, `domain`, `search`; WorkOS's absolute cursors, a `limit` above 100 accepted), `GET`/`DELETE /directories/{id}` in §6's field order, `POST …/sync` 501; the delete emits `dsync.deleted`, unmarks the memberships and leaves them active | `DirectoryApiTest` (3), `KeysetTest` (6), `IdsTest` (6), `DirectoryCleanupTest` (3); a read-only live probe of WorkOS's directory list | D-101 |
+| P4.2 | `core/DsyncApi`: `/directories/{id}/users|groups[/{id}]` and the deprecated `/directory_users|groups[/{id}]` (`groups` on users, `listMetadata`, the 422s, bare 404s); deactivated users hidden; a `limit` above 100 refused | `DirectoryApiTest` (4), `DirectoryCleanupTest` (3, rows read back through the routes), `KeysetTest` (8); a live probe (`probe-dsync-directory-users.mjs`, `captures/dsync/workos-directory-users.json`) | D-102 |
+| P4.3 | The Rule 4 checks (Node R4, Python K3) expect WorkOS's 404 `entity_not_found` for an unknown directory; `/sync` and the portal's `dsync` intent stay 501 | `bin/poc test environments`, `bin/poc python` on the stack | |
+| P4.4 | Acceptance: `conformance/tests/directory-sync.test.mjs` (DS1–DS7: seeding through WorkOS's SCIM URL on the stack, every `directorySync` method current and deprecated, filters, paging, 404s, `dsync.*` webhooks verified by the SDK); the Python SDK's three `test_k3_directory_sync_*` cases | DS1–DS7 7/7 on @workos-inc/node 12.3.0 and 12.4.0; `bin/poc python` 9/0 (owner's run); every suite on both SDK sets (`RESULTS.md`) | |
+| P4.5 | `bin/poc emulator` runs `directory-sync` too, seeding `@workos/emulate` with DS1's data | emulator 1 passed, 5 failed, 1 skipped, each failure an emulator difference (see Emulator comparison) | D-103 |
+
+Gate (P4.6): the full extension suite (`mvn install`): **243 passed, 0 failed**, in 18.9 minutes,
+on the first run. The 15 Node suites on the regression pins (12.3.0) against the stack: every suite
+green, `RESULTS.md` **134 passed, 0 failed, 2 skipped** (enterprise-idps, which needs the owner's
+browser); the latest set (12.4.0) 134/0/2 from P4.4c and P4.4d; Python 9/0.
+
+**Verified on the stack.** The stack has run the Directory Sync server since P4.3 (its log shows
+`Organization SCIM server provider: twerkos`; keycloak-orgs 0.211 and keycloak-scim-server
+1.10.0.2 in `providers/`). The `directory-sync` suite covers what Phases 1 to 3 left unverified
+there through WorkOS's SCIM URL: a directory and token made through the dashboard API, user and
+group creates, PATCHes, deactivation, DELETE, a wrong token's 401 and the 404 after the directory
+delete.
+
+**Left for later phases:** SCIM through Phase Two's URL
+(`/realms/{realm}/scim/v2.0/{orgId}/…`) is still unchecked on the stack (container tests only). A
+directory whose organization has a domain is unchecked on WorkOS (plan §6). The SDKs'
+`autoPagination()` returns only the first page on WorkOS's absolute cursors, as on WorkOS (D-101,
+D-102). The database matrix's `migrationTablesWork` failure of P3.1 is still open.

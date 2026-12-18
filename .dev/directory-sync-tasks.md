@@ -21,11 +21,14 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P4.6: the Node suites ran as one literal `node --env-file=../local/conformance.env --test …`
+  command per suite (loops with variables need approval); junit paths made relative with `node -e`.
+  Next is Phase 5 (P5.1); the stack still runs P4.2's server, and `mvn install` rebuilt the same
+  jar.
 - P4.5 (D-103): `bin/poc emulator` now defaults to `headless directory-sync`. Without approval,
   the emulator runs as `node --env-file=../local/conformance-emulator.env --test …` from
   `conformance/` (the git-ignored file holds only `TARGET=emulator`). Its directory-sync failures are
-  expected (D-103 lists them). P4.6's `progress.md` entry should add them to the "Emulator
-  comparison" section, which mentions only headless.
+  expected (D-103 lists them; `progress.md`'s "Emulator comparison" has them since P4.6).
 - P4.4b (run by the owner's session on 18 Dec, 9/0): Python needed approval again in two runs (`bin/poc python`, the venv's
   `python -m pytest` by any path); do not retry it, and do not start Python through `node`. The
   three `test_k3_directory_sync_*` cases were checked by replaying their requests in Node (a
@@ -428,7 +431,10 @@ Short facts a later run needs and the code does not say (newest first). Move any
   the change; headless on the emulator unchanged (11/7/4); `RESULTS.md` has the emulator column for
   directory-sync. Run as `node --env-file=../local/conformance-emulator.env --test …`, as `bin/poc
   emulator` does.
-- [ ] **P4.6** Phase 4 gate: full extension suite and `bin/poc test`; `progress.md` entry.
+- [x] **P4.6** Phase 4 gate: full extension suite and `bin/poc test`; `progress.md` entry.
+  — HASH: full suite (`mvn install`) 243/0, first run, 18.9 minutes; the 15 Node suites on pins
+  against the stack all green (`RESULTS.md` 134/0/2, latest 134/0/2 from P4.4c/d, Python 9/0);
+  `progress.md` Phase 4 entry and the emulator's directory-sync differences; plan §11 Phase 4 done.
 
 ## Phase 5: admin UI and Admin Portal (§11 Phase 5)
 
@@ -473,6 +479,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P4.6 HASH: Phase 4 gate; full suite 243/0; Node suites on pins green (134/0/2); progress.md entry, plan §11 Phase 4 done.
 - 2026-12-18 P4.5 e4d6744: directory-sync against the seeded emulator (D-103); emulator 1/5/1, each failure an emulator difference from WorkOS's captures; stack 7/7 on both SDK sets.
 - 2026-12-18 P4.4d d27fb61: `SDK_SET=latest bin/poc apps` needed approval; [owner] (needs-owner §19); next P4.5.
 

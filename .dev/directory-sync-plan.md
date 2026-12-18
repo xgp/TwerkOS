@@ -837,8 +837,8 @@ rewrite to Phase Two's path (D-84). Still to check on the stack after its next r
 
 ### Phase 2: directories and users
 
-**Done 18 Dec 2026** (`progress.md`, Directory Sync; D-86 to D-96). Not yet checked on the stack:
-see `progress.md`.
+**Done 18 Dec 2026** (`progress.md`, Directory Sync; D-86 to D-96). Checked on the stack
+through WorkOS's SCIM URL since P4.6 (`progress.md`, Phase 4).
 
 - Component keys, tokens, `verifyPermissions`, states, `WOS_DIRECTORY_USER`, id translation, `RAW`
   and `ScimPatch`, the write table of §5.3.3, `directory_managed` memberships, D-3.
@@ -847,14 +847,18 @@ see `progress.md`.
 
 ### Phase 3: groups and roles
 
-**Done 18 Dec 2026** (`progress.md`, Directory Sync; D-97 to D-100). Not yet checked on the stack:
-see `progress.md`.
+**Done 18 Dec 2026** (`progress.md`, Directory Sync; D-97 to D-100). Checked on the stack
+through WorkOS's SCIM URL since P4.6 (`progress.md`, Phase 4).
 
 - `WOS_DIRECTORY_GROUP[_MEMBER]`, the group overrides, role mappings and recomputation,
   `dsync.group.*`. (If D-1 goes the other way: the PR 544 variant of §5.4.)
 - Tests: `ScimGroupsTest`, `RoleMappingTest`.
 
 ### Phase 4: WorkOS API
+
+**Done 18 Dec 2026** (`progress.md`, Directory Sync; D-101 to D-103). Phases 1 to 4 run on the
+stack through WorkOS's SCIM URL (the `directory-sync` suite); Phase Two's SCIM URL is still unchecked
+there.
 
 - `DirectoriesResource`, deprecated routes, delete, `POST …/sync` 501, membership 422, field order.
 - Tests: `DirectoryApiTest`, `DsyncPayloadsTest`, the acceptance suites of §10.4, the 501 flips.
