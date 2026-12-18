@@ -385,7 +385,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
     without `domain`, `get_directory`, users and groups current and deprecated,
     `delete_directory`); `bin/poc python` green. Python cannot run unattended (`needs-owner.md`
     §19): the owner runs `bin/poc python` once.
-    — COMMIT: cases written (08142fd) and fixed (the fixture's Azure directory refused non-GUID
+    — 049fd03: cases written (08142fd) and fixed (the fixture's Azure directory refused non-GUID
     `externalId`s, the azure GUID rule of P2.7a); every request of the three cases, with the SDK
     10.9.0's parameters (`order=desc`, comma-joined `statuses`, `after`-only paging), replayed
     against env-c in Node: 52/52. SDK models, error classes (501 not retried, `ServerError`) and
@@ -441,7 +441,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P4.4b COMMIT: Python cases fixed (GUID externalIds for the Azure directory) and checked by a Node replay of their requests on env-c, 52/52; Python still needs approval, so [owner] (needs-owner §19); P4.4c added for the Node evidence.
+- 2026-12-18 P4.4b 049fd03: Python cases fixed (GUID externalIds for the Azure directory) and checked by a Node replay of their requests on env-c, 52/52; Python still needs approval, so [owner] (needs-owner §19); P4.4c added for the Node evidence.
 - 2026-12-18 P4.4b (started): Python Directory Sync cases written, not run (Python needed approval); task left [~].
 - 2026-12-18 P4.4a f76e2ab: P4.4 split; Node acceptance suite `directory-sync` (SCIM through WorkOS's URL on the stack, every directorySync method, dsync webhooks); 7/7 on both SDK sets.
 - 2026-12-18 P4.3 42655f4: 501 checks flipped to WorkOS's 404 for an unknown directory (Node R4, Python K3); stack restarted; environments 7/8 (env-c sign-in, unrelated), python 6/6.
