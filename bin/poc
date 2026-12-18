@@ -4,7 +4,7 @@
 #   bin/poc ui        rebuild the admin UI (admin-ui/ and dashboard/) and restart Keycloak to serve it
 #   bin/poc setup     (re)create environments env-a, env-b and the corp IdP realm; writes local/stack.json
 #   bin/poc apps      start example app (env-a :3000, env-b :3001) and switch harness (env-a :3002) in the background
-#   bin/poc test [suite...]   run acceptance suites against this stack (default: all, with directory-ui, admin-ui's Playwright directory smoke). SDK_SET=latest for the latest SDK set (apps too)
+#   bin/poc test [suite...]   run acceptance suites against this stack (default: all, with directory-ui, admin-ui's Playwright directory smoke, and okta-scim, Okta's SCIM test files). SDK_SET=latest for the latest SDK set (apps too)
 #   bin/poc python    run the Python SDK suite against env-c
 #   bin/poc emulator [suite...]   run headless and directory-sync (default) against @workos/emulate
 #   bin/poc down      stop apps and the stack (keeps volumes)
@@ -78,7 +78,7 @@ case "$cmd" in
     ;;
   test)
     cd "$ROOT/conformance"
-    suites=${*:-"environments headless hosted providers enterprise-idps custom-ui groundwork management roles invitations portal events directory-sync directory-ui extras matrix"}
+    suites=${*:-"environments headless hosted providers enterprise-idps custom-ui groundwork management roles invitations portal events directory-sync directory-ui okta-scim extras matrix"}
     # SDK_SET=latest runs the same suites through conformance/sdk-latest (@workos-inc/node 12.4.0); default: the regression pins (12.3.0)
     out="$ROOT/conformance/evidence/twerkos"; [ "${SDK_SET:-pins}" = latest ] && out="$out-latest"
     mkdir -p "$out"

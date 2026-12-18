@@ -366,7 +366,7 @@ directories of several organizations.
 | `POST` for a user the IdP deleted (`removed`) | New `scim_user_…` and `directory_user_…` ids, the membership reactivated, 201, as WorkOS does (D-94) | Its update stores the attributes |
 | `active: true` (PUT or PATCH) on a deleted directory user | The SCIM id stays; a new `directory_user_…` id and `dsync.user.created` (WorkOS, Phase 0.8); the membership is reactivated | Not told |
 | `PUT`, `PATCH` | Update `RAW`, recompute fields; strip `active` and unstored paths | Updates the stored attributes |
-| `active: false` (PUT or PATCH) | D-3: delete the row or set it `inactive`; deactivate the membership; revoke the organization's sessions | Not told: the Keycloak user stays enabled |
+| `active: false` (PUT or PATCH) | D-3: delete the row or set it `inactive`; deactivate the membership; revoke the organization's sessions. On an `okta scim v2.0` directory, as `DELETE` (`removed`, whatever `dsync-inactive-users` says), as WorkOS does (D-115) | Not told: the Keycloak user stays enabled |
 | `DELETE /Users/{id}` | The directory user is deleted (`removed`); the SCIM resource answers 404 after and is left out of lists; membership and sessions as for `active: false` (D-94) | Not called: the membership stays, inactive, as WorkOS keeps it |
 
 Membership: `workos.directory_managed=true` and `workos.directory_id` on the Phase Two membership
@@ -388,7 +388,7 @@ the same `externalId` is accepted, as on WorkOS (D-94, which withdrew D-93's 409
 P2.7b (D-94): the state follows `RAW`'s `active` after every write (`ScimUsers.lifecycle`); the
 membership follows each transition through `Members.setStatus`. SCIM's `active` is the directory
 user's. Rows are kept in states `deleted` (deactivated, still a SCIM resource) and `removed` (SCIM
-`DELETE`).
+`DELETE`, and an Okta directory's deactivation, D-115).
 
 Lookup filters: `userName eq` goes to Metatavu. `externalId eq` is answered from `IDP_ID`, because
 Metatavu stores `externalId` only with a user-profile attribute. It must never reach Metatavu: on

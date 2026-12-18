@@ -681,12 +681,15 @@ Short facts a later run needs and the code does not say (newest first). Move any
     passes, OS2 fails at the Okta deactivation (P6.3b); `ScimRoutingTest` 3/3 and `ScimAuthTest`
     4/4 (the 415 and the 401 body seen on the stack before the fix); SCIM and directory container
     tests 93/0; Node `directory-sync` 7/7 on the restarted stack.
-  - [ ] **P6.3b** An Okta directory's deactivation (PATCH with or without a path, PUT) removes the
+  - [~] **P6.3b** An Okta directory's deactivation (PATCH with or without a path, PUT) removes the
     SCIM user as `DELETE` does (D-94's `removed`): `GET` 404, filters empty, PATCH 404, a create a
     new SCIM id. Probe first what WorkOS's API and events show for it (the directory user,
     `dsync.user.deleted`, the re-created user's `directory_user_…` id), and whether `dsync-inactive-users
     = keep` changes it. Then add `okta-scim` to `bin/poc test`'s default suites. Check: a
     `ScimProvisioningTest` case, OS2 green on the stack, the Okta replays and `DsyncPayloadsTest`.
+    — Approach: a live probe of the Okta test directory (`probe-dsync-okta-deactivation.mjs`: the
+    API's users and group users, the events, the create after it), then `ScimUsers.lifecycle`
+    removes an Okta directory's deactivated user as `delete` does.
   - [ ] **P6.3c** An Azure directory's create naming a deactivated user's `userName` reactivates
     that user (201, the same SCIM id, `active: true`), where a generic directory answers 409. Probe
     the body it keeps (the create's or the old one), the `directory_user_…` id and the events first.

@@ -2545,3 +2545,37 @@ Decisions:
   directory user's events and membership as for a deactivation. P6.3c: an Azure directory's create
   that names a deactivated user's `userName` reactivates that user. The probe did not read the
   WorkOS API or the events for these cases. P6.3b and P6.3c probe them first.
+
+## D-115 An Okta directory's deactivation removes the SCIM user, as `DELETE` does
+
+P6.3b (Directory Sync plan §5.3.3). D-114 found that WorkOS's Okta directory forgets a deactivated
+user on SCIM. A second probe (`stack/scripts/workos-live/probe-dsync-okta-deactivation.mjs`,
+`captures/dsync/workos-okta-deactivation.json`) read the WorkOS API and events around it, with a
+group of two users, one deactivated by Okta's pathless PATCH and one by PUT:
+
+- The SCIM answer to the deactivation is 200 with `active: false`; then `GET /Users/{id}`, the
+  PATCH that would reactivate it and a `DELETE` answer 404.
+- The API: the directory user is 404 by its `directory_user_…` id and gone from the directory's and
+  the group's user lists. The SCIM group has no members left.
+- Events: one `dsync.user.deleted`, with the user as it was (`state: active`); no
+  `dsync.group.user_removed` (as for a `DELETE`, D-100). The real Okta capture
+  (`okta-to-workos.json`, the unassign) had the same single `dsync.user.deleted`.
+- Okta's create of the same `userName` after it: a new `scim_user_…` id, a new `directory_user_…`
+  id, `dsync.user.created`, in no group.
+
+That is TwerkOS's `DELETE` (D-94's `removed`) in every point. Decisions:
+
+- `ScimUsers.lifecycle`: on an `okta scim v2.0` directory, `active: false` (pathless PATCH, PATCH of
+  `active`, PUT, or a create with it) removes the directory user (`DirectoryUsers.remove`, out of
+  its groups) and deactivates the membership, ending the user's sessions in the organization. The
+  write's response still shows `active: false`, as WorkOS's does. The Keycloak user stays enabled.
+  Generic and Azure directories keep D-94's rules.
+- `dsync-inactive-users = keep` does not change it. WorkOS's test environment deletes inactive
+  users, so the probe could not see the setting at work on an Okta directory. A kept `inactive` user
+  would sit beside the new directory user Okta's reassignment creates, with the same email. The
+  question is in `needs-owner.md` §19.
+- `ScimProvisioningTest.deactivationAndDeleteActOnTheDirectoryUserAndMembership` ran on an Okta
+  directory with the generic rules; it now runs on a generic directory, where WorkOS's captures
+  (`workos-user-lifecycle.json`, `workos-deactivated-reads.json`) show those rules. The Okta rules
+  have their own case.
+- `okta-scim` is now in `bin/poc test`'s default suites.

@@ -466,3 +466,12 @@ delete or fill roles such as `admin`.
   Both need the invitation path in the SCIM create, and (1) changes what every current directory
   does. [Default taken in D-112: neither; new users stay active members, existing outsiders stay
   refused.]
+- **An Okta directory's deactivation under `dsync-inactive-users = keep`** (P6.3b, D-115,
+  2026-12-18). On WorkOS's Okta test directory (an environment on the default, delete inactive
+  users), `active: false` removes the SCIM user as a `DELETE` does: the directory user is gone from
+  the API, `dsync.user.deleted`, and Okta's reassignment creates a new user. Whether WorkOS's
+  "keep inactive users" setting changes that for Okta directories can be checked only by switching
+  the setting in the WorkOS dashboard and rerunning `probe-dsync-okta-deactivation.mjs`.
+  [Default taken in D-115: `keep` does not apply to Okta directories; their deactivated users are
+  removed either way, since a kept inactive user would sit beside the new user Okta's reassignment
+  creates.]

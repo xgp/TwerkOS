@@ -18,7 +18,7 @@ const INACTIVE = [
   {
     v: "keep",
     label: "Keep",
-    text: "A user the identity provider deactivates stays in the directory with the state inactive.",
+    text: "A user the identity provider deactivates stays in the directory with the state inactive. Okta directories excepted: Okta's deactivation deletes the user, as on WorkOS.",
   },
 ] as const;
 

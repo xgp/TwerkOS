@@ -421,6 +421,38 @@ class DsyncPayloadsTest extends AbstractDashboardTest {
     assertThat(data(d, "dsync.user.updated"), is(empty()));
   }
 
+  /**
+   * An Okta directory's deactivation ({@code workos-okta-deactivation.json}, D-115): {@code
+   * dsync.user.deleted} with the user as it was, no group removal; Okta's create after it a new
+   * directory user, created and in no group.
+   */
+  @Test
+  void anOktaDeactivationDeletesTheDirectoryUser() {
+    Dir d = directory("okta scim v2.0");
+    String a = create(d, "okta-gone@example.com", "00uoktagone000000001");
+    String first = (String) data(d, "dsync.user.created").get(0).get("id");
+    createGroup(d, "Okta Ops", null, List.of(a));
+    assertThat(data(d, "dsync.group.user_added"), hasSize(1));
+
+    patch(d, a, op("replace", null, Map.of("active", false)));
+    List<Map<String, Object>> deleted = data(d, "dsync.user.deleted");
+    assertThat(deleted, hasSize(1));
+    assertThat(deleted.get(0).get("id"), is(first));
+    assertThat(deleted.get(0).get("state"), is("active"));
+    assertThat(new ArrayList<>(deleted.get(0).keySet()), is(DIRECTORY_USER_KEYS));
+    assertThat(data(d, "dsync.user.updated"), is(empty()));
+    assertThat(data(d, "dsync.group.user_removed"), is(empty()));
+
+    String again = create(d, "okta-gone@example.com", "00uoktagone000000001");
+    assertThat(again, not(a));
+    List<Map<String, Object>> created = data(d, "dsync.user.created");
+    assertThat(created, hasSize(2));
+    assertThat(created.get(1).get("id"), not(first));
+    assertThat(created.get(1).get("state"), is("active"));
+    assertThat(data(d, "dsync.group.user_added"), hasSize(1));
+    assertThat(data(d, "dsync.user.deleted"), hasSize(1));
+  }
+
   @Test
   void keepMakesDeactivationAnUpdate() {
     Dir d = directory("generic scim v2.0");

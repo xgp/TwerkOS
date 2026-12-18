@@ -1,0 +1,508 @@
+{
+  "source": "Okta SCIM v2.0 test directory on WorkOS, 2026-12-18, probe-dsync-okta-deactivation.mjs (Okta's User-Agent). Each step: the SCIM answer (trimmed), the dsync events of this directory WorkOS published after it (Events API, read about 10 s later), and the API's directory users and group users made by the probe, and the probe's directory users read by id.",
+  "steps": [
+    {
+      "step": "create A",
+      "status": 201,
+      "scim": {
+        "id": "scim id",
+        "active": true
+      },
+      "events": [
+        {
+          "event": "dsync.user.created",
+          "user": {
+            "id": "directory_user_<1>",
+            "email": "okta-deact-a-a17usc@example.com",
+            "state": "active"
+          }
+        }
+      ],
+      "api": {
+        "directory_users": [
+          {
+            "id": "directory_user_<1>",
+            "email": "okta-deact-a-a17usc@example.com",
+            "state": "active"
+          }
+        ],
+        "by_id": {}
+      }
+    },
+    {
+      "step": "create B",
+      "status": 201,
+      "scim": {
+        "id": "scim id",
+        "active": true
+      },
+      "events": [
+        {
+          "event": "dsync.user.created",
+          "user": {
+            "id": "directory_user_<2>",
+            "email": "okta-deact-b-a17usc@example.com",
+            "state": "active"
+          }
+        }
+      ],
+      "api": {
+        "directory_users": [
+          {
+            "id": "directory_user_<2>",
+            "email": "okta-deact-b-a17usc@example.com",
+            "state": "active"
+          },
+          {
+            "id": "directory_user_<1>",
+            "email": "okta-deact-a-a17usc@example.com",
+            "state": "active"
+          }
+        ],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 200,
+            "state": "active",
+            "email": "okta-deact-a-a17usc@example.com"
+          }
+        }
+      }
+    },
+    {
+      "step": "create group with A and B",
+      "status": 201,
+      "scim": {
+        "id": "scim id"
+      },
+      "events": [
+        {
+          "event": "dsync.group.created",
+          "user": {
+            "id": "directory_group_<redacted>"
+          }
+        },
+        {
+          "event": "dsync.group.user_added",
+          "user": {
+            "id": "directory_user_<1>",
+            "email": "okta-deact-a-a17usc@example.com",
+            "state": "active"
+          },
+          "group": "Okta deact a17usc"
+        },
+        {
+          "event": "dsync.group.user_added",
+          "user": {
+            "id": "directory_user_<2>",
+            "email": "okta-deact-b-a17usc@example.com",
+            "state": "active"
+          },
+          "group": "Okta deact a17usc"
+        }
+      ],
+      "api": {
+        "directory_users": [
+          {
+            "id": "directory_user_<2>",
+            "email": "okta-deact-b-a17usc@example.com",
+            "state": "active"
+          },
+          {
+            "id": "directory_user_<1>",
+            "email": "okta-deact-a-a17usc@example.com",
+            "state": "active"
+          }
+        ],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 200,
+            "state": "active",
+            "email": "okta-deact-a-a17usc@example.com"
+          },
+          "directory_user_<2>": {
+            "status": 200,
+            "state": "active",
+            "email": "okta-deact-b-a17usc@example.com"
+          }
+        }
+      }
+    },
+    {
+      "step": "read group (no write)",
+      "events": [],
+      "api": {
+        "directory_users": [
+          {
+            "id": "directory_user_<2>",
+            "email": "okta-deact-b-a17usc@example.com",
+            "state": "active"
+          },
+          {
+            "id": "directory_user_<1>",
+            "email": "okta-deact-a-a17usc@example.com",
+            "state": "active"
+          }
+        ],
+        "group_users": [
+          {
+            "id": "directory_user_<2>",
+            "email": "okta-deact-b-a17usc@example.com",
+            "state": "active"
+          },
+          {
+            "id": "directory_user_<1>",
+            "email": "okta-deact-a-a17usc@example.com",
+            "state": "active"
+          }
+        ],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 200,
+            "state": "active",
+            "email": "okta-deact-a-a17usc@example.com"
+          },
+          "directory_user_<2>": {
+            "status": 200,
+            "state": "active",
+            "email": "okta-deact-b-a17usc@example.com"
+          }
+        }
+      }
+    },
+    {
+      "step": "deactivate A (pathless PATCH)",
+      "status": 200,
+      "scim": {
+        "id": "scim id",
+        "active": false
+      },
+      "events": [
+        {
+          "event": "dsync.user.deleted",
+          "user": {
+            "id": "directory_user_<1>",
+            "email": "okta-deact-a-a17usc@example.com",
+            "state": "active"
+          }
+        }
+      ],
+      "api": {
+        "directory_users": [
+          {
+            "id": "directory_user_<2>",
+            "email": "okta-deact-b-a17usc@example.com",
+            "state": "active"
+          }
+        ],
+        "group_users": [
+          {
+            "id": "directory_user_<2>",
+            "email": "okta-deact-b-a17usc@example.com",
+            "state": "active"
+          }
+        ],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404,
+            "body": {
+              "message": "Directory User not found: 'directory_user_<1>'.",
+              "code": "entity_not_found",
+              "entity_id": "directory_user_<1>"
+            }
+          },
+          "directory_user_<2>": {
+            "status": 200,
+            "state": "active",
+            "email": "okta-deact-b-a17usc@example.com"
+          }
+        }
+      }
+    },
+    {
+      "step": "deactivate B (PUT)",
+      "status": 200,
+      "scim": {
+        "id": "scim id",
+        "active": false
+      },
+      "events": [
+        {
+          "event": "dsync.user.deleted",
+          "user": {
+            "id": "directory_user_<2>",
+            "email": "okta-deact-b-a17usc@example.com",
+            "state": "active"
+          }
+        }
+      ],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404,
+            "body": {
+              "message": "Directory User not found: 'directory_user_<1>'.",
+              "code": "entity_not_found",
+              "entity_id": "directory_user_<1>"
+            }
+          },
+          "directory_user_<2>": {
+            "status": 404,
+            "body": {
+              "message": "Directory User not found: 'directory_user_<2>'.",
+              "code": "entity_not_found",
+              "entity_id": "directory_user_<2>"
+            }
+          }
+        }
+      }
+    },
+    {
+      "step": "GET A by SCIM id",
+      "status": 404,
+      "scim": {
+        "detail": "User 'scim_user_<redacted>' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      },
+      "events": [],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404,
+            "body": {
+              "message": "Directory User not found: 'directory_user_<1>'.",
+              "code": "entity_not_found",
+              "entity_id": "directory_user_<1>"
+            }
+          },
+          "directory_user_<2>": {
+            "status": 404,
+            "body": {
+              "message": "Directory User not found: 'directory_user_<2>'.",
+              "code": "entity_not_found",
+              "entity_id": "directory_user_<2>"
+            }
+          }
+        }
+      }
+    },
+    {
+      "step": "GET group",
+      "status": 200,
+      "scim": {
+        "members": 0
+      },
+      "events": [],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404,
+            "body": {
+              "message": "Directory User not found: 'directory_user_<1>'.",
+              "code": "entity_not_found",
+              "entity_id": "directory_user_<1>"
+            }
+          },
+          "directory_user_<2>": {
+            "status": 404,
+            "body": {
+              "message": "Directory User not found: 'directory_user_<2>'.",
+              "code": "entity_not_found",
+              "entity_id": "directory_user_<2>"
+            }
+          }
+        }
+      }
+    },
+    {
+      "step": "create A again",
+      "status": 201,
+      "scim": {
+        "id": "scim id",
+        "active": true,
+        "same_scim_id": false
+      },
+      "events": [
+        {
+          "event": "dsync.user.created",
+          "user": {
+            "id": "directory_user_<3>",
+            "email": "okta-deact-a-a17usc@example.com",
+            "state": "active"
+          }
+        }
+      ],
+      "api": {
+        "directory_users": [
+          {
+            "id": "directory_user_<3>",
+            "email": "okta-deact-a-a17usc@example.com",
+            "state": "active"
+          }
+        ],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404,
+            "body": {
+              "message": "Directory User not found: 'directory_user_<1>'.",
+              "code": "entity_not_found",
+              "entity_id": "directory_user_<1>"
+            }
+          },
+          "directory_user_<2>": {
+            "status": 404,
+            "body": {
+              "message": "Directory User not found: 'directory_user_<2>'.",
+              "code": "entity_not_found",
+              "entity_id": "directory_user_<2>"
+            }
+          }
+        }
+      }
+    },
+    {
+      "step": "GET group after the create",
+      "status": 200,
+      "scim": {
+        "members": 0
+      },
+      "events": [],
+      "api": {
+        "directory_users": [
+          {
+            "id": "directory_user_<3>",
+            "email": "okta-deact-a-a17usc@example.com",
+            "state": "active"
+          }
+        ],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404,
+            "body": {
+              "message": "Directory User not found: 'directory_user_<1>'.",
+              "code": "entity_not_found",
+              "entity_id": "directory_user_<1>"
+            }
+          },
+          "directory_user_<2>": {
+            "status": 404,
+            "body": {
+              "message": "Directory User not found: 'directory_user_<2>'.",
+              "code": "entity_not_found",
+              "entity_id": "directory_user_<2>"
+            }
+          },
+          "directory_user_<3>": {
+            "status": 200,
+            "state": "active",
+            "email": "okta-deact-a-a17usc@example.com"
+          }
+        }
+      }
+    },
+    {
+      "step": "DELETE the old A",
+      "status": 404,
+      "scim": {
+        "detail": "User 'scim_user_<redacted>' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      },
+      "events": [],
+      "api": {
+        "directory_users": [
+          {
+            "id": "directory_user_<3>",
+            "email": "okta-deact-a-a17usc@example.com",
+            "state": "active"
+          }
+        ],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404,
+            "body": {
+              "message": "Directory User not found: 'directory_user_<1>'.",
+              "code": "entity_not_found",
+              "entity_id": "directory_user_<1>"
+            }
+          },
+          "directory_user_<2>": {
+            "status": 404,
+            "body": {
+              "message": "Directory User not found: 'directory_user_<2>'.",
+              "code": "entity_not_found",
+              "entity_id": "directory_user_<2>"
+            }
+          },
+          "directory_user_<3>": {
+            "status": 200,
+            "state": "active",
+            "email": "okta-deact-a-a17usc@example.com"
+          }
+        }
+      }
+    },
+    {
+      "step": "after cleanup",
+      "events": [
+        {
+          "event": "dsync.user.deleted",
+          "user": {
+            "id": "directory_user_<3>",
+            "email": "okta-deact-a-a17usc@example.com",
+            "state": "active"
+          }
+        },
+        {
+          "event": "dsync.group.deleted",
+          "user": {
+            "id": "directory_group_<redacted>"
+          }
+        }
+      ],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404,
+            "body": {
+              "message": "Directory User not found: 'directory_user_<1>'.",
+              "code": "entity_not_found",
+              "entity_id": "directory_user_<1>"
+            }
+          },
+          "directory_user_<2>": {
+            "status": 404,
+            "body": {
+              "message": "Directory User not found: 'directory_user_<2>'.",
+              "code": "entity_not_found",
+              "entity_id": "directory_user_<2>"
+            }
+          },
+          "directory_user_<3>": {
+            "status": 404,
+            "body": {
+              "message": "Directory User not found: 'directory_user_<3>'.",
+              "code": "entity_not_found",
+              "entity_id": "directory_user_<3>"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

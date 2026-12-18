@@ -427,7 +427,9 @@ final class ScimUsers {
    * active user deletes it (or, with {@code keep}, makes it inactive), deactivates the membership
    * and ends the user's sessions in the organization; {@code true} on a deactivated one brings both
    * back (a deleted one with a new {@code directory_user_…} id). The Keycloak user is never told.
-   * Returns true when the membership's status changed (and its updated event was emitted).
+   * An {@code okta scim v2.0} directory's {@code false} removes the SCIM user as {@code DELETE}
+   * does, whatever {@code dsync-inactive-users} says, as WorkOS does (D-114, D-115). Returns true
+   * when the membership's status changed (and its updated event was emitted).
    */
   private boolean lifecycle(OrganizationScimContext ctx, String userId, Map<String, Object> raw) {
     Boolean active = ScimPatch.active(raw);
@@ -435,10 +437,20 @@ final class ScimUsers {
     DirectoryUsers users = users(ctx);
     WosDirectoryUserEntity e = users.byUser(ctx.getOrganizationId(), userId);
     if (e == null || ScimIds.removed(e)) return false;
+    UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), userId);
+    if (!active && Directories.OKTA.equals(type(ctx))) {
+      users.remove(e);
+      return new Members(ctx(ctx)).setStatus(org(ctx), user, false);
+    }
     boolean changed = active ? users.reactivate(e) != null : users.deactivate(e);
     if (!changed) return false;
-    UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), userId);
     return new Members(ctx(ctx)).setStatus(org(ctx), user, active);
+  }
+
+  /** The directory's type ({@code okta scim v2.0}, …), or null. */
+  private static String type(OrganizationScimContext ctx) {
+    ComponentModel c = new Directories(ctx(ctx)).component(ctx.getOrganizationId());
+    return c == null ? null : c.get(Directories.TYPE);
   }
 
   private static OrganizationModel org(OrganizationScimContext ctx) {
@@ -549,8 +561,7 @@ final class ScimUsers {
       }
     }
     // the IdP's own user ID, required by the directory's type (D-113); a missing one is refused too
-    ComponentModel c = new Directories(ctx(ctx)).component(ctx.getOrganizationId());
-    String type = c == null ? null : c.get(Directories.TYPE);
+    String type = type(ctx);
     Object externalId = raw.get("externalId");
     if (Directories.AZURE.equals(type) && !matches(GUID, externalId)) {
       return ScimErrors.invalidValue(AZURE_GUID_DETAIL);

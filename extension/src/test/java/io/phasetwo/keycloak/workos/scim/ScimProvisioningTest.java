@@ -105,11 +105,12 @@ class ScimProvisioningTest extends AbstractDashboardTest {
    * D-3 and what WorkOS does across a user's life ({@code workos-user-lifecycle.json}, D-94):
    * deactivation keeps the SCIM resource with {@code active: false} and answers a create for the
    * same user with 409; {@code DELETE} makes the resource 404 and a create after it a new resource.
-   * The membership follows, the Keycloak user stays.
+   * The membership follows, the Keycloak user stays. A generic directory's rules: an Okta
+   * directory's deactivation is a removal ({@link #anOktaDirectorysDeactivationRemovesTheScimUser}).
    */
   @Test
   void deactivationAndDeleteActOnTheDirectoryUserAndMembership() {
-    Dir d = directory("okta scim v2.0");
+    Dir d = directory("generic scim v2.0");
     Response a = scim(d, "Users").body(user("life@example.com", "00ulifecycleUSER0001")).post();
     assertThat(a.asString(), a.statusCode(), is(201));
     String id = a.path("id");
@@ -175,6 +176,89 @@ class ScimProvisioningTest extends AbstractDashboardTest {
     scim(d, "Users/" + newId).get().then().statusCode(200);
     scim(d, "Users/" + id).get().then().statusCode(404);
     assertThat(byExternalId(d, "00ulifecycleUSER0001").path("Resources.id"), is(List.of(newId)));
+  }
+
+  /**
+   * An Okta directory's deactivation removes the SCIM user as {@code DELETE} does ({@code
+   * workos-deactivated-reads.json}, {@code workos-okta-deactivation.json}, D-114, D-115), by a
+   * pathless PATCH, a PATCH of {@code active} or a PUT, and with {@code dsync-inactive-users = keep}
+   * too: 200 with {@code active: false}, then 404, filters empty, a reactivation 404, out of its
+   * groups, the directory user gone from the API, the membership inactive and the Keycloak user
+   * enabled. A create after it is a new SCIM user and directory user, in no group.
+   */
+  @Test
+  void anOktaDirectorysDeactivationRemovesTheScimUser() {
+    Dir d = directory("okta scim v2.0");
+    admin(d.env().realm(), "config")
+        .body(Map.of("config", Map.of("dsync-inactive-users", "keep")))
+        .put()
+        .then()
+        .statusCode(204);
+    int n = 0;
+    for (String way : List.of("pathless PATCH", "PATCH active", "PUT")) {
+      String email = "okta-off-" + (++n) + "@example.com";
+      String ext = String.format("00uoktaoff%010d", n);
+      Response c = scim(d, "Users").body(user(email, ext)).post();
+      assertThat(c.asString(), c.statusCode(), is(201));
+      String id = c.path("id");
+      String userId = userId(d, email);
+      String directoryUserId = (String) directoryUser(d, ext).get("id");
+      Response g =
+          scim(d, "Groups")
+              .body(
+                  Map.of(
+                      "schemas",
+                      List.of("urn:ietf:params:scim:schemas:core:2.0:Group"),
+                      "displayName",
+                      "Okta off " + n,
+                      "members",
+                      List.of(Map.of("value", id))))
+              .post();
+      assertThat(g.asString(), g.statusCode(), is(201));
+      String groupId = g.path("id");
+
+      Response off =
+          switch (way) {
+            case "pathless PATCH" ->
+                scim(d, "Users/" + id)
+                    .body(patch(op("replace", null, Map.of("active", false))))
+                    .patch();
+            case "PATCH active" ->
+                scim(d, "Users/" + id).body(patch(op("replace", "active", false))).patch();
+            default -> scim(d, "Users/" + id).body(with(user(email, ext), "active", false)).put();
+          };
+      assertThat(way + ": " + off.asString(), off.statusCode(), is(200));
+      assertThat(way, off.path("id"), is(id));
+      assertThat(way, off.path("active"), is(false));
+      assertThat(way, scim(d, "Users/" + id).get().statusCode(), is(404));
+      assertThat(
+          way,
+          scim(d, "Users")
+              .queryParam("filter", "userName eq \"" + email + "\"")
+              .get()
+              .path("totalResults"),
+          is(0));
+      assertThat(way, byExternalId(d, ext).path("totalResults"), is(0));
+      assertThat(
+          way,
+          scim(d, "Users/" + id).body(patch(op("replace", "active", true))).patch().statusCode(),
+          is(404));
+      assertThat(way, scim(d, "Groups/" + groupId).get().path("members"), is(empty()));
+      assertThat(
+          way, workos(d.env(), "directory_users/" + directoryUserId).get().statusCode(), is(404));
+      assertThat(way, membershipStatus(d, email), is("inactive"));
+      assertThat(way, users(d).get(userId).toRepresentation().isEnabled(), is(true));
+
+      // Okta's reassignment: a new SCIM user and directory user for the same Keycloak user
+      Response again = scim(d, "Users").body(user(email, ext)).post();
+      assertThat(way + ": " + again.asString(), again.statusCode(), is(201));
+      assertThat(way, again.path("id"), not(is(id)));
+      assertThat(way, again.path("active"), is(true));
+      assertThat(way, userId(d, email), is(userId));
+      assertThat(way, directoryUser(d, ext).get("id"), not(is(directoryUserId)));
+      assertThat(way, membershipStatus(d, email), is("active"));
+      assertThat(way, scim(d, "Groups/" + groupId).get().path("members"), is(empty()));
+    }
   }
 
   /**
