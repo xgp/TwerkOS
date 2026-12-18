@@ -650,7 +650,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
     green (their ids are Okta's).
     — Approach: a live probe of the Okta test directory (`probe-dsync-okta-external-id.mjs`), then
     the rule in `ScimUsers.refuse` beside the GUID rule.
-    — COMMIT: D-113 from the probe (`captures/dsync/workos-okta-external-id.json`: exactly
+    — 74b5ff3: D-113 from the probe (`captures/dsync/workos-okta-external-id.json`: exactly
     `^00u[A-Za-z0-9]{17}$`, a missing `externalId` refused, on create, PUT and PATCH; an Azure
     directory refuses a missing one too, which TwerkOS let through); `ScimProvisioningTest` new case
     (fails with the Okta check off, checked); the `scim/` package and `DirectoryUserFieldsTest`
@@ -695,7 +695,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
-- 2026-12-18 P6.2c COMMIT: Okta directories take only `00u` + 17 letters or digits as externalId, Okta and Azure refuse a missing one (D-113, live probe); ScimProvisioningTest new case, SCIM and directory tests 85/0; Node directory-sync 7/7 on both sets, e2e 2/2; P6.2 done.
+- 2026-12-18 P6.2c 74b5ff3: Okta directories take only `00u` + 17 letters or digits as externalId, Okta and Azure refuse a missing one (D-113, live probe); ScimProvisioningTest new case, SCIM and directory tests 85/0; Node directory-sync 7/7 on both sets, e2e 2/2; P6.2 done.
 
 - 2026-12-18 P6.2b f3f8c37: SCIM create takes an existing user who is a member of the organization or on its verified domain, profile untouched, others 409 (D-112, live probe and Directory Provisioning docs); ScimProvisioningTest new case, full suite 255/0; scim-bridge demo 20/0 then 18/0 with users taken back; P6.2c (Okta externalId rule) added.
 - 2026-12-18 P6.2a 0477a0f: P6.2 split; scim-bridge's IdP simulator (bridge unchanged, PUBLIC_URL at a forwarder) against env-c and WorkOS's test directory, every step answered alike, end state matched (D-111); WorkOS coalesces events; a second directory's users refused (P6.2b).
