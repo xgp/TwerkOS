@@ -181,6 +181,16 @@ public final class Directories {
   }
 
   /**
+   * Whether the directory has had an authenticated SCIM request at TwerkOS ({@code
+   * last_request_at}, written only by {@link #seen}). For a migrated directory this is the tracker's
+   * {@code verified}: the IdP talks to TwerkOS, which is its source from then on, and the live sync
+   * stops following WorkOS for it (plan §7.2, §7.5, D-118).
+   */
+  public static boolean verified(ComponentModel c) {
+    return c != null && c.get(LAST_REQUEST_AT) != null;
+  }
+
+  /**
    * Imports a WorkOS directory (migration, plan §7.2) as the organization's SCIM component, with
    * WorkOS's id, {@code external_key}, name, type, state and times, Phase Two's settings as {@link
    * #create} gives them, enabled, and no token (§7.3 learns it). A re-run updates the name, type,

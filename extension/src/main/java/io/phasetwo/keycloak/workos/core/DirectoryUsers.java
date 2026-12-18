@@ -302,9 +302,17 @@ public final class DirectoryUsers {
       }
     }
     WosDirectoryUserEntity other = byUser(orgId, u.getId());
-    if (other != null && !other.getId().equals(id))
-      throw new ImportConflict(
-          "user " + email + " is directory user " + other.getId() + " of this directory already");
+    if (other != null && !other.getId().equals(id)) {
+      if (!(REMOVED.equals(other.getState()) || DELETED.equals(other.getState())))
+        throw new ImportConflict(
+            "user " + email + " is directory user " + other.getId() + " of this directory already");
+      // WorkOS made the user again with a new id (a create after a delete, or a reactivation under
+      // its default of deleting deactivated users, D-94); (directory, user) is unique: the old row
+      // goes
+      new DirectoryGroups(ctx).removeEverywhere(other.getId());
+      ctx.em.remove(other);
+      ctx.em.flush();
+    }
     List<String> notes = new ArrayList<>();
     boolean active = !INACTIVE.equals(Params.str(w, "state"));
     if (!o.hasMembership(u)) {
@@ -356,6 +364,19 @@ public final class DirectoryUsers {
         "Directory user %s imported for user %s (%s) in %s",
         id, u.getId(), made ? "made" : "matched", ctx.realm.getName());
     return notes;
+  }
+
+  /**
+   * The live sync found the directory user gone from WorkOS (plan §7.2): {@link #REMOVED} and out of
+   * every group, as a SCIM {@code DELETE} leaves it. The membership is the {@code
+   * organization_membership.*} events' to change. Returns whether there was such a user.
+   */
+  public boolean importRemove(String orgId, String id) {
+    WosDirectoryUserEntity e = id == null ? null : ctx.em.find(WosDirectoryUserEntity.class, id);
+    if (e == null || !ctx.realm.getId().equals(e.getRealmId()) || !e.getOrgId().equals(orgId))
+      return false;
+    remove(e);
+    return true;
   }
 
   /**

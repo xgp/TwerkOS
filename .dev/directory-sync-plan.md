@@ -621,7 +621,11 @@ Remove `directories`, `directory_users` and `directory_groups` from `not-impleme
   directory; `dsync.user.*` and `dsync.group.*` re-read the user or group (404 = deleted);
   `user_added`/`user_removed` re-read the group's members. **A directory stops following WorkOS
   once the IdP talks to TwerkOS** (tracker status `verified`, §7.5): from then on TwerkOS is the
-  source, and a `dsync.deleted` from WorkOS (the customer cleaning up) does not delete it.
+  source, and a `dsync.deleted` from WorkOS (the customer cleaning up) does not delete it. Built
+  in P7.2 (D-118): handlers go through the import entry points; a gone user is `removed`, a gone
+  group deleted, a gone directory deleted as `DELETE /directories/{id}` does; conflicts and
+  non-SCIM directories are recorded `ignored` with the reason; `verified` is read from the
+  directory's `last_request_at` (`Directories.verified`).
 - `WorkOSStub` gains `/directories/{id}`, `/directories/{id}/users`, `/groups`, the deprecated
   routes, `dsync.*` events and a SCIM endpoint (§7.3).
 
@@ -679,7 +683,9 @@ and says which row of this table applies. The URL is `…/scim/v2.0/{external_ke
 - `WOS_MIGRATION_DIRECTORY`: `DIRECTORY_ID`, status `not_started`, `sent`, `url_changed`,
   `verified`; `TOKEN_SOURCE`; users and groups mapped / total; contact; timestamps. Same statuses and endpoints as `SsoTracker`.
 - `verified` is set by the first authenticated SCIM request that arrives at TwerkOS for the
-  directory, as `SsoTracker.signInArrived` does for connections.
+  directory, as `SsoTracker.signInArrived` does for connections. That request already writes the
+  directory's `last_request_at`, which the live sync reads as `verified` (D-118); the tracker row
+  should agree with it.
 - The IT admin message gives the new URL, says the token stays the same (when learned or to be
   checked), and asks them to keep provisioning on. When the token is not known it gives a new
   token and asks for a full sync.

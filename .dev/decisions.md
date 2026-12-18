@@ -2659,3 +2659,42 @@ until the token is known". The code showed otherwise:
 - Found on the way: changelog 20261219 named its `USER_NAME` index `IDX_P2_WOS_DIRECTORY_USER_5`,
   the name 20261217 had already given the `(REALM_ID, ORG_ID)` index, so its precondition marked it
   ran without creating it. Changelog 20261220 creates it as `IDX_P2_WOS_DIRECTORY_USER_7`.
+
+## D-118 The live sync's `dsync` family: re-read, import again, stop once verified
+
+P7.2 (Directory Sync plan §7.2). `EventSync` follows the ten `dsync.*` events (`dsync.activated`,
+`dsync.deleted`, `dsync.user.created/updated/deleted`, `dsync.group.created/updated/deleted`,
+`dsync.group.user_added/user_removed`) in the same `events` filter as the other families: a live
+read of WorkOS's Events API with all 40 names answered 200 with `dsync.*` events among them.
+`dsync.token.*` is not followed (tokens are never exported, §7.3).
+
+- **Handlers re-read** as the other families do: the directory (`/directories/{id}`), the
+  directory user (`/directories/{id}/users/{userId}`), the group (`/directories/{id}/groups/{groupId}`)
+  with its members from `?group=`. A present object goes through P7.1's import entry points
+  (`importDirectory`, `importUser`, `importGroup`), so the sync and the import write the same
+  rows. A 404 means gone: the directory is deleted as `DELETE /directories/{id}` deletes it (members
+  kept, no longer directory-managed, D-101; no events, the session carries `workos.import`), the
+  directory user becomes `removed` and leaves its groups (`DirectoryUsers.importRemove`, as a SCIM
+  `DELETE`; the membership is the `organization_membership.*` events' to change), the group goes
+  with its members (`DirectoryGroups.importDelete`). A user or group event whose directory is not
+  here yet imports the directory first; a member whose own event has not arrived is imported with
+  its group.
+- **A user WorkOS made again.** WorkOS gives a new `directory_user_…` id after a delete and a
+  re-create, and on a reactivation under its default of deleting deactivated users (D-94). The
+  table keeps (directory, user) unique, so `importUser` drops the old row when it is `removed` or
+  `deleted`; an active or inactive one is still a conflict.
+- **Conflicts and other types are recorded, not failed.** A directory user the import may not
+  take (D-117's rule) is recorded as `ignored` with "conflict: …"; a non-SCIM directory's events as
+  `ignored` with "not supported". A handler result `ignored: <why>` now keeps the reason in the
+  event row's `message`. Failing them would hold the cursor and, after five attempts, fail the
+  migration over an item the import has already listed.
+- **`verified`.** Plan §7.5's tracker table arrives with P7.4. Until then, and as the source P7.4's
+  status should read, a directory is `verified` once it has had an authenticated SCIM request at
+  TwerkOS: `workos.directory.last_request_at`, which only `Directories.seen` writes
+  (`Directories.verified`). An imported directory has no token, so nothing reaches it before the
+  token is entered, generated or checked (§7.3). From then on every `dsync.*` event for it,
+  `dsync.deleted` included, is recorded `ignored` with "verified": TwerkOS is the source, and the
+  customer deleting the WorkOS directory does not delete TwerkOS's.
+- The stub gained `updateDirectoryUser`, `deleteDirectoryUser` (memberships dropped without
+  removals, D-100), `removeGroupMember`, `deleteDirectoryGroup` and `deleteDirectory`
+  (`dsync.deleted` with `state: deleting`, as `Dsync.deleted` sends).

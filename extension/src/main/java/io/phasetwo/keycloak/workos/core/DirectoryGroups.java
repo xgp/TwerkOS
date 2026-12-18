@@ -268,6 +268,17 @@ public final class DirectoryGroups {
     return notes;
   }
 
+  /**
+   * The live sync found the directory group gone from WorkOS (plan §7.2): it and its members go, as
+   * a SCIM {@code DELETE} of the group does. No event. Returns whether there was such a group.
+   */
+  public boolean importDelete(String orgId, String id) {
+    WosDirectoryGroupEntity e = byId(orgId, id);
+    if (e == null) return false;
+    delete(e);
+    return true;
+  }
+
   /** Marks the group changed (its members), as WorkOS's {@code meta.lastModified} does. */
   public void touch(WosDirectoryGroupEntity e) {
     e.setUpdatedAt(Math.max(ctx.now(), e.getUpdatedAt() == null ? 0 : e.getUpdatedAt()));

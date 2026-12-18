@@ -323,6 +323,48 @@ public final class WorkOSStub implements AutoCloseable {
       event("dsync.group.user_added", data);
     }
 
+    public void removeGroupMember(Map<String, Object> group, Map<String, Object> user) {
+      groupMembers.getOrDefault(String.valueOf(group.get("id")), List.of()).remove(user.get("id"));
+      Map<String, Object> data = new LinkedHashMap<>();
+      data.put("directory_id", group.get("directory_id"));
+      data.put("user", user);
+      data.put("group", group);
+      event("dsync.group.user_removed", data);
+    }
+
+    public void updateDirectoryUser(Map<String, Object> u, String key, Object value) {
+      u.put(key, value);
+      u.put("updated_at", now());
+      event("dsync.user.updated", u);
+    }
+
+    /** WorkOS forgets a deleted directory user and its group memberships, without removals (D-100). */
+    public void deleteDirectoryUser(Map<String, Object> u) {
+      directoryUsers.remove(u);
+      for (List<String> members : groupMembers.values()) members.remove(u.get("id"));
+      event("dsync.user.deleted", u);
+    }
+
+    public void deleteDirectoryGroup(Map<String, Object> g) {
+      directoryGroups.remove(g);
+      groupMembers.remove(String.valueOf(g.get("id")));
+      event("dsync.group.deleted", g);
+    }
+
+    /** The directory and its users and groups go, with {@code dsync.deleted} only (D-101). */
+    public void deleteDirectory(Map<String, Object> d) {
+      directories.remove(d);
+      directoryUsers.removeIf(u -> d.get("id").equals(u.get("directory_id")));
+      for (Map<String, Object> g : List.copyOf(directoryGroups))
+        if (d.get("id").equals(g.get("directory_id"))) {
+          directoryGroups.remove(g);
+          groupMembers.remove(String.valueOf(g.get("id")));
+        }
+      Map<String, Object> data = new LinkedHashMap<>(d);
+      data.put("state", "deleting");
+      event("dsync.deleted", data);
+    }
+
     /** Appends an event for an object, as WorkOS's Events API would list it. */
     public Map<String, Object> event(String name, Map<String, Object> data) {
       Map<String, Object> e = new LinkedHashMap<>();

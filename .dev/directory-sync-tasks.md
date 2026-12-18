@@ -21,12 +21,19 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P7.2 (D-118): `verified` is `Directories.verified(component)`: the directory's
+  `last_request_at`, written only by an authenticated SCIM request (`Directories.seen`). P7.3's
+  WorkOS token check (method 3) authenticates the request, so the directory turns `verified` on
+  it and the live sync stops following WorkOS for it: P7.3's id mapping must not rely on the sync.
+  P7.4's tracker status `verified` should read or agree with it (the plan's §7.5 says so). An
+  `EventSync` handler may return `"ignored: <why>"`; the reason lands in the event row's
+  `message`. The stack was not rebuilt or restarted in this run.
 - P7.1 (D-117): imported directory users and groups have `IMPORTED = unmapped` and a placeholder
   SCIM id; P7.3's mapping sets WorkOS's `SCIM_ID` and `RAW` and `IMPORTED = mapped` (match by
   `externalId` = `IDP_ID`, then `userName`/email, groups by `displayName`), P7.4 counts them. An
   imported directory is `linked` with no token, so SCIM answers 401 until P7.3. The stub's
-  fixtures (`addDirectory`, `addDirectoryUser`, `addDirectoryGroup`, `addGroupMember`) already
-  append `dsync.*` events for P7.2; P7.3 still needs the stub's SCIM endpoint. The admin UI's
+  fixtures append `dsync.*` events (adds, updates, member changes, deletes since P7.2); P7.3
+  still needs the stub's SCIM endpoint. The admin UI's
   Migration → Directories route (`DashboardMigration.directories`) still says "not available yet"
   and pages `/directories` without `order=asc` (wrong on WorkOS's absolute cursors past one page):
   P7.4. Skipped (non-SCIM) directories are `skipped` items with "not supported", for P7.4's list.
@@ -766,7 +773,20 @@ Short facts a later run needs and the code does not say (newest first). Move any
   fails with D-112's rule off, checked); full suite (`mvn install`) 260/0, 21 minutes, run before
   the index changeset was added; database matrix with it and `ImportTest` again 11/0
   (`migrationTablesWork` passed on all three vendors this time).
-- [ ] **P7.2** The `dsync` `EventSync` family, stopping after `verified`. Check: `SyncTest`.
+- [x] **P7.2** The `dsync` `EventSync` family, stopping after `verified`. Check: `SyncTest`.
+  — Approach: the ten `dsync.*` names in `EventSync.EVENTS` (WorkOS accepts all 40 in one filter,
+  checked live); handlers re-read the directory, user or group and go through P7.1's import entry
+  points; a directory that has had an authenticated SCIM request at TwerkOS (`last_request_at`)
+  is `verified` and its events are ignored; stub fixtures for updates and deletes.
+  — HASH: D-118; `SyncTest` 3/3 (new case: a user changed and added, members added and removed, a
+  group and a directory made and deleted on WorkOS, a user WorkOS made again with a new id, then
+  after the first authenticated SCIM request a user change, a new group and the WorkOS directory's
+  deletion all `ignored` with "verified"; fails with `Directories.verified` off: "applied", checked);
+  `ImportTest` 5/5 (its directory case now also replays its `dsync.*` events, the conflict
+  recorded `ignored`), `MigrationUnitTest` 7/7; `TrackerCutoverTest`, `FoundationsTest`,
+  `DirectoryApiTest`, `DirectoryCleanupTest`, `ScimProvisioningTest`, `ScimGroupsTest`,
+  `DirectoriesTest`, `DirectoriesUnitTest` with `SyncTest`: 43/0. Full suite not run (no shared
+  code touched).
 - [ ] **P7.3** Token methods (§7.3) including the WorkOS check (D-4), and the SCIM id mapping
   through WorkOS's SCIM endpoint; `WorkOSStub` gains a SCIM endpoint. Check: `ScimTokenCheckTest`.
 - [ ] **P7.4** Tracker, checklist and Migration → Directories page (§7.5, §8.1). Check:
@@ -785,6 +805,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P7.2 HASH: the live sync follows `dsync.*` through the import entry points and stops for a directory once it is verified (its first authenticated SCIM request at TwerkOS, D-118); SyncTest 3/3, ImportTest 5/5, related tests 43/0.
 - 2026-12-18 P7.1 49e58d4: directories, directory users and groups imported with WorkOS's ids in three steps, placeholder SCIM ids marked unmapped (D-117); ImportTest 5/5, full suite 260/0, database matrix 6/0.
 - 2026-12-18 P6.5 77ea50e: Phase 6 gate; full suite 259/0; stack restarted on the gate's jar, bin/poc test 139/0/2 (okta-scim 2/2), scim-bridge demo 19/0; progress.md entry, plan §11 Phase 6 done.
 - 2026-12-18 P6.3c e28c34a: an Azure create naming a user's externalId is a PUT to that user, 201 with its SCIM id, reactivating or updating it (D-116, live probe); ScimProvisioningTest 12/12, SCIM and directory tests 94/0; P6.3 done.

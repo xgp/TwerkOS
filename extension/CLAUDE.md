@@ -91,7 +91,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
 - `core/migration/` — migration from WorkOS (`.dev/migration-implementation-plan.md`, D-69 onward):
   `Migration` (state machine, source, settings), `WorkOSClient` (GET only, plus the fallback's
   password check), `Importer` (steps, one transaction per object, cursors), `EventSync` (Events API,
-  dedupe, the overlapping rescan), `MigrationJobs` (the timer and the row lock), `PasswordHashes`,
+  dedupe, the overlapping rescan; Directory Sync's `dsync.*` family through the import entry
+  points, ignored for a directory once `Directories.verified`, D-118), `MigrationJobs` (the timer and the row lock), `PasswordHashes`,
   `PasswordImport`, `ConnectionFile`, `ConnectionImport`, `SpKeys`, `SsoTracker`, `AppInventory`,
   `Cutover`. Services gain import entry points (`Users.importUser`, `Orgs.importOrg`,
   `Members.importMembership`, `Roles.importEnvRole`/`importOrgRole`/`importPermission`,
@@ -225,10 +226,13 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   `core/RoleMappingTest` (roles from mapped groups: priority, multiple roles, default role, D-99).
 - Migration container tests (`migration/`): `BcryptImportTest` (keycloak-bcrypt, Phase 0.1),
   `FoundationsTest`, `ImportTest` (also Directory Sync's directories, users and groups with WorkOS's
-  ids, D-117), `SyncTest`, `FallbackTest`, `SamlLegacyAcsTest`,
+  ids, D-117), `SyncTest` (also `dsync.*` events: directories, directory users and groups
+  followed, a user WorkOS made again, deletions, and nothing followed once the directory is
+  verified, D-118), `FallbackTest`, `SamlLegacyAcsTest`,
   `TrackerCutoverTest`, on `support/WorkOSStub` (a WorkOS API stand-in following the live behaviour of
   D-70; each API key is its own WorkOS environment; Directory Sync's directories, directory users
-  and groups, current and deprecated routes, with their `dsync.*` events) and `support/SamlIdp`
+  and groups, current and deprecated routes, with their `dsync.*` events for adds, updates,
+  member changes and deletes) and `support/SamlIdp`
   (signed SAML responses).
   `AbstractTestBase` starts the stub before the container and passes it as the server's
   `migration-base-url`; it also loads the jars of `target/test-providers` (keycloak-bcrypt, fetched by

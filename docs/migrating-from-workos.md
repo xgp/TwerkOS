@@ -81,7 +81,10 @@ announced those changes, and your receivers would otherwise get each one twice.
    belongs to a different TwerkOS object fails as a *conflict* and nothing is overwritten.
 4. **Live sync.** When the import is done, TwerkOS follows the WorkOS Events API, starting one minute
    before the import began, so nothing changed during the import is lost. Changes usually arrive
-   within seconds. The lag, the cursor and failures are on *Data sync*.
+   within seconds. The lag, the cursor and failures are on *Data sync*. An imported SCIM directory
+   follows WorkOS (its users, groups and members, and its deletion) only until its IdP sends a first
+   authenticated request to TwerkOS; from then on TwerkOS is the directory's source, and WorkOS's
+   events for it, a deletion of the WorkOS directory included, are recorded as ignored.
 5. **Applications.** Each application, webhook receiver and Events API consumer gets a checklist:
    the API host, the key, the issuer, redirect URIs. Add integrations the list cannot know about.
    An app on WorkOS Connect (`/oauth2/*` on the AuthKit domain) blocks cutover: TwerkOS does not
