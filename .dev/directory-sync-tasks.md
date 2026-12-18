@@ -31,7 +31,8 @@ Short facts a later run needs and the code does not say (newest first). Move any
   admin UI's NOT_CARRIED text already updated. `e2e/migration.spec.ts` does not touch the
   Directories page yet; the rehearsal's stub is P7.5's. The Tokens tab still only generates. The
   stack was not rebuilt or restarted in P7.3a–P7.4a (`mvn -q package -DskipTests`, then `bin/poc
-  ui`, before any e2e run).
+  ui`, before any e2e run; `mvn install` of P7.4a rebuilt the jar). The new table's changelog
+  (20261221) has not run on the database matrix: run it at the Phase 7 gate (P7.6).
 - P7.3c (D-121): `ScimIdMapping.running(realmId, orgId)` says whether a job is running on this
   node (the tracker's `mapping_running`). The stub's SCIM ids are `Env.scimId(map)`.
 - P7.2 (D-118): `verified` is `Directories.verified(component)`: the directory's
@@ -850,7 +851,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 - [~] **P7.4** Tracker, checklist and Migration → Directories page (§7.5, §8.1). Check:
   `TrackerCutoverTest`, admin UI e2e.
   Split in two: the server's tracker and checklist, then the admin UI page.
-  - [~] **P7.4a** `WOS_MIGRATION_DIRECTORY` and `core/migration/DirectoryTracker` (as `SsoTracker`):
+  - [x] **P7.4a** `WOS_MIGRATION_DIRECTORY` and `core/migration/DirectoryTracker` (as `SsoTracker`):
     per migrated directory its WorkOS SCIM URL, the new URL, the IdP change of §7.4, token status
     and sources, users and groups mapped / total, status (`verified` written by the first
     authenticated SCIM request in `Directories.seen`), contact, message, send; skipped non-SCIM
@@ -858,6 +859,13 @@ Short facts a later run needs and the code does not say (newest first). Move any
     …/send`, `POST …/token` (the dashboard token route's check); two checklist warnings; NOT_CARRIED
     note. Check: a `TrackerCutoverTest` case, `ScimTokenCheckTest`, `DashboardContractTest`,
     `SupportViewerWritesTest`.
+    — 29fb014: D-122 (status table only; token, sources and mapped counts read live; `verified` not
+    settable; no token in the message); `TrackerCutoverTest` 2/2 (new `directoryTracker` case fails
+    with the `verified` read removed, checked); `ScimTokenCheckTest`, `ScimIdMappingTest`,
+    `DashboardContractTest`, `SupportViewerWritesTest`, `DirectoriesTest`,
+    `DashboardDirectoriesTest`, `DirectoryTokensTest`, `ImportTest`, `SyncTest`, `FallbackTest`,
+    `ScimAuthTest`, `MigrationUnitTest` with it 42/0; full suite (`mvn install`, new changelog
+    20261221) 267/0; admin UI `tsc -b` clean, Vitest 38/0. Database matrix not run.
   - [ ] **P7.4b** The Migration → Directories page on P7.4a's API (modelled on `MigrationSsoPage`:
     URLs, IdP change, token status and "enter token", status, contact, message, send, CSV). Check:
     `tsc -b`, Vitest, the migration e2e spec on the stack.
@@ -874,6 +882,8 @@ Short facts a later run needs and the code does not say (newest first). Move any
 ## Log
 
 One line per run, newest first: date, task, commit, result.
+
+- 2026-12-18 P7.4a 29fb014: P7.4 split in two; the directory tracker (WOS_MIGRATION_DIRECTORY, DirectoryTracker, migration routes incl. token entry, verified from the IdP's first request, two checklist warnings, D-122); TrackerCutoverTest 2/2, related 42/0, full suite 267/0.
 
 - 2026-12-18 P7.3c 003f154: imported users and groups take WorkOS's SCIM ids, by a job after WorkOS accepts the token and lazily on the IdP's requests with its own WorkOS token (D-121, live read probe); ScimIdMappingTest 2/2, related tests 127/0; P7.3 done.
 - 2026-12-18 P7.3b 7b88616: the operator's entered token (`value` on the token route) checked against the imported directory's WorkOS SCIM URL and stored as `entered`, 422 for a directory made in TwerkOS (D-120); ScimTokenCheckTest 3/3, related tests 28/0, tsc clean.
