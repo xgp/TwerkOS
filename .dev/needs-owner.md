@@ -433,3 +433,20 @@ delete or fill roles such as `admin`.
   row counts those seven suites from the 2 December run; the eight suites that do not drive the
   apps passed on 12.4.0 on 18 December (85/0/2, P4.4c). [Default taken: P4.4d is `[owner]` and the
   loop goes on with P4.5; P4.6's gate lists this run as not done until it is.]
+- **Fetch the third-party SCIM sources for Phase 6** (P6.1–P6.3, 2026-12-18): open. P6.1 turns
+  the rules of WorkOS's `scim-bridge` `docs/workos-scim-requirements.md` into test cases, P6.2 runs
+  `scim-bridge`'s demo mode against the stack, and P6.3 ports Okta's SCIM 2.0 spec and CRUD test
+  files. None of the three exists on this machine, and the unattended run cannot fetch them:
+  WebFetch, `gh api` and `git clone` of github.com/workos/scim-bridge all need approval. No default
+  is possible: the rules cannot be written without the document. To unblock, either approve those
+  fetches for one run, or put the sources where the run can read them (both under the git-ignored
+  `local/`):
+  - `git clone --depth 1 https://github.com/workos/scim-bridge.git local/scim-bridge` (P6.1 reads
+    `docs/workos-scim-requirements.md`; P6.2 runs it, after its own `npm install` or build, which may
+    also need approval);
+  - Okta's "SCIM 2.0 Spec Test" and "SCIM 2.0 CRUD Test" files from
+    developer.okta.com/standards/SCIM/SCIMFiles/ into `local/okta-scim-files/`.
+
+  Then set P6.1–P6.3 back to `[ ]` in `directory-sync-tasks.md`. [Default taken: the three tasks
+  are `[owner]`; the loop goes on with P6.5's gate (full suite, `progress.md` saying what Phase 6
+  still lacks) and Phase 7.]

@@ -21,6 +21,12 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P6.1–P6.3 are `[owner]`: every fetch of a public source (WebFetch, `gh api`, `git clone`)
+  needed approval in this run, and none of scim-bridge or Okta's SCIM files is on this machine.
+  Do not fetch them another way (e.g. `node` with `fetch`): that sidesteps the refusal. If
+  `local/scim-bridge/` or `local/okta-scim-files/` appears, set the matching task back to `[ ]`.
+  P6.5's gate can say what Phase 6 rests on today: the replayed Okta and Entra ID captures
+  (`ScimProvisioningTest`, P2.7) and the live WorkOS probes (D-94, D-98, D-100, D-102).
 - P5.5: `bin/poc test directory-ui` runs `admin-ui/e2e/directory-sync.spec.ts` with Playwright's
   junit reporter into the evidence directory (in the default suites). `SDK_SET=latest bin/poc test
   directory-ui` needed approval, so `RESULTS.md`'s latest column reads "not run" for it until a
@@ -541,10 +547,15 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 ## Phase 6: SCIM conformance (§11 Phase 6)
 
-- [ ] **P6.1** scim-bridge's `docs/workos-scim-requirements.md` rules as `ScimProvisioningTest`
+- [owner] **P6.1** scim-bridge's `docs/workos-scim-requirements.md` rules as `ScimProvisioningTest`
   cases.
-- [ ] **P6.2** Phase 0.7: scim-bridge demo mode as a client against a directory on the stack.
-- [ ] **P6.3** Okta's SCIM 2.0 test files ported to `conformance/scim/` (`node:test`).
+  — The document is not on this machine and could not be fetched (WebFetch, `gh api`, `git clone`
+  all need approval); `needs-owner.md` §19 asks for it under `local/scim-bridge/`.
+- [owner] **P6.2** Phase 0.7: scim-bridge demo mode as a client against a directory on the stack.
+  — Needs scim-bridge's source, blocked as P6.1 (the same `git clone` was refused).
+- [owner] **P6.3** Okta's SCIM 2.0 test files ported to `conformance/scim/` (`node:test`).
+  — Okta's files are not on this machine; fetching needs approval as for P6.1
+  (`needs-owner.md` §19, `local/okta-scim-files/`).
 - [owner] **P6.4** Real Okta and Entra ID runs, and the Entra SCIM Validator, through the owner's
   tunnel (`needs-owner.md` §19). Needs Chrome with the owner signed in; not for an unattended run.
 - [ ] **P6.5** Phase 6 gate; `progress.md` entry.
@@ -571,6 +582,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-18 P6.1–P6.3: scim-bridge and Okta's SCIM files not on this machine, fetching needs approval; [owner] (needs-owner §19); next P6.5.
 - 2026-12-18 P5.5 3074699: Phase 5 gate; `directory-ui` Playwright suite in `bin/poc test` 2/2; Vitest 38/0; full suite 248/0; progress.md entry, plan §11 Phase 5 done.
 - 2026-12-18 P5.4 1ee636c: Admin Portal `dsync` to idp-wizard's SCIM wizards by directory type, provider list before a directory (D-107); PortalDsyncTest 2/2, related 28/0, Node portal 4/4 and environments 8/8 on both sets, e2e 4/0.
 - 2026-12-18 P5.3 cdb5510: Authentication → Directory Sync settings page, "Directory managed" badges with the directory's role read-only (D-106); DashboardDirectoriesTest 6/6, Vitest 37/0, e2e directory-sync 2/2.
