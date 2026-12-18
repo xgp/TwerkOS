@@ -1,6 +1,7 @@
 package io.phasetwo.keycloak.workos.scim;
 
 import fi.metatavu.keycloak.scim.server.ScimErrors;
+import fi.metatavu.keycloak.scim.server.consts.ScimRoles;
 import fi.metatavu.keycloak.scim.server.filter.ComparisonFilter;
 import fi.metatavu.keycloak.scim.server.filter.ScimFilter;
 import fi.metatavu.keycloak.scim.server.metadata.UserAttributes;
@@ -10,8 +11,10 @@ import fi.metatavu.keycloak.scim.server.model.User;
 import fi.metatavu.keycloak.scim.server.model.UsersList;
 import fi.metatavu.keycloak.scim.server.organization.OrganizationScimContext;
 import fi.metatavu.keycloak.scim.server.organization.OrganizationScimServer;
+import fi.metatavu.keycloak.scim.server.users.ScimUserAdoption;
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.Directories;
+import io.phasetwo.keycloak.workos.core.Directory;
 import io.phasetwo.keycloak.workos.core.DirectoryRoles;
 import io.phasetwo.keycloak.workos.core.DirectoryUserFields;
 import io.phasetwo.keycloak.workos.core.DirectoryUsers;
@@ -19,6 +22,7 @@ import io.phasetwo.keycloak.workos.core.Dsync;
 import io.phasetwo.keycloak.workos.core.Members;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import io.phasetwo.keycloak.workos.util.Json;
+import io.phasetwo.service.model.DomainModel;
 import io.phasetwo.service.model.OrganizationModel;
 import io.phasetwo.service.model.OrganizationProvider;
 import jakarta.mail.internet.AddressException;
@@ -31,6 +35,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.keycloak.component.ComponentModel;
+import org.keycloak.models.RealmModel;
+import org.keycloak.models.RoleModel;
 import org.keycloak.models.UserModel;
 
 /**
@@ -85,6 +91,11 @@ final class ScimUsers {
     namedByEmail(ctx, request, raw);
     WosDirectoryUserEntity deleted = removedRow(ctx, request);
     if (deleted != null) return createAgain(ctx, deleted, request, raw);
+    // an address the environment already has (D-112): adopted when the organization already has the
+    // user or owns the email's domain, unless Phase Two's own adoption takes them
+    UserModel existing = existingUser(ctx, request);
+    if (existing != null && !phaseTwoAdopts(ctx, existing, request) && adoptable(ctx, existing))
+      return adopt(ctx, existing, raw);
     // an adopted member (SCIM_ADOPT_FEDERATED_USERS) keeps their membership: no created event
     UserModel before = userNamed(ctx, request.getUserName());
     boolean wasMember = before != null && org(ctx).hasMembership(before);
@@ -101,6 +112,8 @@ final class ScimUsers {
     // directory user's custom attributes; the listener leaves SCIM's own admin event alone (D-95)
     OrganizationModel o = org(ctx);
     UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), u.getId());
+    // the organization whose directory made the user owns its profile (D-112)
+    if (before == null) user.setSingleAttribute(Directory.DIRECTORY_ORG_ATTR, o.getId());
     Members members = new Members(ctx(ctx));
     boolean managed = members.manage(o, user, directoryId(ctx));
     // an adopted member's roles become the directory's when it maps groups (plan §5.4)
@@ -110,6 +123,102 @@ final class ScimUsers {
     lifecycle(ctx, u.getId(), raw);
     report(ctx, u.getId(), shown);
     return ScimIds.outbound(ctx, r);
+  }
+
+  /**
+   * The one Keycloak user a create names, by {@code userName} and by the email Metatavu would give
+   * it, as Metatavu's adoption looks for it; null when there is none, or when the two name different
+   * users (Metatavu's 409 stands).
+   */
+  private static UserModel existingUser(OrganizationScimContext ctx, User request) {
+    String name = request.getUserName();
+    if (name == null || name.isBlank()) return null;
+    RealmModel realm = ctx.getRealm();
+    UserModel byUsername = ctx.getSession().users().getUserByUsername(realm, name);
+    String email =
+        request.getEmails() != null && !request.getEmails().isEmpty()
+            ? request.getEmails().getFirst().getValue()
+            : ctx.getConfig().getEmailAsUsername() ? name : null;
+    UserModel byEmail =
+        email != null && !realm.isDuplicateEmailsAllowed()
+            ? ctx.getSession().users().getUserByEmail(realm, email)
+            : null;
+    // keycloak-scim-server 1.10.0.2: the same rule as its create's adoption
+    return ScimUserAdoption.singleConflict(byUsername, byEmail);
+  }
+
+  /**
+   * keycloak-scim-server 1.10.0.2: Phase Two's {@code SCIM_ADOPT_FEDERATED_USERS} adopts a member
+   * linked to one of the organization's identity providers under the identity the request names
+   * ({@code OrganizationScimServer.createUser}); its create then takes the user, writing the profile
+   * as the SSO login would have.
+   */
+  private static boolean phaseTwoAdopts(OrganizationScimContext ctx, UserModel u, User request) {
+    return ctx.getConfig().getAdoptFederatedUsers()
+        && ctx.isMember(u)
+        && ScimUserAdoption.findQualifyingLink(
+                ctx, u, alias -> ctx.getIdentityProviderAliases().contains(alias), request)
+            .isPresent();
+  }
+
+  /**
+   * Whether a create may take an existing Keycloak user as the directory user (D-112): the
+   * organization already has the user as a member (a deleted directory's user, an invited or
+   * signed-up member), or the user's email is on one of the organization's verified domains, where
+   * WorkOS's Directory Provisioning adds the user as an active member. Anyone else stays refused:
+   * an IdP must not claim an account of the environment by naming its email. Service accounts never.
+   */
+  private static boolean adoptable(OrganizationScimContext ctx, UserModel u) {
+    if (u.getServiceAccountClientLink() != null) return false;
+    OrganizationModel o = org(ctx);
+    if (o.hasMembership(u)) return true;
+    String email = u.getEmail();
+    int at = email == null ? -1 : email.lastIndexOf('@');
+    if (at < 0) return false;
+    DomainModel d = o.getDomain(email.substring(at + 1).toLowerCase(Locale.ROOT));
+    return d != null && d.isVerified();
+  }
+
+  /**
+   * A create that takes an existing Keycloak user (D-112): the user becomes this directory's user,
+   * a member of its organization if not already (directory-managed, visible to SCIM through {@code
+   * scim-managed}), as WorkOS links a directory user to the AuthKit user with its email. The Keycloak
+   * user's profile (names, email, username) and identity provider links are left as they are, and
+   * unless the organization's directory made the user, its later writes reach only the directory
+   * user ({@link Members#adopted}). An inactive membership becomes active with an active directory
+   * user. 201 as a create.
+   */
+  private Response adopt(OrganizationScimContext ctx, UserModel user, Map<String, Object> raw) {
+    OrganizationModel o = org(ctx);
+    String userId = user.getId();
+    boolean wasMember = o.hasMembership(user);
+    if (!wasMember) o.grantMembership(user);
+    RoleModel scimManaged = ctx.getRealm().getRole(ScimRoles.SCIM_MANAGED_ROLE);
+    if (scimManaged != null && !user.hasRole(scimManaged)) user.grantRole(scimManaged);
+    Members members = new Members(ctx(ctx));
+    members.setAdopted(
+        o, user, !o.getId().equals(user.getFirstAttribute(Directory.DIRECTORY_ORG_ATTR)));
+    Dsync.Before shown = before(ctx, userId);
+    users(ctx).write(ctx.getOrganizationId(), userId, raw);
+    boolean managed = members.manage(o, user, directoryId(ctx));
+    managed |= mapRoles(ctx, userId);
+    if (!wasMember) members.emitCreated(o, user);
+    else {
+      boolean changed =
+          !Boolean.FALSE.equals(ScimPatch.active(raw)) && members.setStatus(o, user, true);
+      if (managed && !changed) members.emitUpdated(o, user);
+    }
+    lifecycle(ctx, userId, raw);
+    report(ctx, userId, shown);
+    Response found = phasetwo.findUser(ctx, userId);
+    if (found.getStatus() != 200) return found;
+    // the location is rebuilt by ScimIds
+    Response created =
+        Response.status(Response.Status.CREATED)
+            .location(ctx.getServerBaseUri().resolve("Users/" + userId))
+            .entity(found.getEntity())
+            .build();
+    return ScimIds.outbound(ctx, created);
   }
 
   /**
@@ -127,7 +236,11 @@ final class ScimUsers {
     UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), userId);
     request.setActive(user.isEnabled());
     request.setId(null);
-    Response r = phasetwo.updateUser(ctx, userId, request);
+    // an adopted user's profile is not the directory's to write (D-112)
+    Response r =
+        Members.adopted(org(ctx), user)
+            ? phasetwo.findUser(ctx, userId)
+            : phasetwo.updateUser(ctx, userId, request);
     if (r.getStatus() / 100 != 2 || !(r.getEntity() instanceof User u)) return r;
     users(ctx).recreate(row);
     users(ctx).write(ctx.getOrganizationId(), userId, raw);
@@ -267,7 +380,11 @@ final class ScimUsers {
     // user keeps its own (D-3)
     UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), userId);
     request.setActive(user == null ? null : user.isEnabled());
-    Response r = phasetwo.updateUser(ctx, userId, request);
+    // an adopted user's profile is not the directory's to write: RAW only (D-112)
+    Response r =
+        Members.adopted(org(ctx), user)
+            ? phasetwo.findUser(ctx, userId)
+            : phasetwo.updateUser(ctx, userId, request);
     if (r.getStatus() / 100 == 2) written(ctx, userId, raw);
     return ScimIds.outbound(ctx, r);
   }
@@ -335,8 +452,10 @@ final class ScimUsers {
     if (refused == null) refused = taken(ctx, raw, userId);
     if (refused != null) return refused;
     PatchRequest forPhaseTwo = forPhaseTwo(request);
+    UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), userId);
+    // an adopted user's profile is not the directory's to write: RAW only (D-112)
     Response r =
-        forPhaseTwo.getOperations().isEmpty()
+        forPhaseTwo.getOperations().isEmpty() || Members.adopted(org(ctx), user)
             ? current
             : phasetwo.patchUser(ctx, userId, forPhaseTwo);
     if (r.getStatus() / 100 == 2) written(ctx, userId, raw);

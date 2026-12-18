@@ -1,0 +1,231 @@
+{
+  "source": "Generic and Okta SCIM directories on WorkOS (different organizations), 2026-12-18, probe-dsync-existing-users.mjs: a SCIM create for an address User Management already has (a user made through the User Management API; the same address in a second directory), and what User Management shows after it, a deactivation and a DELETE. Bodies trimmed; User Management reads made 10 s after each write.",
+  "steps": [
+    {
+      "step": "context",
+      "body": {
+        "same_organization": false,
+        "test_has_org": true,
+        "okta_has_org": true
+      }
+    },
+    {
+      "step": "SCIM POST fresh to test directory",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "userName": "ex-fresh-37ux1k@example.com",
+        "active": true
+      }
+    },
+    {
+      "step": "UM fresh address after the SCIM create",
+      "status": 200,
+      "body": []
+    },
+    {
+      "step": "UM POST user (signed up first)",
+      "status": 201,
+      "body": {
+        "id": "user_<redacted>",
+        "email": "ex-signed-37ux1k@example.com"
+      }
+    },
+    {
+      "step": "UM signed-up address before the SCIM create",
+      "status": 200,
+      "body": [
+        {
+          "user": {
+            "id": "user_<redacted>",
+            "email": "ex-signed-37ux1k@example.com",
+            "email_verified": true,
+            "first_name": "Signed",
+            "last_name": "Up",
+            "external_id": null
+          },
+          "memberships": [
+            {
+              "organization": "other org",
+              "status": "active",
+              "role": {
+                "slug": "member"
+              },
+              "directory_managed": false,
+              "custom_attributes": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": "SCIM POST signed to test directory",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "userName": "ex-signed-37ux1k@example.com",
+        "active": true
+      }
+    },
+    {
+      "step": "UM signed-up address after the SCIM create",
+      "status": 200,
+      "body": [
+        {
+          "user": {
+            "id": "user_<redacted>",
+            "email": "ex-signed-37ux1k@example.com",
+            "email_verified": true,
+            "first_name": "Signed",
+            "last_name": "Up",
+            "external_id": null
+          },
+          "memberships": [
+            {
+              "organization": "other org",
+              "status": "active",
+              "role": {
+                "slug": "member"
+              },
+              "directory_managed": false,
+              "custom_attributes": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": "REST test directory",
+      "status": 200,
+      "body": [
+        {
+          "idp_id": "ex-signed-37ux1k",
+          "email": "ex-signed-37ux1k@example.com",
+          "state": "active"
+        },
+        {
+          "idp_id": "ex-fresh-37ux1k",
+          "email": "ex-fresh-37ux1k@example.com",
+          "state": "active"
+        }
+      ]
+    },
+    {
+      "step": "SCIM PATCH signed active false",
+      "status": 200,
+      "body": {
+        "active": false
+      }
+    },
+    {
+      "step": "UM signed-up address after the deactivation",
+      "status": 200,
+      "body": [
+        {
+          "user": {
+            "id": "user_<redacted>",
+            "email": "ex-signed-37ux1k@example.com",
+            "email_verified": true,
+            "first_name": "Signed",
+            "last_name": "Up",
+            "external_id": null
+          },
+          "memberships": [
+            {
+              "organization": "other org",
+              "status": "active",
+              "role": {
+                "slug": "member"
+              },
+              "directory_managed": false,
+              "custom_attributes": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": "SCIM DELETE signed",
+      "status": 204,
+      "body": ""
+    },
+    {
+      "step": "UM signed-up address after the DELETE",
+      "status": 200,
+      "body": [
+        {
+          "user": {
+            "id": "user_<redacted>",
+            "email": "ex-signed-37ux1k@example.com",
+            "email_verified": true,
+            "first_name": "Signed",
+            "last_name": "Up",
+            "external_id": null
+          },
+          "memberships": [
+            {
+              "organization": "other org",
+              "status": "active",
+              "role": {
+                "slug": "member"
+              },
+              "directory_managed": false,
+              "custom_attributes": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": "SCIM POST both to test directory",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "userName": "ex-both-37ux1k@example.com",
+        "active": true
+      }
+    },
+    {
+      "step": "UM two-directory address after the first directory",
+      "status": 200,
+      "body": []
+    },
+    {
+      "step": "SCIM POST both to okta directory",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "userName": "ex-both-37ux1k@example.com",
+        "active": true
+      }
+    },
+    {
+      "step": "UM two-directory address after the second directory",
+      "status": 200,
+      "body": []
+    },
+    {
+      "step": "REST okta directory",
+      "status": 200,
+      "body": [
+        {
+          "idp_id": "00u37ux1kbothxxxxxxx",
+          "email": "ex-both-37ux1k@example.com",
+          "state": "active"
+        }
+      ]
+    },
+    {
+      "step": "SCIM POST to okta directory with a non-Okta externalId",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    }
+  ]
+}

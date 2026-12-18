@@ -135,7 +135,10 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `IDP_ID`, the azure GUID rule; WorkOS's required attributes and JSON types, with its answers, and
   Metatavu's copy named by the directory user's email when `userName` is not an address, D-108;
   WorkOS's uniqueness of `userName` and of active users' emails (`taken`), Metatavu's copy without
-  `emails`, D-109;
+  `emails`, D-109; a create naming an existing Keycloak user takes it (`adopt`) when the
+  organization has it as a member or its email is on a verified domain of the organization, the
+  profile untouched and later writes on `RAW` only unless the organization's directory made the
+  user (`workos.directory_adopted` on the membership, `workos.directory_org` on the user), D-112;
   `active` and `DELETE` act on the directory user's state and the
   membership (`Members.setStatus`), never the Keycloak user; D-3, D-93, D-94; every write marks the
   membership `workos.directory_managed` (`Members.manage`) and `ScimUsers` emits its
@@ -174,8 +177,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `RealmManager.importRealm` (environment creation)), plus Phase Two's
   `PhasetwoOrganizationScimServerProvider` (`scim/TwerkOSScimServerProvider`) and context
   (`scim/TwerkOSScimServer`) and `Argon2idEncoder` (`core/Directories`), plus Metatavu's
-  `ScimResources`, whose organization endpoints `scim/WorkOSScimResource` mirrors, and its
-  `ExternalSharedSecretVerifier` (`core/Directories`) (`// keycloak-scim-server 1.10.0.2:`), plus the migration's copy of
+  `ScimResources`, whose organization endpoints `scim/WorkOSScimResource` mirrors, its
+  `ExternalSharedSecretVerifier` (`core/Directories`) and its `ScimUserAdoption` (`scim/ScimUsers`,
+  D-112) (`// keycloak-scim-server 1.10.0.2:`), plus the migration's copy of
   `SAMLEndpoint.Binding.handleSamlResponse` (`broker/WorkOSSamlEndpoint`, D-72) and its reliance on
   `UserCredentialManager.isValid` asking every password validator and on `SAMLDecryptionKeysLocator`
   trying passive encryption keys (D-77, D-78). Each
@@ -279,7 +283,9 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   value, a `userName` that is not an address, the directory user's email choice; D-108;
   `userName` unique case-insensitively on create, PUT and PATCH, deactivated users included and
   deleted ones not; an active user's chosen email unique, free once deactivated, refused on a
-  reactivation; the email lowercased; D-109), `DirectoryMembershipsTest`
+  reactivation; the email lowercased; D-109; an existing user taken by their organization or its
+  verified domain, refused otherwise, the profile left to its owner, a directory made again taking
+  its members back; D-112), `DirectoryMembershipsTest`
   (`directory_managed` and the directory user's `custom_attributes` on the membership and its one
   `created` event, 422 `organization_membership_directory_managed` on delete, an API-made membership
   unchanged; D-95), `DsyncPayloadsTest` (`dsync.token.*`, `dsync.activated` once and first,

@@ -9,14 +9,15 @@
 // URL with the target's token (the bridge's proxy is never in the path). Every request the
 // simulator makes, and the answer, is recorded at the forwarder.
 //
-//   node stack/scripts/scim-bridge-demo.mjs            # a new directory on the stack's env-c
+//   node stack/scripts/scim-bridge-demo.mjs            # a new directory of env-c's "scim-bridge demo" organization
 //   node stack/scripts/scim-bridge-demo.mjs workos     # WorkOS's generic test directory (live)
 //
 // Needs scim-bridge in local/scim-bridge with its dependencies installed (`npm install`, with
 // better-sqlite3's and esbuild's install scripts allowed). The stack target needs `bin/poc up` and
 // `bin/poc setup`; the WorkOS target needs WORKOS_API_KEY (.env) and local/workos-scim-test.{dir,token},
-// and skips without them. The WorkOS target deletes every user and group it made at the end; the
-// stack target deletes the Keycloak users it made (their SCIM DELETE leaves them in the realm).
+// and skips without them. The WorkOS target deletes every user and group it made at the end. The
+// stack target deletes the earlier run's directory of the same organization first and keeps the
+// Keycloak users it makes, so from the second run on its creates take existing members back (D-112).
 // Writes a redacted record: conformance/evidence/twerkos/directory-sync/P6.2-scim-bridge.json for the
 // stack, .dev/captures/dsync/scim-bridge-demo-workos.json for WorkOS. Exits 1 on a failed check.
 import fs from 'node:fs';
@@ -74,12 +75,32 @@ if (TARGET === 'workos') {
     if (!r.ok) throw new Error(`${method} ${p} -> ${r.status} ${await r.text()}`);
     return r.json();
   };
-  const org = await api('POST', '/organizations', { name: `scim-bridge ${tag}` });
+  // one organization for every run, its directory deleted and set up again (D-112): the Keycloak
+  // users and memberships an earlier run's directory made stay, and the new directory takes the
+  // members back
+  const ORG = 'scim-bridge demo';
+  let org;
+  for (let after; !org;) {
+    const page = await api('GET', `/organizations?limit=100${after ? `&after=${after}` : ''}`);
+    org = page.data.find((o) => o.name === ORG);
+    after = page.list_metadata?.after;
+    if (!after) break;
+  }
+  if (!org) org = await api('POST', '/organizations', { name: ORG });
+  for (const old of (await api('GET', `/directories?organization_id=${org.id}`)).data) {
+    const r = await fetch(`${env.origin}/directories/${old.id}`, { method: 'DELETE', headers: { authorization: `Bearer ${env.apiKey}` } });
+    if (r.status !== 202) throw new Error(`DELETE /directories/${old.id} -> ${r.status} ${await r.text()}`);
+    console.log(`deleted the earlier run's directory ${old.id}`);
+  }
+  // the simulator's seeded addresses that already have a user (an earlier run's members)
+  const seeded = ['alice.anderson', 'bob.baker', 'carol.clarke', 'dave.diaz', 'eve.evans'].map((n) => `${n}@acme.test`);
+  let existing = 0;
+  for (const email of seeded) existing += (await api('GET', `/user_management/users?email=${encodeURIComponent(email)}`)).data.length;
   const dashboard = `/admin/realms/${env.realm}/workos/dashboard`;
   const d = await kc('POST', `${dashboard}/organizations/${org.id}/directory`, { name: `scim-bridge ${tag}`, type: 'generic scim v2.0' });
   const token = (await kc('POST', `${dashboard}/directories/${d.id}/tokens`)).value;
   target = { scimUrl: `${env.origin}/scim/v2.0/${d.external_key}`, token, apiBase: env.origin, apiKey: env.apiKey,
-    directoryId: d.id, organizationId: org.id, secrets: [env.apiKey, token, d.external_key] };
+    directoryId: d.id, organizationId: org.id, secrets: [env.apiKey, token, d.external_key], existingSeeded: existing };
 }
 
 function scrub(v) {
@@ -231,6 +252,11 @@ async function compare(label) {
 }
 
 const record = { target: TARGET, steps: [] };
+// on the stack: how many of the 5 seeded addresses an earlier run's directory had made (D-112)
+if (TARGET === 'twerkos') {
+  record.seeded_users_existing_before = target.existingSeeded;
+  console.log(`${target.existingSeeded} of the 5 seeded addresses already have a user`);
+}
 const t0 = new Date(Date.now() - 5000).toISOString();
 let failed = false;
 try {
@@ -337,23 +363,8 @@ try {
       console.log(`cleanup: ${s.groups.length} groups and ${s.users.length} users deleted`);
     } catch (e) { failed = true; console.error('cleanup failed', e); }
   }
-  // the Keycloak users the run made stay in env-c after their SCIM DELETE, and a later run's new
-  // directory could not create them again (D-111, task P6.2b): remove exactly those, by username
-  if (TARGET === 'twerkos') {
-    try {
-      const { kc } = await import('../setup/kc.mjs');
-      const realm = JSON.parse(fs.readFileSync(path.join(root, 'local/stack.json'), 'utf8')).envs['env-c'].realm;
-      const made = [...new Set(exchanges.filter((e) => e.method === 'POST' && e.path === '/Users' && e.status === 201).map((e) => e.request.userName))];
-      let n = 0;
-      for (const userName of made) {
-        for (const u of await kc('GET', `/admin/realms/${realm}/users?username=${encodeURIComponent(userName)}&exact=true`)) {
-          await kc('DELETE', `/admin/realms/${realm}/users/${u.id}`);
-          n++;
-        }
-      }
-      console.log(`cleanup: ${n} Keycloak users the run made deleted from ${realm}`);
-    } catch (e) { failed = true; console.error('cleanup failed', e); }
-  }
+  // the stack keeps the Keycloak users the run made: the next run's directory takes them back
+  // (D-112)
   bridge.kill();
   forwarder.close();
   fs.rmSync(dbDir, { recursive: true, force: true });

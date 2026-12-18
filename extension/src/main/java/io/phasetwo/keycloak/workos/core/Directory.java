@@ -66,6 +66,19 @@ public final class Directory {
   /** The {@code directory_…} id of the directory that manages the membership. */
   public static final String DIRECTORY_ID_ATTR = "workos.directory_id";
 
+  /**
+   * Directory Sync (D-112): {@code true} on a membership whose directory adopted a user it did not
+   * create (an existing member, or a user on one of the organization's verified domains). That
+   * directory's writes reach the directory user only, never the Keycloak user's profile.
+   */
+  public static final String DIRECTORY_ADOPTED_ATTR = "workos.directory_adopted";
+
+  /**
+   * Directory Sync (D-112): user attribute, the organization whose directory created the Keycloak
+   * user. Its directories own the user's profile, also after the directory is made again.
+   */
+  public static final String DIRECTORY_ORG_ATTR = "workos.directory_org";
+
   /** The technical user Phase Two needs as "creator" of organizations made through this API. Never listed. */
   public static final String INTERNAL_USER = "workos-api-internal";
 

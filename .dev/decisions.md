@@ -2394,3 +2394,73 @@ an IdP against a TwerkOS directory.
   already has a Keycloak user in the environment. Metatavu's own adoption (`adoptFederatedUsers`)
   covers only users linked to an identity provider. Until P6.2b, the script's stack run removes the
   Keycloak users it made (exactly the `userName`s its 201 creates sent), so reruns start clean.
+
+## D-112 A SCIM create for an address the environment already has: taken by the user's organization or its verified domain, the profile left alone
+
+P6.2b (Directory Sync plan §5.3.3, D-111). A SCIM create whose `userName` or email already has a
+Keycloak user outside the directory got Metatavu's 409 `User already exists with username`: the same
+person provisioned by a second organization's directory, by a directory deleted and set up again
+(P4.1 keeps the Keycloak users and their memberships), or a user who signed up first. Metatavu's
+own adoption (`SCIM_ADOPT_FEDERATED_USERS`) covers only members linked to one of the organization's
+identity providers under the identity the request names.
+
+What WorkOS does:
+
+- **Directory Sync alone does not touch User Management.** A live probe
+  (`stack/scripts/workos-live/probe-dsync-existing-users.mjs`, `captures/dsync/workos-existing-users.json`)
+  of the generic and Okta test directories: a create for an address nobody has made no User
+  Management user; a create for the address of a user made through the User Management API answered
+  201 and left that user and its memberships as they were, through a deactivation and a `DELETE`;
+  the same address in two directories of different organizations, 201 in both. (In passing: an Okta
+  directory refuses an `externalId` that is not an Okta user ID, with 400 `invalidValue` and the
+  detail ``externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.``; a
+  13-character `00u…` value was refused and a 20-character one accepted. TwerkOS has no such rule:
+  task P6.2c.)
+- **Directory Provisioning**, AuthKit's feature that WorkOS support turns on for a whole team
+  (workos.com/docs/authkit/directory-provisioning, read 18 Dec 2026), is what TwerkOS's directories
+  do: each directory user is linked to an AuthKit user and a `directory_managed` membership in the
+  directory's organization. AuthKit users' emails are unique, so a directory user whose email a user
+  already has is linked to that user. A directory made again matches each directory user to an
+  existing membership of the organization by email and links it in place
+  (`organization_membership.updated`). A user on one of the organization's verified domains becomes
+  an active member; anyone else a **pending** member with an invitation email. Names reach the
+  user's global profile only when the organization captures the user's email domain, and an email
+  change only under the same authority; otherwise existing users keep their names and email.
+
+Decisions:
+
+- **A create takes the existing Keycloak user** (`ScimUsers.adopt`) when the request names exactly
+  one user (by `userName` and by the email Metatavu would store, as Metatavu's adoption finds it),
+  that user is not a service account, Phase Two's own adoption does not take them, and either the
+  organization already has the user as a member (a deleted directory's user, an invited or
+  signed-up member, an earlier directory's deactivated user) or the user's email is on one of the
+  organization's verified domains. The user becomes this directory's directory user (new
+  `scim_user_…` and `directory_user_…` ids, `RAW` the request, `dsync.user.created`), a member if
+  not already (`organization_membership.created`; for a member, `organization_membership.updated`,
+  the membership directory-managed and active again), and gets `scim-managed` so that SCIM finds
+  them. 201 as a create.
+- **Everyone else stays refused** with Metatavu's 409. Adopting a user outside the organization and
+  its verified domains would let an IdP claim any account of the environment by naming its email.
+  WorkOS invites such a user (pending); TwerkOS has no invitation path in its SCIM create, and makes
+  every new directory user an active member whatever the domain. Both are owner questions
+  (`needs-owner.md` §19), defaults: as now.
+- **The profile is left alone.** An adopting create writes nothing on the Keycloak user (names,
+  email, username, email verification) and adds no identity provider link (Phase Two's
+  `SCIM_LINK_IDP` runs only in Metatavu's create). The membership is marked
+  `workos.directory_adopted`, and that directory's later PUT, PATCH and create-after-`DELETE` reach
+  only the directory user (`RAW`, the WorkOS API's fields), not Metatavu: an IdP that did not make
+  the account cannot rename it or move its email, as WorkOS's capture rule keeps it. A user's
+  creating organization is the user attribute `workos.directory_org`, set by Phase Two's create
+  through TwerkOS; its directories own the profile, so a directory made again by the same
+  organization writes it as the first did. Users made before this change have no such attribute:
+  a directory made again adopts them without the profile (safe, and their directory user is right).
+  Not followed: the SCIM response of an adopted user shows the Keycloak user's names, not the IdP's
+  (Metatavu's `User` is rebuilt from the Keycloak user; `userName` and `emails` already come from
+  `RAW`, D-109).
+- **Domain capture is not modelled**: a verified domain is enough to take the user, but never to
+  write their profile, which is stricter than WorkOS's capture rule.
+- **`scim-bridge-demo.mjs`** on the stack now reuses one organization, "scim-bridge demo", deletes
+  the earlier run's directory and sets up a new one, and keeps the Keycloak users it made (its
+  cleanup, D-111, is gone): from the second run on, its seeded users are taken back by the new
+  directory. A second organization cannot take them, because `acme.test` is the fixture
+  organization Acme's verified domain and domains are unique among organizations.

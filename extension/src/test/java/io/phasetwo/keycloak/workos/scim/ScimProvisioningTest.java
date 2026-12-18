@@ -639,7 +639,162 @@ class ScimProvisioningTest extends AbstractDashboardTest {
     assertThat(self.asString(), self.statusCode(), is(200));
   }
 
+  /**
+   * A create for an address the environment already has (D-112, after WorkOS's Directory
+   * Provisioning, which links the directory user to the AuthKit user with that email): taken when
+   * the organization already has the user as a member (also a deleted directory's user) or the
+   * email is on one of its verified domains; refused otherwise. An adopted user's profile stays
+   * theirs: the adopting directory's writes reach only the directory user, unless a directory of the
+   * same organization made the user.
+   */
+  @Test
+  void existingUsersAreTakenOnlyByTheirOrganizationOrItsDomain() {
+    Env env = environment();
+    String admin = getAdminAccessToken();
+    String t = tag();
+    String domain = "b-" + t + ".com";
+    String orgA = createOrg(admin, env, "A " + t, null).getString("id");
+    String orgB = createOrg(admin, env, "B " + t, domain).getString("id");
+    Dir a = directory(env, orgA, "generic scim v2.0");
+    Dir b = directory(env, orgB, "generic scim v2.0");
+
+    // a user who signed up, in no organization: refused by A's directory
+    String outsider = "own-" + t + "@elsewhere.test";
+    String outsiderId = signUp(env, outsider);
+    Response refused = scim(a, "Users").body(user(outsider, "ext-own")).post();
+    assertThat(refused.asString(), refused.statusCode(), is(409));
+    assertThat(keycloakUser(a, outsider).getFirstName(), is("Own"));
+    assertThat(memberships(env, outsiderId), is(0));
+
+    // once a member of A, taken: a directory user, directory-managed, the profile untouched
+    workos(env, "user_management/organization_memberships")
+        .body(Map.of("user_id", outsiderId, "organization_id", orgA))
+        .post()
+        .then()
+        .statusCode(201);
+    Map<String, Object> taken = read(scim(a, "Users").body(user(outsider, "ext-own")).post(), 201);
+    String scimId = taken.get("id").toString();
+    assertThat(scimId, startsWith("scim_user_"));
+    assertThat(directoryUser(a, "ext-own").get("first_name"), is("Pro"));
+    assertThat(keycloakUser(a, outsider).getFirstName(), is("Own"));
+    assertThat(membership(a, outsiderId).path("directory_managed"), is(true));
+    read(scim(a, "Users/" + scimId).get(), 200);
+    // its writes reach the directory user only
+    Map<String, Object> renamed =
+        with(user(outsider, "ext-own"), "name", Map.of("givenName", "Idp", "familyName", "Name"));
+    read(scim(a, "Users/" + scimId).body(renamed).put(), 200);
+    scim(a, "Users/" + scimId)
+        .body(patch(op("replace", "name.givenName", "Patched")))
+        .patch()
+        .then()
+        .statusCode(200);
+    assertThat(directoryUser(a, "ext-own").get("first_name"), is("Patched"));
+    assertThat(keycloakUser(a, outsider).getFirstName(), is("Own"));
+    assertThat(keycloakUser(a, outsider).getEmail(), is(outsider));
+
+    // a user on B's verified domain who signed up: taken by B, an active member
+    String onDomain = "dom-" + t + "@" + domain;
+    String onDomainId = signUp(env, onDomain);
+    read(scim(b, "Users").body(user(onDomain, "ext-dom")).post(), 201);
+    assertThat(membershipStatus(b, onDomain), is("active"));
+    assertThat(membership(b, onDomainId).path("directory_managed"), is(true));
+    assertThat(keycloakUser(b, onDomain).getFirstName(), is("Own"));
+
+    // another directory's user on B's domain: B takes it; A, which made it, still owns the profile
+    String shared = "both-" + t + "@" + domain;
+    String sharedScimA =
+        read(scim(a, "Users").body(user(shared, "ext-a")).post(), 201).get("id").toString();
+    String sharedScimB =
+        read(scim(b, "Users").body(user(shared, "ext-b")).post(), 201).get("id").toString();
+    assertThat(sharedScimB, not(is(sharedScimA)));
+    assertThat(directoryUser(b, "ext-b").get("email"), is(shared));
+    scim(b, "Users/" + sharedScimB)
+        .body(patch(op("replace", "name.givenName", "FromB")))
+        .patch()
+        .then()
+        .statusCode(200);
+    assertThat(keycloakUser(a, shared).getFirstName(), is("Pro"));
+    scim(a, "Users/" + sharedScimA)
+        .body(patch(op("replace", "name.givenName", "FromA")))
+        .patch()
+        .then()
+        .statusCode(200);
+    assertThat(keycloakUser(a, shared).getFirstName(), is("FromA"));
+
+    // another directory's user outside B's domains: refused by B
+    String elsewhere = "else-" + t + "@elsewhere.test";
+    String elsewhereScim =
+        read(scim(a, "Users").body(user(elsewhere, "ext-else")).post(), 201).get("id").toString();
+    Response notB = scim(b, "Users").body(user(elsewhere, "ext-else-b")).post();
+    assertThat(notB.asString(), notB.statusCode(), is(409));
+
+    // A's directory deactivates it, is deleted and made again: the new directory takes the member
+    // back, active, and owns the profile its organization's directory made
+    scim(a, "Users/" + elsewhereScim)
+        .body(patch(op("replace", "active", false)))
+        .patch()
+        .then()
+        .statusCode(200);
+    assertThat(membershipStatus(a, elsewhere), is("inactive"));
+    assertThat(workos(env, "directories/" + a.id()).delete().statusCode(), is(202));
+    Dir again = directory(env, orgA, "generic scim v2.0");
+    String back =
+        read(scim(again, "Users").body(user(elsewhere, "ext-else")).post(), 201)
+            .get("id")
+            .toString();
+    assertThat(back, not(is(elsewhereScim)));
+    assertThat(membershipStatus(again, elsewhere), is("active"));
+    scim(again, "Users/" + back)
+        .body(patch(op("replace", "name.givenName", "Again")))
+        .patch()
+        .then()
+        .statusCode(200);
+    assertThat(keycloakUser(again, elsewhere).getFirstName(), is("Again"));
+    // the member A adopted before is taken again, still not owned
+    read(scim(again, "Users").body(user(outsider, "ext-own")).post(), 201);
+    assertThat(keycloakUser(again, outsider).getFirstName(), is("Own"));
+  }
+
   // helpers
+
+  /** A user made through the WorkOS API (signed up), named Own Name; returns its WorkOS id. */
+  private String signUp(Env env, String email) {
+    return workos(env, "user_management/users")
+        .body(Map.of("email", email, "first_name", "Own", "last_name", "Name"))
+        .post()
+        .then()
+        .statusCode(201)
+        .extract()
+        .path("id");
+  }
+
+  private UserRepresentation keycloakUser(Dir d, String email) {
+    return users(d).get(userId(d, email)).toRepresentation();
+  }
+
+  /** The number of organization memberships the WorkOS API shows for a user. */
+  private int memberships(Env env, String userId) {
+    Response r =
+        workos(env, "user_management/organization_memberships")
+            .queryParam("user_id", userId)
+            .queryParam("statuses", "active,inactive,pending")
+            .get();
+    assertThat(r.asString(), r.statusCode(), is(200));
+    return r.path("data.size()");
+  }
+
+  /** The user's membership in the directory's organization, through the WorkOS API. */
+  private Response membership(Dir d, String userId) {
+    Response r =
+        workos(d.env(), "user_management/organization_memberships")
+            .queryParam("user_id", userId)
+            .queryParam("organization_id", d.orgId())
+            .queryParam("statuses", "active,inactive")
+            .get();
+    assertThat(r.asString(), r.path("data.size()"), is(1));
+    return workos(d.env(), "user_management/organization_memberships/" + r.path("data[0].id"))
+        .get();
+  }
 
   private static void refused(Response r, int status, String scimType, String detail) {
     assertThat(r.asString(), r.statusCode(), is(status));
@@ -667,8 +822,14 @@ class ScimProvisioningTest extends AbstractDashboardTest {
 
   private Dir directory(String type) {
     Env env = environment();
+    String orgId =
+        createOrg(getAdminAccessToken(), env, "Provisioning " + tag(), null).getString("id");
+    return directory(env, orgId, type);
+  }
+
+  /** A new directory, with a token, for an organization of the environment. */
+  private Dir directory(Env env, String orgId, String type) {
     String admin = getAdminAccessToken();
-    String orgId = createOrg(admin, env, "Provisioning " + tag(), null).getString("id");
     Map<String, Object> d =
         read(
             dashboard(admin, env.realm(), "organizations/" + orgId + "/directory")

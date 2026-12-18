@@ -21,17 +21,20 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- P6.2b (D-112): an existing user is taken by a SCIM create only when a member of the organization
+  or on its verified domain; the adopting directory then writes `RAW` only (`Members.adopted`).
+  The stack runs this run's jar (`mvn install`, then `bin/poc ui`). env-c now has the "scim-bridge
+  demo" organization, reused by every stack run of `scim-bridge-demo.mjs` (its directory deleted and
+  made again; the Keycloak users kept). Earlier runs left "scim-bridge <tag>" organizations
+  (harmless). The WorkOS Directory Provisioning page was read with `curl` into `local/` (WebFetch
+  needed approval). P6.2c (Okta's `externalId` rule) is next; probe the exact format first.
 - P6.2a (D-111): `node stack/scripts/scim-bridge-demo.mjs [workos]` spawns the bridge itself
   (`local/scim-bridge`, installed and built: `npm install`, better-sqlite3's and esbuild's install
   scripts allowed through `npm install-scripts approve`, `npm run build`); env-prefixed commands
-  need approval, plain `node` does not. The stack target makes a new organization and directory in
-  env-c each run and deletes the Keycloak users it made at the end (remove that cleanup in P6.2b's
-  check). The WorkOS target deletes its users and groups; WorkOS's test directory still holds an
-  older "Engineering" group from earlier probes (the script counts only what the run made). The stack
-  runs the jar of d5a8181 (rebuilt and restarted with `bin/poc ui` in this run). Never match env-c
-  users by `@acme.test`: the fixture user `dana@acme.test` lives there. This run deleted her by such a
-  match and recreated her as `setup.mjs` does (memberships, roles, the `globex-oidc` link; new id in
-  `local/stack.json`); `environments` passed 8/8 after, env-c sign-in included.
+  need approval, plain `node` does not. The WorkOS target deletes its users and groups; WorkOS's
+  test directory still holds an older "Engineering" group from earlier probes (the script counts
+  only what the run made). Never match env-c users by `@acme.test`: the fixture user
+  `dana@acme.test` lives there (deleted once by such a match and recreated as `setup.mjs` does).
 - P6.1c (D-110): WorkOS's group identity index lags its writes by several seconds; a probe that
   checks a collision right after a rename or delete sees the old state (the three runs of
   `probe-dsync-group-identity.mjs` differ there; its "settled" steps wait 8 s). The 413 is read from
@@ -617,7 +620,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
     all 2xx; the API's users, groups and members the simulator's); WorkOS 10/0. Found: WorkOS
     coalesces events; a second directory's users refused (P6.2b). `environments` 8/0 after env-c's
     fixture user was restored. No extension code changed.
-  - [ ] **P6.2b** A SCIM `POST /Users` whose `userName` or email already has a Keycloak user in the
+  - [~] **P6.2b** A SCIM `POST /Users` whose `userName` or email already has a Keycloak user in the
     environment outside this directory (another directory's user, a deleted directory's, a user who
     signed up): WorkOS answers 201 (a new directory user), TwerkOS Metatavu's 409 (D-111). Probe
     first what WorkOS does with User Management for such a user (a dsync user whose email an AuthKit
@@ -627,6 +630,14 @@ Short facts a later run needs and the code does not say (newest first). Move any
     environment by email; Metatavu adopts only IdP-linked users). A question only the owner can
     settle goes to `needs-owner.md` §19 with the default used. Check: a `ScimProvisioningTest` case
     for each answer, and `scim-bridge-demo.mjs` passing with its Keycloak cleanup removed.
+    — Approach: a live probe (`probe-dsync-existing-users.mjs`) and AuthKit's Directory Provisioning
+    page; take the user when a member of the organization or on its verified domain, profile
+    untouched, others refused; the demo reuses one organization and makes its directory again.
+  - [ ] **P6.2c** An `okta scim v2.0` directory refuses an `externalId` that is not an Okta user ID
+    with WorkOS's 400 `invalidValue` and its text, as the azure GUID
+    rule does (D-112's probe, `captures/dsync/workos-existing-users.json`; a 13-character `00u…` id
+    was refused too, a 20-character one accepted; probe the exact rule first). Check: a `ScimProvisioningTest` case, the Okta replays and fixtures still
+    green (their ids are Okta's).
 - [ ] **P6.3** Okta's SCIM 2.0 test files ported to `conformance/scim/` (`node:test`).
   — In `local/okta-scim-files/` (`Okta-SCIM-20-SPEC-Test.json`, `Okta-SCIM-20-CRUD-Test.json`),
   fetched 18 Dec. The SCIMFiles/ index page now 404s; the files are still served by name.

@@ -227,6 +227,24 @@ public final class Members {
   }
 
   /**
+   * Directory Sync (D-112): marks whether the organization's directory adopted the member (a user it
+   * did not create) or owns their profile. Emits nothing.
+   */
+  public void setAdopted(OrganizationModel o, UserModel u, boolean adopted) {
+    if (o == null || u == null || !o.hasMembership(u)) return;
+    OrganizationMemberModel mm = o.getMembershipDetails(u);
+    if (adopted) mm.setSingleAttribute(Directory.DIRECTORY_ADOPTED_ATTR, "true");
+    else mm.removeAttribute(Directory.DIRECTORY_ADOPTED_ATTR);
+  }
+
+  /** True when the organization's directory adopted the member and may not write their profile. */
+  public static boolean adopted(OrganizationModel o, UserModel u) {
+    if (o == null || u == null || !o.hasMembership(u)) return false;
+    OrganizationMemberModel mm = o.getMembershipDetails(u);
+    return mm != null && "true".equals(mm.getFirstAttribute(Directory.DIRECTORY_ADOPTED_ATTR));
+  }
+
+  /**
    * The directory that managed the membership was deleted (plan §5.5, D-101): it is no longer
    * {@code directory_managed}, keeps its status and roles, and is reported with {@code
    * organization_membership.updated}. False when it was not managed.

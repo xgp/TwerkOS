@@ -453,3 +453,16 @@ delete or fill roles such as `admin`.
   Then set P6.1–P6.3 back to `[ ]` in `directory-sync-tasks.md`. [Default taken: the three tasks
   are `[owner]`; the loop goes on with P6.5's gate (full suite, `progress.md` saying what Phase 6
   still lacks) and Phase 7.]
+- **Directory users outside the organization's verified domains** (P6.2b, D-112, 2026-12-18).
+  WorkOS's Directory Provisioning (AuthKit's documentation, read in P6.2b) adds a directory user
+  whose email is not on one of the organization's verified domains as a **pending** member and
+  emails them an invitation; they become a member only by accepting it. TwerkOS makes every new
+  directory user an active member at once (Phase Two's SCIM create), whatever the domain, and
+  refuses a create naming an existing user of the environment who is neither a member nor on a
+  verified domain (Metatavu's 409), because adopting them would let an IdP claim any account by
+  email. Two questions: (1) should a new directory user outside the verified domains be invited
+  (pending, an invitation email) as on WorkOS, rather than made an active member; (2) should such
+  an existing user get an invitation (201 to the IdP, the membership pending) instead of the 409.
+  Both need the invitation path in the SCIM create, and (1) changes what every current directory
+  does. [Default taken in D-112: neither; new users stay active members, existing outsiders stay
+  refused.]

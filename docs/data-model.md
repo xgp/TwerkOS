@@ -477,6 +477,12 @@ its groups and their members (`jpa-changelog-workos-20261218.xml`). Rows are rem
 user, their organization and the realm, and a directory's with the directory (`DELETE
 /directories/{id}`, which removes the SCIM component and keeps the organization memberships).
 
+A SCIM create whose address already has a Keycloak user links the new directory user to that user
+when the user is a member of the directory's organization or their email is on one of its verified
+domains; anyone else is refused. Such a directory never writes the user's profile unless a
+directory of the same organization created the user: the membership attribute
+`workos.directory_adopted` and the user attribute `workos.directory_org` record which.
+
 | Table | Key | What it holds |
 |---|---|---|
 | `WOS_DIRECTORY_USER` | `directory_user_…` | A user as one directory provisions it: the SCIM id the IdP holds (`scim_user_…`, unique in the directory), the organization, directory and Keycloak user, the `externalId`, the state (`active` or `inactive`, and internally `deleted` and `removed` for a user the IdP deactivated or deleted), the SCIM user as the IdP last sent it, and the computed custom attributes |
