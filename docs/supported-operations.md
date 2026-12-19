@@ -63,6 +63,9 @@ session's organization. `authentication_method` is `Password`, `MagicAuth`, `Pas
 
 Grants refused with `invalid_request` ("not supported by this server"): device code, Radar SMS/email, email completion.
 
+Turning the methods on and off, the password policy, social providers, MFA and sessions in the admin
+UI are in [authentication.md](authentication.md).
+
 ## Standalone SSO API
 
 | SDK method | HTTP | Auth | Notes |

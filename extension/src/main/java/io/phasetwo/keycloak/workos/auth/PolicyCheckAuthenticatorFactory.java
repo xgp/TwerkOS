@@ -72,6 +72,9 @@ public class PolicyCheckAuthenticatorFactory implements AuthenticatorFactory, Au
     }
   }
 
+  /** On a user whose authenticator setup this check asked for (D-133). */
+  static final String MFA_ENROLLMENT_ATTR = "workos.mfa_enrollment";
+
   private void run(AuthenticationFlowContext context) {
     AuthenticationSessionModel as = context.getAuthenticationSession();
     String method = firstFactor(context.getRealm(), as);
@@ -97,8 +100,16 @@ public class PolicyCheckAuthenticatorFactory implements AuthenticatorFactory, Au
               .getStoredCredentialsByTypeStream(OTPCredentialModel.TYPE)
               .findAny()
               .isPresent();
-      if (!hasOtp && p.mfaRequired(user, as))
+      boolean required = !hasOtp && p.mfaRequired(user, as);
+      if (required) {
         user.addRequiredAction(UserModel.RequiredAction.CONFIGURE_TOTP);
+        user.setSingleAttribute(MFA_ENROLLMENT_ATTR, "true");
+      } else if (user.getFirstAttribute(MFA_ENROLLMENT_ATTR) != null) {
+        // the authenticator setup this check asked for, no longer needed: MFA turned off since, or
+        // set up already (D-133). One an admin asked for in Keycloak is left alone.
+        if (!hasOtp) user.removeRequiredAction(UserModel.RequiredAction.CONFIGURE_TOTP);
+        user.removeAttribute(MFA_ENROLLMENT_ATTR);
+      }
     }
     context.success();
   }

@@ -76,6 +76,39 @@ const SHOTS = {
     await p.waitForTimeout(500);
     await p.screenshot({ path: new URL('sso-signed-in.png', IMAGES).pathname });
   },
+  async authentication() {
+    const { DANA, PASSWORD } = await import('./setup-auth.mjs');
+    // the video leaves MFA required; Dana's sign-in below is a password one
+    await kc('PUT', `${D}/settings/mfa`, { mode: 'off' });
+    const base = await admin('Sign-in demo');
+    await page.goto(`${base}/authentication/methods`);
+    await page.getByTestId('manage-password').waitFor();
+    await shot('methods');
+    // the hosted page's other ways to sign in, after the email
+    const w = await (await browser.newContext({ viewport: SIZE, colorScheme: 'light', ignoreHTTPSErrors: true })).newPage();
+    await w.goto(`${APP}/login`);
+    await w.fill('#username', DANA.email);
+    await w.click('#kc-login');
+    await w.click('#try-another-way');
+    await w.getByRole('button', { name: /^Email OTP/ }).waitFor();
+    await w.waitForTimeout(700);
+    await w.screenshot({ path: new URL('authentication-another-way.png', IMAGES).pathname });
+    // a session for Dana (the video revoked Jordan's), then her Sessions tab
+    await app(async (p) => {
+      await p.fill('#username', DANA.email);
+      await p.click('#kc-login');
+      await p.fill('#password', PASSWORD);
+      await p.click('#kc-login');
+      const later = p.locator('#workos-passkey-later');
+      await Promise.race([later.waitFor(), p.waitForURL(`${APP}/`)]).catch(() => {});
+      if (await later.count()) await later.click();
+    });
+    await page.goto(`${base}/users`);
+    await page.getByTestId('table-row').filter({ hasText: DANA.email }).click();
+    await page.getByRole('link', { name: 'Sessions', exact: true }).or(page.getByRole('tab', { name: 'Sessions' })).first().click();
+    await page.getByTestId('table-row').first().waitFor();
+    await shot('sessions');
+  },
 };
 
 await SHOTS[feature]();

@@ -314,6 +314,14 @@ class DashboardTeamTest extends AbstractDashboardTest {
       RealmResource r = keycloak.realms().realm(realm);
       assertThat(r.toRepresentation().isAdminEventsEnabled(), is(true));
       assertThat(r.toRepresentation().isAdminEventsDetailsEnabled(), is(true));
+      // the sign-in settings of the stack's environments, which the WorkOS API assumes (D-132)
+      RealmRepresentation rep = r.toRepresentation();
+      assertThat(rep.isRegistrationEmailAsUsername(), is(true));
+      assertThat(rep.isLoginWithEmailAllowed(), is(true));
+      assertThat(rep.isResetPasswordAllowed(), is(true));
+      assertThat(rep.isBruteForceProtected(), is(true));
+      assertThat(rep.getFailureFactor(), is(5));
+      assertThat(rep.getPasswordPolicy(), containsString("length(10)"));
       // the same realm again, and fields that are not valid
       adminAs(admin, REALM, "environments")
           .body(Map.of("name", name, "realm", realm, "hostname", "other-" + tag() + ".test"))

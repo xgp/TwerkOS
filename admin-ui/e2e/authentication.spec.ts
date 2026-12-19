@@ -168,6 +168,20 @@ test("authentication: passkey prompt, a passkey sign-in, and MFA Required (a pas
     });
     expect(r.landed).toBeUndefined();
     await ctx2.close();
+
+    // 4. MFA off again: the setup that sign-in asked for is no longer asked (D-133)
+    await kc("PUT", `${D}/settings/mfa`, { mode: "off" });
+    const ctx3 = await browser.newContext();
+    const r3 = await hosted(ctx3, async (p) => {
+      await emailStep(p, other);
+      await p.fill("#password", PASSWORD);
+      await p.click("#kc-login");
+      const prompt = p.locator("#workos-passkey-later");
+      await Promise.race([prompt.waitFor({ timeout: 10_000 }), p.waitForURL(`${CB}**`, { timeout: 10_000 })]).catch(() => {});
+      if (await prompt.count()) await prompt.click();
+    });
+    expect(r3.landed?.searchParams.get("code")).toBeTruthy();
+    await ctx3.close();
   } finally {
     await kc("PUT", `${D}/settings/mfa`, { mode: "off" });
     await kc("PUT", `${D}/settings/passkeys`, { enabled: true, progressive_enrollment: false });

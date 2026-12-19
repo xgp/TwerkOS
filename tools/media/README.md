@@ -143,6 +143,10 @@ node tools/media/assemble-narrated.mjs local/media/<feature> <feature>       # <
 NODE_EXTRA_CA_CERTS=local/caddy-root.crt node tools/media/feature-shots.mjs <feature>
 ```
 
+`ENGINE=say` voices a draft with macOS's voice, for a take while the ElevenLabs quota is spent;
+narrate again without it, then record again, since the scenes follow the voice's timings.
+
 | Feature | Shows | Stand-ins |
 |---|---|---|
 | `sso` | An SSO connection set up through the IT admin's setup link and idp-wizard's Keycloak SAML wizard, the connection's page, a first sign-in by email domain with just-in-time provisioning, the organization policy, the events, connections migrated from WorkOS | The customer's IdP is the stack's corporate IdP realm `corp` (`https://idp.localhost:8443`), which Keycloak reads as `http://idp.localhost:8080` inside the stack (a network alias in `stack/docker-compose.yml`); `setup-sso.mjs` adds the IdP's SAML app once the wizard shows its ACS URL. The video says so |
+| `auth` (screenshots: `feature-shots.mjs authentication`) | The Methods page and the Strong password policy, a sign-up refused for a breached password then accepted, Magic Auth with the code from the email, a passkey added after sign-in and used, a social provider enabled and its button, MFA required with an authenticator app set up, a session revoked and Kestrel signed out | Mailpit's email is shown in a panel over the page; the passkey is Chrome's virtual authenticator (DevTools' WebAuthn); the authenticator app's codes are computed with `otplib`; the Google client ID is made up, so the video stops at the button |

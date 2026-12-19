@@ -83,7 +83,7 @@ createServer(async (req, res) => {
     }
     if (url.pathname === '/callback') {
       const { e, w } = workos();
-      const r = await w.userManagement.authenticateWithCode({ clientId: e.clientId, code: url.searchParams.get('code') });
+      const r = await w.userManagement.authenticateWithCode({ clientId: e.clientId, code: url.searchParams.get('code'), ipAddress: req.socket.remoteAddress?.replace(/^::ffff:/, ''), userAgent: req.headers['user-agent'] });
       const id = randomUUID();
       sessions.set(id, { user: r.user, accessToken: r.accessToken, refreshToken: r.refreshToken, method: r.authenticationMethod });
       return go('/', { 'set-cookie': `kestrel=${id}; Path=/; HttpOnly; SameSite=Lax` });
@@ -92,7 +92,14 @@ createServer(async (req, res) => {
       if (!s) return go('/');
       const { e, w } = workos();
       const organizationId = url.pathname === '/switch' ? (await form(req)).get('org') : undefined;
-      const r = await w.userManagement.authenticateWithRefreshToken({ clientId: e.clientId, refreshToken: s.refreshToken, organizationId });
+      let r;
+      try {
+        r = await w.userManagement.authenticateWithRefreshToken({ clientId: e.clientId, refreshToken: s.refreshToken, organizationId });
+      } catch (err) {
+        // a revoked session, or one that ended: signed out, as an AuthKit app would be
+        sessions.delete(sid);
+        return go(`/?ended=${encodeURIComponent(err.error ?? err.code ?? 'session_ended')}`, { 'set-cookie': 'kestrel=; Path=/; Max-Age=0' });
+      }
       Object.assign(s, { accessToken: r.accessToken, refreshToken: r.refreshToken, user: r.user });
       return go('/');
     }
@@ -103,7 +110,7 @@ createServer(async (req, res) => {
       return go(w.userManagement.getLogoutUrl({ sessionId: claims(s.accessToken).sid, returnTo: `${env().app}/` }), { 'set-cookie': 'kestrel=; Path=/; Max-Age=0' });
     }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    res.end(s ? await signedIn(s) : page({ main: `<section class="hero"><h1>Kestrel</h1><p>Projects for teams. Sign in with your work account.</p><a class="btn" href="/login" data-testid="sign-in">Sign in</a> <a class="btn ghost" href="/login?screen_hint=sign-up">Sign up</a></section>` }));
+    res.end(s ? await signedIn(s) : page({ main: `<section class="hero"><h1>Kestrel</h1><p>Projects for teams. Sign in with your work account.</p>${url.searchParams.get('ended') ? `<p data-testid="ended" style="color:#b91c1c">Your session ended (${esc(url.searchParams.get('ended'))}). Sign in again.</p>` : ''}<a class="btn" href="/login" data-testid="sign-in">Sign in</a> <a class="btn ghost" href="/login?screen_hint=sign-up">Sign up</a></section>` }));
   } catch (err) {
     console.error(err);
     if (res.headersSent) return res.end();

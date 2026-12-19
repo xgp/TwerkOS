@@ -118,10 +118,10 @@ dashboard is in [admin-ui-differences.md](admin-ui-differences.md).
 | Dashboard (users, organizations, connections, events, logs) | None. Keycloak's admin console and Phase Two's admin portal show the same data in their own terms |
 | Environment and API key management, staging and production environments | The operator API: one realm per environment (`/admin/realms/{realm}/workos`) |
 | AuthKit branding, custom domains for AuthKit, the Admin Portal and email | Keycloak login and email themes; the environment's hostname |
-| Authentication settings per environment (methods on or off, MFA required, password rules, sign-up on or off) | The realm's settings in Keycloak. A user with a verified TOTP factor is always challenged (D-27) |
-| Breached and weak password checks (`password_pwned`, `password_too_weak`) | Keycloak's password policy |
+| Authentication settings per environment (methods on or off, MFA required, password rules, sign-up on or off) | The admin UI's Authentication section ([authentication.md](authentication.md)). A user with a verified TOTP factor is always challenged (D-27) |
+| Breached and weak password checks (`password_pwned`, `password_too_weak`) | The password policy of the admin UI's Methods page (a zxcvbn score and haveibeenpwned) |
 | Per-email rate limits on sign-in | Keycloak brute-force protection |
-| JWT templates (custom access-token claims) | None. The claims are fixed |
+| JWT templates (custom access-token claims) | The admin UI's JWT template (Authentication → Features), with a subset of WorkOS's template language |
 | Actions (custom logic on sign-up and sign-in) | None |
 | Log streams (events to Datadog, Splunk, S3) | None |
 | Custom email providers and custom emails by event (send your own) | Keycloak's SMTP settings and the three templates of this extension |

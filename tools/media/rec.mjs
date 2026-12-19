@@ -93,7 +93,15 @@ export async function recorder({ dir, narration, name, contextOptions = {} }) {
       }
     })();
     const t = now();
-    await Promise.all([spoken, actions()]);
+    await Promise.all([
+      spoken,
+      actions().catch(async (e) => {
+        // what the page showed when a step failed, to see why without a second take
+        await page.screenshot({ path: join(dir, 'failed.png') }).catch(() => {});
+        console.error(`${id} failed at ${page.url()}; the page is in ${join(dir, 'failed.png')}`);
+        throw e;
+      }),
+    ]);
     await pause(TAIL);
     console.log(`${id}: ${(now() - t).toFixed(1)} s (speech ${timing[id].reduce((a, b) => a + b, 0).toFixed(1)} s)`);
   }

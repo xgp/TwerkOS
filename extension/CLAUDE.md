@@ -122,7 +122,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   routes, which hand the browser on to the broker endpoint (D-75); `SpSigningKey`, the session wrapper
   that makes an imported SP signing key the one Keycloak's SAML broker signs with (D-79).
 - `auth/` — the sign-in extensions of the admin UI: `ext-workos-signup-gate` (+ form action),
-  `ext-workos-policy-gate`, `ext-workos-policy-check`, required action `ext-workos-passkey-prompt`;
+  `ext-workos-policy-gate`, `ext-workos-policy-check` (MFA's authenticator setup, removed again
+  once MFA is no longer required, D-133), required action `ext-workos-passkey-prompt`;
   and `ext-workos-sso-domain-gate`, first in the first broker login flow (an organization's
   connection refused outside its domains with WorkOS's error, ahead of keycloak-orgs's own check).
   `core/Flows` builds and repairs the flows that use them (on `PUT …/environment`), and switches off
