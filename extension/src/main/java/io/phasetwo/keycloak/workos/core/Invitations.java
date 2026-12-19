@@ -246,7 +246,7 @@ public final class Invitations {
             Json.obj()
                 .with("message", "Email already invited to organization.")
                 .with("code", "email_already_invited_to_organization"));
-      if (existing != null && o.hasMembership(existing))
+      if (existing != null && dir.isMember(o, existing))
         throw new WorkOSException(
             400,
             Json.obj()
@@ -467,7 +467,12 @@ public final class Invitations {
     if (o != null) {
       List<String> slugs = roleSlugs(i);
       if (slugs.isEmpty()) slugs = List.of(new Roles(ctx).defaultRole());
-      if (!o.hasMembership(u)) new Members(ctx).add(o, u, slugs, i.getMembershipId());
+      Members members = new Members(ctx);
+      if (members.revive(o, u, i.getMembershipId())) {
+        // a membership the IdP's deprovisioning removed (D-129): made anew by this invitation
+        new Roles(ctx).setRoles(o, u, slugs, 422);
+        members.emitCreated(o, u);
+      } else if (!o.hasMembership(u)) members.add(o, u, slugs, i.getMembershipId());
       else if ("inactive".equals(dir.status(o, u)))
         o.getMembershipDetails(u).removeAttribute(Directory.STATUS_ATTR);
       else if ("pending".equals(dir.status(o, u))) {

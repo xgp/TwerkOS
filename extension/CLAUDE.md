@@ -160,7 +160,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   user (`workos.directory_adopted` on the membership, `workos.directory_org` on the user), D-112;
   a new user off the organization's verified domains a pending member (`workos.status = pending`,
   `workos.directory_invited`) with an invitation (`Invitations.forDirectoryMember`) that makes the
-  same membership active, revoked on deactivation, sent again on reactivation, D-128;
+  same membership active, D-128; deprovisioning (`Members.deprovision`) deletes a pending
+  membership and resets an active one to the default role, restored with its roles on
+  reactivation, and a deleted pending membership is provisioned anew (`provisionAgain`), D-129;
   `active` and `DELETE` act on the directory user's state and the
   membership (`Members.setStatus`), never the Keycloak user; D-3, D-93, D-94; an Okta directory's
   deactivation removes the user as `DELETE` does, D-115; an Azure directory's create naming a
@@ -341,7 +343,8 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   reactivation; the email lowercased; D-109; an existing user taken by their organization or its
   verified domain, refused otherwise, the profile left to its owner, a directory made again taking
   its members back; D-112; a user off the verified domains pending with an invitation, through
-  deactivation, reactivation, `DELETE`, acceptance and a domain verified later; D-128; an Okta directory's `externalId` an Okta user ID and an Azure one's a
+  deactivation (the membership deleted), reactivation, `DELETE`, acceptance, the role reset and
+  restored, and a domain verified later; D-128, D-129; an Okta directory's `externalId` an Okta user ID and an Azure one's a
   GUID, missing refused, on create, PUT and PATCH; D-113; an Okta directory's deactivation by
   PATCH or PUT a removal, `keep` included, and Okta's create after it new ids; D-115; an Azure
   create naming a user's `externalId` a PUT to it: reactivated in its groups, or updated; D-116), `DirectoryMembershipsTest`

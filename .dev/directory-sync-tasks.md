@@ -1038,6 +1038,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-19 D-129: deprovisioning as WorkOS documents it (pending membership removed, role reset and restored, no events on a directory delete); full suite 269/0; stack directory-sync 7/7, okta-scim 2/2.
 - 2026-12-19 P9.1: D-128 built; full suite 269/0; stack directory-sync 7/7, okta-scim 2/2; dsync.deleted without `domain`.
 - 2026-12-19 owner's session e956f75: base image 26.8.3.1797620458 (D-124), full suite 268/0; D-125, D-126, D-127; P7.5c rehearsal 51/0; `bin/poc test` pins 142/0/2; packaged image built and started; Entra SCIM Validator still failing in Microsoft's page; P9.1 added.
 

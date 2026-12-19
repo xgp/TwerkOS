@@ -490,7 +490,8 @@ public class DashboardOrganizations {
           List<Map<String, Object>> out = new ArrayList<>();
           for (String uid : userIds) {
             UserModel u = dir().requireUser(uid);
-            if (o.hasMembership(u)) continue;
+            // a removed membership (D-129) is not a member: Members.create makes it anew
+            if (dir().isMember(o, u)) continue;
             out.add(members.create(Map.of("user_id", uid, "organization_id", orgId)));
           }
           return Json.obj().with("object", "list").with("data", out);

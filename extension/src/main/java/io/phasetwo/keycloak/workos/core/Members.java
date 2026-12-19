@@ -24,6 +24,9 @@ import org.keycloak.models.UserModel;
  * an existing user and has no Phase Two membership yet.
  */
 public final class Members {
+  /** The roles a directory's deprovisioning replaced with the default role, for its reactivation (D-129). */
+  static final String ROLES_BEFORE_ATTR = "workos.roles_before_deprovision";
+
   private final Ctx ctx;
   private final Directory dir;
   private final Roles roles;
@@ -48,6 +51,8 @@ public final class Members {
   }
 
   void emitDeleted(OrganizationModel o, UserModel u) {
+    // a removed membership was reported deleted already (D-129)
+    if (dir.removed(o, u)) return;
     emit("organization_membership.deleted", o, u);
   }
 
@@ -101,6 +106,13 @@ public final class Members {
     for (String s : slugs) roles.validateRole(o, s, 422);
     if (new Invitations(ctx).pendingFor(o, u.getEmail()) != null
         || (o.hasMembership(u) && "pending".equals(dir.status(o, u)))) throw pendingStatus();
+    if (dir.removed(o, u)) {
+      revive(o, u, null);
+      roles.mirrorInto(o);
+      roles.setRoles(o, u, slugs, 422);
+      emit("organization_membership.created", o, u);
+      return dir.membershipJson(o, u);
+    }
     if (o.hasMembership(u)) {
       // WorkOS answers with the existing membership; one that was inactive becomes active with the
       // given or default role
@@ -167,11 +179,86 @@ public final class Members {
     OrganizationModel o = (OrganizationModel) m[0];
     UserModel u = (UserModel) m[1];
     if (dir.directoryManaged(o, u)) throw directoryManaged();
+    remove(o, u);
+  }
+
+  /**
+   * A removed membership (D-129) made again: a new membership for WorkOS, with a new ID ({@code id}
+   * or a new one), active, not directory-managed, no roles kept. Emits nothing. False when the
+   * membership is not removed.
+   */
+  boolean revive(OrganizationModel o, UserModel u, String id) {
+    if (!dir.removed(o, u)) return false;
+    OrganizationMemberModel mm = o.getMembershipDetails(u);
+    for (String k :
+        List.of(
+            Directory.STATUS_ATTR,
+            Directory.DIRECTORY_INVITED_ATTR,
+            Directory.DIRECTORY_MANAGED_ATTR,
+            Directory.DIRECTORY_ID_ATTR,
+            Directory.DIRECTORY_ADOPTED_ATTR,
+            ROLES_BEFORE_ATTR)) mm.removeAttribute(k);
+    dir.renewMembershipId(o, u, id);
+    dir.touchMembership(o, u);
+    return true;
+  }
+
+  /** Removes the membership, with {@code organization_membership.deleted}. */
+  private void remove(OrganizationModel o, UserModel u) {
     dir.touchMembership(o, u);
     Map<String, Object> data = eventData(dir.membershipJson(o, u));
     o.revokeMembership(u);
     new Cleanup(ctx).membershipRemoved(o.getId(), u.getId());
     events.emit("organization_membership.deleted", data, o.getId(), null);
+  }
+
+  /**
+   * Directory Sync's deprovisioning (D-3, D-129), as WorkOS's Directory Provisioning documents it: an
+   * active membership becomes inactive, the user's sessions in the organization end and its roles
+   * are reset to the default role (the roles it had are kept for its reactivation); a pending one
+   * is deleted ({@code organization_membership.deleted}) with its invitation revoked. One event.
+   * Returns true when the membership changed.
+   */
+  public boolean deprovision(OrganizationModel o, UserModel u) {
+    if (o == null || u == null || !o.hasMembership(u)) return false;
+    String status = dir.status(o, u);
+    if ("pending".equals(status)) {
+      // deleted for WorkOS, kept underneath for Phase Two's SCIM scope (Directory.REMOVED)
+      new Invitations(ctx).revokeFor(o, u);
+      dir.touchMembership(o, u);
+      Map<String, Object> data = eventData(dir.membershipJson(o, u));
+      OrganizationMemberModel mm = o.getMembershipDetails(u);
+      mm.setSingleAttribute(Directory.STATUS_ATTR, Directory.REMOVED);
+      mm.removeAttribute(Directory.DIRECTORY_INVITED_ATTR);
+      events.emit("organization_membership.deleted", data, o.getId(), null);
+      return true;
+    }
+    if (!"active".equals(status)) return false;
+    OrganizationMemberModel mm = o.getMembershipDetails(u);
+    mm.setSingleAttribute(Directory.STATUS_ATTR, "inactive");
+    List<String> had = roles.rolesOf(o, u);
+    mm.setSingleAttribute(ROLES_BEFORE_ATTR, Json.write(had));
+    List<String> reset = List.of(roles.defaultRole());
+    if (!new java.util.HashSet<>(had).equals(new java.util.HashSet<>(reset)))
+      roles.setRoles(o, u, reset, 422);
+    dir.touchMembership(o, u);
+    new Cleanup(ctx).endSessions(u.getId(), o.getId());
+    emit("organization_membership.updated", o, u);
+    return true;
+  }
+
+  /**
+   * Directory Sync (D-129): a directory's new membership for a user who has none (made anew after
+   * the IdP removed a pending member): the default role, directory-managed, pending when {@code
+   * pending}. Emits nothing; the caller applies the directory's mappings, reports it and invites.
+   */
+  public void grantForDirectory(
+      OrganizationModel o, UserModel u, String directoryId, boolean pending) {
+    if (!revive(o, u, null)) o.grantMembership(u);
+    roles.mirrorInto(o);
+    roles.setRoles(o, u, List.of(roles.defaultRole()), 422);
+    manage(o, u, directoryId);
+    if (pending) markPending(o, u);
   }
 
   /** Deactivate: the member stays in Phase Two with their roles, marked inactive; their sessions in this organization end. */
@@ -194,34 +281,34 @@ public final class Members {
    * the invitation (a new one is sent if none is open).
    */
   public boolean setStatus(OrganizationModel o, UserModel u, boolean active) {
-    if (o == null || u == null || !o.hasMembership(u)) return false;
+    if (!dir.isMember(o, u)) return false;
     String status = dir.status(o, u);
     OrganizationMemberModel mm = o.getMembershipDetails(u);
-    boolean invited = "true".equals(mm.getFirstAttribute(Directory.DIRECTORY_INVITED_ATTR));
     if ("pending".equals(status)) {
-      Invitations invitations = new Invitations(ctx);
-      if (active) {
-        invitations.forDirectoryMember(o, u);
-        return false;
-      }
-      invitations.revokeFor(o, u);
-      mm.setSingleAttribute(Directory.STATUS_ATTR, "inactive");
-      dir.touchMembership(o, u);
-      new Cleanup(ctx).endSessions(u.getId(), o.getId());
-      emit("organization_membership.updated", o, u);
-      return true;
+      // a directory's pending member asked to be active keeps waiting for its invitation (D-128)
+      if (active) new Invitations(ctx).forDirectoryMember(o, u);
+      return false;
     }
     boolean isActive = "active".equals(status);
     if (isActive == active) return false;
-    if (active && invited) {
-      mm.setSingleAttribute(Directory.STATUS_ATTR, "pending");
-      dir.touchMembership(o, u);
-      emit("organization_membership.updated", o, u);
-      new Invitations(ctx).forDirectoryMember(o, u);
-      return true;
-    }
-    if (active) mm.removeAttribute(Directory.STATUS_ATTR);
-    else mm.setSingleAttribute(Directory.STATUS_ATTR, "inactive");
+    if (active) {
+      mm.removeAttribute(Directory.STATUS_ATTR);
+      // the roles a directory's deprovisioning reset (D-129), then the directory's mappings
+      String before = mm.getFirstAttribute(ROLES_BEFORE_ATTR);
+      if (before != null) {
+        mm.removeAttribute(ROLES_BEFORE_ATTR);
+        List<String> had;
+        try {
+          @SuppressWarnings("unchecked")
+          List<String> read = Json.MAPPER.readValue(before, List.class);
+          had = read;
+        } catch (Exception e) {
+          had = List.of();
+        }
+        if (!had.isEmpty()) roles.setRoles(o, u, had, 422);
+        new DirectoryRoles(ctx).recompute(o, new DirectoryUsers(ctx).byUser(o.getId(), u.getId()));
+      }
+    } else mm.setSingleAttribute(Directory.STATUS_ATTR, "inactive");
     dir.touchMembership(o, u);
     if (!active) new Cleanup(ctx).endSessions(u.getId(), o.getId());
     emit("organization_membership.updated", o, u);
@@ -309,8 +396,9 @@ public final class Members {
 
   /**
    * The directory that managed the membership was deleted (plan §5.5, D-101): it is no longer
-   * {@code directory_managed}, keeps its status and roles, and is reported with {@code
-   * organization_membership.updated}. False when it was not managed.
+   * {@code directory_managed} and keeps its status and roles. No event: WorkOS emits no {@code
+   * organization_membership} events when a directory is deleted (D-129). False when it was not
+   * managed.
    */
   public boolean unmanage(OrganizationModel o, UserModel u) {
     if (!dir.directoryManaged(o, u)) return false;
@@ -318,7 +406,6 @@ public final class Members {
     mm.removeAttribute(Directory.DIRECTORY_MANAGED_ATTR);
     mm.removeAttribute(Directory.DIRECTORY_ID_ATTR);
     dir.touchMembership(o, u);
-    emit("organization_membership.updated", o, u);
     return true;
   }
 
@@ -442,6 +529,8 @@ public final class Members {
                 " and exists (select 1 from UserEntity s where s.id = m.userId and (lower(s.email) like :q or lower(s.firstName) like :q or lower(s.lastName) like :q))";
             p.put("q", q);
           }
+          // a removed membership is gone for WorkOS (D-129)
+          where += " and not " + statusIs.formatted(Directory.REMOVED);
           List<String> any = new ArrayList<>();
           if (wantActive) any.add("not " + inactive + " and not " + pending);
           if (wantInactive) any.add(inactive);

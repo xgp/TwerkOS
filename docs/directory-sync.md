@@ -85,9 +85,15 @@ Anyone else becomes a **pending** member and is sent an invitation email, as Wor
 membership is `pending` (`organization_membership.created`, then `invitation.created`) and becomes
 active when the user accepts the invitation. The directory user is active from the start either way.
 While the membership is pending the user is not a member for sign-in, and the membership API cannot
-reactivate it. When the IdP deactivates or deletes a pending user, the invitation is revoked and the
-membership becomes inactive; when it reactivates them, the membership is pending again with a new
-invitation. If the organization verifies the user's domain later, the IdP's next write for that user
+reactivate it. When the IdP deactivates or deletes a pending user, the membership is deleted and the
+invitation revoked; when it reactivates or creates them again, they get a new pending membership and
+invitation.
+
+When the IdP deactivates or deletes an active member, the membership becomes inactive, the user's
+sessions in the organization end and the membership's role goes back to the default role. When the
+IdP reactivates them, the membership is active again with the role it had, then the directory's
+group mappings apply. Deleting a directory leaves its members as they are, no longer
+directory-managed, and emits no `organization_membership` events. If the organization verifies the user's domain later, the IdP's next write for that user
 makes the membership active. Members provisioned before TwerkOS added this stay active.
 
 A SCIM create for an address that already has a user links to that user when they are already a
@@ -164,9 +170,13 @@ enter the token yourself. Migration → Directories tracks each directory. The s
 - Directory users are always environment users (above), even for applications that use Directory
   Sync without AuthKit.
 - The IT admin's setup screens are idp-wizard's, not WorkOS's Admin Portal.
-- Pending members follow WorkOS's documentation. What WorkOS does when a pending member is
-  deactivated or their domain is verified later, and its invitation's role and expiry, were not
-  observed (Directory Provisioning is a WorkOS-enabled feature); TwerkOS's choices are above.
+- Pending members and deprovisioning follow WorkOS's Directory Provisioning documentation, not
+  observed behaviour (WorkOS support enables that feature). Where the documentation is silent (a
+  domain verified later, the invitation's role and expiry, event order), TwerkOS's choices are
+  above.
+- WorkOS copies directory-provided names to a user's profile only when the organization has domain
+  capture on for the user's email domain. TwerkOS lets the organization whose directory created the
+  user write the profile.
 - Group-to-role mapping and its recomputation follow WorkOS's documented rules and what its dashboard
   does to directory users; where neither says (when a directory starts deciding a membership's
   roles, what a priority change does), the choices are TwerkOS's.

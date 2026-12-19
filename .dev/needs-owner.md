@@ -466,7 +466,14 @@ delete or fill roles such as `admin`.
 - **Directory users outside the organization's verified domains** (P6.2b, D-112, 2026-12-18):
   **decided (2026-12-19)**: (1) match WorkOS: a new directory user off the verified domains becomes a
   pending member with an invitation (task P9.1 in `directory-sync-tasks.md`, built as D-128); (2) an
-  existing outsider stays refused with the 409.
+  existing outsider stays refused with the 409. Deprovisioning matched to WorkOS's documentation
+  (D-129, 19 Dec 2026).
+- **Who writes a directory user's name to the user's profile** (D-129, 2026-12-19): open. WorkOS's
+  Directory Provisioning page says directory-provided names reach the user's profile only when the
+  organization has domain capture on for the user's email domain (a verified domain alone is not
+  enough), and never otherwise, even for users the directory created. TwerkOS (D-112) lets the
+  organization whose directory created the user write the profile, and no other. Match WorkOS
+  (needs Phase Two's domain capture equivalent), or keep D-112. [Default: keep D-112.]
   WorkOS's Directory Provisioning (AuthKit's documentation, read in P6.2b) adds a directory user
   whose email is not on one of the organization's verified domains as a **pending** member and
   emails them an invitation; they become a member only by accepting it. TwerkOS makes every new

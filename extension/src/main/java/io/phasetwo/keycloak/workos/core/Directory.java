@@ -82,6 +82,15 @@ public final class Directory {
   public static final String DIRECTORY_INVITED_ATTR = "workos.directory_invited";
 
   /**
+   * Directory Sync (D-129): the {@link #STATUS_ATTR} of a pending membership the IdP deprovisioned,
+   * which WorkOS deletes. For WorkOS it is gone (the API, lists, events and sign-in do not see it,
+   * {@link #isMember} is false); the Phase Two membership stays only so that Phase Two's SCIM
+   * server, which serves the organization's members, still serves the directory user to the IdP.
+   * Provisioned again, it is a new membership with a new ID.
+   */
+  public static final String REMOVED = "removed";
+
+  /**
    * Directory Sync (D-112): user attribute, the organization whose directory created the Keycloak
    * user. Its directories own the user's profile, also after the directory is made again.
    */
@@ -435,7 +444,25 @@ public final class Directory {
   public String status(OrganizationModel o, UserModel u) {
     OrganizationMemberModel m = o.getMembershipDetails(u);
     String s = m == null ? null : m.getFirstAttribute(STATUS_ATTR);
-    return "inactive".equals(s) || "pending".equals(s) ? s : "active";
+    return "inactive".equals(s) || "pending".equals(s) || REMOVED.equals(s) ? s : "active";
+  }
+
+  /** A membership deleted for WorkOS but kept for Phase Two's SCIM scope (D-129). */
+  public boolean removed(OrganizationModel o, UserModel u) {
+    return o != null && u != null && o.hasMembership(u) && REMOVED.equals(status(o, u));
+  }
+
+  /**
+   * A removed membership made again (D-129): its old public ID forgotten, a new one given ({@code
+   * id}, or a new one when null).
+   */
+  public void renewMembershipId(OrganizationModel o, UserModel u, String id) {
+    OrganizationMemberModel m = o.getMembershipDetails(u);
+    if (m == null) return;
+    forgetId("membership", o.getId() + ":" + u.getId());
+    m.removeAttribute(MEMBERSHIP_ID_ATTR);
+    if (id != null) assignMembershipId(o, u, id);
+    else membershipId(o, u);
   }
 
   /** Organizations the user is an active member of. An inactive member is not a member here. */
@@ -465,8 +492,9 @@ public final class Directory {
     return m == null ? Map.of() : m;
   }
 
+  /** A member for WorkOS: a Phase Two membership, unless removed (D-129). */
   public boolean isMember(OrganizationModel o, UserModel u) {
-    return o != null && u != null && o.hasMembership(u);
+    return o != null && u != null && o.hasMembership(u) && !REMOVED.equals(status(o, u));
   }
 
   public boolean isActiveMember(OrganizationModel o, UserModel u) {
@@ -571,7 +599,7 @@ public final class Directory {
       String[] p = internal.split(":", 2);
       OrganizationModel o = orgs().getOrganizationById(ctx.realm, p[0]);
       UserModel u = o == null ? null : ctx.session.users().getUserById(ctx.realm, p[1]);
-      if (o != null && u != null && o.hasMembership(u)) return new Object[] {o, u};
+      if (isMember(o, u)) return new Object[] {o, u};
     }
     throw WorkOSException.notFound("UserOrganizationMembership", id);
   }

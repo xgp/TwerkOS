@@ -2983,10 +2983,9 @@ invitation email. Until now every directory user became an active member.
   member is the one case of a pending Phase Two membership; `Directory.status` reads it, the
   membership lists find it by the attribute, and like an inactive member it is not a member for
   sign-in, tokens or the organization's user list.
-- Deactivation (`active: false`, or Okta's removal) and `DELETE` of a pending member revoke the
-  invitation and make the membership inactive. Reactivation makes it pending again with a new
-  invitation, never active: the flag stays until the invitation is accepted. A create for the same
-  user after a `DELETE` is a reactivation.
+- Deactivation (`active: false`, or Okta's removal) and `DELETE` of a pending member: superseded by
+  D-129 (the membership is deleted). Reactivation, or a create after a `DELETE`, makes a new pending
+  membership with a new invitation.
 - The membership API answers 400 `cannot_reactivate_pending_organization_membership` to
   `deactivate`, `reactivate` and `createOrganizationMembership` for a pending member, as for any
   pending membership.
@@ -3001,7 +3000,7 @@ invitation email. Until now every directory user became an active member.
 - The migration's import (D-117) is unchanged: a WorkOS membership imported as `pending` is carried by
   the organization's invitation, as before, and directory users are imported as they are.
 - An invitation revoked through the API or the admin UI leaves its membership pending with no open
-  invitation; the IdP deactivating and reactivating the user sends a new one. The admin UI's
+  invitation; the IdP deactivating and reactivating the user makes a new one. The admin UI's
   removal of a pending directory member is refused (422 `organization_membership_directory_managed`),
   as for any directory-managed membership, and does not revoke the invitation that shares its ID.
 - A directory deleted with a pending member leaves the member pending, no longer directory-managed,
@@ -3009,3 +3008,42 @@ invitation email. Until now every directory user became an active member.
 
 Not probed on WorkOS (Directory Provisioning is off in the Demo environment, D-99 (2)): the event
 order, the invitation's role and expiry, and what deactivating a pending member does there.
+
+## D-129 Deprovisioning as WorkOS documents it: a pending member deleted, an active one reset to the default role; no events when a directory goes
+
+WorkOS's Directory Provisioning page (workos.com/docs/authkit/directory-provisioning, read 19 Dec
+2026, since expanded with a table of provisioning actions) documents what D-128 had to choose and
+three things TwerkOS did otherwise. The owner asked to match the first three (19 Dec 2026); the
+fourth, names copied to the user's profile only under the organization's domain capture, differs
+from D-112 and is left to the owner.
+
+- **A pending member deprovisioned** (deactivated, an Okta removal, `DELETE`): WorkOS deletes the
+  membership (`organization_membership.deleted`). TwerkOS did make it inactive. Now
+  `Members.deprovision` revokes its invitation and reports the membership deleted. The Phase Two
+  membership stays underneath with `workos.status = removed` (`Directory.REMOVED`): Phase Two's SCIM
+  server serves only the organization's members, so deleting it would answer the IdP's next request
+  for the user (its `DELETE`, its reactivation) with 404, where WorkOS's SCIM answers. A removed
+  membership is gone for WorkOS: the API (404 on its ID), the membership and user lists, the admin
+  UI, sign-in (`Directory.isMember` is false), role recomputation and the user's deletion events. It
+  is made again with a new ID by the IdP's reactivation, the membership API, the admin UI or an
+  accepted invitation (`Members.revive`). The IdP reactivating
+  the user, or creating it again after a `DELETE`, makes a new pending membership with a new
+  invitation (`ScimUsers.provisionAgain`): WorkOS's table says only "Organization membership
+  reactivated", which a deleted membership cannot be; TwerkOS provisions it as new, as WorkOS's
+  first sync does for a directory user with no membership. A directory set up again takes back a
+  user its organization's directory made (`workos.directory_org`) though no longer a member, pending
+  off the verified domains (an exception to D-112 (2), which still refuses other users).
+- **An active member deprovisioned**: WorkOS deactivates the membership, revokes the sessions and
+  resets the role to the default role; a re-provisioned user's membership is "reactivated with its
+  previous role". TwerkOS kept the roles. Now the reset happens, with the roles it had kept on the
+  membership (`workos.roles_before_deprovision`) and restored on reactivation, then the directory's
+  mappings applied. While inactive, a mapping change does not touch it (`DirectoryRoles.recompute`
+  skips inactive memberships). One `organization_membership.updated` either way. The membership
+  API's own `deactivate` still keeps the roles.
+- **A directory deleted**: WorkOS leaves memberships as they are and emits no
+  `organization_membership` events. TwerkOS emitted `organization_membership.updated` for each
+  member no longer directory-managed. Now `Members.unmanage` emits nothing; `directory_managed`
+  still turns false (D-101), which WorkOS's page does not mention.
+
+Checks: `ScimProvisioningTest` (D-128's test moved to these rules; D-112's directory made again),
+`DirectoryApiTest` (no membership events on delete), the stack's DS7 (three pending members left).

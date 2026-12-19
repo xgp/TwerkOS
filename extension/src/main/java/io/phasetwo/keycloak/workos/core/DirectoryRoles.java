@@ -109,6 +109,8 @@ public final class DirectoryRoles {
     if (!o.getId().equals(e.getOrgId()) || !inUse(o.getId())) return false;
     UserModel u = ctx.session.users().getUserById(ctx.realm, e.getUserId());
     if (u == null || !o.hasMembership(u) || !dir.directoryManaged(o, u)) return false;
+    // a deprovisioned member keeps the default role until reactivated (D-129)
+    if ("inactive".equals(dir.status(o, u)) || dir.removed(o, u)) return false;
     List<String> wanted = rolesFor(o, e);
     if (new HashSet<>(roles.rolesOf(o, u)).equals(new HashSet<>(wanted))) return false;
     roles.setRoles(o, u, wanted, 422);
@@ -234,7 +236,7 @@ public final class DirectoryRoles {
     for (WosDirectoryUserEntity e : users) {
       if (DirectoryUsers.REMOVED.equals(e.getState())) continue;
       UserModel u = ctx.session.users().getUserById(ctx.realm, e.getUserId());
-      if (u == null || !o.hasMembership(u) || !dir.directoryManaged(o, u)) continue;
+      if (u == null || !dir.isMember(o, u) || !dir.directoryManaged(o, u)) continue;
       if (new HashSet<>(roles.rolesOf(o, u)).equals(new HashSet<>(wanted))) continue;
       roles.setRoles(o, u, wanted, 422);
       dir.touchMembership(o, u);
@@ -319,7 +321,7 @@ public final class DirectoryRoles {
     int n = 0;
     for (WosDirectoryUserEntity e : directoryUsers(o.getId())) {
       UserModel u = ctx.session.users().getUserById(ctx.realm, e.getUserId());
-      if (u == null || !o.hasMembership(u) || !dir.directoryManaged(o, u)) continue;
+      if (u == null || !dir.isMember(o, u) || !dir.directoryManaged(o, u)) continue;
       List<String> mapped =
           groups.groupsOf(e).stream()
               .map(g -> roleOf.get(g.getId()))

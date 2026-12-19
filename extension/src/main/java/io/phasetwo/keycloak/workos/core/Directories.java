@@ -391,8 +391,8 @@ public final class Directories {
   /**
    * {@code DELETE /directories/{id}} (plan §5.5): {@code dsync.deleted}, then the SCIM component,
    * the directory users, groups and their memberships go. The organization memberships stay, with
-   * their status and roles, no longer {@code directory_managed} (each with {@code
-   * organization_membership.updated}); the Keycloak users stay; no {@code dsync.user.deleted} or
+   * their status and roles, no longer {@code directory_managed}, with no event, as WorkOS documents
+   * (D-129); the Keycloak users stay; no {@code dsync.user.deleted} or
    * {@code dsync.group.*} events (D-101).
    */
   public void delete(String id) {

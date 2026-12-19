@@ -226,7 +226,11 @@ final class ScimUsers {
   private static boolean adoptable(OrganizationScimContext ctx, UserModel u) {
     if (u.getServiceAccountClientLink() != null) return false;
     OrganizationModel o = org(ctx);
-    return o.hasMembership(u) || onVerifiedDomain(o, u.getEmail());
+    // a user this organization's directory made, whose pending membership the IdP's removal
+    // deleted (D-129), is the organization's to provision again
+    return new Directory(ctx(ctx)).isMember(o, u)
+        || onVerifiedDomain(o, u.getEmail())
+        || o.getId().equals(u.getFirstAttribute(Directory.DIRECTORY_ORG_ATTR));
   }
 
   /** Whether the email's domain is one of the organization's verified domains (D-112, D-128). */
@@ -249,19 +253,25 @@ final class ScimUsers {
   private Response adopt(OrganizationScimContext ctx, UserModel user, Map<String, Object> raw) {
     OrganizationModel o = org(ctx);
     String userId = user.getId();
-    boolean wasMember = o.hasMembership(user);
-    if (!wasMember) o.grantMembership(user);
+    Members members = new Members(ctx(ctx));
+    boolean wasMember = new Directory(ctx(ctx)).isMember(o, user);
+    boolean pending = !wasMember && !onVerifiedDomain(o, user.getEmail());
+    // a new membership, or a removed one made again (D-129)
+    if (!wasMember) members.grantForDirectory(o, user, directoryId(ctx), false);
     RoleModel scimManaged = ctx.getRealm().getRole(ScimRoles.SCIM_MANAGED_ROLE);
     if (scimManaged != null && !user.hasRole(scimManaged)) user.grantRole(scimManaged);
-    Members members = new Members(ctx(ctx));
     members.setAdopted(
         o, user, !o.getId().equals(user.getFirstAttribute(Directory.DIRECTORY_ORG_ATTR)));
     Dsync.Before shown = before(ctx, userId);
     users(ctx).write(ctx.getOrganizationId(), userId, raw);
     boolean managed = members.manage(o, user, directoryId(ctx));
+    // off the verified domains: pending with an invitation, as a new user (D-128)
+    if (pending) members.markPending(o, user);
     managed |= mapRoles(ctx, userId);
-    if (!wasMember) members.emitCreated(o, user);
-    else {
+    if (!wasMember) {
+      members.emitCreated(o, user);
+      if (pending) new Invitations(ctx(ctx)).forDirectoryMember(o, user);
+    } else {
       boolean changed =
           !Boolean.FALSE.equals(ScimPatch.active(raw)) && members.setStatus(o, user, true);
       if (managed && !changed) members.emitUpdated(o, user);
@@ -303,12 +313,19 @@ final class ScimUsers {
     users(ctx).recreate(row);
     users(ctx).write(ctx.getOrganizationId(), userId, raw);
     Members members = new Members(ctx(ctx));
-    boolean managed = members.manage(org(ctx), user, directoryId(ctx));
-    // the deleted directory user left its groups: the default role, when the directory maps groups
-    managed |= mapRoles(ctx, userId);
-    boolean changed = members.setStatus(org(ctx), user, true);
-    changed |= lifecycle(ctx, userId, raw);
-    if (managed && !changed) members.emitUpdated(org(ctx), user);
+    if (!new Directory(ctx(ctx)).isMember(org(ctx), user)) {
+      // removed while pending, which deleted the membership (D-129): provisioned as anew
+      provisionAgain(ctx, user);
+      lifecycle(ctx, userId, raw);
+    } else {
+      boolean managed = members.manage(org(ctx), user, directoryId(ctx));
+      // the deleted directory user left its groups: the default role, when the directory maps
+      // groups
+      managed |= mapRoles(ctx, userId);
+      boolean changed = members.setStatus(org(ctx), user, true);
+      changed |= lifecycle(ctx, userId, raw);
+      if (managed && !changed) members.emitUpdated(org(ctx), user);
+    }
     // the API did not show the removed directory user: the new one is created
     report(ctx, userId, null);
     // the location is rebuilt by ScimIds
@@ -471,7 +488,7 @@ final class ScimUsers {
     Dsync.Before before = new Dsync(ctx(ctx)).before(e);
     users.remove(e);
     UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), userId);
-    new Members(ctx(ctx)).setStatus(org(ctx), user, false);
+    new Members(ctx(ctx)).deprovision(org(ctx), user);
     report(ctx, userId, before);
     return Response.noContent().build();
   }
@@ -492,13 +509,32 @@ final class ScimUsers {
     WosDirectoryUserEntity e = users.byUser(ctx.getOrganizationId(), userId);
     if (e == null || ScimIds.removed(e)) return false;
     UserModel user = ctx.getSession().users().getUserById(ctx.getRealm(), userId);
+    Members members = new Members(ctx(ctx));
     if (!active && Directories.OKTA.equals(type(ctx))) {
       users.remove(e);
-      return new Members(ctx(ctx)).setStatus(org(ctx), user, false);
+      return members.deprovision(org(ctx), user);
     }
     boolean changed = active ? users.reactivate(e) != null : users.deactivate(e);
     if (!changed) return false;
-    return new Members(ctx(ctx)).setStatus(org(ctx), user, active);
+    if (!active) return members.deprovision(org(ctx), user);
+    if (!new Directory(ctx(ctx)).isMember(org(ctx), user)) return provisionAgain(ctx, user);
+    return members.setStatus(org(ctx), user, true);
+  }
+
+  /**
+   * A user the directory has again whose membership is gone (D-129: the IdP removed them while
+   * pending, which deletes the membership): a new directory-managed membership, pending with a new
+   * invitation off the organization's verified domains, as for a new user (D-128). Returns true.
+   */
+  private boolean provisionAgain(OrganizationScimContext ctx, UserModel user) {
+    OrganizationModel o = org(ctx);
+    boolean pending = !onVerifiedDomain(o, user.getEmail());
+    Members members = new Members(ctx(ctx));
+    members.grantForDirectory(o, user, directoryId(ctx), pending);
+    mapRoles(ctx, user.getId());
+    members.emitCreated(o, user);
+    if (pending) new Invitations(ctx(ctx)).forDirectoryMember(o, user);
+    return true;
   }
 
   /** The directory's type ({@code okta scim v2.0}, …), or null. */

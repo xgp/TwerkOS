@@ -167,7 +167,7 @@ public class WorkOSEventListener implements EventListenerProvider {
           String userId = seg(path, "users");
           UserModel u =
               o == null || userId == null ? null : session.users().getUserById(ctx.realm, userId);
-          if (u != null && !Directory.isInternal(u) && o.hasMembership(u)) {
+          if (u != null && !Directory.isInternal(u) && dir.isMember(o, u)) {
             dir.touchMembership(o, u);
             events.emit(
                 "organization_membership.updated",

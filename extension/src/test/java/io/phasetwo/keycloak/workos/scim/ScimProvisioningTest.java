@@ -1019,14 +1019,15 @@ class ScimProvisioningTest extends AbstractDashboardTest {
     Response notB = scim(b, "Users").body(user(elsewhere, "ext-else-b")).post();
     assertThat(notB.asString(), notB.statusCode(), is(409));
 
-    // A's directory deactivates it, is deleted and made again: the new directory takes the member
-    // back, active, and owns the profile its organization's directory made
+    // A's directory deactivates it, is deleted and made again: the new directory takes the user
+    // back and owns the profile its organization's directory made
     scim(a, "Users/" + elsewhereScim)
         .body(patch(op("replace", "active", false)))
         .patch()
         .then()
         .statusCode(200);
-    assertThat(membershipStatus(a, elsewhere), is("inactive"));
+    // it was pending (made off A's domains), so the deactivation deleted its membership (D-129)
+    assertThat(memberships(env, userIdByEmail(env, elsewhere)), is(0));
     assertThat(workos(env, "directories/" + a.id()).delete().statusCode(), is(202));
     Dir again = directory(env, orgA, "generic scim v2.0");
     String back =
@@ -1034,7 +1035,7 @@ class ScimProvisioningTest extends AbstractDashboardTest {
             .get("id")
             .toString();
     assertThat(back, not(is(elsewhereScim)));
-    // made off A's verified domains, it waits for its invitation again (D-128)
+    // A's directory made it: taken back, pending with an invitation off A's domains (D-128, D-129)
     assertThat(membershipStatus(again, elsewhere), is("pending"));
     scim(again, "Users/" + back)
         .body(patch(op("replace", "name.givenName", "Again")))
@@ -1093,14 +1094,14 @@ class ScimProvisioningTest extends AbstractDashboardTest {
     assertThat(reactivate.asString(), reactivate.statusCode(), is(400));
     assertThat(reactivate.path("code"), is("cannot_reactivate_pending_organization_membership"));
 
-    // deactivated: the invitation revoked, the membership inactive; reactivated: pending, invited
-    // again
+    // deactivated: the membership deleted, its invitation revoked (D-129); reactivated: a new
+    // pending membership with a new invitation
     scim(d, "Users/" + scimId)
         .body(patch(op("replace", "active", false)))
         .patch()
         .then()
         .statusCode(200);
-    assertThat(membershipStatus(d, off), is("inactive"));
+    assertThat(memberships(env, userId), is(0));
     assertThat(openInvitations(d, off), is(List.of()));
     assertThat(invitationStates(d, off), is(List.of("revoked")));
     scim(d, "Users/" + scimId)
@@ -1109,14 +1110,17 @@ class ScimProvisioningTest extends AbstractDashboardTest {
         .then()
         .statusCode(200);
     assertThat(membershipStatus(d, off), is("pending"));
+    assertThat(membership(d, userId).path("directory_managed"), is(true));
+    assertThat(membership(d, userId).path("id"), not(is(membershipId)));
     assertThat(openInvitations(d, off).size(), is(1));
 
-    // DELETE, then a create for the same user: inactive, then pending with a new invitation
+    // DELETE, then a create for the same user: no membership, then pending with a new invitation
     scim(d, "Users/" + scimId).delete().then().statusCode(204);
-    assertThat(membershipStatus(d, off), is("inactive"));
+    assertThat(memberships(env, userId), is(0));
     assertThat(openInvitations(d, off), is(List.of()));
     read(scim(d, "Users").body(user(off, "ext-off")).post(), 201);
     assertThat(membershipStatus(d, off), is("pending"));
+    String pendingId = membership(d, userId).path("id");
     List<Map<String, Object>> again = openInvitations(d, off);
     assertThat(again.size(), is(1));
 
@@ -1125,20 +1129,34 @@ class ScimProvisioningTest extends AbstractDashboardTest {
         workos(env, "user_management/invitations/" + again.get(0).get("id") + "/accept").post();
     assertThat(accepted.asString(), accepted.statusCode(), is(200));
     assertThat(membershipStatus(d, off), is("active"));
-    assertThat(membership(d, userId).path("id"), is(membershipId));
-    // and a later deactivation and reactivation keep it active: the invitation is no longer due
+    assertThat(membership(d, userId).path("id"), is(pendingId));
+    // a deactivation now keeps the membership, inactive with the default role, and a reactivation
+    // makes it active with the role it had (D-129)
+    dashboard(admin, env.realm(), "roles")
+        .body(Map.of("name", "admin", "slug", "admin"))
+        .post()
+        .then()
+        .statusCode(201);
+    workos(env, "user_management/organization_memberships/" + pendingId)
+        .body(Map.of("role_slug", "admin"))
+        .put()
+        .then()
+        .statusCode(200);
     String current = byUserName(d, off).path("Resources[0].id");
     scim(d, "Users/" + current)
         .body(patch(op("replace", "active", false)))
         .patch()
         .then()
         .statusCode(200);
+    assertThat(membershipStatus(d, off), is("inactive"));
+    assertThat(membership(d, userId).path("role.slug"), is("member"));
     scim(d, "Users/" + current)
         .body(patch(op("replace", "active", true)))
         .patch()
         .then()
         .statusCode(200);
     assertThat(membershipStatus(d, off), is("active"));
+    assertThat(membership(d, userId).path("role.slug"), is("admin"));
 
     // a domain verified later: the pending member becomes active on the next write
     String late = "late-" + t + "@later-" + t + ".com";

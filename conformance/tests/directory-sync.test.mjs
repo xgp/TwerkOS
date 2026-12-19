@@ -379,12 +379,13 @@ test('DS7 deleteDirectory: dsync.deleted, the directory and its users gone from 
   const e = await w.webhooks.constructEvent({ payload: JSON.parse(hook.body), sigHeader: hook.headers['workos-signature'], secret: ctx.endpoint.secret });
   assert.equal(e.data.id, d.id);
   assert.equal(e.data.state, 'deleting');
-  // the organization keeps its members, no longer directory-managed (the one the IdP deactivated in DS5 stays inactive);
-  // on TwerkOS the others are pending: their example.test addresses are off the organization's verified domains (D-128)
+  // the organization keeps its members, no longer directory-managed. On TwerkOS they are pending, their example.test
+  // addresses off the organization's verified domains (D-128), and the one the IdP deactivated in DS5 is gone: a
+  // pending member's deprovisioning deletes the membership, as WorkOS documents (D-129)
   const members = (await raw('GET', `/user_management/organization_memberships?organization_id=${org.id}&statuses=active&statuses=inactive&statuses=pending&limit=100`)).body.data;
-  assert.equal(members.length, 4);
-  assert.deepEqual(members.map((m) => m.directory_managed), [false, false, false, false]);
-  assert.deepEqual(members.map((m) => m.status).sort(), emu ? ['active', 'active', 'active', 'active'] : ['inactive', 'pending', 'pending', 'pending']);
+  assert.equal(members.length, emu ? 4 : 3);
+  assert.ok(members.every((m) => m.directory_managed === false));
+  assert.deepEqual(members.map((m) => m.status).sort(), emu ? ['active', 'active', 'active', 'active'] : ['pending', 'pending', 'pending']);
   await fails(() => ds.listDirectoryUsers({ directoryId: d.id }), 404, 'entity_not_found');
   await fails(() => ds.getUser({ id: by[ctx.emails[0]].id }), 404, 'entity_not_found');
   if (!emu) assert.equal((await scim(env, wire, d, 'GET', 'Users?count=1')).status, 404);

@@ -236,9 +236,12 @@ class DirectoryApiTest extends AbstractDashboardTest {
     assertThat(data.get("name"), is("Doomed"));
     assertThat(data.get("type"), is("okta scim v2.0"));
     assertThat(data.get("state"), is("deleting"));
+    // no organization_membership event for the members it no longer manages, as WorkOS documents
+    // (D-129)
     List<Map<String, Object>> updates = events(env, "organization_membership.updated");
     assertThat(
-        updates.stream().map(e -> dataOf(e).get("directory_managed")).toList(), hasItem(false));
+        updates.stream().map(e -> dataOf(e).get("directory_managed")).toList(),
+        not(hasItem(false)));
 
     // the organization can have a directory again, with a new id and key
     Map<String, Object> again = directory(admin, env, orgId, "Again", null);
