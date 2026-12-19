@@ -21,7 +21,7 @@
   </div>
   <ol class="steps wrap" aria-label="A migration in four steps">
     <li><b>Connect</b>Paste a WorkOS API key. It's only used to read.</li>
-    <li><b>Import</b>Organizations, users, roles, SSO and webhooks, with IDs kept.</li>
+    <li><b>Import</b>Organizations, users, roles, SSO, directories and webhooks, with IDs kept.</li>
     <li><b>Sync</b>Changes on WorkOS keep arriving until you're ready.</li>
     <li><b>Cut over</b>Follow a checklist, move DNS. Rollback is moving it back.</li>
   </ol>
@@ -82,6 +82,26 @@
 </section>
 
 <section class="feature flip">
+  <div class="wrap feature-grid">
+    <div class="copy">
+      <p class="eyebrow">Directory Sync</p>
+      <h2>Your customers' directories, provisioned.</h2>
+      <p>Okta, Entra ID or any SCIM 2.0 identity provider pushes users and groups to a SCIM URL in WorkOS's format, and your app reads them through the same Directory Sync API and <code>dsync</code> events. Set a directory up in the admin UI, or send the customer's IT admin a setup link to Phase Two's wizard. A directory you have on WorkOS moves over with its IDs: the IdP changes its base URL, keeps its token and carries on.</p>
+      <ul class="ticks">
+        <li>Users on a verified domain join the organization; others are invited first</li>
+        <li>Groups grant roles; deactivation ends sessions and resets the role</li>
+        <li>Migrated directories keep their IDs, with group roles inferred for you to confirm</li>
+      </ul>
+      <a class="more" href="docs/directory-sync.html">Directory Sync →</a>
+    </div>
+    <figure class="shot">
+      <div class="chrome"><i></i><i></i><i></i><span>Directory Sync · Okta setup</span></div>
+      <video data-src="assets/clips/dsync.mp4" poster="assets/clips/dsync.jpg" muted loop playsinline preload="none" aria-label="A directory set up in the admin UI, then the IT admin's setup wizard generating Okta's SCIM URL and token"></video>
+    </figure>
+  </div>
+</section>
+
+<section class="feature">
   <div class="wrap feature-grid">
     <div class="copy">
       <p class="eyebrow">Cutover</p>
