@@ -104,7 +104,8 @@ from WorkOS. `okta-standin.mjs` sends Okta's own SCIM requests (as captured in
 `.dev/captures/dsync/okta-to-workos.json`) in place of Okta, and the rehearsal's WorkOS stand-in
 (`stack/scripts/migration-rehearsal/workos-standin.mjs`) stands in for WorkOS; the video says so.
 The script is `dsync-narration.json`, in the migration video's ElevenLabs voice; the cards are
-`dsync-cards.mjs`.
+`dsync-cards.mjs`. It is posted on YouTube ([the Directory Sync video](https://youtu.be/KTgUUGqxK2Y)),
+and its thumbnail is `docs/images/directory-sync-video.png`.
 
 The stack must use the stand-in as the migration's WorkOS API, as for the migration video, and serve
 `env-ds.localhost` (in `stack/Caddyfile`). Then:

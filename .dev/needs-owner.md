@@ -399,7 +399,7 @@ delete or fill roles such as `admin`.
   (`local/twerkos-scim-validator.*`, the owner pasting the token): the page loaded the default
   attributes, then failed again with `reading 'split'`; its console shows its own backend's 500, and
   no request reached TwerkOS (the directory stayed `validating`). A fault of Microsoft's validator;
-  retry when it is fixed. The Okta app and the Entra app now point at TwerkOS
+  retry when it is fixed (the owner chose to leave it open, 2026-12-19). The Okta app and the Entra app now point at TwerkOS
   directories on env-a; the Entra app's mapping is back to `objectId`.
   - Okta's "SCIM 2.0 Test App (OAuth Bearer Token)";
   - an Entra ID non-gallery app, once with Entra's default attribute mapping (`externalId` ←
@@ -471,15 +471,16 @@ delete or fill roles such as `admin`.
 - **idp-wizard's SCIM wizards stop at step 1 for an organization admin** (D-130, 2026-12-19): open,
   for Phase Two upstream. idp-wizard 0.68's first SCIM step reads `GET /realms/{realm}/orgs/config`,
   which keycloak-orgs 0.210 answers only to a realm manager, so an IT admin signed in by a portal
-  link cannot continue. TwerkOS answers that read itself on environment hostnames (D-130). Report it
-  to keycloak-orgs or idp-wizard (an organization admin allowed to read `scimEnabled`, or the check
-  skipped in organization mode); remove TwerkOS's route once a release fixes it.
-- **Who writes a directory user's name to the user's profile** (D-129, 2026-12-19): open. WorkOS's
+  link cannot continue. TwerkOS answers that read itself on environment hostnames (D-130). The
+  owner files the issue (draft in `local/upstream-idp-wizard-scim-config.md`, untracked) on
+  keycloak-orgs or idp-wizard; remove TwerkOS's route once a release fixes it.
+- **Who writes a directory user's name to the user's profile** (D-129, 2026-12-19): **decided
+  (2026-12-19): keep D-112**; the organization whose directory created the user writes its name. WorkOS's
   Directory Provisioning page says directory-provided names reach the user's profile only when the
   organization has domain capture on for the user's email domain (a verified domain alone is not
   enough), and never otherwise, even for users the directory created. TwerkOS (D-112) lets the
-  organization whose directory created the user write the profile, and no other. Match WorkOS
-  (needs Phase Two's domain capture equivalent), or keep D-112. [Default: keep D-112.]
+  organization whose directory created the user write the profile, and no other. Matching WorkOS
+  would need Phase Two's equivalent of domain capture first.
   WorkOS's Directory Provisioning (AuthKit's documentation, read in P6.2b) adds a directory user
   whose email is not on one of the organization's verified domains as a **pending** member and
   emails them an invitation; they become a member only by accepting it. TwerkOS makes every new

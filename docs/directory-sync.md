@@ -6,6 +6,11 @@ through the WorkOS API's `directorySync` methods and `dsync.*` events, unchanged
 listed in [supported-operations.md](supported-operations.md#directory-sync); what is not covered is in
 [not-implemented.md](not-implemented.md).
 
+[![Directory Sync: an organization's members provisioned by its directory, active, pending and inactive](images/directory-sync-video.png)](https://youtu.be/KTgUUGqxK2Y)
+
+*A narrated tour: setup in the admin UI, the IT admin's wizard, Okta's changes arriving, and a
+directory migrated from WorkOS, three and a half minutes. [Watch on YouTube](https://youtu.be/KTgUUGqxK2Y).*
+
 Under the hood the SCIM endpoint is the organization's endpoint in Phase Two's keycloak-orgs
 (keycloak-scim-server 1.10.0.2), with TwerkOS's provider in front of it. TwerkOS keeps WorkOS's
 directory users, groups, IDs, tokens and events; the Keycloak user and the organization membership
