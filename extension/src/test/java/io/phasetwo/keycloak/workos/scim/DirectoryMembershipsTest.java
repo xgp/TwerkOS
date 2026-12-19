@@ -112,6 +112,21 @@ class DirectoryMembershipsTest extends AbstractDashboardTest {
         .delete()
         .then()
         .statusCode(422);
+
+    // off the organization's verified domains: created pending, then its invitation (D-128)
+    String outside = "outside-" + tag() + "@elsewhere.test";
+    scim(d, "Users").body(user(outside)).post().then().statusCode(201);
+    String outsideId = workosUserId(d, outside);
+    assertThat(membership(d, outsideId).get("status"), is("pending"));
+    assertThat(membership(d, outsideId).get("directory_managed"), is(true));
+    List<Map<String, Object>> pending = events(d, "organization_membership.created", outsideId);
+    assertThat(pending, hasSize(1));
+    assertThat(pending.get(0).get("status"), is("pending"));
+    assertThat(
+        events(d, "invitation.created", null).stream()
+            .filter(i -> outside.equals(i.get("email")))
+            .count(),
+        is(1L));
   }
 
   @Test
@@ -156,7 +171,8 @@ class DirectoryMembershipsTest extends AbstractDashboardTest {
   private Dir directory() {
     Env env = environment();
     String admin = getAdminAccessToken();
-    String orgId = createOrg(admin, env, "Memberships " + tag(), null).getString("id");
+    // the organization owns example.com, verified: its users are active members (D-128)
+    String orgId = createOrg(admin, env, "Memberships " + tag(), "example.com").getString("id");
     Map<String, Object> d =
         read(
             dashboard(admin, env.realm(), "organizations/" + orgId + "/directory")
@@ -189,12 +205,12 @@ class DirectoryMembershipsTest extends AbstractDashboardTest {
         .path("data[0].id");
   }
 
-  /** The user's only membership in the directory's organization, active or inactive. */
+  /** The user's only membership in the directory's organization, whatever its status. */
   private Map<String, Object> membership(Dir d, String userId) {
     Response r =
         workos(d.env(), "user_management/organization_memberships")
             .queryParam("user_id", userId)
-            .queryParam("statuses", "active,inactive")
+            .queryParam("statuses", "active,inactive,pending")
             .get();
     assertThat(r.asString(), r.statusCode(), is(200));
     List<Map<String, Object>> data = r.jsonPath().getList("data");

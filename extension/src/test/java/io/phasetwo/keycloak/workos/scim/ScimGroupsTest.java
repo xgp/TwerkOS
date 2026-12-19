@@ -675,7 +675,7 @@ class ScimGroupsTest extends AbstractDashboardTest {
     Env env = environment();
     String admin = getAdminAccessToken();
     String name = "Groups " + tag();
-    String orgId = createOrg(admin, env, name, null).getString("id");
+    String orgId = createOrg(admin, env, name, "example.com").getString("id");
     Map<String, Object> d =
         read(
             dashboard(admin, env.realm(), "organizations/" + orgId + "/directory")

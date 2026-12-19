@@ -168,7 +168,7 @@ class DirectoryApiTest extends AbstractDashboardTest {
   void deletingADirectoryKeepsItsMembers() {
     Env env = environment();
     String admin = getAdminAccessToken();
-    String orgId = createOrg(admin, env, "Dir API delete " + tag(), null).getString("id");
+    String orgId = createOrg(admin, env, "Dir API delete " + tag(), "example.com").getString("id");
     Map<String, Object> d = directory(admin, env, orgId, "Doomed", "okta scim v2.0");
     String id = (String) d.get("id");
     String token =
@@ -290,7 +290,7 @@ class DirectoryApiTest extends AbstractDashboardTest {
   void listsAndGetsTheDirectorysUsersAndGroups() {
     Env env = environment();
     String admin = getAdminAccessToken();
-    String orgId = createOrg(admin, env, "Dir users " + tag(), null).getString("id");
+    String orgId = createOrg(admin, env, "Dir users " + tag(), "example.com").getString("id");
     Map<String, Object> d = directory(admin, env, orgId, "Users dir", null);
     String dir = (String) d.get("id");
     String token =

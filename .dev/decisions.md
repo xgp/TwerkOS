@@ -2959,4 +2959,53 @@ its list and its `domain` filter all answer the directory with a `domain` key af
 the domain's name; no `metadata`. Without a domain the key is absent (plan §6). `Directories.json`
 now adds it the same way, the organization's first domain by creation (WorkOS's choice among
 several was not probed); `dsync.activated` keeps listing every domain in `domains` and never
-carries `domain`. `DirectoryApiTest.listsAndGetsTheEnvironmentsDirectories` checks it.
+carries `domain`; neither does `dsync.deleted`, whose fields in WorkOS's OpenAPI specification have
+no `domain` (found in P9.1, when a test's organization first had a domain). `DirectoryApiTest.listsAndGetsTheEnvironmentsDirectories` checks it.
+
+## D-128 A directory's new user off the organization's verified domains is a pending member with an invitation
+
+D-112 (1), the owner's decision of 19 Dec 2026: match WorkOS's Directory Provisioning
+(workos.com/docs/authkit/directory-provisioning), where a directory user on one of the
+organization's verified domains becomes an active member and anyone else a pending member with an
+invitation email. Until now every directory user became an active member.
+
+**Built.**
+
+- A SCIM create that makes a new Keycloak user whose email is not on a verified domain of the
+  organization gives a membership with `workos.status = pending` and `workos.directory_invited`,
+  reported as `organization_membership.created` with `status: pending`, then an invitation
+  (`Invitations.forDirectoryMember`): the environment's default role, no inviter, the environment's
+  expiry, mailed, `invitation.created`, mirrored in Phase Two. Its membership ID is the member's
+  own, so `acceptInvitation`, or sign-in with the invitation token, makes that membership active
+  (`organization_membership.updated`), with the roles the directory's mappings gave it. The
+  directory user, the IdP's 201 and `dsync.user.created` are unchanged.
+- D-31 stays for invitations sent through the API: they make no membership. A directory's pending
+  member is the one case of a pending Phase Two membership; `Directory.status` reads it, the
+  membership lists find it by the attribute, and like an inactive member it is not a member for
+  sign-in, tokens or the organization's user list.
+- Deactivation (`active: false`, or Okta's removal) and `DELETE` of a pending member revoke the
+  invitation and make the membership inactive. Reactivation makes it pending again with a new
+  invitation, never active: the flag stays until the invitation is accepted. A create for the same
+  user after a `DELETE` is a reactivation.
+- The membership API answers 400 `cannot_reactivate_pending_organization_membership` to
+  `deactivate`, `reactivate` and `createOrganizationMembership` for a pending member, as for any
+  pending membership.
+- A domain verified later: the member's next SCIM write makes the membership active and revokes the
+  invitation (`Members.activateInvited`). Verifying a domain does not by itself touch members
+  (WorkOS's behaviour there was not probed).
+- Users the environment already has: unchanged. A member keeps their status, and an existing user is
+  taken on a verified domain (D-112) or refused with 409 (D-112 (2), kept). A directory made again
+  takes its members back with their status, so a pending member stays pending.
+- Memberships already provisioned before this change carry no `workos.directory_invited` and stay
+  active: nothing is migrated.
+- The migration's import (D-117) is unchanged: a WorkOS membership imported as `pending` is carried by
+  the organization's invitation, as before, and directory users are imported as they are.
+- An invitation revoked through the API or the admin UI leaves its membership pending with no open
+  invitation; the IdP deactivating and reactivating the user sends a new one. The admin UI's
+  removal of a pending directory member is refused (422 `organization_membership_directory_managed`),
+  as for any directory-managed membership, and does not revoke the invitation that shares its ID.
+- A directory deleted with a pending member leaves the member pending, no longer directory-managed,
+  with its invitation open (D-101 keeps memberships as they are).
+
+Not probed on WorkOS (Directory Provisioning is off in the Demo environment, D-99 (2)): the event
+order, the invitation's role and expiry, and what deactivating a pending member does there.

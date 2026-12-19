@@ -282,7 +282,7 @@ public final class Users {
               " and exists (select 1 from OrganizationMemberEntity m where m.userId = u.id and m.organization.id = :org"
                   + " and not exists (select 1 from OrganizationMemberAttributeEntity a where a.organizationMember = m and a.name = '"
                   + Directory.STATUS_ATTR
-                  + "' and a.value = 'inactive'))";
+                  + "' and a.value in ('inactive', 'pending')))";
           p.put("org", org.getId());
         }
         List<Keyset.Row<UserModel>> out = new ArrayList<>();

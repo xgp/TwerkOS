@@ -80,6 +80,16 @@ Directory users are always environment users: each has a Keycloak user and a `di
 membership in the organization, as on WorkOS with Directory Provisioning on. They cannot sign in
 until they have a password, a social login or the organization's SSO connection.
 
+A new user whose email is on one of the organization's verified domains becomes an active member.
+Anyone else becomes a **pending** member and is sent an invitation email, as WorkOS does: the
+membership is `pending` (`organization_membership.created`, then `invitation.created`) and becomes
+active when the user accepts the invitation. The directory user is active from the start either way.
+While the membership is pending the user is not a member for sign-in, and the membership API cannot
+reactivate it. When the IdP deactivates or deletes a pending user, the invitation is revoked and the
+membership becomes inactive; when it reactivates them, the membership is pending again with a new
+invitation. If the organization verifies the user's domain later, the IdP's next write for that user
+makes the membership active. Members provisioned before TwerkOS added this stay active.
+
 A SCIM create for an address that already has a user links to that user when they are already a
 member of the organization (a directory set up again finds its members) or their email is on one of
 the organization's verified domains. Their name and email stay theirs. Anyone else is refused with
@@ -154,6 +164,9 @@ enter the token yourself. Migration → Directories tracks each directory. The s
 - Directory users are always environment users (above), even for applications that use Directory
   Sync without AuthKit.
 - The IT admin's setup screens are idp-wizard's, not WorkOS's Admin Portal.
+- Pending members follow WorkOS's documentation. What WorkOS does when a pending member is
+  deactivated or their domain is verified later, and its invitation's role and expiry, were not
+  observed (Directory Provisioning is a WorkOS-enabled feature); TwerkOS's choices are above.
 - Group-to-role mapping and its recomputation follow WorkOS's documented rules and what its dashboard
   does to directory users; where neither says (when a directory starts deciding a membership's
   roles, what a priority change does), the choices are TwerkOS's.

@@ -158,6 +158,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   organization has it as a member or its email is on a verified domain of the organization, the
   profile untouched and later writes on `RAW` only unless the organization's directory made the
   user (`workos.directory_adopted` on the membership, `workos.directory_org` on the user), D-112;
+  a new user off the organization's verified domains a pending member (`workos.status = pending`,
+  `workos.directory_invited`) with an invitation (`Invitations.forDirectoryMember`) that makes the
+  same membership active, revoked on deactivation, sent again on reactivation, D-128;
   `active` and `DELETE` act on the directory user's state and the
   membership (`Members.setStatus`), never the Keycloak user; D-3, D-93, D-94; an Okta directory's
   deactivation removes the user as `DELETE` does, D-115; an Azure directory's create naming a
@@ -337,13 +340,16 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   deleted ones not; `userName eq` on the IdP's `userName`, D-126; an active user's chosen email unique, free once deactivated, refused on a
   reactivation; the email lowercased; D-109; an existing user taken by their organization or its
   verified domain, refused otherwise, the profile left to its owner, a directory made again taking
-  its members back; D-112; an Okta directory's `externalId` an Okta user ID and an Azure one's a
+  its members back; D-112; a user off the verified domains pending with an invitation, through
+  deactivation, reactivation, `DELETE`, acceptance and a domain verified later; D-128; an Okta directory's `externalId` an Okta user ID and an Azure one's a
   GUID, missing refused, on create, PUT and PATCH; D-113; an Okta directory's deactivation by
   PATCH or PUT a removal, `keep` included, and Okta's create after it new ids; D-115; an Azure
   create naming a user's `externalId` a PUT to it: reactivated in its groups, or updated; D-116), `DirectoryMembershipsTest`
   (`directory_managed` and the directory user's `custom_attributes` on the membership and its one
   `created` event, 422 `organization_membership_directory_managed` on delete, an API-made membership
-  unchanged; D-95), `DsyncPayloadsTest` (`dsync.token.*`, `dsync.activated` once and first,
+  unchanged; D-95; a user off the verified domains created pending, then `invitation.created`,
+  D-128; the SCIM test classes' organizations own `example.com`, verified, so their users are
+  active members), `DsyncPayloadsTest` (`dsync.token.*`, `dsync.activated` once and first,
   `dsync.user.*` through create, PATCH, deactivation, reactivation, `keep` and `DELETE`, field order
   and `previous_attributes`, a refused write emitting nothing; D-96; `dsync.group.*` as WorkOS's
   live probe showed: one per real change, field order, `raw_attributes` only on created and

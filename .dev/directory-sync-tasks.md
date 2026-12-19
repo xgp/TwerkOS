@@ -1023,7 +1023,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 ## Phase 9: the owner's follow-ups (19 Dec 2026)
 
-- [ ] **P9.1** D-112 (1), the owner's decision: a new directory user whose email is not on one of
+- [x] **P9.1** D-112 (1), the owner's decision: a new directory user whose email is not on one of
   the organization's verified domains becomes a **pending** member with an invitation email, as
   WorkOS's Directory Provisioning does, instead of an active member. The directory user, the IdP's
   201 and `dsync.user.created` are unchanged; the membership is `pending` until the invitation is
@@ -1038,6 +1038,7 @@ Short facts a later run needs and the code does not say (newest first). Move any
 
 One line per run, newest first: date, task, commit, result.
 
+- 2026-12-19 P9.1: D-128 built; full suite 269/0; stack directory-sync 7/7, okta-scim 2/2; dsync.deleted without `domain`.
 - 2026-12-19 owner's session e956f75: base image 26.8.3.1797620458 (D-124), full suite 268/0; D-125, D-126, D-127; P7.5c rehearsal 51/0; `bin/poc test` pins 142/0/2; packaged image built and started; Entra SCIM Validator still failing in Microsoft's page; P9.1 added.
 
 - 2026-12-18 P8.2 2a7b459: final gate; full suite 268/0 (setup race fixed in AbstractTestBase); bin/poc test 142/0/2; bin/poc python 9/0; progress.md summary; Status: done.

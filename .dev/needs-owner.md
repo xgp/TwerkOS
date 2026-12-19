@@ -465,8 +465,8 @@ delete or fill roles such as `admin`.
   still lacks) and Phase 7.]
 - **Directory users outside the organization's verified domains** (P6.2b, D-112, 2026-12-18):
   **decided (2026-12-19)**: (1) match WorkOS: a new directory user off the verified domains becomes a
-  pending member with an invitation (task P9.1 in `directory-sync-tasks.md`); (2) an existing
-  outsider stays refused with the 409.
+  pending member with an invitation (task P9.1 in `directory-sync-tasks.md`, built as D-128); (2) an
+  existing outsider stays refused with the 409.
   WorkOS's Directory Provisioning (AuthKit's documentation, read in P6.2b) adds a directory user
   whose email is not on one of the organization's verified domains as a **pending** member and
   emails them an invitation; they become a member only by accepting it. TwerkOS makes every new

@@ -99,11 +99,8 @@ public final class Members {
     List<String> slugs = given != null ? given : List.of(roles.defaultRole());
     roles.mirrorInto(o);
     for (String s : slugs) roles.validateRole(o, s, 422);
-    if (new Invitations(ctx).pendingFor(o, u.getEmail()) != null)
-      throw WorkOSException.coded(
-          400,
-          "cannot_reactivate_pending_organization_membership",
-          "Pending organization memberships cannot be reactivated. The invite must be accepted instead.");
+    if (new Invitations(ctx).pendingFor(o, u.getEmail()) != null
+        || (o.hasMembership(u) && "pending".equals(dir.status(o, u)))) throw pendingStatus();
     if (o.hasMembership(u)) {
       // WorkOS answers with the existing membership; one that was inactive becomes active with the
       // given or default role
@@ -117,6 +114,14 @@ public final class Members {
       return dir.membershipJson(o, u);
     }
     return add(o, u, slugs, null);
+  }
+
+  /** WorkOS's answer to reactivating a pending membership. */
+  private static WorkOSException pendingStatus() {
+    return WorkOSException.coded(
+        400,
+        "cannot_reactivate_pending_organization_membership",
+        "Pending organization memberships cannot be reactivated. The invite must be accepted instead.");
   }
 
   /** Creates the Phase Two membership with these roles. Used by create and by invitation acceptance. */
@@ -174,6 +179,7 @@ public final class Members {
     Object[] m = dir.requireMembership(id);
     OrganizationModel o = (OrganizationModel) m[0];
     UserModel u = (UserModel) m[1];
+    if ("pending".equals(dir.status(o, u))) throw pendingStatus();
     setStatus(o, u, active);
     return dir.membershipJson(o, u);
   }
@@ -181,16 +187,73 @@ public final class Members {
   /**
    * As {@link #setStatus(String, boolean)} for a member: also Directory Sync's deactivation and
    * reactivation (D-3). Nothing happens for someone who is not a member or already has the status.
+   *
+   * <p>A directory's member who has not accepted its invitation (D-128): deactivating a pending
+   * membership revokes the invitation and makes it inactive; reactivating it makes it pending again
+   * with a new invitation, not active; a pending membership asked to be active keeps waiting for
+   * the invitation (a new one is sent if none is open).
    */
   public boolean setStatus(OrganizationModel o, UserModel u, boolean active) {
     if (o == null || u == null || !o.hasMembership(u)) return false;
-    boolean isActive = "active".equals(dir.status(o, u));
-    if (isActive == active) return false;
+    String status = dir.status(o, u);
     OrganizationMemberModel mm = o.getMembershipDetails(u);
+    boolean invited = "true".equals(mm.getFirstAttribute(Directory.DIRECTORY_INVITED_ATTR));
+    if ("pending".equals(status)) {
+      Invitations invitations = new Invitations(ctx);
+      if (active) {
+        invitations.forDirectoryMember(o, u);
+        return false;
+      }
+      invitations.revokeFor(o, u);
+      mm.setSingleAttribute(Directory.STATUS_ATTR, "inactive");
+      dir.touchMembership(o, u);
+      new Cleanup(ctx).endSessions(u.getId(), o.getId());
+      emit("organization_membership.updated", o, u);
+      return true;
+    }
+    boolean isActive = "active".equals(status);
+    if (isActive == active) return false;
+    if (active && invited) {
+      mm.setSingleAttribute(Directory.STATUS_ATTR, "pending");
+      dir.touchMembership(o, u);
+      emit("organization_membership.updated", o, u);
+      new Invitations(ctx).forDirectoryMember(o, u);
+      return true;
+    }
     if (active) mm.removeAttribute(Directory.STATUS_ATTR);
     else mm.setSingleAttribute(Directory.STATUS_ATTR, "inactive");
     dir.touchMembership(o, u);
     if (!active) new Cleanup(ctx).endSessions(u.getId(), o.getId());
+    emit("organization_membership.updated", o, u);
+    return true;
+  }
+
+  /**
+   * Directory Sync (D-128): the membership a directory just made is pending until the user accepts
+   * the directory's invitation, which the caller sends ({@link Invitations#forDirectoryMember}) once
+   * the membership is reported. Emits nothing.
+   */
+  public void markPending(OrganizationModel o, UserModel u) {
+    if (o == null || u == null || !o.hasMembership(u)) return;
+    OrganizationMemberModel mm = o.getMembershipDetails(u);
+    mm.setSingleAttribute(Directory.STATUS_ATTR, "pending");
+    mm.setSingleAttribute(Directory.DIRECTORY_INVITED_ATTR, "true");
+    dir.touchMembership(o, u);
+  }
+
+  /**
+   * Directory Sync (D-128): a directory's pending member becomes active without the invitation (its
+   * email's domain is now one of the organization's verified domains); the invitation is revoked.
+   * Emits {@code organization_membership.updated}; false when the membership was not pending.
+   */
+  public boolean activateInvited(OrganizationModel o, UserModel u) {
+    if (o == null || u == null || !o.hasMembership(u) || !"pending".equals(dir.status(o, u)))
+      return false;
+    new Invitations(ctx).revokeFor(o, u);
+    OrganizationMemberModel mm = o.getMembershipDetails(u);
+    mm.removeAttribute(Directory.STATUS_ATTR);
+    mm.removeAttribute(Directory.DIRECTORY_INVITED_ATTR);
+    dir.touchMembership(o, u);
     emit("organization_membership.updated", o, u);
     return true;
   }
@@ -353,7 +416,7 @@ public final class Members {
       @Override
       public List<Keyset.Row<Item>> fetch(Keyset.Key bound, boolean asc, int n) {
         List<Keyset.Row<Item>> out = new ArrayList<>();
-        if (wantActive || wantInactive) {
+        if (wantActive || wantInactive || wantPending) {
           Map<String, Object> p = new HashMap<>();
           p.put("r", ctx.realm.getId());
           p.put("admin", Directory.P2_ADMIN_PREFIX + "%");
@@ -367,17 +430,23 @@ public final class Members {
             where += " and m.organization.id = :o";
             p.put("o", org.getId());
           }
-          String inactive =
+          String statusIs =
               "exists (select 1 from OrganizationMemberAttributeEntity a where a.organizationMember = m and a.name = '"
                   + Directory.STATUS_ATTR
-                  + "' and a.value = 'inactive')";
+                  + "' and a.value = '%s')";
+          String inactive = statusIs.formatted("inactive");
+          // a directory's member who has not accepted its invitation (D-128)
+          String pending = statusIs.formatted("pending");
           if (q != null) {
             where +=
                 " and exists (select 1 from UserEntity s where s.id = m.userId and (lower(s.email) like :q or lower(s.firstName) like :q or lower(s.lastName) like :q))";
             p.put("q", q);
           }
-          if (!wantInactive) where += " and not " + inactive;
-          if (!wantActive) where += " and " + inactive;
+          List<String> any = new ArrayList<>();
+          if (wantActive) any.add("not " + inactive + " and not " + pending);
+          if (wantInactive) any.add(inactive);
+          if (wantPending) any.add(pending);
+          if (any.size() < 3) where += " and ((" + String.join(") or (", any) + "))";
           for (Object[] r :
               Keyset.query(
                   ctx.em,

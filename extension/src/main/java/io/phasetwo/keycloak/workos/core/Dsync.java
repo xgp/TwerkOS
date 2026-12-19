@@ -64,13 +64,14 @@ public final class Dsync {
 
   /**
    * {@code dsync.deleted}, before the directory goes: the directory as the API shows it without
-   * {@code external_key}, {@code state} {@code deleting} and {@code updated_at} the time of the
-   * delete (plan §6; the field list of WorkOS's OpenAPI specification and the Python SDK's {@code
-   * DsyncDeletedData}).
+   * {@code external_key} or {@code domain}, {@code state} {@code deleting} and {@code updated_at}
+   * the time of the delete (plan §6; the field list of WorkOS's OpenAPI specification and the
+   * Python SDK's {@code DsyncDeletedData}, neither of which has {@code domain}, D-127).
    */
   public void deleted(OrganizationModel o, ComponentModel c) {
     Map<String, Object> data = new LinkedHashMap<>(new Directories(ctx).json(o, c));
     data.remove("external_key");
+    data.remove("domain");
     data.put("state", "deleting");
     data.put("updated_at", Json.iso(ctx.now()));
     new Events(ctx).emit(DELETED, data, o.getId(), null);

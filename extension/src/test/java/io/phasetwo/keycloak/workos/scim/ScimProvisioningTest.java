@@ -1034,7 +1034,8 @@ class ScimProvisioningTest extends AbstractDashboardTest {
             .get("id")
             .toString();
     assertThat(back, not(is(elsewhereScim)));
-    assertThat(membershipStatus(again, elsewhere), is("active"));
+    // made off A's verified domains, it waits for its invitation again (D-128)
+    assertThat(membershipStatus(again, elsewhere), is("pending"));
     scim(again, "Users/" + back)
         .body(patch(op("replace", "name.givenName", "Again")))
         .patch()
@@ -1046,7 +1047,155 @@ class ScimProvisioningTest extends AbstractDashboardTest {
     assertThat(keycloakUser(again, outsider).getFirstName(), is("Own"));
   }
 
+  /**
+   * D-128: a new directory user off the organization's verified domains is a pending member with an
+   * invitation, as WorkOS's Directory Provisioning does; one on a verified domain an active member.
+   * Deactivation and {@code DELETE} revoke the invitation; reactivation and a create after the
+   * {@code DELETE} invite again; accepting makes the membership active; a domain verified later
+   * activates the member on the next write. The membership API cannot reactivate a pending member.
+   */
+  @Test
+  void usersOffTheVerifiedDomainsArePendingMembersWithAnInvitation() {
+    Env env = environment();
+    String admin = getAdminAccessToken();
+    String t = tag();
+    String domain = "v-" + t + ".com";
+    String orgId = createOrg(admin, env, "Invited " + t, domain).getString("id");
+    Dir d = directory(env, orgId, "generic scim v2.0");
+
+    // on the verified domain: active, no invitation
+    String onDomain = "on-" + t + "@" + domain;
+    read(scim(d, "Users").body(user(onDomain, "ext-on")).post(), 201);
+    assertThat(membershipStatus(d, onDomain), is("active"));
+    assertThat(openInvitations(d, onDomain), is(List.of()));
+
+    // off it: the directory user as always, a pending directory-managed membership, an invitation
+    String off = "off-" + t + "@elsewhere.test";
+    String scimId =
+        read(scim(d, "Users").body(user(off, "ext-off")).post(), 201).get("id").toString();
+    assertThat(directoryUser(d, "ext-off").get("state"), is("active"));
+    assertThat(membershipStatus(d, off), is("pending"));
+    String userId = userIdByEmail(env, off);
+    Response m = membership(d, userId);
+    assertThat(m.path("directory_managed"), is(true));
+    String membershipId = m.path("id");
+    List<Map<String, Object>> invited = openInvitations(d, off);
+    assertThat(invited.size(), is(1));
+    assertThat(invited.get(0).get("role_slug"), is("member"));
+    assertThat(invited.get(0).get("inviter_user_id"), is((Object) null));
+    // not a member for the organization's users, and the membership API cannot reactivate it
+    Response orgUsers =
+        workos(env, "user_management/users").queryParam("organization_id", orgId).get();
+    assertThat(orgUsers.asString(), orgUsers.path("data.email"), not(hasItem(off)));
+    Response reactivate =
+        workos(env, "user_management/organization_memberships/" + membershipId + "/reactivate")
+            .put();
+    assertThat(reactivate.asString(), reactivate.statusCode(), is(400));
+    assertThat(reactivate.path("code"), is("cannot_reactivate_pending_organization_membership"));
+
+    // deactivated: the invitation revoked, the membership inactive; reactivated: pending, invited
+    // again
+    scim(d, "Users/" + scimId)
+        .body(patch(op("replace", "active", false)))
+        .patch()
+        .then()
+        .statusCode(200);
+    assertThat(membershipStatus(d, off), is("inactive"));
+    assertThat(openInvitations(d, off), is(List.of()));
+    assertThat(invitationStates(d, off), is(List.of("revoked")));
+    scim(d, "Users/" + scimId)
+        .body(patch(op("replace", "active", true)))
+        .patch()
+        .then()
+        .statusCode(200);
+    assertThat(membershipStatus(d, off), is("pending"));
+    assertThat(openInvitations(d, off).size(), is(1));
+
+    // DELETE, then a create for the same user: inactive, then pending with a new invitation
+    scim(d, "Users/" + scimId).delete().then().statusCode(204);
+    assertThat(membershipStatus(d, off), is("inactive"));
+    assertThat(openInvitations(d, off), is(List.of()));
+    read(scim(d, "Users").body(user(off, "ext-off")).post(), 201);
+    assertThat(membershipStatus(d, off), is("pending"));
+    List<Map<String, Object>> again = openInvitations(d, off);
+    assertThat(again.size(), is(1));
+
+    // accepted: the same membership, active
+    Response accepted =
+        workos(env, "user_management/invitations/" + again.get(0).get("id") + "/accept").post();
+    assertThat(accepted.asString(), accepted.statusCode(), is(200));
+    assertThat(membershipStatus(d, off), is("active"));
+    assertThat(membership(d, userId).path("id"), is(membershipId));
+    // and a later deactivation and reactivation keep it active: the invitation is no longer due
+    String current = byUserName(d, off).path("Resources[0].id");
+    scim(d, "Users/" + current)
+        .body(patch(op("replace", "active", false)))
+        .patch()
+        .then()
+        .statusCode(200);
+    scim(d, "Users/" + current)
+        .body(patch(op("replace", "active", true)))
+        .patch()
+        .then()
+        .statusCode(200);
+    assertThat(membershipStatus(d, off), is("active"));
+
+    // a domain verified later: the pending member becomes active on the next write
+    String late = "late-" + t + "@later-" + t + ".com";
+    String lateScim =
+        read(scim(d, "Users").body(user(late, "ext-late")).post(), 201).get("id").toString();
+    assertThat(membershipStatus(d, late), is("pending"));
+    workos(env, "organizations/" + orgId)
+        .body(
+            Map.of(
+                "domain_data",
+                List.of(
+                    Map.of("domain", domain, "state", "verified"),
+                    Map.of("domain", "later-" + t + ".com", "state", "verified"))))
+        .put()
+        .then()
+        .statusCode(200);
+    scim(d, "Users/" + lateScim)
+        .body(patch(op("replace", "name.givenName", "Later")))
+        .patch()
+        .then()
+        .statusCode(200);
+    assertThat(membershipStatus(d, late), is("active"));
+    assertThat(openInvitations(d, late), is(List.of()));
+  }
+
   // helpers
+
+  /** The WorkOS id of the user with this email. */
+  private String userIdByEmail(Env env, String email) {
+    return workos(env, "user_management/users")
+        .queryParam("email", email)
+        .get()
+        .then()
+        .statusCode(200)
+        .extract()
+        .path("data[0].id");
+  }
+
+  /** The organization's invitations of this email, through the WorkOS API. */
+  private List<Map<String, Object>> invitations(Dir d, String email) {
+    Response r =
+        workos(d.env(), "user_management/invitations")
+            .queryParam("organization_id", d.orgId())
+            .queryParam("email", email)
+            .queryParam("limit", 100)
+            .get();
+    assertThat(r.asString(), r.statusCode(), is(200));
+    return r.path("data");
+  }
+
+  private List<Map<String, Object>> openInvitations(Dir d, String email) {
+    return invitations(d, email).stream().filter(i -> "pending".equals(i.get("state"))).toList();
+  }
+
+  private List<Object> invitationStates(Dir d, String email) {
+    return invitations(d, email).stream().map(i -> i.get("state")).toList();
+  }
 
   /** A user made through the WorkOS API (signed up), named Own Name; returns its WorkOS id. */
   private String signUp(Env env, String email) {
@@ -1080,7 +1229,7 @@ class ScimProvisioningTest extends AbstractDashboardTest {
         workos(d.env(), "user_management/organization_memberships")
             .queryParam("user_id", userId)
             .queryParam("organization_id", d.orgId())
-            .queryParam("statuses", "active,inactive")
+            .queryParam("statuses", "active,inactive,pending")
             .get();
     assertThat(r.asString(), r.path("data.size()"), is(1));
     return workos(d.env(), "user_management/organization_memberships/" + r.path("data[0].id"))
@@ -1111,10 +1260,15 @@ class ScimProvisioningTest extends AbstractDashboardTest {
         .orElseThrow(() -> new AssertionError("No directory user " + idpId + ": " + r.asString()));
   }
 
+  /**
+   * A directory of a new organization that owns {@code example.com}, verified, so its users are
+   * active members (D-128).
+   */
   private Dir directory(String type) {
     Env env = environment();
     String orgId =
-        createOrg(getAdminAccessToken(), env, "Provisioning " + tag(), null).getString("id");
+        createOrg(getAdminAccessToken(), env, "Provisioning " + tag(), "example.com")
+            .getString("id");
     return directory(env, orgId, type);
   }
 
@@ -1165,7 +1319,7 @@ class ScimProvisioningTest extends AbstractDashboardTest {
         workos(d.env(), "user_management/organization_memberships")
             .queryParam("user_id", user)
             .queryParam("organization_id", d.orgId())
-            .queryParam("statuses", "active,inactive")
+            .queryParam("statuses", "active,inactive,pending")
             .get();
     assertThat(r.asString(), r.statusCode(), is(200));
     assertThat(r.asString(), r.path("data.size()"), is(1));

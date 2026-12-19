@@ -607,7 +607,10 @@ role assignment (D-125), `userName eq` (D-126), a directory's `domain` (D-127); 
 on the stack. The admin-token wait (P8.2) moved into `AbstractTestBase.adminClient` for every server
 the tests start; five runs of the failing class order did not reproduce the race.
 
-**Still open** (`needs-owner.md` §19): P9.1, the owner's D-112 decision (WorkOS's invitations for
-new directory users off the verified domains); the Entra SCIM Validator, which fails in Microsoft's
+P9.1 (D-128), the owner's D-112 decision: a new directory user off the organization's verified
+domains is a pending member with an invitation, as WorkOS's Directory Provisioning; accepting it
+makes the same membership active.
+
+**Still open** (`needs-owner.md` §19): the Entra SCIM Validator, which fails in Microsoft's
 own page before any request; D-99 (2) and D-115, which need a WorkOS environment with Directory
 Provisioning or support's "keep inactive users".

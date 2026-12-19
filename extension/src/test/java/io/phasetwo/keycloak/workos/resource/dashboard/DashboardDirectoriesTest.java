@@ -223,7 +223,7 @@ class DashboardDirectoriesTest extends AbstractDashboardTest {
   void editsListsAndDeletesADirectory() {
     Env env = environment();
     String admin = getAdminAccessToken();
-    String orgId = createOrg(admin, env, "Edit dir " + tag(), null).getString("id");
+    String orgId = createOrg(admin, env, "Edit dir " + tag(), "example.com").getString("id");
     Map<String, Object> d =
         read(dashboard(admin, env.realm(), "organizations/" + orgId + "/directory").post(), 201);
     String id = (String) d.get("id");
@@ -537,7 +537,7 @@ class DashboardDirectoriesTest extends AbstractDashboardTest {
 
     // the settings at work: the mapping on a new directory user, which stays listed when
     // deactivated
-    String orgId = createOrg(admin, env, "Settings " + tag(), null).getString("id");
+    String orgId = createOrg(admin, env, "Settings " + tag(), "example.com").getString("id");
     Map<String, Object> d =
         read(dashboard(admin, env.realm(), "organizations/" + orgId + "/directory").post(), 201);
     String base = "directories/" + d.get("id");

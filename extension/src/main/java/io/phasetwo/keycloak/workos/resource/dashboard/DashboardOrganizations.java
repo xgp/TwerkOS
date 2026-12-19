@@ -556,7 +556,10 @@ public class DashboardOrganizations {
         () -> {
           OrganizationModel o = org(id);
           Invitations invitations = new Invitations(call.ctx);
-          var pending = invitations.pendingByMembershipId(mid);
+          // a directory's pending member has a membership as well as its invitation (D-128): that
+          // membership is removed as any, so a directory-managed one is refused
+          var pending =
+              dir().membershipInternal(mid) == null ? invitations.pendingByMembershipId(mid) : null;
           if (pending != null && o.getId().equals(pending.getOrgId())) {
             invitations.revoke(pending.getId());
             return null;

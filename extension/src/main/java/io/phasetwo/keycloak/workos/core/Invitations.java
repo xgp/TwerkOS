@@ -271,6 +271,33 @@ public final class Invitations {
     return json(i);
   }
 
+  /**
+   * Directory Sync (D-128): the invitation of a member a directory made off the organization's
+   * verified domains, as WorkOS's Directory Provisioning invites them. Its pending membership is
+   * the member's own (same id), its role the environment's default (the directory's mappings set
+   * the membership's roles), it is mailed and reported as any invitation; accepting it makes the
+   * membership active ({@link #acceptFor}). Null when the user has no email or already has one open.
+   */
+  public WosInvitationEntity forDirectoryMember(OrganizationModel o, UserModel u) {
+    String email = u.getEmail() == null ? null : u.getEmail().trim().toLowerCase();
+    if (o == null || !Users.validEmail(email) || pendingFor(o, email) != null) return null;
+    List<String> slugs = List.of(new Roles(ctx).defaultRole());
+    WosInvitationEntity i = newRow(email, o, null, slugs, ctx.now() + defaultDays() * 86_400_000L);
+    i.setMembershipId(dir.membershipId(o, u));
+    mirror(i, o, null, slugs);
+    mail(i, o, null);
+    events.emit("invitation.created", eventData(i), i.getOrgId(), null);
+    return i;
+  }
+
+  /** Revokes the organization's open invitation of this user, if any (D-128). */
+  public boolean revokeFor(OrganizationModel o, UserModel u) {
+    WosInvitationEntity i = o == null || u == null ? null : pendingFor(o, u.getEmail());
+    if (i == null) return false;
+    markRevoked(i);
+    return true;
+  }
+
   WosInvitationEntity newRow(
       String email, OrganizationModel o, UserModel inviter, List<String> slugs, long expiresAt) {
     String token = Ids.base62(25);
@@ -443,6 +470,13 @@ public final class Invitations {
       if (!o.hasMembership(u)) new Members(ctx).add(o, u, slugs, i.getMembershipId());
       else if ("inactive".equals(dir.status(o, u)))
         o.getMembershipDetails(u).removeAttribute(Directory.STATUS_ATTR);
+      else if ("pending".equals(dir.status(o, u))) {
+        // a directory's pending member (D-128): active now, with the roles the directory gave
+        o.getMembershipDetails(u).removeAttribute(Directory.STATUS_ATTR);
+        o.getMembershipDetails(u).removeAttribute(Directory.DIRECTORY_INVITED_ATTR);
+        dir.touchMembership(o, u);
+        new Members(ctx).emitUpdated(o, u);
+      }
     }
     i.setState("accepted");
     i.setAcceptedAt(ctx.now());

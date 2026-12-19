@@ -74,6 +74,14 @@ public final class Directory {
   public static final String DIRECTORY_ADOPTED_ATTR = "workos.directory_adopted";
 
   /**
+   * Directory Sync (D-128): {@code true} on a membership a directory made for a user whose email is
+   * not on one of the organization's verified domains, until the user accepts the directory's
+   * invitation. Such a membership is {@code pending} ({@link #STATUS_ATTR}) while the directory user
+   * is active, and becomes pending again, with a new invitation, when the IdP reactivates it.
+   */
+  public static final String DIRECTORY_INVITED_ATTR = "workos.directory_invited";
+
+  /**
    * Directory Sync (D-112): user attribute, the organization whose directory created the Keycloak
    * user. Its directories own the user's profile, also after the directory is made again.
    */
@@ -419,10 +427,15 @@ public final class Directory {
 
   // ---------- memberships ----------
 
-  /** "active" or "inactive" for a member (NS-11). */
+  /**
+   * "active" or "inactive" for a member (NS-11); "pending" for a directory's member who has not yet
+   * accepted its invitation (D-128). An invited user with no membership is pending through the
+   * invitation instead (D-31).
+   */
   public String status(OrganizationModel o, UserModel u) {
     OrganizationMemberModel m = o.getMembershipDetails(u);
-    return m != null && "inactive".equals(m.getFirstAttribute(STATUS_ATTR)) ? "inactive" : "active";
+    String s = m == null ? null : m.getFirstAttribute(STATUS_ATTR);
+    return "inactive".equals(s) || "pending".equals(s) ? s : "active";
   }
 
   /** Organizations the user is an active member of. An inactive member is not a member here. */

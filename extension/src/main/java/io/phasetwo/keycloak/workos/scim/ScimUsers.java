@@ -19,6 +19,7 @@ import io.phasetwo.keycloak.workos.core.DirectoryRoles;
 import io.phasetwo.keycloak.workos.core.DirectoryUserFields;
 import io.phasetwo.keycloak.workos.core.DirectoryUsers;
 import io.phasetwo.keycloak.workos.core.Dsync;
+import io.phasetwo.keycloak.workos.core.Invitations;
 import io.phasetwo.keycloak.workos.core.Members;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import io.phasetwo.keycloak.workos.util.Json;
@@ -133,9 +134,15 @@ final class ScimUsers {
     boolean managed = members.manage(o, user, directoryId(ctx));
     // an adopted member's roles become the directory's when it maps groups (plan §5.4)
     managed |= mapRoles(ctx, u.getId());
+    // a new user off the organization's verified domains is a pending member until they accept
+    // the directory's invitation, as WorkOS's Directory Provisioning does (D-128)
+    boolean invite = !wasMember && before == null && !onVerifiedDomain(o, user.getEmail());
+    if (invite) members.markPending(o, user);
     if (!wasMember) members.emitCreated(o, user);
     else if (managed) members.emitUpdated(o, user);
     lifecycle(ctx, u.getId(), raw);
+    if (invite && "pending".equals(new Directory(ctx(ctx)).status(o, user)))
+      new Invitations(ctx(ctx)).forDirectoryMember(o, user);
     report(ctx, u.getId(), shown);
     return ScimIds.outbound(ctx, r);
   }
@@ -219,8 +226,11 @@ final class ScimUsers {
   private static boolean adoptable(OrganizationScimContext ctx, UserModel u) {
     if (u.getServiceAccountClientLink() != null) return false;
     OrganizationModel o = org(ctx);
-    if (o.hasMembership(u)) return true;
-    String email = u.getEmail();
+    return o.hasMembership(u) || onVerifiedDomain(o, u.getEmail());
+  }
+
+  /** Whether the email's domain is one of the organization's verified domains (D-112, D-128). */
+  private static boolean onVerifiedDomain(OrganizationModel o, String email) {
     int at = email == null ? -1 : email.lastIndexOf('@');
     if (at < 0) return false;
     DomainModel d = o.getDomain(email.substring(at + 1).toLowerCase(Locale.ROOT));
@@ -379,7 +389,10 @@ final class ScimUsers {
     boolean managed = members.manage(org(ctx), user, directoryId(ctx));
     managed |= mapRoles(ctx, userId);
     boolean changed = lifecycle(ctx, userId, raw);
-    if (managed && !changed) members.emitUpdated(org(ctx), user);
+    // a pending member whose email's domain the organization has since verified (D-128)
+    OrganizationModel o = org(ctx);
+    if (onVerifiedDomain(o, user.getEmail())) changed |= members.activateInvited(o, user);
+    if (managed && !changed) members.emitUpdated(o, user);
     report(ctx, userId, before);
   }
 
