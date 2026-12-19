@@ -20,7 +20,8 @@ OpenID Connect app and WorkOS's AuthKit example, in about ten minutes. The docs 
 
 **Narrated videos:** [a three-minute walkthrough of TwerkOS](https://youtu.be/geaFM2q8nUs) ·
 [migrating from WorkOS, in four and a half minutes](https://youtu.be/PWrVoE1HgZk) ·
-[Directory Sync, in three and a half minutes](https://youtu.be/KTgUUGqxK2Y)
+[Directory Sync, in three and a half minutes](https://youtu.be/KTgUUGqxK2Y) ·
+[all of them, as a playlist](https://www.youtube.com/playlist?list=PLXvUguLTXIFE)
 
 ## Deploy
 
