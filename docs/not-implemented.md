@@ -127,7 +127,7 @@ dashboard is in [admin-ui-differences.md](admin-ui-differences.md).
 | Custom email providers and custom emails by event (send your own) | Keycloak's SMTP settings and the three templates of this extension |
 | Session settings in the dashboard (lifetimes, inactivity) | The settings `access-token-seconds` and `session-max-seconds` |
 | Configurable redirect URIs, sign-out redirects and CORS origins in the dashboard | The application call of the operator API |
-| Domain policies set in the dashboard (who may join by domain, which sign-in methods a domain allows) | One fixed rule: a verified domain routes sign-in to the organization's connection, and a person who signs in through that connection becomes a member (D-14). Nobody joins by domain through password or social sign-in |
+| Domain policies set in the dashboard (who may join by domain, which sign-in methods a domain allows) | The admin UI's domain and organization policies ([organizations.md](organizations.md)); automatic membership is off until turned on (D-57) |
 | WorkOS's hosted Admin Portal screens | Phase Two's idp-wizard and admin portal, opened by the portal link |
 
 ## 5. Behaviour that differs

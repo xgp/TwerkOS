@@ -109,6 +109,25 @@ const SHOTS = {
     await page.getByTestId('table-row').first().waitFor();
     await shot('sessions');
   },
+  async organizations() {
+    const base = await admin('Organizations demo');
+    const { acme } = setup('orgs');
+    const tab = (name) => page.getByRole('tab', { name, exact: true }).click();
+    await page.goto(`${base}/organizations/${acme}`);
+    await tab('Users');
+    await page.getByTestId('table-row').first().waitFor();
+    await shot('members');
+    await tab('Invites');
+    await page.getByTestId('invite-user').click();
+    await page.getByRole('dialog').getByLabel('Email address').fill('sam@kestrel.test');
+    await page.getByRole('dialog').getByLabel('Role').selectOption('admin');
+    await shot('invite');
+    await page.keyboard.press('Escape');
+    await tab('Features');
+    await page.getByTestId('edit-domain-policy').click();
+    await page.getByTestId('auto-membership').waitFor();
+    await shot('domain-policy');
+  },
 };
 
 await SHOTS[feature]();

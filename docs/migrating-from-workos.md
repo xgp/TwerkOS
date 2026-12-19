@@ -55,7 +55,7 @@ You can see what a migration would do before you commit to anything, without cha
 | Users, with names, email verification, external IDs, metadata, locale, timestamps | Imported, IDs kept |
 | Memberships, with their roles and status (active, inactive, pending) | Imported, IDs kept. A pending membership is carried by its invitation |
 | Environment roles, organization roles, permissions | Imported, IDs kept |
-| Pending invitations | Imported with their IDs and links; no email is sent |
+| Pending invitations | Imported with their IDs and links; no email is sent ([organizations.md](organizations.md)) |
 | SSO connections | Imported as organization identity providers with their `conn_` IDs, from the connection file |
 | Webhook endpoints | Imported with their IDs and signing secrets, **disabled** until cutover |
 | IT contacts | Kept with the organization, for the SSO connection messages |

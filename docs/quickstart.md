@@ -207,8 +207,8 @@ Stop the two apps with Ctrl-C, and delete the `twerkos-demo` folder.
 - [docker.md](docker.md): run the same image in production, with Postgres and your own hostnames.
 - [templates.md](templates.md): write your own environment template.
 - [supported-operations.md](supported-operations.md): the WorkOS API operations TwerkOS answers.
-- Feature guides: [sign-in methods](authentication.md), [single sign-on](sso.md) and
-  [Directory Sync](directory-sync.md).
+- Feature guides: [sign-in methods](authentication.md), [single sign-on](sso.md),
+  [organizations](organizations.md) and [Directory Sync](directory-sync.md).
 
 ## Copy this prompt
 

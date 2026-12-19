@@ -89,7 +89,7 @@ membership in the organization, as on WorkOS with Directory Provisioning on. The
 until they have a password, a social login or the organization's SSO connection.
 
 A new user whose email is on one of the organization's verified domains becomes an active member.
-Anyone else becomes a **pending** member and is sent an invitation email, as WorkOS does: the
+Anyone else becomes a **pending** member and is sent an invitation email ([organizations.md](organizations.md#invitations)), as WorkOS does: the
 membership is `pending` (`organization_membership.created`, then `invitation.created`) and becomes
 active when the user accepts the invitation. The directory user is active from the start either way.
 While the membership is pending the user is not a member for sign-in, and the membership API cannot

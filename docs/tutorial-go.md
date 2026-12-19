@@ -202,8 +202,8 @@ if you try it, the [issues](https://github.com/xgp/TwerkOS/issues) are the place
 - TwerkOS covers the operations listed in
   [supported operations](supported-operations.md). Anything else answers
   501, and those are listed in [not implemented](not-implemented.md).
-  Feature guides: [sign-in methods](authentication.md), [single sign-on](sso.md) and
-  [Directory Sync](directory-sync.md).
+  Feature guides: [sign-in methods](authentication.md), [single sign-on](sso.md),
+  [organizations](organizations.md) and [Directory Sync](directory-sync.md).
 
 ## Already have users on WorkOS?
 

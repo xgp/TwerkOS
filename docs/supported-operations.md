@@ -101,6 +101,9 @@ UI are in [authentication.md](authentication.md).
 | `deleteOrganization` | `DELETE /organizations/{id}` | 202 `Accepted`; done when it returns (D-37) |
 | `organizationDomains.createOrganizationDomain`, `getOrganizationDomain`, `verifyOrganizationDomain`, `deleteOrganizationDomain` | `POST /organization_domains`, `GET …/{id}`, `POST …/{id}/verify`, `DELETE …/{id}` | DNS TXT at `_org-domain-ownership.<domain>` holding `verification_token` (D-38). NS-14 uniqueness by default (D-30) |
 
+Organizations, members, invitations, domains and their policies in the admin UI are in
+[organizations.md](organizations.md).
+
 ## Memberships
 
 | SDK method | HTTP | Notes |

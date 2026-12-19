@@ -14,10 +14,10 @@ import { recorder } from './rec.mjs';
 import * as cards from './feature-cards.mjs';
 import { DANA, JORDAN, PASSWORD, SAM } from './setup-auth.mjs';
 import { APP } from './setup-feature.mjs';
+import { closeInbox, inbox } from './mailpit.mjs';
 
 const require = createRequire(new URL('../../conformance/package.json', import.meta.url));
 const { authenticator } = require('otplib');
-const MAILPIT = 'http://127.0.0.1:18025';
 const DIR = process.argv[2] ?? 'local/media/auth';
 const r = await recorder({ dir: DIR, narration: 'auth-narration.json', name: 'auth' });
 const { scene, at, click, point, type, pause, card, row, scrollTo } = r;
@@ -55,29 +55,6 @@ const landed = async () => {
   await page().waitForURL(`${APP}/`);
   await point(page().getByTestId('method'), { wait: 900 });
 };
-/** The newest email to an address, from Mailpit. */
-async function mail(to) {
-  for (let i = 0; i < 40; i++) {
-    const list = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}&limit=1`)).json();
-    if (list.messages?.length) return (await fetch(`${MAILPIT}/api/v1/message/${list.messages[0].ID}`)).json();
-    await pause(250);
-  }
-  throw new Error(`no email to ${to}`);
-}
-/** The email, as Mailpit has it, in a panel over the page; returns its six-digit code. */
-async function inbox(to) {
-  const m = await mail(to);
-  await page().evaluate(({ subject, from, html }) => {
-    const host = document.createElement('div');
-    host.id = '__media_inbox';
-    host.style.cssText = 'position:fixed;top:24px;right:24px;width:520px;max-height:620px;overflow:hidden;z-index:2147483646;background:#fff;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.28);border:1px solid #e5e7eb;font:14px system-ui,sans-serif';
-    host.innerHTML = `<div style="background:#1f2937;color:#fff;padding:10px 16px;font-weight:600">Mailpit · the development stack's mail catcher</div><div style="padding:10px 16px;border-bottom:1px solid #e5e7eb;color:#374151"><b>${subject}</b><br><span style="color:#6b7280">From ${from}</span></div><div id="__media_inbox_body"></div>`;
-    document.documentElement.appendChild(host);
-    host.querySelector('#__media_inbox_body').attachShadow({ mode: 'open' }).innerHTML = `<div style="transform:scale(.82);transform-origin:top left;width:122%">${html}</div>`;
-  }, { subject: m.Subject, from: m.From.Address, html: m.HTML || `<pre>${m.Text}</pre>` });
-  return (m.Text.match(/\b\d{6}\b/) || [])[0];
-}
-
 await scene('title', () => card(cards.title({ name: 'Sign-in methods', sub: "AuthKit's hosted sign-in, served from Keycloak", note: 'Password · Magic Auth · Passkeys · Social sign-in · MFA · SSO' })));
 await scene('what', () => card(cards.tiles({
   heading: 'One hosted page, the methods you choose',
@@ -134,12 +111,12 @@ await scene('magic', async () => {
   await anotherWay('Email OTP');
   await page().locator('#otp').waitFor();
   await at(1);
-  const code = await inbox(DANA.email);
+  const code = await inbox(page(), DANA.email);
   await pause(800);
   await page().mouse.move(1000, 300, { steps: 12 });
   await pause(1500);
   await at(2);
-  await page().evaluate(() => document.getElementById('__media_inbox')?.remove());
+  await closeInbox(page());
   await type(page().locator('#otp'), code, 120);
   await click(page().locator('#kc-submit'));
   await landed();
