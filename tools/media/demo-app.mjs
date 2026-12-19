@@ -57,7 +57,7 @@ async function signedIn(s) {
       <dt>Organization</dt><dd data-testid="org">${esc(current?.name ?? '—')}</dd></dl></section>
     <section class="card" data-testid="access"><h2>Access token</h2><dl>
       <dt>role</dt><dd data-testid="role">${esc(c.role ?? '—')}</dd>
-      <dt>roles</dt><dd>${(c.roles ?? []).map((r) => `<span class="pill">${esc(r)}</span>`).join('') || '—'}</dd>
+      <dt>roles</dt><dd data-testid="roles">${(c.roles ?? []).map((r) => `<span class="pill">${esc(r)}</span>`).join('') || '—'}</dd>
       <dt>permissions</dt><dd data-testid="permissions">${perms.map((p) => `<span class="pill">${esc(p)}</span>`).join('') || '—'}</dd>
       ${Object.keys(c).filter((k) => !['iss', 'sub', 'sid', 'jti', 'exp', 'iat', 'nbf', 'org_id', 'role', 'roles', 'permissions', 'entitlements', 'feature_flags', 'client_id', 'aud', 'azp', 'auth_time', 'acr', 'scope', 'typ', 'session_state'].includes(k)).map((k) => `<dt>${esc(k)}</dt><dd data-testid="claim-${esc(k)}">${esc(JSON.stringify(c[k]))}</dd>`).join('')}
       </dl>

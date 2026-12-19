@@ -128,6 +128,22 @@ const SHOTS = {
     await page.getByTestId('auto-membership').waitFor();
     await shot('domain-policy');
   },
+  async 'roles-and-permissions'() {
+    const base = await admin('Roles demo');
+    const { acme } = setup('rbac');
+    await page.goto(`${base}/authorization`);
+    await page.getByTestId('table-row').filter({ hasText: 'Admin' }).waitFor();
+    await shot('roles');
+    await page.getByTestId('table-row').filter({ hasText: 'Admin' }).getByTestId('row-menu').click();
+    await page.getByRole('menuitem', { name: 'Edit role' }).click();
+    await page.getByTestId('permission-options').waitFor();
+    await shot('edit-role');
+    await page.keyboard.press('Escape');
+    await page.goto(`${base}/organizations/${acme}`);
+    await page.getByRole('tab', { name: 'Roles', exact: true }).click();
+    await page.getByTestId('table-row').filter({ hasText: 'Finance' }).waitFor();
+    await shot('organization-roles');
+  },
 };
 
 await SHOTS[feature]();

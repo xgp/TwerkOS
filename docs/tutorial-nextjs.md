@@ -91,7 +91,8 @@ A few things to know:
 - It is tested through the unchanged `@workos-inc/authkit-nextjs`, `@workos-inc/node` and the
   Python SDK.
 - Feature guides: [sign-in methods](authentication.md), [single sign-on](sso.md),
-  [organizations](organizations.md) and [Directory Sync](directory-sync.md).
+  [organizations](organizations.md), [roles and permissions](roles-and-permissions.md) and
+  [Directory Sync](directory-sync.md).
 
 ## Already have users on WorkOS?
 

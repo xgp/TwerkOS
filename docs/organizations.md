@@ -20,7 +20,7 @@ users. **Create organization** takes a name, an optional email domain and an opt
   the domain policy and the organization policy (below), and just-in-time provisioning.
 - **Users**: the members, filtered by membership state.
 - **Invites**: the pending invitations.
-- **Roles**: the organization's own roles, besides the environment's.
+- **Roles**: the organization's own roles, besides the environment's ([roles-and-permissions.md](roles-and-permissions.md)).
 - **Settings**: name, external ID, domains, custom metadata, and deleting the organization.
 
 From your app, `createOrganization` takes `name`, `domain_data`, `external_id` and `metadata`.
@@ -28,7 +28,7 @@ From your app, `createOrganization` takes `name`, `domain_data`, `external_id` a
 ## Members
 
 A membership gives a user a place in one organization, with one or more roles (the environment's
-default role, Member, unless you give others). A user can be a member of several organizations.
+default role, Member, unless you give others; [roles-and-permissions.md](roles-and-permissions.md)). A user can be a member of several organizations.
 
 On the **Users** tab each member's menu has **Edit membership role**, **Deactivate membership**
 (the user keeps the account and the membership, cannot sign in to that organization, and loses

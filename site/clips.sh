@@ -37,3 +37,6 @@ clip keycloak "$W" 99.5 14 0
 clip2 dsync "$D" 47 8.5 69 9.5 210
 # Single Sign-On: the IT admin's wizard at Keycloak's first step, then a sign-in through the IdP
 clip2 sso "$(F sso)" 65 6 123 10.5 140
+# Roles and permissions: the Admin role given billing:manage, then Dana made Admin and Kestrel's
+# billing page opening (times of the take in local/media/rbac; check them after a new take)
+clip2 rbac "$(F rbac)" 47.5 3.5 72 8 120

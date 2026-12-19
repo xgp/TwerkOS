@@ -1,0 +1,79 @@
+{
+  "_comment": "The roles and permissions video's script, by scene, for a developer or admin of a B2B app on WorkOS or TwerkOS. Spoken by narrate.mjs (with the voice below) and shown as captions by record-rbac.mjs.",
+  "elevenlabs": {
+    "voice": "Sarah - Mature, Reassuring, Confident",
+    "voice_id": "EXAVITQu4vr4xnSDxMaL",
+    "words": {}
+  },
+  "scenes": [
+    {
+      "id": "title",
+      "sentences": [
+        "Who can do what in your app: roles and permissions, as WorkOS has them, on TwerkOS.",
+        "Your app checks a permission in the access token, and the admin UI decides who has it."
+      ]
+    },
+    {
+      "id": "what",
+      "sentences": [
+        "A permission is a slug your code checks, such as billing colon manage.",
+        "A role is a set of permissions, and every membership has one or more roles.",
+        "The access token carries the member's role, their roles, and every permission those roles grant, for the session's organization."
+      ]
+    },
+    {
+      "id": "permissions",
+      "sentences": [
+        "This environment has two permissions, for viewing and editing projects.",
+        "Kestrel's billing page needs a third, so let's create billing colon manage."
+      ]
+    },
+    {
+      "id": "roles",
+      "sentences": [
+        "The environment's roles apply in every organization: Member, the default, and Admin.",
+        "Admins should manage billing, so the Admin role gets the new permission.",
+        "Every membership with the Admin role has it from its next token."
+      ]
+    },
+    {
+      "id": "token",
+      "sentences": [
+        "Dana is a member of Acme, and Kestrel shows her token: the member role, and permission to view projects.",
+        "The billing page is locked, because the token has no billing permission.",
+        "An admin of Acme makes Dana an Admin.",
+        "Kestrel refreshes the session, and the new token carries billing colon manage. The billing page opens."
+      ]
+    },
+    {
+      "id": "custom",
+      "sentences": [
+        "Some customers need a role of their own. Acme wants a Finance role, for people who handle billing and nothing else.",
+        "An organization role belongs to Acme only, and other organizations never see it.",
+        "Riley keeps the Member role and gets Finance too.",
+        "The token's role is the highest by priority, roles lists both, and the permissions are everything they grant together."
+      ]
+    },
+    {
+      "id": "priority",
+      "sentences": [
+        "Priority is an order of roles, highest first, and it decides the token's single role.",
+        "An organization follows the environment's order until it is given its own, with its own roles in it.",
+        "If your app expects one role per member, the environment can allow only one."
+      ]
+    },
+    {
+      "id": "api",
+      "sentences": [
+        "In your code, the check is one line on the access token's permissions.",
+        "Roles and permissions are also the WorkOS authorization API, so your setup scripts and migrations work as before."
+      ]
+    },
+    {
+      "id": "end",
+      "sentences": [
+        "Roles and permissions on TwerkOS: set in the admin UI, checked in your token."
+      ]
+    }
+  ]
+}

@@ -58,7 +58,7 @@ first response (D-29).
 | `listSessions` | `GET /user_management/users/{id}/sessions` | key | Active sessions |
 
 Access tokens carry `role` (first by priority), `roles` and the union of `permissions` for the
-session's organization. `authentication_method` is `Password`, `MagicAuth`, `Passkey`, `SSO`,
+session's organization ([roles-and-permissions.md](roles-and-permissions.md)). `authentication_method` is `Password`, `MagicAuth`, `Passkey`, `SSO`,
 `GoogleOAuth`, `MicrosoftOAuth`, `GitHubOAuth` or `AppleOAuth`.
 
 Grants refused with `invalid_request` ("not supported by this server"): device code, Radar SMS/email, email completion.
@@ -126,6 +126,7 @@ Organizations, members, invitations, domains and their policies in the admin UI 
 | (older route) | `GET /organizations/{id}/roles` |
 
 Environment roles cannot be deleted through the API (WorkOS has no such route); the admin UI deletes them (D-59).
+Roles, priority and the token's claims in the admin UI are in [roles-and-permissions.md](roles-and-permissions.md).
 
 ## Invitations
 
