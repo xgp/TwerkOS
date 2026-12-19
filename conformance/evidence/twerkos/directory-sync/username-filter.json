@@ -1,0 +1,145 @@
+{
+  "target": "stack",
+  "at": "2026-12-19T10:00:21.898Z",
+  "created": {
+    "A": {
+      "userName": "uf-a-x7gcnd@example.com",
+      "status": 201,
+      "userName_back": "uf-a-x7gcnd@example.com"
+    },
+    "B": {
+      "userName": "uf-b-x7gcnd",
+      "status": 201,
+      "userName_back": "uf-b-x7gcnd"
+    },
+    "C": {
+      "userName": "Uf-C-x7gcnd@Example.com",
+      "status": 201,
+      "userName_back": "Uf-C-x7gcnd@Example.com"
+    }
+  },
+  "filters": {
+    "workos": {
+      "A exact": {
+        "status": 200,
+        "totalResults": 1,
+        "userNames": [
+          "uf-a-x7gcnd@example.com"
+        ]
+      },
+      "A upper case": {
+        "status": 200,
+        "totalResults": 1,
+        "userNames": [
+          "uf-a-x7gcnd@example.com"
+        ]
+      },
+      "B (not an address)": {
+        "status": 200,
+        "totalResults": 1,
+        "userNames": [
+          "uf-b-x7gcnd"
+        ]
+      },
+      "B's email": {
+        "status": 200,
+        "totalResults": 0,
+        "userNames": []
+      },
+      "C exact (mixed case)": {
+        "status": 200,
+        "totalResults": 1,
+        "userNames": [
+          "Uf-C-x7gcnd@Example.com"
+        ]
+      },
+      "C lower case": {
+        "status": 200,
+        "totalResults": 1,
+        "userNames": [
+          "Uf-C-x7gcnd@Example.com"
+        ]
+      },
+      "unknown": {
+        "status": 200,
+        "totalResults": 0,
+        "userNames": []
+      }
+    },
+    "phasetwo": {
+      "A exact": {
+        "status": 200,
+        "totalResults": 1,
+        "userNames": [
+          "uf-a-x7gcnd@example.com"
+        ]
+      },
+      "A upper case": {
+        "status": 200,
+        "totalResults": 1,
+        "userNames": [
+          "uf-a-x7gcnd@example.com"
+        ]
+      },
+      "B (not an address)": {
+        "status": 200,
+        "totalResults": 1,
+        "userNames": [
+          "uf-b-x7gcnd"
+        ]
+      },
+      "B's email": {
+        "status": 200,
+        "totalResults": 0,
+        "userNames": []
+      },
+      "C exact (mixed case)": {
+        "status": 200,
+        "totalResults": 1,
+        "userNames": [
+          "Uf-C-x7gcnd@Example.com"
+        ]
+      },
+      "C lower case": {
+        "status": 200,
+        "totalResults": 1,
+        "userNames": [
+          "Uf-C-x7gcnd@Example.com"
+        ]
+      },
+      "unknown": {
+        "status": 200,
+        "totalResults": 0,
+        "userNames": []
+      }
+    }
+  },
+  "phasetwo_lifecycle": {
+    "create": {
+      "status": 201,
+      "id_prefix": "scim_",
+      "location_base": "phasetwo"
+    },
+    "read_workos_url": 200,
+    "read_phasetwo_url": 200,
+    "patch": {
+      "status": 200,
+      "givenName": "Patched"
+    },
+    "api_directory_user": {
+      "first_name": "Patched",
+      "state": "active"
+    },
+    "delete": 204,
+    "read_after_delete": 404,
+    "events": [
+      "dsync.user.created",
+      "dsync.user.updated",
+      "dsync.user.deleted"
+    ]
+  },
+  "cleanup": {
+    "directory": 202,
+    "organization": 202
+  }
+}

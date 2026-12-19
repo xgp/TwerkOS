@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <testsuites>
-	<testcase name="W1 createOrganization: name, domains, external_id, metadata; a Phase Two organization" time="0.072304" classname="test" file="conformance/tests/management.test.mjs"/>
-	<testcase name="W2 get, get by external ID, update (name, metadata with null removal, external_id to null, domain_data replace)" time="0.069943" classname="test" file="conformance/tests/management.test.mjs"/>
-	<testcase name="W3 deleteOrganization: 202 Accepted, then gone with its memberships, invitations and sessions" time="0.123311" classname="test" file="conformance/tests/management.test.mjs"/>
-	<testcase name="W4 listOrganizations with the domains filter" time="0.027357" classname="test" file="conformance/tests/management.test.mjs"/>
-	<testcase name="W-N1..N7 organization negative cases" time="0.046948" classname="test" file="conformance/tests/management.test.mjs"/>
-	<testcase name="W5, W6 organization domains: create (pending, dns, token), get, verify without a record, delete" time="2.050762" classname="test" file="conformance/tests/management.test.mjs"/>
-	<testcase name="W7 a domain verified through its DNS TXT record becomes verified, and routing follows it" time="0.116771" classname="test" file="conformance/tests/management.test.mjs"/>
-	<testcase name="W8 NS-14: a domain another organization has verified cannot be added or verified; with the setting off, WorkOS's behaviour applies" time="0.116440" classname="test" file="conformance/tests/management.test.mjs"/>
-	<testcase name="W9 a conflict made out of band in Phase Two is logged, and domain routing picks neither organization" time="0.206579" classname="test" file="conformance/tests/management.test.mjs"/>
-	<testcase name="W-N8..N11 domain negative cases" time="0.046830" classname="test" file="conformance/tests/management.test.mjs"/>
-	<testcase name="W10, W12 updateUser: names, metadata, external_id, locale, email_verified, password; get by external ID" time="0.118700" classname="test" file="conformance/tests/management.test.mjs"/>
-	<testcase name="W11 email change: unverified unless vouched for; the new address signs in, the old one does not" time="0.065646" classname="test" file="conformance/tests/management.test.mjs"/>
-	<testcase name="W13 deleteUser: 200, then gone with memberships, sessions and every row of the extension" time="0.200390" classname="test" file="conformance/tests/management.test.mjs"/>
-	<testcase name="W-N12..N16 user negative cases" time="0.039276" classname="test" file="conformance/tests/management.test.mjs"/>
-	<testcase name="W14, W15 createOrganizationMembership: default role, given role, object fields; an existing one is returned, an inactive one reactivated" time="0.086237" classname="test" file="conformance/tests/management.test.mjs"/>
-	<testcase name="W16 updateOrganizationMembership (role, several roles) and deleteOrganizationMembership" time="0.102520" classname="test" file="conformance/tests/management.test.mjs"/>
-	<testcase name="W17 deleteConnection removes the identity provider" time="0.045524" classname="test" file="conformance/tests/management.test.mjs"/>
-	<testcase name="W-N17..N21 membership negative cases" time="0.059642" classname="test" file="conformance/tests/management.test.mjs"/>
+	<testcase name="W1 createOrganization: name, domains, external_id, metadata; a Phase Two organization" time="0.068177" classname="test" file="conformance/tests/management.test.mjs"/>
+	<testcase name="W2 get, get by external ID, update (name, metadata with null removal, external_id to null, domain_data replace)" time="0.063068" classname="test" file="conformance/tests/management.test.mjs"/>
+	<testcase name="W3 deleteOrganization: 202 Accepted, then gone with its memberships, invitations and sessions" time="0.090453" classname="test" file="conformance/tests/management.test.mjs"/>
+	<testcase name="W4 listOrganizations with the domains filter" time="0.024109" classname="test" file="conformance/tests/management.test.mjs"/>
+	<testcase name="W-N1..N7 organization negative cases" time="0.044382" classname="test" file="conformance/tests/management.test.mjs"/>
+	<testcase name="W5, W6 organization domains: create (pending, dns, token), get, verify without a record, delete" time="2.053250" classname="test" file="conformance/tests/management.test.mjs"/>
+	<testcase name="W7 a domain verified through its DNS TXT record becomes verified, and routing follows it" time="0.103591" classname="test" file="conformance/tests/management.test.mjs"/>
+	<testcase name="W8 NS-14: a domain another organization has verified cannot be added or verified; with the setting off, WorkOS's behaviour applies" time="0.088653" classname="test" file="conformance/tests/management.test.mjs"/>
+	<testcase name="W9 a conflict made out of band in Phase Two is logged, and domain routing picks neither organization" time="0.124012" classname="test" file="conformance/tests/management.test.mjs"/>
+	<testcase name="W-N8..N11 domain negative cases" time="0.029433" classname="test" file="conformance/tests/management.test.mjs"/>
+	<testcase name="W10, W12 updateUser: names, metadata, external_id, locale, email_verified, password; get by external ID" time="0.111083" classname="test" file="conformance/tests/management.test.mjs"/>
+	<testcase name="W11 email change: unverified unless vouched for; the new address signs in, the old one does not" time="0.063718" classname="test" file="conformance/tests/management.test.mjs"/>
+	<testcase name="W13 deleteUser: 200, then gone with memberships, sessions and every row of the extension" time="0.185858" classname="test" file="conformance/tests/management.test.mjs"/>
+	<testcase name="W-N12..N16 user negative cases" time="0.036956" classname="test" file="conformance/tests/management.test.mjs"/>
+	<testcase name="W14, W15 createOrganizationMembership: default role, given role, object fields; an existing one is returned, an inactive one reactivated" time="0.074392" classname="test" file="conformance/tests/management.test.mjs"/>
+	<testcase name="W16 updateOrganizationMembership (role, several roles) and deleteOrganizationMembership" time="0.107896" classname="test" file="conformance/tests/management.test.mjs"/>
+	<testcase name="W17 deleteConnection removes the identity provider" time="0.047972" classname="test" file="conformance/tests/management.test.mjs"/>
+	<testcase name="W-N17..N21 membership negative cases" time="0.061366" classname="test" file="conformance/tests/management.test.mjs"/>
 	<!-- tests 18 -->
 	<!-- suites 0 -->
 	<!-- pass 18 -->
@@ -25,5 +25,5 @@
 	<!-- cancelled 0 -->
 	<!-- skipped 0 -->
 	<!-- todo 0 -->
-	<!-- duration_ms 3665.541542 -->
+	<!-- duration_ms 3450.898667 -->
 </testsuites>

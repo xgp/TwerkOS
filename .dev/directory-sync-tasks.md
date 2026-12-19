@@ -21,6 +21,12 @@ the next run reads its notes and finishes it).
 Short facts a later run needs and the code does not say (newest first). Move anything lasting to
 `decisions.md` or the plan, and delete it here.
 
+- 19 Dec 2026 (the owner's session): P7.5c done; the base image is
+  `phasetwo-keycloak:26.8.3.1797620458` with no JAR swap (D-124); D-125 (role assignment as WorkOS
+  shows it), D-126 (`userName eq`), D-127 (a directory's `domain`) built; Phase Two's SCIM URL and
+  the packaged `Dockerfile` checked. Open: P9.1 (D-112's invitations); the Entra SCIM Validator
+  (Microsoft's page fails before any request); D-99 (2) and D-115 need WorkOS (Directory
+  Provisioning, support's "keep").
 - P8.2: every task is `[x]` or `[owner]`. The owner's: P6.4's Entra SCIM Validator retry and
   P7.5c (`rehearse.sh` with the stand-in). `AbstractTestBase.beforeAll` now waits for the first
   admin token (the P2.8 setup 404 recurred in P8.2's first full run); `bin/poc python` ran
@@ -933,9 +939,14 @@ Short facts a later run needs and the code does not say (newest first). Move any
     same order. The spec's directory step (Migration → Directories, "Acme Rehearsal": base URL only,
     both URLs, token checked on first use, 0 of 5 users, 0 of 2 groups, the message) parses
     (`--list`); it runs in P7.5c. No server change.
-  - [owner] **P7.5c** Run `rehearse.sh` on the stack started with the stand-in as WorkOS
+  - [x] **P7.5c** Run `rehearse.sh` on the stack started with the stand-in as WorkOS
     (`needs-owner.md` §19: `TWERKOS_MIGRATION_BASE_URL=… bin/poc up` and stopping the earlier
     emulator need approval). Check: no failed step, `3-directories` included.
+    — 19 Dec 2026, approved by the owner: on the 26.8.3 base (D-124), `rehearse.sh` **51 passed, 0
+    failed**, `3-directories` 15/15 (import with WorkOS's ids, the tracker, the inferred Admins →
+    admin mapping confirmed, the IdP's PATCH with its WorkOS token and SCIM id, verified, a later
+    WorkOS change ignored), `e2e/migration.spec.ts` with its directory step 1 passed; the stack
+    then back on `bin/poc up`, `bin/poc setup`, `bin/poc apps`.
 - [x] **P7.6** Phase 7 gate; `progress.md` entry.
   Split in three: plan §7.1's inferred group-to-role mappings were never built (P7.5a's note), so
   the gate waits for them.
@@ -1026,6 +1037,8 @@ Short facts a later run needs and the code does not say (newest first). Move any
 ## Log
 
 One line per run, newest first: date, task, commit, result.
+
+- 2026-12-19 owner's session e956f75: base image 26.8.3.1797620458 (D-124), full suite 268/0; D-125, D-126, D-127; P7.5c rehearsal 51/0; `bin/poc test` pins 142/0/2; packaged image built and started; Entra SCIM Validator still failing in Microsoft's page; P9.1 added.
 
 - 2026-12-18 P8.2 2a7b459: final gate; full suite 268/0 (setup race fixed in AbstractTestBase); bin/poc test 142/0/2; bin/poc python 9/0; progress.md summary; Status: done.
 - 2026-12-18 P8.1 5dffce3: the §9 docs: new docs/directory-sync.md, supported-operations, not-implemented, data-model, admin-ui-differences, docker, tutorials, README, site pages and llms summary; site builds, links resolve.

@@ -12,8 +12,8 @@
         "data": [
           {
             "object": "connection",
-            "id": "conn_01MA3PPST0YYE5K712M78FNSA1",
-            "organization_id": "org_01MA3NGXTJNWKM3Z4SHCGY8BJF",
+            "id": "conn_01MA6W7DW3Y7WN8SQAK259SQ4F",
+            "organization_id": "org_01MA6VPX0DW10YDWWS1VPM4C35",
             "connection_type": "GenericSAML",
             "name": "Initech SSO",
             "state": "active",
@@ -25,13 +25,13 @@
                 "domain": "initech.test"
               }
             ],
-            "created_at": "2026-12-18T04:31:32.672Z",
-            "updated_at": "2026-12-18T04:31:32.672Z"
+            "created_at": "2026-12-19T10:05:43.683Z",
+            "updated_at": "2026-12-19T10:05:43.683Z"
           },
           {
             "object": "connection",
-            "id": "conn_01MA3PEBD4CTVV496TPQV1X98N",
-            "organization_id": "org_01MA3NGXSQYRS2WNY09K2PZJ3T",
+            "id": "conn_01MA6VZ5961X7A1Y27TP5K2DT3",
+            "organization_id": "org_01MA6VPWZN5FTNH9QRDVKNZGQ2",
             "connection_type": "GenericOIDC",
             "name": "Globex SSO",
             "state": "active",
@@ -43,8 +43,8 @@
                 "domain": "globex.test"
               }
             ],
-            "created_at": "2026-12-18T04:26:55.780Z",
-            "updated_at": "2026-12-18T04:26:55.780Z"
+            "created_at": "2026-12-19T10:01:12.742Z",
+            "updated_at": "2026-12-19T10:01:12.742Z"
           }
         ],
         "list_metadata": {
@@ -57,7 +57,7 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/user_management/users?email=first-mxsmgrbc1%40initech.test&order=desc",
+      "url": "https://env-a.localhost:8443/user_management/users?email=first-mxu9jw441%40initech.test&order=desc",
       "body": null
     },
     "response": {
@@ -89,28 +89,28 @@
       "body": {
         "user": {
           "object": "user",
-          "id": "user_01MA3Y8HPB1JH7DD0T2TTKTNV3",
-          "email": "first-mxsmgrbc1@initech.test",
+          "id": "user_01MA6WX77GR0679X7J7BM4TEJQ",
+          "email": "first-mxu9jw441@initech.test",
           "email_verified": true,
           "first_name": "First",
           "last_name": "Login",
           "name": null,
           "profile_picture_url": null,
           "metadata": {},
-          "last_sign_in_at": "2026-12-18T06:43:34.283Z",
+          "last_sign_in_at": "2026-12-19T10:17:37.838Z",
           "locale": null,
-          "created_at": "2026-12-18T06:43:34.211Z",
-          "updated_at": "2026-12-18T06:43:34.211Z",
+          "created_at": "2026-12-19T10:17:37.768Z",
+          "updated_at": "2026-12-19T10:17:37.768Z",
           "external_id": null
         },
-        "organization_id": "org_01MA3NGXTJNWKM3Z4SHCGY8BJF",
+        "organization_id": "org_01MA6VPX0DW10YDWWS1VPM4C35",
         "access_token": {
           "<jwt claims>": {
             "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
-            "sub": "user_01MA3Y8HPB1JH7DD0T2TTKTNV3",
-            "sid": "session_01MA3Y8HRB23TR0SGZ5QMN8NRH",
-            "jti": "01MA3Y8HRF4V8705FTMRV1QV76",
-            "org_id": "org_01MA3NGXTJNWKM3Z4SHCGY8BJF",
+            "sub": "user_01MA6WX77GR0679X7J7BM4TEJQ",
+            "sid": "session_01MA6WX79EJTD2RDZYH286P4G6",
+            "jti": "01MA6WX79K8DY13P537F92AXZW",
+            "org_id": "org_01MA6VPX0DW10YDWWS1VPM4C35",
             "role": "member",
             "roles": [
               "member"
@@ -121,12 +121,12 @@
             ],
             "client_id": "client_01TWERK0SENVA0000000000AAA",
             "aud": "client_01TWERK0SENVA0000000000AAA",
-            "auth_time": 1797576214,
-            "iat": 1797576214,
-            "exp": 1797576274
+            "auth_time": 1797675457,
+            "iat": 1797675457,
+            "exp": 1797675517
           }
         },
-        "refresh_token": "<redacted:43:fp=56d55214>",
+        "refresh_token": "<redacted:43:fp=adf60d24>",
         "authentication_method": "SSO"
       }
     }
@@ -134,7 +134,7 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/user_management/organization_memberships?user_id=user_01MA3Y8HPB1JH7DD0T2TTKTNV3&order=desc",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships?user_id=user_01MA6WX77GR0679X7J7BM4TEJQ&order=desc",
       "body": null
     },
     "response": {
@@ -144,10 +144,10 @@
         "data": [
           {
             "object": "organization_membership",
-            "id": "om_01MA3Y8HPM41J52PPX5ZCJ1ZHX",
-            "organization_id": "org_01MA3NGXTJNWKM3Z4SHCGY8BJF",
+            "id": "om_01MA6WX77T43JV7ZCRNTGYHAGZ",
+            "organization_id": "org_01MA6VPX0DW10YDWWS1VPM4C35",
             "organization_name": "Initech",
-            "user_id": "user_01MA3Y8HPB1JH7DD0T2TTKTNV3",
+            "user_id": "user_01MA6WX77GR0679X7J7BM4TEJQ",
             "status": "active",
             "directory_managed": false,
             "role": {
@@ -159,21 +159,21 @@
               }
             ],
             "custom_attributes": {},
-            "created_at": "2026-12-18T06:43:34.227Z",
-            "updated_at": "2026-12-18T06:43:34.227Z",
+            "created_at": "2026-12-19T10:17:37.785Z",
+            "updated_at": "2026-12-19T10:17:37.785Z",
             "user": {
               "object": "user",
-              "id": "user_01MA3Y8HPB1JH7DD0T2TTKTNV3",
-              "email": "first-mxsmgrbc1@initech.test",
+              "id": "user_01MA6WX77GR0679X7J7BM4TEJQ",
+              "email": "first-mxu9jw441@initech.test",
               "email_verified": true,
               "first_name": "First",
               "last_name": "Login",
               "name": null,
               "profile_picture_url": null,
-              "last_sign_in_at": "2026-12-18T06:43:34.283Z",
+              "last_sign_in_at": "2026-12-19T10:17:37.838Z",
               "locale": null,
-              "created_at": "2026-12-18T06:43:34.211Z",
-              "updated_at": "2026-12-18T06:43:34.211Z",
+              "created_at": "2026-12-19T10:17:37.768Z",
+              "updated_at": "2026-12-19T10:17:37.768Z",
               "external_id": null
             }
           }

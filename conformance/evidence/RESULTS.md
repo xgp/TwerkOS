@@ -1,11 +1,11 @@
 # Acceptance results
 
-Generated 2026-12-18T18:20:27.802Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
+Generated 2026-12-19T10:22:25.605Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
 
 | Run | Passed | Failed | Skipped |
 |---|---|---|---|
 | Regression pins: @workos-inc/node 12.3.0, authkit-nextjs 4.6.3 (`evidence/twerkos/`) | 142 | 0 | 2 |
-| Latest: @workos-inc/node 12.4.0, authkit-nextjs 4.6.3 (`evidence/twerkos-latest/`) | 135 | 0 | 2 |
+| Latest: @workos-inc/node 12.4.0, authkit-nextjs 4.6.3 (`evidence/twerkos-latest/`) | 142 | 0 | 2 |
 | Python: workos 10.9.0 (`evidence/python/`) | 9 | 0 | 0 |
 
 Skipped checks are the Okta and Entra sign-ins that need the owner at the browser (`OWNER_SIGNIN=1`); their recorded runs are in `evidence/twerkos/providers/`.
@@ -43,11 +43,11 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 
 | Check | Pins (12.3.0) | Latest (12.4.0) |
 |---|---|---|
-| directory sync: set up from Features, users and groups, a directory user, roles, attributes, tokens, settings, events, delete | passed | not run |
-| directory sync: the environment's settings page, and dsync.* among the event types | passed | not run |
-| migration directories › env-a's tracker is empty | passed | not run |
-| migration directories › the tracker: IdP change, token, status, contact, message, send | passed | not run |
-| migration directories › group roles inferred from the imported memberships (D-123): shown, some confirmed | passed | not run |
+| directory sync: set up from Features, users and groups, a directory user, roles, attributes, tokens, settings, events, delete | passed | passed |
+| directory sync: the environment's settings page, and dsync.* among the event types | passed | passed |
+| migration directories › env-a's tracker is empty | passed | passed |
+| migration directories › the tracker: IdP change, token, status, contact, message, send | passed | passed |
+| migration directories › group roles inferred from the imported memberships (D-123): shown, some confirmed | passed | passed |
 
 ## enterprise-idps
 
@@ -198,8 +198,8 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 
 | Check | Pins (12.3.0) | Latest (12.4.0) |
 |---|---|---|
-| OS1 Okta SCIM 2.0 SPEC Test: the twelve requests and assertions of Okta's file, on a generic directory | passed | not run |
-| OS2 Okta SCIM 2.0 CRUD Test: assign, update, deactivate, reactivate and unassign as Okta's client sends them, read back as Okta's file reads them, on an Okta directory | passed | not run |
+| OS1 Okta SCIM 2.0 SPEC Test: the twelve requests and assertions of Okta's file, on a generic directory | passed | passed |
+| OS2 Okta SCIM 2.0 CRUD Test: assign, update, deactivate, reactivate and unassign as Okta's client sends them, read back as Okta's file reads them, on an Okta directory | passed | passed |
 
 ## portal
 

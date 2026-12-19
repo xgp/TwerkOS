@@ -395,7 +395,11 @@ delete or fill roles such as `admin`.
   with a new Tenant URL and token.
 - **Okta and Entra ID provisioning runs** against a deployed TwerkOS environment (the tenants of §1–2):
   **done (2026-12-18)** except the SCIM Validator, which failed in its own page before sending a
-  request (P6.4 in `directory-sync-tasks.md`). The Okta app and the Entra app now point at TwerkOS
+  request (P6.4 in `directory-sync-tasks.md`). Retried on 19 Dec 2026 with a new Entra-type directory on env-a
+  (`local/twerkos-scim-validator.*`, the owner pasting the token): the page loaded the default
+  attributes, then failed again with `reading 'split'`; its console shows its own backend's 500, and
+  no request reached TwerkOS (the directory stayed `validating`). A fault of Microsoft's validator;
+  retry when it is fixed. The Okta app and the Entra app now point at TwerkOS
   directories on env-a; the Entra app's mapping is back to `objectId`.
   - Okta's "SCIM 2.0 Test App (OAuth Bearer Token)";
   - an Entra ID non-gallery app, once with Entra's default attribute mapping (`externalId` ←

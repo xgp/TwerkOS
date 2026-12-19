@@ -598,9 +598,16 @@ Verified: 268 container tests; the Node SDK suites on both SDK sets, the Python 
 test files, scim-bridge's simulator, and the Playwright directory pages, all against the stack;
 the owner's runs of real Okta and Entra ID tenants (P6.4).
 
-**Left to the owner** (`needs-owner.md` §19): the migration rehearsal with its directory (P7.5c);
-the Entra SCIM Validator, which failed in its own page (P6.4); how WorkOS applies group-to-role
-mappings (D-99); directory users outside the organization's verified domains (D-112); `keep` for
-an Okta directory's deactivation (D-115). Unchecked: SCIM through Phase Two's own URL on the stack
-(container tests only), `userName eq` filters (Metatavu's), a directory whose organization has a
-domain on WorkOS, the packaged `Dockerfile` build.
+**The owner's session, 19 Dec 2026.** The base image moved to `phasetwo-keycloak:26.8.3.1797620458`
+(keycloak-orgs 0.210, keycloak-scim-server 1.10.0.2), with no JAR swap (D-124): full suite **268
+passed, 0 failed**; `bin/poc test` on the pins **142/0/2**; the packaged `Dockerfile` built and
+started (Keycloak 26.8.3, the `twerkos` SCIM provider, the demo template applied). The migration
+rehearsal with its directory (P7.5c): **51 passed, 0 failed**. Checked against WorkOS and built:
+role assignment (D-125), `userName eq` (D-126), a directory's `domain` (D-127); Phase Two's SCIM URL
+on the stack. The admin-token wait (P8.2) moved into `AbstractTestBase.adminClient` for every server
+the tests start; five runs of the failing class order did not reproduce the race.
+
+**Still open** (`needs-owner.md` §19): P9.1, the owner's D-112 decision (WorkOS's invitations for
+new directory users off the verified domains); the Entra SCIM Validator, which fails in Microsoft's
+own page before any request; D-99 (2) and D-115, which need a WorkOS environment with Directory
+Provisioning or support's "keep inactive users".
