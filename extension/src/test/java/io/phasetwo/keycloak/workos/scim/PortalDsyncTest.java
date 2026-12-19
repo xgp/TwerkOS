@@ -113,6 +113,120 @@ class PortalDsyncTest extends AbstractDashboardTest {
         is(wizardUrl(env, "/wizard/?org_id=" + p2(env, org))));
   }
 
+  /**
+   * idp-wizard's SCIM wizards first read keycloak-orgs' configuration, which keycloak-orgs answers to
+   * a realm manager only; on the environment's hostname TwerkOS answers the organization's admin
+   * with {@code scimEnabled} (D-130).
+   */
+  @Test
+  void theWizardReadsWhetherScimIsEnabledAsTheOrganizationsAdmin() {
+    Env env = environment();
+    String admin = getAdminAccessToken();
+    wizardClient(env);
+    var realm = keycloak.realms().realm(env.realm());
+    var wizard = realm.clients().findByClientId("idp-wizard").get(0);
+    wizard.setDirectAccessGrantsEnabled(true);
+    realm.clients().get(wizard.getId()).update(wizard);
+    String org = createOrg(admin, env, "Wizard config " + tag(), null).getString("id");
+    String p2 = p2(env, org);
+
+    String orgAdmin = envUser(env, "wizard-org-admin");
+    orgs(env, "/" + p2 + "/members/" + orgAdmin).put().then().statusCode(201);
+    orgs(env, "/" + p2 + "/roles/manage-organization/users/" + orgAdmin)
+        .put()
+        .then()
+        .statusCode(201);
+    String plain = envUser(env, "wizard-plain");
+    String manager = envUser(env, "wizard-realm-manager");
+    var rm = realm.clients().findByClientId("realm-management").get(0);
+    realm
+        .users()
+        .get(manager)
+        .roles()
+        .clientLevel(rm.getId())
+        .add(
+            List.of(
+                realm.clients().get(rm.getId()).roles().get("manage-realm").toRepresentation()));
+
+    // the organization's admin, through the wizard, on the environment's hostname
+    String path = "realms/" + env.realm() + "/orgs/config";
+    workos(env.host(), wizardToken(env, "wizard-org-admin"), path)
+        .get()
+        .then()
+        .statusCode(200)
+        .body("size()", is(1))
+        .body("scimEnabled", is(true));
+    // a user who administers no organization
+    workos(env.host(), wizardToken(env, "wizard-plain"), path).get().then().statusCode(401);
+    // a realm manager gets keycloak-orgs' answer
+    workos(env.host(), wizardToken(env, "wizard-realm-manager"), path)
+        .get()
+        .then()
+        .statusCode(200)
+        .body("scimEnabled", is(true))
+        .body("createAdminUserEnabled", is(true))
+        .body("expirationInSecs", is(86400));
+    // keycloak-orgs still answers everything else: another host, a master token
+    given()
+        .baseUri(getAuthUrl())
+        .basePath(path)
+        .auth()
+        .oauth2(wizardToken(env, "wizard-org-admin"))
+        .get()
+        .then()
+        .statusCode(401);
+    given()
+        .baseUri(getAuthUrl())
+        .basePath(path)
+        .auth()
+        .oauth2(admin)
+        .get()
+        .then()
+        .statusCode(200)
+        .body("createAdminUserEnabled", is(true));
+  }
+
+  private String envUser(Env env, String username) {
+    var u = new org.keycloak.representations.idm.UserRepresentation();
+    u.setUsername(username);
+    u.setEmail(username + "@example.com");
+    u.setEmailVerified(true);
+    u.setFirstName("Wizard");
+    u.setLastName("User");
+    u.setEnabled(true);
+    var pw = new org.keycloak.representations.idm.CredentialRepresentation();
+    pw.setType("password");
+    pw.setValue("wizard-pw-1");
+    pw.setTemporary(false);
+    u.setCredentials(List.of(pw));
+    var users = keycloak.realms().realm(env.realm()).users();
+    users.create(u).close();
+    return users.searchByUsername(username, true).get(0).getId();
+  }
+
+  private String wizardToken(Env env, String username) {
+    return given()
+        .baseUri(getAuthUrl())
+        .basePath("realms/" + env.realm() + "/protocol/openid-connect/token")
+        .formParam("grant_type", "password")
+        .formParam("client_id", "idp-wizard")
+        .formParam("username", username)
+        .formParam("password", "wizard-pw-1")
+        .post()
+        .then()
+        .statusCode(200)
+        .extract()
+        .path("access_token");
+  }
+
+  private io.restassured.specification.RequestSpecification orgs(Env env, String path) {
+    return given()
+        .baseUri(getAuthUrl())
+        .basePath("realms/" + env.realm() + "/orgs" + path)
+        .auth()
+        .oauth2(getAdminAccessToken());
+  }
+
   /** A one-time {@code dsync} link through the WorkOS API; its token. */
   private String link(Env env, String org) {
     String link =

@@ -1133,6 +1133,17 @@ public class WorkOSRoot {
     return new WorkOSScimResource(session, segment);
   }
 
+  /**
+   * idp-wizard's {@code GET /realms/{realm}/orgs/config}, sent here by the pre-matching filter on the
+   * environment's hostname (D-130): the remainder {@code /orgs/config} is a suffix of the original
+   * path, as D-84 needs.
+   */
+  @GET
+  @Path("orgs/config")
+  public Response wizardOrgsConfig() {
+    return pub(() -> new io.phasetwo.keycloak.workos.core.Portal(ctx).wizardOrgsConfig());
+  }
+
   // ------------------------------------------------------------------ everything else
 
   @GET

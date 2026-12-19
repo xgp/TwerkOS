@@ -3047,3 +3047,30 @@ from D-112 and is left to the owner.
 
 Checks: `ScimProvisioningTest` (D-128's test moved to these rules; D-112's directory made again),
 `DirectoryApiTest` (no membership events on delete), the stack's DS7 (three pending members left).
+
+## D-130 idp-wizard's SCIM wizards read whether SCIM is enabled through TwerkOS
+
+Found recording the Directory Sync video. idp-wizard 0.68's SCIM wizards (Okta, Entra ID, generic)
+start with *Verify SCIM is enabled*: `GET /realms/{realm}/orgs/config`, which must answer
+`scimEnabled: true` before *Continue* unlocks. keycloak-orgs 0.210 answers that route only to a
+caller that can manage the realm (`canManageRealm`, else 401). The IT admin a `dsync` link signs in
+is the organization's Phase Two admin user (D-44, D-107), who holds the organization's roles and not
+`manage-realm`, so the wizard stopped at step 1 with "You don't have permission". The wizard's next
+call, `PUT /realms/{realm}/orgs/{id}/scim`, is allowed to the organization's admin; only the read
+was refused. `PortalDsyncTest` checked where a link lands, not the wizard's calls.
+
+On an environment's hostname, the pre-matching filter now sends `GET /realms/{realm}/orgs/config` to
+`/realms/{realm}/workos/orgs/config` when its bearer token was issued by that realm to `idp-wizard`
+(`azp`, `iss`; the filter decodes the payload only to route, the route verifies the token). The
+remainder `/orgs/config` is a suffix of the original path (D-84). `Portal.wizardOrgsConfig` answers:
+
+- a realm manager (`realm-management` `manage-realm`): keycloak-orgs' answer, its fields and
+  defaults copied (`// keycloak-orgs 0.210:`);
+- a holder of `manage-organization` in one of the realm's organizations: `{"scimEnabled": …}` only;
+- anyone else: 401.
+
+Every other caller (another host, another client, a master token) still reaches keycloak-orgs.
+Granting the portal user `manage-realm` was rejected: it would give an outside IT admin the whole
+environment. The fix belongs upstream (keycloak-orgs letting an organization admin read
+`scimEnabled`, or the wizard skipping the check in organization mode); this stands in until then.
+Test: `PortalDsyncTest.theWizardReadsWhetherScimIsEnabledAsTheOrganizationsAdmin`.

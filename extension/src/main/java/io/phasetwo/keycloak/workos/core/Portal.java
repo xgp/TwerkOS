@@ -376,4 +376,55 @@ public final class Portal {
     }
     return u;
   }
+
+  /**
+   * idp-wizard's SCIM wizards start by reading {@code GET /realms/{realm}/orgs/config} and go on only
+   * when it says {@code scimEnabled}; keycloak-orgs answers that route to a realm manager only, so
+   * the IT admin, signed in as the organization's admin user, could not pass the wizard's first step
+   * (D-130). On the environment's hostname the wizard's request comes here
+   * ({@code routing/WorkOSRootPathFilter}): a realm manager gets keycloak-orgs' answer, a holder of
+   * {@code manage-organization} in one of the realm's organizations gets {@code scimEnabled} alone.
+   */
+  public Map<String, Object> wizardOrgsConfig() {
+    var auth =
+        new org.keycloak.services.managers.AppAuthManager.BearerTokenAuthenticator(ctx.session)
+            .authenticate();
+    if (auth == null) throw WorkOSException.unauthorized();
+    UserModel u = auth.user();
+    var realm = ctx.realm;
+    boolean scim = realm.getAttribute(ORGS_CONFIG + "scimEnabled", false);
+    ClientModel rm = realm.getClientByClientId(Constants.REALM_MANAGEMENT_CLIENT_ID);
+    var manageRealm = rm == null ? null : rm.getRole(org.keycloak.models.AdminRoles.MANAGE_REALM);
+    if (manageRealm != null && u.hasRole(manageRealm)) {
+      // keycloak-orgs 0.210: OrganizationsResource.getOrganizationConfig's fields and defaults
+      Map<String, Object> m = new java.util.LinkedHashMap<>();
+      m.put("createAdminUserEnabled", realm.getAttribute(ORGS_CONFIG + "createAdminUser", true));
+      m.put("sharedIdpsEnabled", realm.getAttribute(ORGS_CONFIG + "sharedIdps", false));
+      m.put("multipleIdpsEnabled", realm.getAttribute(ORGS_CONFIG + "multipleIdps", false));
+      m.put("validateIdpEnabled", realm.getAttribute(ORGS_CONFIG + "validateIdp", false));
+      m.put(
+          "expirationInSecs",
+          realm.getAttribute("_providerConfig.orgs.portalLink.expirationInSecs", 86400));
+      m.put("scimEnabled", scim);
+      m.put(
+          "switchOrganizationTokensEnabled",
+          realm.getAttribute(ORGS_CONFIG + "switchOrganizationTokens", true));
+      return m;
+    }
+    boolean orgAdmin =
+        ctx.session
+            .getProvider(io.phasetwo.service.model.OrganizationProvider.class)
+            .getUserOrganizationsStream(realm, u)
+            .anyMatch(
+                o -> {
+                  var r = o.getRoleByName(OrganizationAdminAuth.ORG_ROLE_MANAGE_ORGANIZATION);
+                  return r != null && r.hasRole(u);
+                });
+    if (!orgAdmin) throw WorkOSException.unauthorized();
+    Map<String, Object> m = new java.util.LinkedHashMap<>();
+    m.put("scimEnabled", scim);
+    return m;
+  }
+
+  private static final String ORGS_CONFIG = "_providerConfig.orgs.config.";
 }

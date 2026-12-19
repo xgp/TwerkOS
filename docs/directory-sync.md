@@ -25,7 +25,9 @@ An organization has one directory. Make it in one of two ways:
   organization's IT admin a link to Phase Two's idp-wizard: the SCIM wizard for the directory's type,
   or, before a directory exists, the wizard's provider list (Okta and Entra ID offer SCIM there). The
   wizard sets up the organization's SCIM endpoint with its own shared secret, which TwerkOS accepts
-  beside its own tokens. A directory made this way is `generic scim v2.0` until Okta's first request
+  beside its own tokens. The wizard's first step reads whether SCIM is enabled; keycloak-orgs answers
+  that to a realm manager only, so on the environment's hostname TwerkOS answers it for the
+  organization's admin. A directory made this way is `generic scim v2.0` until Okta's first request
   names it, or until you change the type on the directory's **Settings** tab.
 
 The directory's page shows its **Endpoint**: `https://<environment hostname>/scim/v2.0/<key>`, the

@@ -27,7 +27,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
 
 - `WorkOS` — constants: provider ids, `_providerConfig.workos.*` keys.
 - `routing/` — `WorkOSRootPathFilter` (pre-matching JAX-RS filter: environment hostname + WorkOS root
-  path → `/realms/{realm}/workos/...`; under `/scim` only `/scim/v2.0/{segment}/…`), `HostRealmResolver` (host → realm map, reloaded off the
+  path → `/realms/{realm}/workos/...`; under `/scim` only `/scim/v2.0/{segment}/…`; idp-wizard's
+  `GET /realms/{realm}/orgs/config` to `Portal.wizardOrgsConfig`, D-130), `HostRealmResolver` (host → realm map, reloaded off the
   event loop).
 - `resource/` — REST.
   - `WorkOSResourceProviderFactory` (id `workos`, realm resource; owns the executor and the timers),
@@ -202,7 +203,8 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `ExecuteActionsActionToken` with `LoginActionsService.actionTokenProcessor` (team invitations),
   `RealmManager.importRealm` (environment creation)), plus Phase Two's
   `PhasetwoOrganizationScimServerProvider` (`scim/TwerkOSScimServerProvider`) and context
-  (`scim/TwerkOSScimServer`) and `Argon2idEncoder` (`core/Directories`), plus Metatavu's
+  (`scim/TwerkOSScimServer`) and `Argon2idEncoder` (`core/Directories`), plus keycloak-orgs' `OrganizationsResource.getOrganizationConfig`
+  fields and defaults (`core/Portal`, D-130), plus Metatavu's
   `ScimResources`, whose organization endpoints `scim/WorkOSScimResource` mirrors, its
   `ExternalSharedSecretVerifier` (`core/Directories`) and its `ScimUserAdoption` (`scim/ScimUsers`,
   D-112) (`// keycloak-scim-server 1.10.0.2:`), plus the migration's copy of
@@ -326,7 +328,8 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   default before the first, `dsync.user.updated` on a mapping change, the default again when the last
   mapping is cleared, D-125), `PortalDsyncTest` (the Admin Portal's `dsync`
   intent: each directory type's idp-wizard SCIM wizard, the provider list before a directory, setup
-  links with Directory Sync, the other intents still 501; D-107), `ScimAuthTest` (tokens then Phase Two's
+  links with Directory Sync, the other intents still 501; D-107; the wizard's read of
+  `scimEnabled` as the organization's admin, D-130), `ScimAuthTest` (tokens then Phase Two's
   secret on both URLs: wrong, missing, revoked, disabled, other organization, other environment;
   WorkOS's 401 body on its URL, D-114),
   `ScimIdsTest` (no user response carries a Keycloak ID; `meta` and `Location`; a SCIM id only in its
