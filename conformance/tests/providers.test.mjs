@@ -155,6 +155,42 @@ test('P7 just-in-time provisioning off (admin UI): a new SSO user of the verifie
   save('P7-jit', { off: 'organization_membership_required', on: res.organizationId });
 });
 
+test('P8 a connection as idp-wizard makes it (keycloak-orgs\' post org broker login, emails not trusted): JIT off refuses with no membership; on, one organization_membership.created and a verified email (D-131)', async () => {
+  const env = await environment('env-a');
+  const c = (await connections(env)).globex;
+  const I = `/admin/realms/${REALM_A}/identity-provider/instances/globex-oidc`;
+  const before = await kc('GET', I);
+  const jit = (on) => kc('PUT', `/admin/realms/${REALM_A}/workos/dashboard/organizations/${c.organizationId}/jit`, { sso_jit: on });
+  const who = uniqueEmail('wizard', 'globex.test');
+  await createUser('corp', { email: who, password: PASSWORD, first: 'Wiz', last: 'Ard' });
+  const since = new Date().toISOString();
+  await kc('PUT', I, { ...before, trustEmail: false, postBrokerLoginFlowAlias: 'post org broker login' });
+  try {
+    await jit(false);
+    try {
+      const { url } = await env.workos.userManagement.getAuthorizationUrlWithPKCE({ connectionId: c.id, redirectUri: CB, clientId: env.clientId });
+      const off = await run(url, corpLogin(who));
+      assert.equal(off.landed?.searchParams.get('error_description'), 'organization_membership_required');
+      const u = (await env.workos.userManagement.listUsers({ email: who })).data[0];
+      if (u) assert.equal((await env.workos.userManagement.listOrganizationMemberships({ userId: u.id, statuses: ['active', 'inactive', 'pending'] })).data.length, 0, 'no membership while JIT is off');
+    } finally { await jit(true); }
+    const { url, codeVerifier } = await env.workos.userManagement.getAuthorizationUrlWithPKCE({ connectionId: c.id, redirectUri: CB, clientId: env.clientId });
+    const on = await run(url, corpLogin(who));
+    assert.ok(on.landed?.searchParams.get('code'), `code issued (${on.html ?? ''})`);
+    const res = await env.workos.userManagement.authenticateWithCode({ clientId: env.clientId, code: on.landed.searchParams.get('code'), codeVerifier });
+    assert.equal(res.organizationId, c.organizationId);
+    assert.equal(res.user.emailVerified, true);
+    let created = [];
+    for (let i = 0; i < 20 && !created.length; i++) {
+      const ev = await env.workos.events.listEvents({ events: ['organization_membership.created'], rangeStart: since, limit: 100 });
+      created = ev.data.filter((e) => e.data.userId === res.user.id || e.data.user_id === res.user.id);
+      if (!created.length) await sleep(250);
+    }
+    assert.equal(created.length, 1, 'one organization_membership.created');
+    save('P8-wizard-connection', { off: 'organization_membership_required', on: res.organizationId, emailVerified: res.user.emailVerified, created: created.map((e) => e.id) });
+  } finally { await kc('PUT', I, before); }
+});
+
 // ------------------------------------------------------------------ negative cases
 
 test('N-P enterprise sign-in with an email outside the organization\'s verified domains is not joined to it', async () => {

@@ -28,7 +28,8 @@ assignments, `check`, groups), Vault, Radar, feature flags, and Admin Portal int
 the directory's `external_key` (the URL WorkOS gives an IdP) or the organization ID, is the
 organization's SCIM endpoint for its directory (the same server as Phase Two's
 `/realms/{realm}/scim/v2/organizations/{organization ID}/`). Other `/scim` paths answer 404. Setting
-up a directory and what its IdP sends are in [directory-sync.md](directory-sync.md).
+up a directory and what its IdP sends are in [directory-sync.md](directory-sync.md); setting up an SSO
+connection and how sign-in finds it, in [sso.md](sso.md).
 
 Auth column: **key** = environment API key as `Authorization: Bearer`; **public** = no key;
 **key or public** = `client_id` plus PKCE without a key, or with the key as `client_secret`.
@@ -57,10 +58,13 @@ first response (D-29).
 | `listSessions` | `GET /user_management/users/{id}/sessions` | key | Active sessions |
 
 Access tokens carry `role` (first by priority), `roles` and the union of `permissions` for the
-session's organization. `authentication_method` is `Password`, `MagicAuth`, `Passkey`, `SSO`,
+session's organization ([roles-and-permissions.md](roles-and-permissions.md)). `authentication_method` is `Password`, `MagicAuth`, `Passkey`, `SSO`,
 `GoogleOAuth`, `MicrosoftOAuth`, `GitHubOAuth` or `AppleOAuth`.
 
 Grants refused with `invalid_request` ("not supported by this server"): device code, Radar SMS/email, email completion.
+
+Turning the methods on and off, the password policy, social providers, MFA and sessions in the admin
+UI are in [authentication.md](authentication.md).
 
 ## Standalone SSO API
 
@@ -97,6 +101,9 @@ Grants refused with `invalid_request` ("not supported by this server"): device c
 | `deleteOrganization` | `DELETE /organizations/{id}` | 202 `Accepted`; done when it returns (D-37) |
 | `organizationDomains.createOrganizationDomain`, `getOrganizationDomain`, `verifyOrganizationDomain`, `deleteOrganizationDomain` | `POST /organization_domains`, `GET …/{id}`, `POST …/{id}/verify`, `DELETE …/{id}` | DNS TXT at `_org-domain-ownership.<domain>` holding `verification_token` (D-38). NS-14 uniqueness by default (D-30) |
 
+Organizations, members, invitations, domains and their policies in the admin UI are in
+[organizations.md](organizations.md).
+
 ## Memberships
 
 | SDK method | HTTP | Notes |
@@ -119,6 +126,7 @@ Grants refused with `invalid_request` ("not supported by this server"): device c
 | (older route) | `GET /organizations/{id}/roles` |
 
 Environment roles cannot be deleted through the API (WorkOS has no such route); the admin UI deletes them (D-59).
+Roles, priority and the token's claims in the admin UI are in [roles-and-permissions.md](roles-and-permissions.md).
 
 ## Invitations
 
@@ -155,6 +163,9 @@ whatever the `order`) and refuse a `limit` above 100 with 422 (D-102). `POST /di
 | `events.listEvents` | `GET /events` | `events` (required), `after`, `range_start`, `range_end`, `organization_id`, `limit`. Oldest first. Kept 30 days |
 | `webhooks.createWebhookEndpoint`, `listWebhookEndpoints`, `updateWebhookEndpoint`, `deleteWebhookEndpoint` | `/webhook_endpoints[/{id}]` | HTTPS endpoints; `events`, `status` |
 | `webhooks.constructEvent` (Node), `webhooks.verify_event` (Python) | none: local | Verifies this server's `WorkOS-Signature` |
+
+Endpoints, signatures, deliveries and retries in the admin UI are in
+[events-and-webhooks.md](events-and-webhooks.md).
 
 Events produced: `user.created/updated/deleted`, `organization.created/updated/deleted`,
 `organization_domain.created/updated/deleted/verified`,

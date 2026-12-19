@@ -3,15 +3,18 @@ package io.phasetwo.keycloak.workos.events;
 import io.phasetwo.keycloak.workos.core.Ctx;
 import io.phasetwo.keycloak.workos.core.Directory;
 import io.phasetwo.keycloak.workos.core.Events;
+import io.phasetwo.keycloak.workos.core.OrgPolicies;
 import io.phasetwo.keycloak.workos.core.Reconcile;
 import io.phasetwo.service.model.OrganizationModel;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.extern.jbosslog.JBossLog;
+import org.keycloak.events.Details;
 import org.keycloak.events.Event;
 import org.keycloak.events.EventListenerProvider;
 import org.keycloak.events.admin.AdminEvent;
 import org.keycloak.events.admin.OperationType;
+import org.keycloak.models.IdentityProviderModel;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
@@ -82,6 +85,7 @@ public class WorkOSEventListener implements EventListenerProvider {
       switch (e.getType()) {
         case REGISTER -> {
           if (u != null && !Directory.isInternal(u)) {
+            ssoEmailVerified(ctx, dir, u, e);
             dir.userId(u);
             new Events(ctx).emit("user.created", dir.userJson(u));
           }
@@ -103,6 +107,21 @@ public class WorkOSEventListener implements EventListenerProvider {
     } catch (Exception x) {
       log.warnf(x, "WorkOS listener: user event %s", e.getType());
     }
+  }
+
+  /**
+   * A user made by a first sign-in through an organization's connection, with an email on a verified
+   * domain of that organization, has a verified email, whether or not the connection trusts the
+   * IdP's emails (D-131): the connections TwerkOS makes do, idp-wizard's do not, and the API answers
+   * the same for both.
+   */
+  private void ssoEmailVerified(Ctx ctx, Directory dir, UserModel u, Event e) {
+    String alias = e.getDetails() == null ? null : e.getDetails().get(Details.IDENTITY_PROVIDER);
+    if (alias == null || u.isEmailVerified() || u.getEmail() == null) return;
+    IdentityProviderModel idp = session.identityProviders().getByAlias(alias);
+    if (idp == null || !Directory.isEnterprise(idp)) return;
+    OrganizationModel o = dir.ownerOrg(idp);
+    if (o != null && new OrgPolicies(ctx).isDomainMember(o, u.getEmail())) u.setEmailVerified(true);
   }
 
   // ------------------------------------------------------------------ admin events (admin console,

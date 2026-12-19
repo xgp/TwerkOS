@@ -158,6 +158,7 @@ public final class Environment {
     Activity.enable(ctx.realm);
     new TeamRoles(ctx).sync();
     new Flows(ctx).ensure(); // the environment's sign-in and registration flows (UI-D7)
+    new Flows(ctx).ensureNoOrgAddUser(); // members through TwerkOS's JIT only (D-131)
     new Branding(ctx).useTheme(); // the TwerkOS sign-in theme, when installed (UI-D9)
     ensureScim();
     HostRealmResolver.reloadAfterCommit(ctx.session);

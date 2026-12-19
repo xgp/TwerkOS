@@ -4,6 +4,7 @@ The WorkOS API returns an SSO connection's ID, organization, type, name and stat
 IdP configuration. The connection file supplies it: one entry per connection, keyed by its `conn_`
 ID. You assemble it from the WorkOS dashboard (each connection's page) or ask WorkOS support for an
 export. Its JSON Schema is [migration-connection-file.schema.json](migration-connection-file.schema.json).
+How an imported connection signs users in is in [sso.md](sso.md#migrating-connections-from-workos).
 
 Upload it on **Migration → WorkOS source** in the admin UI, or with
 `POST /admin/realms/{realm}/workos/migration/connections-file`. It is read in memory. Each entry is

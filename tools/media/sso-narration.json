@@ -1,0 +1,89 @@
+{
+  "_comment": "The SSO video's script, by scene, for a developer or admin of an app on WorkOS or TwerkOS. Spoken by narrate.mjs (with the voice below) and shown as captions by record-sso.mjs.",
+  "elevenlabs": {
+    "voice": "Sarah - Mature, Reassuring, Confident",
+    "voice_id": "EXAVITQu4vr4xnSDxMaL",
+    "words": { "IdP": "I-D-P", "ACS": "A-C-S", "SAML": "sam-ul", "acme-demo.com": "acme demo dot com" }
+  },
+  "scenes": [
+    {
+      "id": "title",
+      "sentences": [
+        "TwerkOS serves WorkOS's single sign-on, so your app signs in your customers' employees through their own identity provider, on Keycloak.",
+        "Here's how a connection is set up, how sign-in finds it, and what your app gets back."
+      ]
+    },
+    {
+      "id": "what",
+      "sentences": [
+        "Each connection belongs to an organization, and speaks SAML or OpenID Connect to your customer's identity provider.",
+        "On the hosted sign-in page, an email on the organization's verified domain goes straight to that identity provider.",
+        "Your app gets the user, the organization and how they signed in, from the same WorkOS SDK calls."
+      ]
+    },
+    {
+      "id": "setup",
+      "sentences": [
+        "Here's Acme, an organization with one verified domain, acme-demo.com.",
+        "You can configure its connection yourself, or invite Acme's IT admin to do it.",
+        "Inviting them makes a setup link to the Admin Portal, here for single sign-on only."
+      ]
+    },
+    {
+      "id": "wizard",
+      "sentences": [
+        "The link opens Phase Two's setup wizard, with dozens of identity providers to choose from.",
+        "Acme's identity provider here is a Keycloak realm, standing in for Okta or Entra ID.",
+        "The first step gives the values the IT admin enters in the identity provider: the ACS URL and the entity ID.",
+        "Next, they paste the identity provider's metadata URL, and the wizard checks it.",
+        "After the attribute mapping, one click creates the connection."
+      ]
+    },
+    {
+      "id": "connection",
+      "sentences": [
+        "Back in the admin UI, Acme's connection is active.",
+        "Its page shows the service provider's details, the identity provider's settings and when its certificate expires.",
+        "And the attribute mapping, from the identity provider's fields to the user's profile."
+      ]
+    },
+    {
+      "id": "signin",
+      "sentences": [
+        "Now the app. Kestrel is a small example on the unchanged WorkOS Node SDK.",
+        "Maya works at Acme. She enters her work email, and the hosted page sends her to Acme's identity provider.",
+        "She signs in there, and lands back in Kestrel, signed in with single sign-on.",
+        "It was her first sign-in, so she was provisioned just in time, as a member of Acme with the default role."
+      ]
+    },
+    {
+      "id": "policy",
+      "sentences": [
+        "Acme's member list shows her now.",
+        "The organization's policy can require single sign-on for everyone on its domain, so a password won't do.",
+        "Just-in-time provisioning can be turned off too; then only existing members get in."
+      ]
+    },
+    {
+      "id": "events",
+      "sentences": [
+        "Every sign-in is an event: here's the SSO success, the new user and the new membership.",
+        "Your app gets them through the Events API or a webhook, as it does from WorkOS."
+      ]
+    },
+    {
+      "id": "migrate",
+      "sentences": [
+        "Coming from WorkOS? A migration imports each connection with its WorkOS ID.",
+        "TwerkOS answers on WorkOS's ACS and callback URLs, so an identity provider keeps working when DNS moves, or adds one URL beside the old one.",
+        "A connection that signs with its own key pair keeps it, so its identity provider keeps the certificate it has."
+      ]
+    },
+    {
+      "id": "end",
+      "sentences": [
+        "Single sign-on on TwerkOS: set up by you or by your customer, through the API your app already uses."
+      ]
+    }
+  ]
+}

@@ -66,7 +66,7 @@ Also outside what is covered:
 | MFA | Standalone factor enrolment | `POST /auth/factors/enroll` | Enrol through `POST /user_management/users/{id}/auth_factors`. Reading, deleting, challenging and verifying a factor under `/auth/*` are implemented |
 | MFA | SMS factors | `type: "sms"` | TOTP only |
 | SSO | SSO logout (RP-initiated logout at the identity provider) | `POST /sso/logout/authorize`, `GET /sso/logout` | Sign-out ends the local and Keycloak sessions, not the session at the customer's identity provider |
-| SSO | Creating or changing a connection through the API | (WorkOS has no route; it is done in the dashboard or the Admin Portal) | Connections are made in idp-wizard (through `adminPortal.generateLink`, intent `sso`) or in Keycloak. Get, list and delete are implemented |
+| SSO | Creating or changing a connection through the API | (WorkOS has no route; it is done in the dashboard or the Admin Portal) | Connections are made in idp-wizard (through `adminPortal.generateLink`, intent `sso`) or in Keycloak ([sso.md](sso.md)). Get, list and delete are implemented |
 | Organizations | Listing all domains | `GET /organization_domains` | 501. Domains are read through the organization or by ID |
 | Roles | Deleting an environment role through the API | `DELETE /authorization/roles/{slug}` | 501. WorkOS has no such route either (404). The admin UI deletes roles (D-59) |
 | Admin Portal | Intents `audit_logs`, `log_streams`, `certificate_renewal` | `POST /portal/generate_link` | 501. Only `sso`, `dsync` and `domain_verification` |
@@ -117,17 +117,17 @@ dashboard is in [admin-ui-differences.md](admin-ui-differences.md).
 |---|---|
 | Dashboard (users, organizations, connections, events, logs) | None. Keycloak's admin console and Phase Two's admin portal show the same data in their own terms |
 | Environment and API key management, staging and production environments | The operator API: one realm per environment (`/admin/realms/{realm}/workos`) |
-| AuthKit branding, custom domains for AuthKit, the Admin Portal and email | Keycloak login and email themes; the environment's hostname |
-| Authentication settings per environment (methods on or off, MFA required, password rules, sign-up on or off) | The realm's settings in Keycloak. A user with a verified TOTP factor is always challenged (D-27) |
-| Breached and weak password checks (`password_pwned`, `password_too_weak`) | Keycloak's password policy |
+| AuthKit branding, custom domains for AuthKit, the Admin Portal and email | The admin UI's branding editor over Keycloak's login and email themes ([branding.md](branding.md)); the environment's hostname |
+| Authentication settings per environment (methods on or off, MFA required, password rules, sign-up on or off) | The admin UI's Authentication section ([authentication.md](authentication.md)). A user with a verified TOTP factor is always challenged (D-27) |
+| Breached and weak password checks (`password_pwned`, `password_too_weak`) | The password policy of the admin UI's Methods page (a zxcvbn score and haveibeenpwned) |
 | Per-email rate limits on sign-in | Keycloak brute-force protection |
-| JWT templates (custom access-token claims) | None. The claims are fixed |
+| JWT templates (custom access-token claims) | The admin UI's JWT template (Authentication → Features), with a subset of WorkOS's template language |
 | Actions (custom logic on sign-up and sign-in) | None |
 | Log streams (events to Datadog, Splunk, S3) | None |
 | Custom email providers and custom emails by event (send your own) | Keycloak's SMTP settings and the three templates of this extension |
 | Session settings in the dashboard (lifetimes, inactivity) | The settings `access-token-seconds` and `session-max-seconds` |
 | Configurable redirect URIs, sign-out redirects and CORS origins in the dashboard | The application call of the operator API |
-| Domain policies set in the dashboard (who may join by domain, which sign-in methods a domain allows) | One fixed rule: a verified domain routes sign-in to the organization's connection, and a person who signs in through that connection becomes a member (D-14). Nobody joins by domain through password or social sign-in |
+| Domain policies set in the dashboard (who may join by domain, which sign-in methods a domain allows) | The admin UI's domain and organization policies ([organizations.md](organizations.md)); automatic membership is off until turned on (D-57) |
 | WorkOS's hosted Admin Portal screens | Phase Two's idp-wizard and admin portal, opened by the portal link |
 
 ## 5. Behaviour that differs

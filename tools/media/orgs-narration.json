@@ -1,0 +1,87 @@
+{
+  "_comment": "The organizations video's script, by scene, for a developer or admin of a B2B app on WorkOS or TwerkOS. Spoken by narrate.mjs (with the voice below) and shown as captions by record-orgs.mjs.",
+  "elevenlabs": {
+    "voice": "Sarah - Mature, Reassuring, Confident",
+    "voice_id": "EXAVITQu4vr4xnSDxMaL",
+    "words": {}
+  },
+  "scenes": [
+    {
+      "id": "title",
+      "sentences": [
+        "In a B2B app, your customers are organizations, and their people are members with roles.",
+        "TwerkOS keeps WorkOS's organizations, memberships and invitations, on Keycloak and Phase Two's organizations."
+      ]
+    },
+    {
+      "id": "what",
+      "sentences": [
+        "An organization has members, invitations and email domains.",
+        "A membership gives a user a role in one organization, and the access token carries that organization and role.",
+        "All of it is in the admin UI, and in the WorkOS API your app already calls."
+      ]
+    },
+    {
+      "id": "create",
+      "sentences": [
+        "Here are this environment's organizations: Acme and Globex.",
+        "A new customer is one dialog: a name, and the company's email domain if you have it.",
+        "A domain added here counts as verified, so add only domains you know the customer owns."
+      ]
+    },
+    {
+      "id": "invite",
+      "sentences": [
+        "Acme wants to bring in Riley, as an admin.",
+        "An invitation goes out by email, from this environment, with Acme's name on it.",
+        "Riley opens the link, and the sign-up page already has the address.",
+        "Riley lands in Kestrel, a member of Acme, with the admin role in the access token."
+      ]
+    },
+    {
+      "id": "members",
+      "sentences": [
+        "Back in the admin UI, Riley is an active member of Acme, invited and accepted.",
+        "Changing a role takes effect on the next token: Riley becomes a member.",
+        "Kestrel refreshes its session, and the token now says member."
+      ]
+    },
+    {
+      "id": "switch",
+      "sentences": [
+        "Dana works with both Acme and Globex.",
+        "When she signs in, the hosted page asks which organization.",
+        "Inside the app, switching is a refresh with another organization, and the token follows."
+      ]
+    },
+    {
+      "id": "domain",
+      "sentences": [
+        "Acme's domain, acme-demo dot com, is verified.",
+        "With automatic membership on, anyone signing in with a verified address on that domain joins Acme.",
+        "Lee has never been invited, but signs in with a company address, and is a member straight away."
+      ]
+    },
+    {
+      "id": "deactivate",
+      "sentences": [
+        "A membership can also be deactivated, for someone who leaves the company.",
+        "Lee keeps the account, but can no longer sign in to Acme, and the sessions there end.",
+        "Kestrel's next refresh fails, so Lee is signed out."
+      ]
+    },
+    {
+      "id": "api",
+      "sentences": [
+        "Everything here is also the WorkOS API: create organizations, send invitations, change memberships.",
+        "Each change sends WorkOS's events, such as organization membership created, to your webhooks."
+      ]
+    },
+    {
+      "id": "end",
+      "sentences": [
+        "Organizations on TwerkOS: your customers, their people and their roles, in WorkOS's terms."
+      ]
+    }
+  ]
+}

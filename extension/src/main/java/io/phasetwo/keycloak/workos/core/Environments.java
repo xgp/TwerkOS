@@ -15,6 +15,10 @@ import org.keycloak.services.managers.RealmManager;
  * an environment (ID, name, type, hostname, team roles, flows, default role), with admin events on.
  */
 public final class Environments {
+  /** The password policy of a new environment: the stack's, length 10 and not the email (D-132). */
+  static final String DEFAULT_PASSWORD_POLICY =
+      "length(10) and notEmail and notUsername and maxLength(72)";
+
   private static final Pattern REALM = Pattern.compile("^[a-z0-9][a-z0-9-]{1,62}$");
 
   private Environments() {}
@@ -62,6 +66,18 @@ public final class Environments {
     rep.setEnabled(true);
     rep.setAdminEventsEnabled(true);
     rep.setAdminEventsDetailsEnabled(true);
+    // the sign-in settings of the stack's environments, which the WorkOS API and its acceptance
+    // suites assume (D-132): sign-up by email, password reset, brute-force protection and the
+    // password policy the admin UI's Methods page then shows and changes
+    rep.setRegistrationEmailAsUsername(true);
+    rep.setLoginWithEmailAllowed(true);
+    rep.setResetPasswordAllowed(true);
+    rep.setBruteForceProtected(true);
+    rep.setPermanentLockout(false);
+    rep.setFailureFactor(5);
+    rep.setWaitIncrementSeconds(60);
+    rep.setMaxFailureWaitSeconds(900);
+    rep.setPasswordPolicy(DEFAULT_PASSWORD_POLICY);
     // mutable: the import removes the keys it consumes
     Map<String, String> attrs = new java.util.HashMap<>();
     attrs.put("adminEventsExpiration", String.valueOf(Activity.RETENTION_SECONDS));

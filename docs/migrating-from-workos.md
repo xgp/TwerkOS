@@ -55,9 +55,9 @@ You can see what a migration would do before you commit to anything, without cha
 | Users, with names, email verification, external IDs, metadata, locale, timestamps | Imported, IDs kept |
 | Memberships, with their roles and status (active, inactive, pending) | Imported, IDs kept. A pending membership is carried by its invitation |
 | Environment roles, organization roles, permissions | Imported, IDs kept |
-| Pending invitations | Imported with their IDs and links; no email is sent |
+| Pending invitations | Imported with their IDs and links; no email is sent ([organizations.md](organizations.md)) |
 | SSO connections | Imported as organization identity providers with their `conn_` IDs, from the connection file |
-| Webhook endpoints | Imported with their IDs and signing secrets, **disabled** until cutover |
+| Webhook endpoints | Imported with their IDs and signing secrets, **disabled** until cutover ([events-and-webhooks.md](events-and-webhooks.md)) |
 | IT contacts | Kept with the organization, for the SSO connection messages |
 | Linked OAuth identities | Linked when the environment has the same social provider |
 | Password hashes | bcrypt (`$2a$`, `$2b$`, `$2y$`), argon2id and PBKDF2 (SHA-256, SHA-512) are stored as they are and rehashed to TwerkOS's algorithm at the first sign-in. Other formats rely on the fallback |
@@ -94,7 +94,7 @@ announced those changes, and your receivers would otherwise get each one twice.
    the one it has: `https://<SSO host>/sso/saml/acs/<key>` (or `/sso/oidc/callback/<key>` for OIDC).
    The SP entity ID and certificate stay the same. Copy or send the prepared message to the
    organization's IT contact, and track each connection. A sign-in that arrives on the new URL marks
-   it verified.
+   it verified. How connections work once they are here: [sso.md](sso.md).
 7. **Directories.** Each imported SCIM directory shows its SCIM URL on WorkOS and here (the same
    `/scim/v2.0/<key>` path on this environment), and what its IdP admin changes:
    - nothing, when WorkOS's URL is on your custom API domain and that domain moves here with DNS;

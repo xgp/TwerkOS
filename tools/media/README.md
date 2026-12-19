@@ -120,3 +120,37 @@ node tools/media/assemble-narrated.mjs local/media/dsync dsync    # dsync.mp4
 `NODE_EXTRA_CA_CERTS` lets the Okta stand-in reach the stack's HTTPS hostnames.
 
 The website's clips (`site/assets/clips/`) are cut from these videos by `site/clips.sh`.
+
+## The feature videos
+
+Narrated tours of one feature each, about three and a half minutes, in the Directory Sync video's
+voice, for the YouTube playlist. They run on the development stack in one environment,
+**env-demo** (`https://env-demo.localhost:8443`, in `stack/Caddyfile`), made again before every take
+by the feature's setup script through `setup-feature.mjs`, and sign in to **Kestrel**
+(`demo-app.mjs`, `http://localhost:3010`), a small app on the unchanged `@workos-inc/node` that shows
+the user, the organization, the access token's role and permissions and the sign-in method. The
+recorders share `rec.mjs` (scenes timed by the voice, the overlay, pointing and typing) and
+`feature-cards.mjs`. After a take, `feature-shots.mjs <feature>` takes the docs' screenshots
+(`docs/images/<feature>-*.png`) from the state it left, and `site/clips.sh` cuts the landing page's
+clip.
+
+```
+NODE_EXTRA_CA_CERTS=local/caddy-root.crt node tools/media/demo-app.mjs &     # Kestrel, for every feature
+node tools/media/narrate.mjs local/media/<feature> tools/media/<feature>-narration.json
+node tools/media/setup-<feature>.mjs                                          # before every take
+NODE_EXTRA_CA_CERTS=local/caddy-root.crt node tools/media/record-<feature>.mjs local/media/<feature>
+node tools/media/assemble-narrated.mjs local/media/<feature> <feature>       # <feature>.mp4
+NODE_EXTRA_CA_CERTS=local/caddy-root.crt node tools/media/feature-shots.mjs <feature>
+```
+
+`ENGINE=say` voices a draft with macOS's voice, for a take while the ElevenLabs quota is spent;
+narrate again without it, then record again, since the scenes follow the voice's timings.
+
+| Feature | Shows | Stand-ins |
+|---|---|---|
+| `sso` | An SSO connection set up through the IT admin's setup link and idp-wizard's Keycloak SAML wizard, the connection's page, a first sign-in by email domain with just-in-time provisioning, the organization policy, the events, connections migrated from WorkOS | The customer's IdP is the stack's corporate IdP realm `corp` (`https://idp.localhost:8443`), which Keycloak reads as `http://idp.localhost:8080` inside the stack (a network alias in `stack/docker-compose.yml`); `setup-sso.mjs` adds the IdP's SAML app once the wizard shows its ACS URL. The video says so |
+| `auth` (screenshots: `feature-shots.mjs authentication`) | The Methods page and the Strong password policy, a sign-up refused for a breached password then accepted, Magic Auth with the code from the email, a passkey added after sign-in and used, a social provider enabled and its button, MFA required with an authenticator app set up, a session revoked and Kestrel signed out | Mailpit's email is shown in a panel over the page; the passkey is Chrome's virtual authenticator (DevTools' WebAuthn); the authenticator app's codes are computed with `otplib`; the Google client ID is made up, so the video stops at the button |
+| `orgs` (screenshots: `feature-shots.mjs organizations`) | The organization list and a new organization, an invitation sent from the admin UI and accepted from its email with the sign-up page filled in, a role changed and Kestrel's token following it at refresh, a user of two organizations choosing one and switching, automatic membership by a verified domain, a membership deactivated and Kestrel signed out, the events | Mailpit's email is shown in a panel over the page; Kestrel names the organization from the user's active memberships |
+| `rbac` (screenshots: `feature-shots.mjs roles-and-permissions`) | A permission created, the Admin role given it, a member made Admin and Kestrel's token and billing page following it at refresh, an organization's own Finance role added to another member next to Member, the token's role by priority, the priority lists, the multiple roles setting | Kestrel's billing page needs `billing:manage` |
+| `events` (screenshots: `feature-shots.mjs events-and-webhooks`) | The Events page and an event's JSON, a webhook endpoint made for Kestrel, a delivery verified with the SDK's `constructEvent`, Kestrel failing on purpose and the retries until delivered, a test event, the Events API | Kestrel's endpoint is `kestrel-webhooks.mjs` (`http://localhost:3011`, reached by Keycloak as `host.docker.internal`); the recorder gives it the signing secret through the admin API, never on screen; the environment allows plain HTTP and retries after 2, 4 and 8 seconds |
+| `branding` (screenshots: `feature-shots.mjs branding`, after a take) | Kestrel's hosted sign-in with the default look, the branding editor (display name, logo, colours, radius), its page, dark mode and email previews, custom CSS, the saved branding on the hosted page and in Dana's emailed code, SMTP and the email switches | The logo is `assets/kestrel-logo.png`, rendered from `kestrel-logo.svg` (email clients don't show SVG); `mailpit.mjs` inlines an email's `cid:` images |

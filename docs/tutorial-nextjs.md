@@ -90,7 +90,10 @@ A few things to know:
   Anything else answers 501, and those are listed in [not implemented](not-implemented.md).
 - It is tested through the unchanged `@workos-inc/authkit-nextjs`, `@workos-inc/node` and the
   Python SDK.
-- Directory Sync covers SCIM directories ([directory sync](directory-sync.md)).
+- Feature guides: [sign-in methods](authentication.md), [single sign-on](sso.md),
+  [organizations](organizations.md), [roles and permissions](roles-and-permissions.md),
+  [Directory Sync](directory-sync.md), [events and webhooks](events-and-webhooks.md) and
+  [branding](branding.md).
 
 ## Already have users on WorkOS?
 

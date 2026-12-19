@@ -1,0 +1,93 @@
+{
+  "_comment": "The sign-in methods video's script, by scene, for a developer or admin of an app on WorkOS or TwerkOS. Spoken by narrate.mjs (with the voice below) and shown as captions by record-auth.mjs.",
+  "elevenlabs": {
+    "voice": "Sarah - Mature, Reassuring, Confident",
+    "voice_id": "EXAVITQu4vr4xnSDxMaL",
+    "words": {
+      "OAuth": "oh-auth",
+      "listSessions": "list sessions",
+      "revokeSession": "revoke session"
+    }
+  },
+  "scenes": [
+    {
+      "id": "title",
+      "sentences": [
+        "TwerkOS serves AuthKit's sign-in, so its hosted page offers your users passwords, emailed codes, passkeys and social sign-in, on Keycloak.",
+        "Here's how each method is turned on, what your users see, and what your app gets back."
+      ]
+    },
+    {
+      "id": "what",
+      "sentences": [
+        "Each environment chooses its methods in the admin UI's Authentication section.",
+        "Users sign in on the hosted page, and your app makes the same WorkOS SDK calls, whatever the method.",
+        "The authentication response names the method, so your app can tell which one was used."
+      ]
+    },
+    {
+      "id": "methods",
+      "sentences": [
+        "Here are this environment's methods: single sign-on, email and password, passkeys and Magic Auth.",
+        "Each can be turned on or off, and the hosted page follows.",
+        "Let's make the password policy strong: a minimum length, a strength score, and no passwords known from breaches."
+      ]
+    },
+    {
+      "id": "password",
+      "sentences": [
+        "Kestrel, a small example app on the unchanged WorkOS Node SDK, lets people sign up.",
+        "A weak password is refused on the hosted page, with the reason.",
+        "A strong one goes through, and the new user lands in the app.",
+        "The app shows the method it was told: password."
+      ]
+    },
+    {
+      "id": "magic",
+      "sentences": [
+        "Dana would rather not type a password. After her email, she picks another way: a one-time code by email.",
+        "The code arrives in her inbox, here the development stack's mail catcher.",
+        "She enters it, and she's in.",
+        "That's Magic Auth: the app shows the method, and nothing in its code changed."
+      ]
+    },
+    {
+      "id": "passkey",
+      "sentences": [
+        "Passkeys can be offered to existing users right after they sign in.",
+        "Dana adds one on this device, and the browser's authenticator does the rest.",
+        "Next time she picks her passkey, and needs no password or code.",
+        "The method is Passkey, and a passkey counts as a second factor too."
+      ]
+    },
+    {
+      "id": "social",
+      "sentences": [
+        "Social sign-in with Google, Microsoft, GitHub, Apple and others uses your own OAuth app's credentials.",
+        "Enable a provider with its client ID and secret, and its button appears on the hosted page."
+      ]
+    },
+    {
+      "id": "mfa",
+      "sentences": [
+        "Multi-factor authentication can be optional, or required for the whole environment.",
+        "With it required, Jordan is asked to set up an authenticator app at the next sign-in.",
+        "Once the app's first code is entered, every password sign-in asks for one."
+      ]
+    },
+    {
+      "id": "sessions",
+      "sentences": [
+        "Every sign-in makes a session, listed on the user's page.",
+        "Revoke one, and the app's next refresh fails, so the user is signed out.",
+        "The API has the same list and the same revocation, as listSessions and revokeSession."
+      ]
+    },
+    {
+      "id": "end",
+      "sentences": [
+        "Sign-in methods on TwerkOS: chosen in the admin UI, and the same AuthKit for your app."
+      ]
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 // A script may name its own ElevenLabs voice ("elevenlabs": { voice, voice_id }), over voice.json's.
 // Writes <dir>/<scene>-<n>.<mp3|aiff> and <dir>/timing.json ({ scene: [seconds of each sentence] }).
 // ElevenLabs needs ELEVENLABS_API_KEY (in the environment or local/.env); `say` is macOS's own.
+// ENGINE=say|elevenlabs overrides voice.json's engine.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,7 +14,8 @@ mkdirSync(OUT, { recursive: true });
 const script = JSON.parse(readFileSync(process.argv[3] ?? here('narration.json')));
 const { scenes } = script;
 const config = JSON.parse(readFileSync(here('voice.json')));
-const engine = config.engine;
+// ENGINE=say drafts a take with macOS's voice (timing close to the final voice's) while the final voice is unavailable
+const engine = process.env.ENGINE ?? config.engine;
 const voice = { ...config[engine], ...(script[engine] ?? {}) };
 
 /** The text as the voice should read it: each word of `words`, whole and in any case. */

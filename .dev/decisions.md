@@ -3074,3 +3074,64 @@ Granting the portal user `manage-realm` was rejected: it would give an outside I
 environment. The fix belongs upstream (keycloak-orgs letting an organization admin read
 `scimEnabled`, or the wizard skipping the check in organization mode); this stands in until then.
 Test: `PortalDsyncTest.theWizardReadsWhetherScimIsEnabledAsTheOrganizationsAdmin`.
+
+## D-131 A connection idp-wizard makes joins members through TwerkOS's JIT, and verifies their emails
+
+Found recording the SSO video. A connection made in idp-wizard 0.68 (the Admin Portal's `sso`
+intent, or *Configure manually*) uses keycloak-orgs' `post org broker login` as its post-broker-login
+flow, and does not trust the IdP's emails. The connections the stack's setup makes have neither, so
+the acceptance suite had not met either difference.
+
+1. **Membership.** That flow's `ext-auth-org-add-user` makes the user a member of the connection's
+   organization during the IdP round trip, with no admin event and before `core/Hosted` completes the
+   sign-in. Hosted then found an active member, so the organization's JIT setting (P7) and the
+   domain rule were skipped, and no `organization_membership.created` was sent. `Flows.ensureNoOrgAddUser`
+   now switches that execution off, when an environment is bound and at start for the ones bound
+   before; members come only from Hosted's JIT, with its checks, the default role and the event.
+   keycloak-orgs makes the flow once, when the realm is made, and keeps an execution it finds.
+   A plain OpenID Connect sign-in to Keycloak through such a connection no longer adds the member,
+   as it never did through the connections TwerkOS makes.
+2. **Email.** Keycloak marks a brokered user's email unverified unless the connection trusts the
+   IdP's emails. The listener now marks it verified on the `REGISTER` of a first sign-in through an
+   organization's connection when the email is on a verified domain of that organization (the only
+   case the domain gate lets through for a new user), before `user.created` is sent. P3's
+   expectation, `email_verified: true` after a first SSO sign-in, now holds for both kinds of
+   connection.
+
+Test: `providers.test.mjs` P8 (a stack connection switched to `post org broker login` and untrusted
+emails: JIT off refuses with no membership; on, one `organization_membership.created` and a verified
+email).
+
+## D-132 A new environment gets the sign-in settings the stack's environments have
+
+Found recording the sign-in methods video. An environment made by TwerkOS (the admin UI's *Create
+environment*, the operator API's `POST …/workos/environments`, and so every template, the
+quickstart's included) was a realm with Keycloak's defaults: sign-up asked for a username besides
+the email, the hosted page had no *Forgot password?*, brute-force protection was off, and there was
+no password policy (the Methods page showed a minimum length of 0). The stack's setup makes its
+environments with all four, and the acceptance suites, the docs (supported-operations: "Keycloak
+brute-force protection applies") and the WorkOS API's sign-up by email assume them, so nothing
+caught it.
+
+`Environments.create` now makes the realm with what the stack's setup sets: email as username,
+password reset allowed, brute-force protection (5 failures, waits from 60 seconds up to 15 minutes,
+no permanent lockout) and the password policy `length(10) and notEmail and notUsername and
+maxLength(72)`, which the Methods page shows and changes. Not the admin UI's *strong* preset: its
+breached-password check would refuse the templates' demo passwords whenever Keycloak can reach the
+service. Email verification stays off, as before, so that a quickstart without SMTP can sign up;
+Keycloak's admin console turns it on (the admin UI has no switch for it). Environments made before this keep their settings; the admin UI
+changes the password policy, and Keycloak's admin console the rest. Test:
+`DashboardTeamTest.anAdminCreatesAnEnvironment`.
+
+## D-133 Turning MFA off stops asking for the authenticator setup it asked for
+
+Found recording the sign-in methods video. With MFA *Required*, `ext-workos-policy-check` adds
+Keycloak's `CONFIGURE_TOTP` required action to a user who signs in with a password and has no
+authenticator app. A user who stopped at that page, and whose environment or organization then
+stopped requiring MFA, was still asked to set one up at every sign-in: the required action stayed
+on the user. WorkOS asks only while MFA is required.
+
+The check now marks the user (`workos.mfa_enrollment`) when it adds the required action, and at a
+later sign-in that no longer needs MFA it removes the required action and the mark. A
+`CONFIGURE_TOTP` an admin set in Keycloak's admin console has no mark and stays. Test:
+`admin-ui/e2e/authentication.spec.ts` (MFA Required, then off: the same user signs in).
