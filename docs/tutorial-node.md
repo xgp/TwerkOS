@@ -174,8 +174,8 @@ its test suites run through this SDK version.
   [supported operations](supported-operations.md). Anything else answers
   501, and those are listed in [not implemented](not-implemented.md).
   Feature guides: [sign-in methods](authentication.md), [single sign-on](sso.md),
-  [organizations](organizations.md), [roles and permissions](roles-and-permissions.md) and
-  [Directory Sync](directory-sync.md).
+  [organizations](organizations.md), [roles and permissions](roles-and-permissions.md),
+  [Directory Sync](directory-sync.md) and [events and webhooks](events-and-webhooks.md).
 
 ## Already have users on WorkOS?
 

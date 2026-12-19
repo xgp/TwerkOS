@@ -144,6 +144,30 @@ const SHOTS = {
     await page.getByTestId('table-row').filter({ hasText: 'Finance' }).waitFor();
     await shot('organization-roles');
   },
+  async 'events-and-webhooks'() {
+    const base = await admin('Events demo');
+    await page.goto(`${base}/events`);
+    await page.getByTestId('event-row').filter({ hasText: 'organization.created' }).first().click();
+    await page.getByTestId('event-detail').waitFor();
+    await shot('events');
+    const ep = (await kc('GET', `${D}/webhooks`)).data[0];
+    await page.goto(`${base}/webhooks/${ep.id}`);
+    // the delivery that failed, then was delivered
+    const rows = page.getByTestId('delivery-row');
+    await rows.first().waitFor();
+    const n = await rows.count();
+    for (let i = 0; i < n; i++) {
+      await rows.nth(i).click();
+      if (/Attempt [2-9]/i.test(await page.getByTestId('delivery-detail').innerText())) break;
+    }
+    await shot('delivery');
+    await page.getByTestId('endpoint-actions').waitFor();
+    await page.goto(`${base}/webhooks`);
+    await page.getByTestId('create-endpoint').click();
+    await page.getByRole('dialog').getByLabel('Endpoint URL').fill('https://kestrel.example/webhooks/workos');
+    await page.getByRole('dialog').getByTestId('group-organization').click();
+    await shot('create-endpoint');
+  },
 };
 
 await SHOTS[feature]();

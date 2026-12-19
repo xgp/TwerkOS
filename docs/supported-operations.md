@@ -164,6 +164,9 @@ whatever the `order`) and refuse a `limit` above 100 with 422 (D-102). `POST /di
 | `webhooks.createWebhookEndpoint`, `listWebhookEndpoints`, `updateWebhookEndpoint`, `deleteWebhookEndpoint` | `/webhook_endpoints[/{id}]` | HTTPS endpoints; `events`, `status` |
 | `webhooks.constructEvent` (Node), `webhooks.verify_event` (Python) | none: local | Verifies this server's `WorkOS-Signature` |
 
+Endpoints, signatures, deliveries and retries in the admin UI are in
+[events-and-webhooks.md](events-and-webhooks.md).
+
 Events produced: `user.created/updated/deleted`, `organization.created/updated/deleted`,
 `organization_domain.created/updated/deleted/verified`,
 `organization_membership.created/updated/deleted`, `invitation.created/accepted/revoked/resent`,

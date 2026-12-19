@@ -1,0 +1,77 @@
+{
+  "_comment": "The events and webhooks video's script, by scene, for a developer of an app on WorkOS or TwerkOS. Spoken by narrate.mjs (with the voice below) and shown as captions by record-events.mjs.",
+  "elevenlabs": {
+    "voice": "Sarah - Mature, Reassuring, Confident",
+    "voice_id": "EXAVITQu4vr4xnSDxMaL",
+    "words": {}
+  },
+  "scenes": [
+    {
+      "id": "title",
+      "sentences": [
+        "Your app needs to know when things change: a new user, a new member, a directory update.",
+        "TwerkOS sends WorkOS's events, in WorkOS's format, through the Events API and webhooks."
+      ]
+    },
+    {
+      "id": "what",
+      "sentences": [
+        "Every change makes an event, kept for thirty days.",
+        "Your app can read them in order with the Events API, or have them pushed to a webhook endpoint, signed.",
+        "The admin UI shows both: the events, and every delivery attempt."
+      ]
+    },
+    {
+      "id": "events",
+      "sentences": [
+        "Here are this environment's events so far: the organization, the user, the membership, and sessions.",
+        "Each one opens to the exact JSON your app receives, with WorkOS's IDs and fields."
+      ]
+    },
+    {
+      "id": "endpoint",
+      "sentences": [
+        "Kestrel wants to hear about organizations and memberships, so it registers an endpoint.",
+        "Pick the URL and the events. On a real server it must be HTTPS; this development stack allows plain HTTP.",
+        "Each endpoint has its own signing secret, and Kestrel checks every request with the WorkOS SDK's construct event."
+      ]
+    },
+    {
+      "id": "delivery",
+      "sentences": [
+        "A new organization, Globex, made in the admin UI.",
+        "A moment later Kestrel has organization created, and the signature checks out.",
+        "The endpoint's page keeps the delivery: the request, the response, and the attempt."
+      ]
+    },
+    {
+      "id": "retry",
+      "sentences": [
+        "What if Kestrel is down? Let's make it fail on purpose.",
+        "Initech is created, and Kestrel answers with errors.",
+        "TwerkOS retries on a schedule: seconds apart on this stack, and by default from seconds to hours.",
+        "Kestrel comes back, the next attempt is delivered, and nothing is lost."
+      ]
+    },
+    {
+      "id": "test",
+      "sentences": [
+        "To try an endpoint without changing anything, send a test event of any type.",
+        "Any delivery can also be sent again from its page."
+      ]
+    },
+    {
+      "id": "api",
+      "sentences": [
+        "Or pull instead of push: the Events API lists events by type, oldest first, from a cursor your app keeps.",
+        "It's the same SDK call as on WorkOS, so your sync jobs run unchanged."
+      ]
+    },
+    {
+      "id": "end",
+      "sentences": [
+        "Events and webhooks on TwerkOS: WorkOS's events, pushed or pulled."
+      ]
+    }
+  ]
+}

@@ -55,7 +55,7 @@ top of that, it adds one extension, an admin UI and a sign-in theme:
 | SSO connections, Admin Portal | Keycloak identity providers (SAML and OIDC), set up through Phase Two's idp-wizard and Admin Portal ([sso.md](docs/sso.md)) |
 | Directory Sync (SCIM) | Phase Two's organization SCIM endpoint, on WorkOS's `/scim/v2.0/…` URL, with the extension's directory users, groups, group-to-role mappings, tokens and `dsync.*` events ([directory-sync.md](docs/directory-sync.md)) |
 | Applications, API keys | Keycloak clients with `client_…` IDs; hashed `sk_…` keys in the extension's tables |
-| Sessions, events, webhooks | The extension's own tables, fed by Keycloak's event listener; webhooks go through an outbox with retries |
+| Sessions, events, webhooks | The extension's own tables, fed by Keycloak's event listener; webhooks go through an outbox with retries ([events-and-webhooks.md](docs/events-and-webhooks.md)) |
 | Dashboard and team | A React admin UI served by Keycloak from the master realm. Team members are master-realm users; their team roles grant Keycloak admin permissions on each environment |
 
 ![The admin UI: an organization's page, with its domain, policies and Admin Portal setup](docs/images/admin-organization.png)
@@ -114,6 +114,7 @@ then delete the environment ([Try it first](docs/migrating-from-workos.md#try-it
 | [docs/authentication.md](docs/authentication.md) | Sign-in methods: passwords and their policy, Magic Auth, passkeys, social providers, MFA, sessions |
 | [docs/organizations.md](docs/organizations.md) | Organizations: members and roles, invitations, switching organizations, domains and their policies |
 | [docs/roles-and-permissions.md](docs/roles-and-permissions.md) | Roles and permissions: environment and organization roles, priority, the token's claims |
+| [docs/events-and-webhooks.md](docs/events-and-webhooks.md) | Events and webhooks: the Events API, endpoints and signatures, deliveries and retries |
 | [docs/sso.md](docs/sso.md) | Single Sign-On: SAML and OIDC connections, the setup wizard, sign-in by domain, JIT, requiring SSO |
 | [docs/directory-sync.md](docs/directory-sync.md) | Directory Sync: setting up a SCIM directory, Okta and Entra ID, roles from groups, events |
 | [docs/admin-ui-differences.md](docs/admin-ui-differences.md) | Where the admin UI differs from WorkOS's dashboard |

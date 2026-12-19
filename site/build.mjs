@@ -22,7 +22,7 @@ const GROUPS = [
   ['Migrate from WorkOS', ['migrating-from-workos', 'migration-connection-file']],
   ['Tutorials', ['tutorial-nextjs', 'tutorial-node', 'tutorial-python', 'tutorial-go']],
   ['Run it', ['deploy', 'production', 'docker', 'templates']],
-  ['Features', ['sso', 'authentication', 'organizations', 'roles-and-permissions', 'directory-sync']],
+  ['Features', ['sso', 'authentication', 'organizations', 'roles-and-permissions', 'directory-sync', 'events-and-webhooks']],
   ['Reference', ['supported-operations', 'not-implemented', 'admin-ui-differences', 'data-model']],
 ];
 
@@ -54,6 +54,7 @@ const DOC_ABOUT = {
   'authentication': 'Sign-in methods on TwerkOS: AuthKit\'s hosted page with passwords and their policy, Magic Auth codes by email, passkeys, social providers, multi-factor authentication and sessions, chosen in the admin UI.',
   'organizations': 'Organizations on TwerkOS: creating them, members and their roles, invitations by email, choosing and switching organizations, verified domains, domain and organization policies, and their events.',
   'roles-and-permissions': 'Roles and permissions on TwerkOS: permissions, environment and organization roles, assigning them, priority and the access token\'s role, roles and permissions claims, and their events.',
+  'events-and-webhooks': 'Events and webhooks on TwerkOS: WorkOS\'s events, the Events API from a cursor, webhook endpoints and their signatures checked with the SDK, deliveries, retries, test events, and migration.',
   'directory-sync': 'Directory Sync on TwerkOS: setting up a SCIM directory, its URLs and tokens, Okta and Entra ID, roles from groups, custom attributes, events, and what differs from WorkOS.',
   'supported-operations': 'The WorkOS API operations TwerkOS answers, the SDKs and versions it is tested with, and its stated limits.',
   'not-implemented': 'The WorkOS products, operations and dashboard features TwerkOS does not provide, and what a caller sees (501).',
