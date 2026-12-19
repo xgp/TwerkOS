@@ -45,6 +45,26 @@ public class WorkOSEventListener implements EventListenerProvider {
     return m.find() ? m.group(1) : null;
   }
 
+  /**
+   * keycloak-scim-server 1.10.0.2: {@code AdminEventController} sends its events with {@code
+   * authDetails.userId = "SCIM_CLIENT"} and no client.
+   */
+  static boolean fromScim(AdminEvent e) {
+    return e.getAuthDetails() != null
+        && "SCIM_CLIENT".equals(e.getAuthDetails().getUserId())
+        && e.getAuthDetails().getClientId() == null;
+  }
+
+  /** The user a membership event without a user in its path names in its details, or null. */
+  private String detailUser(Ctx ctx, AdminEvent e) {
+    if (e.getDetails() == null) return null;
+    String name = e.getDetails().get(UserModel.USERNAME);
+    UserModel u = name == null ? null : session.users().getUserByUsername(ctx.realm, name);
+    String email = e.getDetails().get(UserModel.EMAIL);
+    if (u == null && email != null) u = session.users().getUserByEmail(ctx.realm, email);
+    return u == null ? null : u.getId();
+  }
+
   // ------------------------------------------------------------------ user events (self-service,
   // sign-up, Phase Two)
 
@@ -100,7 +120,9 @@ public class WorkOSEventListener implements EventListenerProvider {
       Directory dir = new Directory(ctx);
       Events events = new Events(ctx);
       Reconcile rec = new Reconcile(ctx);
+      // Phase Two's API: orgs/{id}/…; its SCIM server: organizations/{id}/members[/{uid}]
       String orgId = seg(path, "orgs");
+      if (orgId == null) orgId = seg(path, "organizations");
       OrganizationModel o = orgId == null ? null : dir.orgs().getOrganizationById(ctx.realm, orgId);
       switch (type == null ? "" : type) {
         case "USER" -> {
@@ -127,8 +149,17 @@ public class WorkOSEventListener implements EventListenerProvider {
           }
         }
         case "ORGANIZATION_MEMBERSHIP" -> {
+          if (o == null) return;
+          if (fromScim(e)) {
+            // scim/ScimUsers reports a SCIM membership itself, directory-managed and with the
+            // directory user's custom attributes, which do not exist yet here (D-95); Phase Two
+            // still drops the new member's invitations
+            if (op == OperationType.CREATE) rec.invitations(o);
+            return;
+          }
           String userId = seg(path, "members");
-          if (o == null || userId == null) return;
+          if (userId == null && op == OperationType.CREATE) userId = detailUser(ctx, e);
+          if (userId == null) return;
           if (op == OperationType.CREATE) rec.memberAdded(o, userId);
           else if (op == OperationType.DELETE) rec.memberRemoved(o, userId);
         }
@@ -136,7 +167,7 @@ public class WorkOSEventListener implements EventListenerProvider {
           String userId = seg(path, "users");
           UserModel u =
               o == null || userId == null ? null : session.users().getUserById(ctx.realm, userId);
-          if (u != null && !Directory.isInternal(u) && o.hasMembership(u)) {
+          if (u != null && !Directory.isInternal(u) && dir.isMember(o, u)) {
             dir.touchMembership(o, u);
             events.emit(
                 "organization_membership.updated",

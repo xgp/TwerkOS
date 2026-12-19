@@ -1,0 +1,239 @@
+[
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/directories/directory_01MA789RD0YBRN5E8E0KKX1PSC",
+      "body": null
+    },
+    "response": {
+      "status": 202,
+      "body": "Accepted"
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories/directory_01MA789RD0YBRN5E8E0KKX1PSC",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Directory not found: 'directory_01MA789RD0YBRN5E8E0KKX1PSC'.",
+        "code": "entity_not_found",
+        "entity_id": "directory_01MA789RD0YBRN5E8E0KKX1PSC"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories?order=desc&organization_id=org_01MA789RBYPZ7MKV35NS9QSC63",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        },
+        "listMetadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/user_management/organization_memberships?organization_id=org_01MA789RBYPZ7MKV35NS9QSC63&statuses=active&statuses=inactive&statuses=pending&limit=100",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "organization_membership",
+            "id": "om_01MA789RH05E2XAT4B2FH6EKTG",
+            "organization_id": "org_01MA789RBYPZ7MKV35NS9QSC63",
+            "organization_name": "Dsync mxugnxh50",
+            "user_id": "user_01MA789RGWTFZ8RSJGF2Z2JB5Z",
+            "status": "pending",
+            "directory_managed": false,
+            "role": {
+              "slug": "member"
+            },
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "custom_attributes": {},
+            "created_at": "2026-12-19T13:36:43.036Z",
+            "updated_at": "2026-12-19T13:36:46.308Z",
+            "user": {
+              "object": "user",
+              "id": "user_01MA789RGWTFZ8RSJGF2Z2JB5Z",
+              "email": "dsync-d-mxugnxh50@example.test",
+              "email_verified": true,
+              "first_name": "Dee",
+              "last_name": "Sync",
+              "name": null,
+              "profile_picture_url": null,
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-12-19T13:36:43.035Z",
+              "updated_at": "2026-12-19T13:36:43.035Z",
+              "external_id": null
+            }
+          },
+          {
+            "object": "organization_membership",
+            "id": "om_01MA789RF93GB29TYE1P32TH24",
+            "organization_id": "org_01MA789RBYPZ7MKV35NS9QSC63",
+            "organization_name": "Dsync mxugnxh50",
+            "user_id": "user_01MA789RF5W7PRT9MN65SPTN1S",
+            "status": "pending",
+            "directory_managed": false,
+            "role": {
+              "slug": "member"
+            },
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "custom_attributes": {},
+            "created_at": "2026-12-19T13:36:42.980Z",
+            "updated_at": "2026-12-19T13:36:46.308Z",
+            "user": {
+              "object": "user",
+              "id": "user_01MA789RF5W7PRT9MN65SPTN1S",
+              "email": "dsync-b-mxugnxh50@example.test",
+              "email_verified": true,
+              "first_name": "Dee",
+              "last_name": "Sync",
+              "name": null,
+              "profile_picture_url": null,
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-12-19T13:36:42.979Z",
+              "updated_at": "2026-12-19T13:36:42.979Z",
+              "external_id": null
+            }
+          },
+          {
+            "object": "organization_membership",
+            "id": "om_01MA789RE0407M4484E3Y26Q6V",
+            "organization_id": "org_01MA789RBYPZ7MKV35NS9QSC63",
+            "organization_name": "Dsync mxugnxh50",
+            "user_id": "user_01MA789RDWKADW28FA4F06C06E",
+            "status": "pending",
+            "directory_managed": false,
+            "role": {
+              "slug": "member"
+            },
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "custom_attributes": {},
+            "created_at": "2026-12-19T13:36:42.939Z",
+            "updated_at": "2026-12-19T13:36:46.309Z",
+            "user": {
+              "object": "user",
+              "id": "user_01MA789RDWKADW28FA4F06C06E",
+              "email": "dsync-a-mxugnxh50@example.test",
+              "email_verified": true,
+              "first_name": "Ada",
+              "last_name": "Sync",
+              "name": null,
+              "profile_picture_url": null,
+              "last_sign_in_at": null,
+              "locale": null,
+              "created_at": "2026-12-19T13:36:42.937Z",
+              "updated_at": "2026-12-19T13:36:43.224Z",
+              "external_id": null
+            }
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories/directory_01MA789RD0YBRN5E8E0KKX1PSC/users?order=desc",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Directory not found: 'directory_01MA789RD0YBRN5E8E0KKX1PSC'.",
+        "code": "entity_not_found",
+        "entity_id": "directory_01MA789RD0YBRN5E8E0KKX1PSC"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directory_users/directory_user_01MA789RDY37AX9WCEPCNB9JYP",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Directory User not found: 'directory_user_01MA789RDY37AX9WCEPCNB9JYP'.",
+        "code": "entity_not_found",
+        "entity_id": "directory_user_01MA789RDY37AX9WCEPCNB9JYP"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/scim/v2.0/taftDgwOvNCblFFB/Users?count=1",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "error": "Organization not found"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/directories/directory_01MA789RJDSKTS4K1VHWSBXNPW",
+      "body": null
+    },
+    "response": {
+      "status": 202,
+      "body": "Accepted"
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/webhook_endpoints/we_01MA789RB2Y9KTBEY011QMTAWM",
+      "body": null
+    },
+    "response": {
+      "status": 204,
+      "body": ""
+    }
+  }
+]

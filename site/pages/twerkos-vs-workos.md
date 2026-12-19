@@ -14,8 +14,8 @@ WorkOS is a managed service that covers more products and comes with support pla
 | Pricing model | Usage-based: first 1 million monthly active users free, then per million; SSO and Directory Sync per connection; add-ons such as a custom domain and Audit Logs | No license fee (Apache 2.0). You pay for servers, the database and the time to run them |
 | Data location | WorkOS's infrastructure | Your database, in the region you choose, with your own signing keys |
 | SDKs | All WorkOS SDKs | Tested unchanged: `@workos-inc/node` 12.4.0 (and 12.3.0), `@workos-inc/authkit-nextjs` 4.6.3, `workos` for Python 10.9.0. Other SDKs call the same API but are not tested |
-| Products covered | AuthKit, SSO, Directory Sync, Audit Logs, Radar, Fine-Grained Authorization, Vault, feature flags and more | AuthKit sign-in, User Management, Organizations, roles and permissions, invitations, SSO, Admin Portal links for SSO and domain verification, Events and webhooks ([supported operations](docs/supported-operations.md)) |
-| Not covered | Not applicable | Directory Sync, Audit Logs, Fine-Grained Authorization, Radar, Vault, feature flags, Connect and others answer 501 ([full list](docs/not-implemented.md)) |
+| Products covered | AuthKit, SSO, Directory Sync, Audit Logs, Radar, Fine-Grained Authorization, Vault, feature flags and more | AuthKit sign-in, User Management, Organizations, roles and permissions, invitations, SSO, Directory Sync for SCIM directories (Okta, Entra ID, generic SCIM), Admin Portal links for SSO, Directory Sync and domain verification, Events and webhooks ([supported operations](docs/supported-operations.md)) |
+| Not covered | Not applicable | Google Workspace and HRIS directories, Audit Logs, Fine-Grained Authorization, Radar, Vault, feature flags, Connect and others answer 501 ([full list](docs/not-implemented.md)) |
 | Admin | WorkOS's dashboard | An admin UI in WorkOS's terms, plus Keycloak's admin console ([differences](docs/admin-ui-differences.md)) |
 | Customization | Dashboard settings, JWT templates, Actions | Keycloak's themes, settings and extension points (SPIs). No JWT templates or Actions |
 | Support | Standard support free, Scale and Enterprise plans for a fee | Open source: GitHub issues and pull requests. No support plan |
@@ -27,7 +27,7 @@ WorkOS details are from [workos.com/pricing](https://workos.com/pricing), checke
 ## Where WorkOS is better
 
 - **It is a managed service.** WorkOS operates the service. With TwerkOS that work is yours: a database to back up, nodes to upgrade, and someone to answer when sign-in fails at night.
-- **It covers more products.** Directory Sync, Audit Logs, Fine-Grained Authorization, Radar, Vault, feature flags, Widgets, Pipes and Connect are WorkOS products that TwerkOS does not implement.
+- **It covers more products.** Google Workspace and HRIS directories, Audit Logs, Fine-Grained Authorization, Radar, Vault, feature flags, Widgets, Pipes and Connect are WorkOS products that TwerkOS does not implement.
 - **It has an SLA and support plans.** TwerkOS has neither.
 - **Every SDK is supported.** TwerkOS has been tested with the Node, Next.js and Python SDKs only.
 - **Dashboard features.** JWT templates, Actions, log streams and SMS MFA factors have no counterpart in TwerkOS.
@@ -41,6 +41,6 @@ WorkOS details are from [workos.com/pricing](https://workos.com/pricing), checke
 
 ## Moving between them
 
-The migration from WorkOS keeps every `org_`, `user_`, `om_` and `conn_` ID, keeps users' passwords, and runs a live sync from WorkOS until you move DNS. Before the sync's tail ends (a day by default), rolling back is moving DNS back. Writes made on TwerkOS in that time are not copied to WorkOS. You can [try the import first](docs/migrating-from-workos.md#try-it-first) with an API key, without changing anything on WorkOS.
+The migration from WorkOS keeps every `org_`, `user_`, `om_`, `conn_` and `directory_` ID, keeps users' passwords, and runs a live sync from WorkOS until you move DNS. Before the sync's tail ends (a day by default), rolling back is moving DNS back. Writes made on TwerkOS in that time are not copied to WorkOS. You can [try the import first](docs/migrating-from-workos.md#try-it-first) with an API key, without changing anything on WorkOS.
 
 See also: [An open source WorkOS alternative](workos-alternative.md), [Keycloak vs WorkOS](keycloak-vs-workos.md).

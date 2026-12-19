@@ -48,7 +48,7 @@ public class WosPortalLinkEntity {
   @Column(name = "KIND", length = 16)
   protected String kind;
 
-  /** Setup links: comma-separated intents (sso, domain_verification). */
+  /** Setup links: comma-separated intents (sso, dsync, domain_verification). */
   @Column(name = "INTENTS", length = 255)
   protected String intents;
 

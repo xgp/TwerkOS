@@ -1,0 +1,423 @@
+[
+  {
+    "request": {
+      "method": "PATCH",
+      "url": "https://env-a.localhost:8443/scim/v2.0/rDEjPozYtEngZbF1/Users/scim_user_01MA6X3173QZPT2BJWPCCA7CMG",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "replace",
+            "path": "name.givenName",
+            "value": "Ada"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "scim_user_01MA6X3173QZPT2BJWPCCA7CMG",
+        "userName": "dsync-a-mxu9nzf60@example.test",
+        "name": {
+          "givenName": "Ada",
+          "familyName": "Sync"
+        },
+        "emails": [
+          {
+            "type": "work",
+            "value": "dsync-a-mxu9nzf60@example.test",
+            "primary": true
+          }
+        ],
+        "active": true,
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User"
+        ],
+        "meta": {
+          "location": "https://env-a.localhost:8443/scim/v2.0/rDEjPozYtEngZbF1/Users/scim_user_01MA6X3173QZPT2BJWPCCA7CMG",
+          "resourceType": "User",
+          "created": "2026-12-19T10:20:48.227Z",
+          "lastModified": "2026-12-19T10:20:48.726Z"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories/directory_01MA6X313CH503QSG3JPATYQF4/users/directory_user_01MA6X3173NRZ5MWRDJPEBCKPM",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "directory_user",
+        "id": "directory_user_01MA6X3173NRZ5MWRDJPEBCKPM",
+        "directory_id": "directory_01MA6X313CH503QSG3JPATYQF4",
+        "organization_id": "org_01MA6X311Z9YBBTWNR1WSG7PRQ",
+        "idp_id": "00u46ec91c59e6475768",
+        "email": "dsync-a-mxu9nzf60@example.test",
+        "first_name": "Ada",
+        "last_name": "Sync",
+        "name": null,
+        "job_title": null,
+        "username": null,
+        "emails": [],
+        "state": "active",
+        "raw_attributes": {},
+        "custom_attributes": {},
+        "created_at": "2026-12-19T10:20:48.227Z",
+        "updated_at": "2026-12-19T10:20:48.726Z",
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "role": {
+          "slug": "member"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PATCH",
+      "url": "https://env-a.localhost:8443/scim/v2.0/rDEjPozYtEngZbF1/Users/scim_user_01MA6X31BNKCRZF728B9FWRZTM",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "Replace",
+            "path": "active",
+            "value": "False"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "scim_user_01MA6X31BNKCRZF728B9FWRZTM",
+        "userName": "dsync-c-mxu9nzf60@example.test",
+        "name": {
+          "givenName": "Dee",
+          "familyName": "Sync"
+        },
+        "emails": [
+          {
+            "type": "work",
+            "value": "dsync-c-mxu9nzf60@example.test",
+            "primary": true
+          }
+        ],
+        "active": false,
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User"
+        ],
+        "meta": {
+          "location": "https://env-a.localhost:8443/scim/v2.0/rDEjPozYtEngZbF1/Users/scim_user_01MA6X31BNKCRZF728B9FWRZTM",
+          "resourceType": "User",
+          "created": "2026-12-19T10:20:48.373Z",
+          "lastModified": "2026-12-19T10:20:48.743Z"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories/directory_01MA6X313CH503QSG3JPATYQF4/users/directory_user_01MA6X31BNYRT2TKPYTTAQKBWD",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Directory User not found: 'directory_user_01MA6X31BNYRT2TKPYTTAQKBWD'.",
+        "code": "entity_not_found",
+        "entity_id": "directory_user_01MA6X31BNYRT2TKPYTTAQKBWD"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories/directory_01MA6X313CH503QSG3JPATYQF4/users?order=desc",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "directory_user",
+            "id": "directory_user_01MA6X31CQA66WEM5CVS5QTGE0",
+            "directory_id": "directory_01MA6X313CH503QSG3JPATYQF4",
+            "organization_id": "org_01MA6X311Z9YBBTWNR1WSG7PRQ",
+            "idp_id": "00ubb8cc58e3c4c42a40",
+            "email": "dsync-d-mxu9nzf60@example.test",
+            "first_name": "Dee",
+            "last_name": "Sync",
+            "name": null,
+            "job_title": null,
+            "username": null,
+            "emails": [],
+            "state": "active",
+            "raw_attributes": {},
+            "custom_attributes": {},
+            "created_at": "2026-12-19T10:20:48.407Z",
+            "updated_at": "2026-12-19T10:20:48.408Z",
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "role": {
+              "slug": "member"
+            }
+          },
+          {
+            "object": "directory_user",
+            "id": "directory_user_01MA6X319C0NVJTHEXCEW0NTG9",
+            "directory_id": "directory_01MA6X313CH503QSG3JPATYQF4",
+            "organization_id": "org_01MA6X311Z9YBBTWNR1WSG7PRQ",
+            "idp_id": "00u77d9b422f9322c8f7",
+            "email": "dsync-b-mxu9nzf60@example.test",
+            "first_name": "Dee",
+            "last_name": "Sync",
+            "name": null,
+            "job_title": null,
+            "username": null,
+            "emails": [],
+            "state": "active",
+            "raw_attributes": {},
+            "custom_attributes": {},
+            "created_at": "2026-12-19T10:20:48.300Z",
+            "updated_at": "2026-12-19T10:20:48.301Z",
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "role": {
+              "slug": "member"
+            }
+          },
+          {
+            "object": "directory_user",
+            "id": "directory_user_01MA6X3173NRZ5MWRDJPEBCKPM",
+            "directory_id": "directory_01MA6X313CH503QSG3JPATYQF4",
+            "organization_id": "org_01MA6X311Z9YBBTWNR1WSG7PRQ",
+            "idp_id": "00u46ec91c59e6475768",
+            "email": "dsync-a-mxu9nzf60@example.test",
+            "first_name": "Ada",
+            "last_name": "Sync",
+            "name": null,
+            "job_title": null,
+            "username": null,
+            "emails": [],
+            "state": "active",
+            "raw_attributes": {},
+            "custom_attributes": {},
+            "created_at": "2026-12-19T10:20:48.227Z",
+            "updated_at": "2026-12-19T10:20:48.726Z",
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "role": {
+              "slug": "member"
+            }
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PATCH",
+      "url": "https://env-a.localhost:8443/scim/v2.0/rDEjPozYtEngZbF1/Groups/scim_group_01MA6X31DHSAVK6PY5Q3CEP8BG",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "remove",
+            "path": "members[value eq \"scim_user_01MA6X319CW1Q6YW3DJDZMW4JY\"]"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 204,
+      "body": ""
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories/directory_01MA6X313CH503QSG3JPATYQF4/users?order=desc&group=directory_group_01MA6X31DHT0XWFRA8SCY23MM3",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "object": "directory_user",
+            "id": "directory_user_01MA6X3173NRZ5MWRDJPEBCKPM",
+            "directory_id": "directory_01MA6X313CH503QSG3JPATYQF4",
+            "organization_id": "org_01MA6X311Z9YBBTWNR1WSG7PRQ",
+            "idp_id": "00u46ec91c59e6475768",
+            "email": "dsync-a-mxu9nzf60@example.test",
+            "first_name": "Ada",
+            "last_name": "Sync",
+            "name": null,
+            "job_title": null,
+            "username": null,
+            "emails": [],
+            "state": "active",
+            "raw_attributes": {},
+            "custom_attributes": {},
+            "created_at": "2026-12-19T10:20:48.227Z",
+            "updated_at": "2026-12-19T10:20:48.726Z",
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "role": {
+              "slug": "member"
+            }
+          }
+        ],
+        "list_metadata": {
+          "before": null,
+          "after": null
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "PATCH",
+      "url": "https://env-a.localhost:8443/scim/v2.0/rDEjPozYtEngZbF1/Groups/scim_group_01MA6X31DHSAVK6PY5Q3CEP8BG",
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "replace",
+            "value": {
+              "displayName": "Platform mxu9nzf60"
+            }
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 204,
+      "body": ""
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories/directory_01MA6X313CH503QSG3JPATYQF4/groups/directory_group_01MA6X31DHT0XWFRA8SCY23MM3",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "object": "directory_group",
+        "id": "directory_group_01MA6X31DHT0XWFRA8SCY23MM3",
+        "idp_id": "eng-mxu9nzf60",
+        "directory_id": "directory_01MA6X313CH503QSG3JPATYQF4",
+        "organization_id": "org_01MA6X311Z9YBBTWNR1WSG7PRQ",
+        "name": "Platform mxu9nzf60",
+        "created_at": "2026-12-19T10:20:48.433Z",
+        "updated_at": "2026-12-19T10:20:48.776Z",
+        "raw_attributes": {}
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/scim/v2.0/rDEjPozYtEngZbF1/Groups?filter=displayName%20eq%20%22Sales%20mxu9nzf60%22",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+        ],
+        "totalResults": 1,
+        "startIndex": 1,
+        "itemsPerPage": 1,
+        "Resources": [
+          {
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:Group"
+            ],
+            "externalId": "sales-mxu9nzf60",
+            "displayName": "Sales mxu9nzf60",
+            "members": [
+              {
+                "value": "scim_user_01MA6X319CW1Q6YW3DJDZMW4JY",
+                "display": "dsync-b-mxu9nzf60@example.test"
+              }
+            ],
+            "id": "scim_group_01MA6X31DYECAY4QWY1GDV732V",
+            "meta": {
+              "resourceType": "Group",
+              "created": "2026-12-19T10:20:48.446Z",
+              "lastModified": "2026-12-19T10:20:48.446Z",
+              "location": "https://env-a.localhost:8443/scim/v2.0/rDEjPozYtEngZbF1/Groups/scim_group_01MA6X31DYECAY4QWY1GDV732V"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "DELETE",
+      "url": "https://env-a.localhost:8443/scim/v2.0/rDEjPozYtEngZbF1/Groups/scim_group_01MA6X31DYECAY4QWY1GDV732V",
+      "body": null
+    },
+    "response": {
+      "status": 204,
+      "body": ""
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://env-a.localhost:8443/directories/directory_01MA6X313CH503QSG3JPATYQF4/groups/directory_group_01MA6X31DY5K6FB6ZPY9YWPE7N",
+      "body": null
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "message": "Directory Group not found: 'directory_group_01MA6X31DY5K6FB6ZPY9YWPE7N'.",
+        "code": "entity_not_found",
+        "entity_id": "directory_group_01MA6X31DY5K6FB6ZPY9YWPE7N"
+      }
+    }
+  }
+]

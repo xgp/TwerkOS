@@ -19,6 +19,7 @@ import io.phasetwo.keycloak.workos.core.SsoApi;
 import io.phasetwo.keycloak.workos.core.Tokens;
 import io.phasetwo.keycloak.workos.core.Users;
 import io.phasetwo.keycloak.workos.routing.WorkOSRootPathFilter;
+import io.phasetwo.keycloak.workos.scim.WorkOSScimResource;
 import io.phasetwo.keycloak.workos.util.Json;
 import io.phasetwo.keycloak.workos.util.WorkOSException;
 import io.phasetwo.service.model.OrganizationModel;
@@ -26,6 +27,7 @@ import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.CookieParam;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
@@ -1101,6 +1103,45 @@ public class WorkOSRoot {
   @Path("webhook_endpoints")
   public WebhookEndpointsResource webhookEndpoints() {
     return new WebhookEndpointsResource(api);
+  }
+
+  @Path("directories")
+  public DirectoriesResource directories() {
+    return new DirectoriesResource(api);
+  }
+
+  @Path("directory_users")
+  public DeprecatedDsyncResource directoryUsers() {
+    return new DeprecatedDsyncResource(api, true);
+  }
+
+  @Path("directory_groups")
+  public DeprecatedDsyncResource directoryGroups() {
+    return new DeprecatedDsyncResource(api, false);
+  }
+
+  /**
+   * Directory Sync's SCIM endpoint on WorkOS's URL (plan §5.2). SCIM answers errors in its own
+   * format, so a request off the environment's hostname gets JAX-RS's 404, as an unknown segment
+   * does.
+   */
+  @Path("scim/v2.0/{segment}")
+  public WorkOSScimResource scim(@PathParam("segment") String segment) {
+    String host = session.getContext().getUri().getRequestUri().getHost();
+    if (!io.phasetwo.keycloak.workos.core.Hostnames.serves(ctx.realm, host))
+      throw new NotFoundException();
+    return new WorkOSScimResource(session, segment);
+  }
+
+  /**
+   * idp-wizard's {@code GET /realms/{realm}/orgs/config}, sent here by the pre-matching filter on the
+   * environment's hostname (D-130): the remainder {@code /orgs/config} is a suffix of the original
+   * path, as D-84 needs.
+   */
+  @GET
+  @Path("orgs/config")
+  public Response wizardOrgsConfig() {
+    return pub(() -> new io.phasetwo.keycloak.workos.core.Portal(ctx).wizardOrgsConfig());
   }
 
   // ------------------------------------------------------------------ everything else

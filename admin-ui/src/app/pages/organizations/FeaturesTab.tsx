@@ -5,12 +5,13 @@ import { Can, usePermissions } from "../../permissions";
 import { ConfigureManuallyDialog } from "../sso/ConfigureManuallyDialog";
 import { METHOD_LABEL, check, methodList, useEnvApi, useWrite } from "../../api";
 import { useOrg } from "./OrganizationPage";
-import { orgKeys } from "./queries";
+import { intentList, orgKeys } from "./queries";
 import { ItContactDialog } from "./ItContactDialog";
+import { DirectorySyncCard } from "../directories/DirectorySyncCard";
 
 const required = (on: boolean) => (on ? <StatusBadge tone="warning">Required</StatusBadge> : <span className="text-muted">Not required</span>);
 
-/** Features tab (dashboard spec §4.3): IT contact, SSO, domain policy, organization policy, JIT. */
+/** Features tab (dashboard spec §4.3): IT contact, SSO, Directory Sync, domain policy, organization policy, JIT. */
 export function FeaturesTab() {
   const org = useOrg();
   const { api, realm, envId } = useEnvApi();
@@ -33,7 +34,7 @@ export function FeaturesTab() {
         title={hasLink ? "IT contact" : "Invite an IT contact to set up this organization"}
         description={
           hasLink
-            ? "Notify this organization's IT contact to set up Domain Verification and Single Sign-On."
+            ? `Notify this organization's IT contact to set up ${intentList(org.setup_link.intents)}.`
             : "Inviting an IT contact allows them to configure organization features in the Admin Portal."
         }
         actions={
@@ -68,6 +69,8 @@ export function FeaturesTab() {
           </>
         }
       />
+
+      {perms.view_identity_providers && <DirectorySyncCard org={org} />}
 
       {hasDomain && (
         <Card

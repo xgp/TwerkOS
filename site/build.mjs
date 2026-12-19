@@ -22,6 +22,7 @@ const GROUPS = [
   ['Migrate from WorkOS', ['migrating-from-workos', 'migration-connection-file']],
   ['Tutorials', ['tutorial-nextjs', 'tutorial-node', 'tutorial-python', 'tutorial-go']],
   ['Run it', ['deploy', 'production', 'docker', 'templates']],
+  ['Features', ['directory-sync']],
   ['Reference', ['supported-operations', 'not-implemented', 'admin-ui-differences', 'data-model']],
 ];
 
@@ -49,6 +50,7 @@ const DOC_ABOUT = {
   'production': 'Host TwerkOS in production: stateless Keycloak nodes behind a load balancer, one Postgres database, health checks, upgrades and sizing.',
   'docker': 'The TwerkOS container image, its settings and the first start.',
   'templates': 'Environment templates: environments, users and team members from a JSON file.',
+  'directory-sync': 'Directory Sync on TwerkOS: setting up a SCIM directory, its URLs and tokens, Okta and Entra ID, roles from groups, custom attributes, events, and what differs from WorkOS.',
   'supported-operations': 'The WorkOS API operations TwerkOS answers, the SDKs and versions it is tested with, and its stated limits.',
   'not-implemented': 'The WorkOS products, operations and dashboard features TwerkOS does not provide, and what a caller sees (501).',
   'admin-ui-differences': 'Where the admin UI behaves differently from WorkOS\'s dashboard, and why.',
@@ -56,7 +58,7 @@ const DOC_ABOUT = {
 };
 
 /** llms.txt's summary (https://llmstxt.org). The links under it are built from the docs and pages. */
-const LLMS_SUMMARY = `TwerkOS is an open source (Apache 2.0) server that answers the WorkOS API on Keycloak. Apps written for AuthKit and the WorkOS SDKs (certified: @workos-inc/node 12.4.0, @workos-inc/authkit-nextjs 4.6.3, workos for Python 10.9.0) run against it by changing configuration. A migration imports one WorkOS environment (organizations, users, memberships, roles, domains, invitations, SSO connections, webhook endpoints) keeping every WorkOS ID and password hash, then follows the WorkOS Events API until DNS moves. Directory Sync, Audit Logs, Fine-Grained Authorization, Vault, Radar and some other WorkOS products are not implemented and answer 501.`;
+const LLMS_SUMMARY = `TwerkOS is an open source (Apache 2.0) server that answers the WorkOS API on Keycloak. Apps written for AuthKit and the WorkOS SDKs (certified: @workos-inc/node 12.4.0, @workos-inc/authkit-nextjs 4.6.3, workos for Python 10.9.0) run against it by changing configuration. Directory Sync takes SCIM from Okta, Entra ID and other SCIM clients on WorkOS's SCIM URLs. A migration imports one WorkOS environment (organizations, users, memberships, roles, domains, invitations, SSO connections, SCIM directories, webhook endpoints) keeping every WorkOS ID and password hash, then follows the WorkOS Events API until DNS moves. Google Workspace and HRIS directories, Audit Logs, Fine-Grained Authorization, Vault, Radar and some other WorkOS products are not implemented and answer 501.`;
 
 const escape = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** GitHub's heading anchors: lower case, punctuation dropped, spaces as hyphens. */

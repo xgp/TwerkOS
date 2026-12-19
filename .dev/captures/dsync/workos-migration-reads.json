@@ -1,0 +1,497 @@
+{
+  "source": "WorkOS's generic, Okta and Entra ID test directories, 2026-12-18, check-dsync-migration-reads.mjs. The generic directory got two users and a group for the run. Keys are the first object of each kind seen.",
+  "keys": {
+    "directory": [
+      "object",
+      "id",
+      "organization_id",
+      "name",
+      "external_key",
+      "type",
+      "state",
+      "created_at",
+      "updated_at"
+    ],
+    "directory_user": [
+      "object",
+      "id",
+      "directory_id",
+      "organization_id",
+      "idp_id",
+      "email",
+      "first_name",
+      "last_name",
+      "name",
+      "job_title",
+      "username",
+      "emails",
+      "state",
+      "raw_attributes",
+      "custom_attributes",
+      "created_at",
+      "updated_at",
+      "roles",
+      "role"
+    ],
+    "directory_group": [
+      "object",
+      "id",
+      "idp_id",
+      "directory_id",
+      "organization_id",
+      "name",
+      "created_at",
+      "updated_at",
+      "raw_attributes"
+    ]
+  },
+  "results": [
+    {
+      "scope": "generic",
+      "check": "seed: SCIM create of user a",
+      "ok": true,
+      "detail": {
+        "status": 201
+      }
+    },
+    {
+      "scope": "generic",
+      "check": "seed: SCIM create of user b",
+      "ok": true,
+      "detail": {
+        "status": 201
+      }
+    },
+    {
+      "scope": "generic",
+      "check": "seed: SCIM create of a group with one member",
+      "ok": true,
+      "detail": {
+        "status": 201
+      }
+    },
+    {
+      "scope": "directories",
+      "check": "GET /directories?order=asc pages to the end",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "scope": "directories",
+      "check": "a one-item page names the next with list_metadata.after",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "after": "string"
+      }
+    },
+    {
+      "scope": "events",
+      "check": "the Events API takes the ten dsync.* names in one filter",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "scope": "generic",
+      "check": "the directory is in the list",
+      "ok": true
+    },
+    {
+      "scope": "generic",
+      "check": "the list carries every field importDirectory reads",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "scope": "generic",
+      "check": "the SCIM URL derived from external_key is the IdP's",
+      "ok": true,
+      "detail": {
+        "derived_ends_with": true
+      }
+    },
+    {
+      "scope": "generic",
+      "check": "GET /directories/{id} (EventSync's re-read) has the same fields",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "scope": "generic",
+      "check": "token check: GET /Users?count=1 with the IdP's token is 200",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "scope": "generic",
+      "check": "token check: another token is 401",
+      "ok": true,
+      "detail": {
+        "status": 401
+      }
+    },
+    {
+      "scope": "generic",
+      "check": "GET /directories/{id}/users?order=asc pages to the end",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "scope": "generic",
+      "check": "GET /directories/{id}/groups?order=asc pages to the end",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "scope": "generic",
+      "check": "users: `after` names the next page, oldest first",
+      "ok": true,
+      "detail": {
+        "first": 200,
+        "second": 200
+      }
+    },
+    {
+      "scope": "generic",
+      "check": "2 users and 2 groups read with their fields",
+      "ok": true
+    },
+    {
+      "scope": "generic",
+      "check": "GET /directories/{id}/users/{uid} (EventSync's re-read)",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "scope": "generic",
+      "check": "group 1: GET …/groups/{gid} and its members by ?group=",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "members": 200
+      }
+    },
+    {
+      "scope": "generic",
+      "check": "group 2: GET …/groups/{gid} and its members by ?group=",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "members": 200
+      }
+    },
+    {
+      "scope": "generic",
+      "check": "SCIM /Users and /Groups page with startIndex and count",
+      "ok": true,
+      "detail": {
+        "users": 200,
+        "groups": 200
+      }
+    },
+    {
+      "scope": "generic",
+      "check": "SCIM ids are scim_user_… and scim_group_…",
+      "ok": true
+    },
+    {
+      "scope": "generic",
+      "check": "every directory user has one SCIM record by externalId = idp_id, else userName or email",
+      "ok": true,
+      "detail": {
+        "unmatched": 0,
+        "of": 2
+      }
+    },
+    {
+      "scope": "generic",
+      "check": "every group has one SCIM record by externalId (else displayName) = idp_id",
+      "ok": true,
+      "detail": {
+        "unmatched": 0,
+        "of": 2
+      }
+    },
+    {
+      "scope": "generic",
+      "check": "SCIM GET /Users/{id} (the lazy path)",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "scope": "generic",
+      "check": "SCIM GET of an unknown user is 404",
+      "ok": true,
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "scope": "okta",
+      "check": "the directory is in the list",
+      "ok": true
+    },
+    {
+      "scope": "okta",
+      "check": "the list carries every field importDirectory reads",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "scope": "okta",
+      "check": "the SCIM URL derived from external_key is the IdP's",
+      "ok": true,
+      "detail": {
+        "derived_ends_with": true
+      }
+    },
+    {
+      "scope": "okta",
+      "check": "GET /directories/{id} (EventSync's re-read) has the same fields",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "scope": "okta",
+      "check": "token check: GET /Users?count=1 with the IdP's token is 200",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "scope": "okta",
+      "check": "token check: another token is 401",
+      "ok": true,
+      "detail": {
+        "status": 401
+      }
+    },
+    {
+      "scope": "okta",
+      "check": "GET /directories/{id}/users?order=asc pages to the end",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "scope": "okta",
+      "check": "GET /directories/{id}/groups?order=asc pages to the end",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "scope": "okta",
+      "check": "0 users and 1 groups read with their fields",
+      "ok": true
+    },
+    {
+      "scope": "okta",
+      "check": "group 1: GET …/groups/{gid} and its members by ?group=",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "members": 200
+      }
+    },
+    {
+      "scope": "okta",
+      "check": "SCIM /Users and /Groups page with startIndex and count",
+      "ok": true,
+      "detail": {
+        "users": 200,
+        "groups": 200
+      }
+    },
+    {
+      "scope": "okta",
+      "check": "SCIM ids are scim_user_… and scim_group_…",
+      "ok": true
+    },
+    {
+      "scope": "okta",
+      "check": "every directory user has one SCIM record by externalId = idp_id, else userName or email",
+      "ok": true,
+      "detail": {
+        "unmatched": 0,
+        "of": 0
+      }
+    },
+    {
+      "scope": "okta",
+      "check": "every group has one SCIM record by externalId (else displayName) = idp_id",
+      "ok": true,
+      "detail": {
+        "unmatched": 0,
+        "of": 1
+      }
+    },
+    {
+      "scope": "okta",
+      "check": "SCIM GET of an unknown user is 404",
+      "ok": true,
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "scope": "entra",
+      "check": "the directory is in the list",
+      "ok": true
+    },
+    {
+      "scope": "entra",
+      "check": "the list carries every field importDirectory reads",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "scope": "entra",
+      "check": "the SCIM URL derived from external_key is the IdP's",
+      "ok": true,
+      "detail": {
+        "derived_ends_with": true
+      }
+    },
+    {
+      "scope": "entra",
+      "check": "GET /directories/{id} (EventSync's re-read) has the same fields",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "scope": "entra",
+      "check": "token check: GET /Users?count=1 with the IdP's token is 200",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "scope": "entra",
+      "check": "token check: another token is 401",
+      "ok": true,
+      "detail": {
+        "status": 401
+      }
+    },
+    {
+      "scope": "entra",
+      "check": "GET /directories/{id}/users?order=asc pages to the end",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "scope": "entra",
+      "check": "GET /directories/{id}/groups?order=asc pages to the end",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "scope": "entra",
+      "check": "users: `after` names the next page, oldest first",
+      "ok": true,
+      "detail": {
+        "first": 200,
+        "second": 200
+      }
+    },
+    {
+      "scope": "entra",
+      "check": "2 users and 1 groups read with their fields",
+      "ok": true
+    },
+    {
+      "scope": "entra",
+      "check": "GET /directories/{id}/users/{uid} (EventSync's re-read)",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "scope": "entra",
+      "check": "group 1: GET …/groups/{gid} and its members by ?group=",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "members": 200
+      }
+    },
+    {
+      "scope": "entra",
+      "check": "SCIM /Users and /Groups page with startIndex and count",
+      "ok": true,
+      "detail": {
+        "users": 200,
+        "groups": 200
+      }
+    },
+    {
+      "scope": "entra",
+      "check": "SCIM ids are scim_user_… and scim_group_…",
+      "ok": true
+    },
+    {
+      "scope": "entra",
+      "check": "every directory user has one SCIM record by externalId = idp_id, else userName or email",
+      "ok": true,
+      "detail": {
+        "unmatched": 0,
+        "of": 2
+      }
+    },
+    {
+      "scope": "entra",
+      "check": "every group has one SCIM record by externalId (else displayName) = idp_id",
+      "ok": true,
+      "detail": {
+        "unmatched": 0,
+        "of": 1
+      }
+    },
+    {
+      "scope": "entra",
+      "check": "SCIM GET /Users/{id} (the lazy path)",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "scope": "entra",
+      "check": "SCIM GET of an unknown user is 404",
+      "ok": true,
+      "detail": {
+        "status": 404
+      }
+    }
+  ]
+}

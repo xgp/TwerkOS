@@ -1,0 +1,380 @@
+{
+  "source": "Generic SCIM directory on WorkOS, 2026-12-18, probe-dsync-group-identity.mjs: a group's identity (externalId, else displayName) and its collisions. Bodies trimmed to the error or the group's identity.",
+  "steps": [
+    {
+      "step": "POST \"\" displayName",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "'displayName' is string must contain at least 1 character(s)",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST A by name only",
+      "status": 201,
+      "body": {
+        "id": "scim_group_01MA4B8DFQMZ2MNF384YB5TW2J",
+        "displayName": "GI A 69u8n8"
+      }
+    },
+    {
+      "step": "POST name only, A's name in other case",
+      "status": 201,
+      "body": {
+        "id": "scim_group_01MA4B8DMNNHTQZQF2HWZ6YAZS",
+        "displayName": "gi a 69u8n8"
+      }
+    },
+    {
+      "step": "POST with externalId equal to A's name",
+      "status": 409,
+      "body": {
+        "detail": "Another group already exists with this ID 'GI A 69u8n8'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "POST X with externalId",
+      "status": 201,
+      "body": {
+        "id": "scim_group_01MA4B8DYNRPJYD0XP59CX5MAT",
+        "externalId": "gi-x-69u8n8",
+        "displayName": "GI X 69u8n8"
+      }
+    },
+    {
+      "step": "POST name only, named as X's externalId",
+      "status": 409,
+      "body": {
+        "detail": "Another group already exists with this ID 'gi-x-69u8n8'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "POST with X's externalId in other case",
+      "status": 201,
+      "body": {
+        "id": "scim_group_01MA4B8E860RC493G5EN6RRS41",
+        "externalId": "GI-X-69u8n8",
+        "displayName": "GI X2 69u8n8"
+      }
+    },
+    {
+      "step": "POST B by name only",
+      "status": 201,
+      "body": {
+        "id": "scim_group_01MA4B8EDYMX497V7SRMC296E6",
+        "displayName": "GI B 69u8n8"
+      }
+    },
+    {
+      "step": "PATCH rename A",
+      "status": 204,
+      "body": ""
+    },
+    {
+      "step": "POST name only, A's new name",
+      "status": 409,
+      "body": {
+        "detail": "Another group already exists with this ID 'GI A new 69u8n8'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "PATCH rename B onto A's old name",
+      "status": 204,
+      "body": ""
+    },
+    {
+      "step": "GET B",
+      "status": 200,
+      "body": {
+        "id": "scim_group_01MA4B8EDYMX497V7SRMC296E6",
+        "displayName": "GI A 69u8n8"
+      }
+    },
+    {
+      "step": "PUT B renamed",
+      "status": 200,
+      "body": {
+        "id": "scim_group_01MA4B8EDYMX497V7SRMC296E6",
+        "displayName": "GI B put 69u8n8"
+      }
+    },
+    {
+      "step": "POST name only, B's first name after PUT",
+      "status": 409,
+      "body": {
+        "detail": "Another group already exists with this ID 'GI B 69u8n8'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "PATCH X's externalId changed",
+      "status": 204,
+      "body": ""
+    },
+    {
+      "step": "GET X",
+      "status": 200,
+      "body": {
+        "id": "scim_group_01MA4B8DYNRPJYD0XP59CX5MAT",
+        "externalId": "gi-x2-69u8n8",
+        "displayName": "GI X 69u8n8"
+      }
+    },
+    {
+      "step": "POST with X's first externalId",
+      "status": 409,
+      "body": {
+        "detail": "Another group already exists with this ID 'gi-x-69u8n8'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "POST with X's new externalId",
+      "status": 409,
+      "body": {
+        "detail": "Another group already exists with this ID 'gi-x2-69u8n8'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "POST name only, X's displayName",
+      "status": 201,
+      "body": {
+        "id": "scim_group_01MA4B8G1JZ6KG8JCNFZHWFGJ9",
+        "displayName": "GI X 69u8n8"
+      }
+    },
+    {
+      "step": "POST C by name only",
+      "status": 201,
+      "body": {
+        "id": "scim_group_01MA4B8G6QVXT65ZPQ0FNDSKKN",
+        "displayName": "GI C 69u8n8"
+      }
+    },
+    {
+      "step": "PATCH rename C",
+      "status": 204,
+      "body": ""
+    },
+    {
+      "step": "POST name only, C's old name",
+      "status": 201,
+      "body": {
+        "id": "scim_group_01MA4B8GGHW4EPJ2QN2SV9MWMZ",
+        "displayName": "GI C 69u8n8"
+      }
+    },
+    {
+      "step": "POST with externalId equal to C's new name",
+      "status": 409,
+      "body": {
+        "detail": "Another group already exists with this ID 'GI C new 69u8n8'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "PATCH rename C again",
+      "status": 204,
+      "body": ""
+    },
+    {
+      "step": "POST name only, C's middle name",
+      "status": 201,
+      "body": {
+        "id": "scim_group_01MA4B8GYQ7G8BWPWNP85BFMJ0",
+        "displayName": "GI C new 69u8n8"
+      }
+    },
+    {
+      "step": "DELETE A",
+      "status": 204,
+      "body": ""
+    },
+    {
+      "step": "POST name only, deleted A's first name",
+      "status": 409,
+      "body": {
+        "detail": "Another group already exists with this ID 'GI A 69u8n8'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "POST D by name only",
+      "status": 201,
+      "body": {
+        "id": "scim_group_01MA4B8HDSF07TNTY3A1X5ZR6R",
+        "displayName": "GI D 69u8n8"
+      }
+    },
+    {
+      "step": "POST E by name only",
+      "status": 201,
+      "body": {
+        "id": "scim_group_01MA4B8HJH24TY09S99ZHHZ6W5",
+        "displayName": "GI E 69u8n8"
+      }
+    },
+    {
+      "step": "POST F with externalId",
+      "status": 201,
+      "body": {
+        "id": "scim_group_01MA4B8HQC5CX3T7SJBCTB3231",
+        "externalId": "gi-f-69u8n8",
+        "displayName": "GI F 69u8n8"
+      }
+    },
+    {
+      "step": "PATCH rename E onto D's name (settled)",
+      "status": 204,
+      "body": ""
+    },
+    {
+      "step": "PUT E onto D's name (settled)",
+      "status": 200,
+      "body": {
+        "id": "scim_group_01MA4B8HJH24TY09S99ZHHZ6W5",
+        "displayName": "GI D 69u8n8"
+      }
+    },
+    {
+      "step": "PATCH E externalId onto F's (settled)",
+      "status": 409,
+      "body": {
+        "detail": "Another group already exists with this external ID 'gi-f-69u8n8'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "GET E",
+      "status": 200,
+      "body": {
+        "id": "scim_group_01MA4B8HJH24TY09S99ZHHZ6W5",
+        "displayName": "GI D 69u8n8"
+      }
+    },
+    {
+      "step": "PATCH rename D",
+      "status": 204,
+      "body": ""
+    },
+    {
+      "step": "POST name only, D's old name (settled)",
+      "status": 409,
+      "body": {
+        "detail": "Another group already exists with this ID 'GI D 69u8n8'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "POST name only, D's new name (settled)",
+      "status": 409,
+      "body": {
+        "detail": "Another group already exists with this ID 'GI D new 69u8n8'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "DELETE D",
+      "status": 204,
+      "body": ""
+    },
+    {
+      "step": "POST name only, deleted D's name (settled)",
+      "status": 201,
+      "body": {
+        "id": "scim_group_01MA4B9AW4Z6HNM2M1E1DWXMDF",
+        "displayName": "GI D new 69u8n8"
+      }
+    },
+    {
+      "step": "PATCH F's externalId changed",
+      "status": 204,
+      "body": ""
+    },
+    {
+      "step": "POST with F's first externalId (settled)",
+      "status": 201,
+      "body": {
+        "id": "scim_group_01MA4B9K1MQ7G2HYAET5QAJRFR",
+        "externalId": "gi-f-69u8n8",
+        "displayName": "GI F3 69u8n8"
+      }
+    },
+    {
+      "step": "POST member value a number",
+      "status": 400,
+      "body": {
+        "scimType": "invalidSyntax",
+        "detail": "'members.0.value' is expected string, received number",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST member without value",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "'members.0.value' is required",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    }
+  ]
+}

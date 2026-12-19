@@ -6,6 +6,9 @@ import io.phasetwo.keycloak.workos.model.jpa.entity.WosAuthCodeEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosAuthFactorEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosAuthRequestEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosChallengeEntity;
+import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryGroupEntity;
+import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryGroupMemberEntity;
+import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosEmailLogEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosEventEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosIdMapEntity;
@@ -48,6 +51,7 @@ public class WorkOSEntityProvider implements JpaEntityProvider {
         io.phasetwo.keycloak.workos.model.jpa.entity.WosMigrationEventEntity.class,
         io.phasetwo.keycloak.workos.model.jpa.entity.WosMigrationPasswordEntity.class,
         io.phasetwo.keycloak.workos.model.jpa.entity.WosMigrationConnectionEntity.class,
+        io.phasetwo.keycloak.workos.model.jpa.entity.WosMigrationDirectoryEntity.class,
         io.phasetwo.keycloak.workos.model.jpa.entity.WosMigrationAppEntity.class,
         WosIdMapEntity.class,
         WosOrgEntity.class,
@@ -63,7 +67,10 @@ public class WorkOSEntityProvider implements JpaEntityProvider {
         WosPortalLinkEntity.class,
         WosSsoTokenEntity.class,
         WosEmailLogEntity.class,
-        WosImpersonationEntity.class);
+        WosImpersonationEntity.class,
+        WosDirectoryUserEntity.class,
+        WosDirectoryGroupEntity.class,
+        WosDirectoryGroupMemberEntity.class);
   }
 
   @Override

@@ -21,9 +21,14 @@ Any other path under a WorkOS API root (`/user_management`, `/sso`, `/organizati
 `/authorization`, `/widgets`, `/vault`, `/passwordless`, `/feature-flags`, `/sdk`, `/radar`,
 `/agents`, `/connect`, `/data-integrations`, `/x`, `/oauth2`, `/authkit`, `/flag_rules`,
 `/flag_targets`) answers **501** `{"code":"unsupported_operation","message":"<METHOD> <path> is not supported by this server. …"}`.
-That covers Directory Sync, Audit Logs, Widgets, Fine-Grained Authorization (resources, role
-assignments, `check`, groups), Vault, Radar, feature flags, and Admin Portal intents other than `sso`
-and `domain_verification`. 501 is not in the SDKs' retry lists, so the caller sees one clear failure.
+That covers `POST /directories/{id}/sync`, Audit Logs, Widgets, Fine-Grained Authorization (resources, role
+assignments, `check`, groups), Vault, Radar, feature flags, and Admin Portal intents other than `sso`,
+`dsync` and `domain_verification`. 501 is not in the SDKs' retry lists, so the caller sees one clear failure.
+`/scim` is different: `/scim/v2.0/{segment}/…` on the environment's hostname, where the segment is
+the directory's `external_key` (the URL WorkOS gives an IdP) or the organization ID, is the
+organization's SCIM endpoint for its directory (the same server as Phase Two's
+`/realms/{realm}/scim/v2/organizations/{organization ID}/`). Other `/scim` paths answer 404. Setting
+up a directory and what its IdP sends are in [directory-sync.md](directory-sync.md).
 
 Auth column: **key** = environment API key as `Authorization: Bearer`; **public** = no key;
 **key or public** = `client_id` plus PKCE without a key, or with the key as `client_secret`.
@@ -123,11 +128,25 @@ Environment roles cannot be deleted through the API (WorkOS has no such route); 
 | `getInvitation`, `findInvitationByToken`, `listInvitations` | `GET …/{id}`, `…/by_token/{token}`, `GET …` | `email`, `organization_id`, cursors |
 | `acceptInvitation`, `revokeInvitation`, `resendInvitation` | `POST …/{id}/accept`, `…/revoke`, `…/resend` | |
 
+## Directory Sync
+
+| SDK method | HTTP | Notes |
+|---|---|---|
+| `directorySync.listDirectories`, `getDirectory` | `GET /directories`, `GET /directories/{id}` | `organization_id`, `search` (part of the name or the type), `domain` (deprecated: one of the organization's domains), cursors. As WorkOS, this list's cursors are absolute: `after` lists newer directories and `before` older ones whatever the `order`, and a `limit` above 100 is read as 100 (D-101) |
+| `deleteDirectory` | `DELETE /directories/{id}` | 202 `Accepted`. `dsync.deleted`; the directory's users and groups go; the members stay, with their status and roles, no longer `directory_managed` |
+| The Python SDK's `list_directory_users`, `get_directory_user` | `GET /directories/{id}/users`, `GET /directories/{id}/users/{userId}` | `group`, `idp_id` (exact), `email` (any case), cursors. Only users the IdP has not deactivated (or deactivated with `dsync-inactive-users = keep`, then `state: inactive`; an Okta directory's deactivated users are gone either way, as on WorkOS). `roles`/`role` are the membership's. No `groups` array |
+| The Python SDK's `list_directory_groups`, `get_directory_group` | `GET /directories/{id}/groups`, `GET /directories/{id}/groups/{groupId}` | `user`, cursors |
+| `directorySync.listUsers`, `getUser`, `listGroups`, `getGroup` (Node); deprecated in the Python SDK as `list_users`, `get_user`, `list_groups`, `get_group` | `GET /directory_users[/{id}]`, `GET /directory_groups[/{id}]` | `directory` or `group` (users), `directory` or `user` (groups) is required, and `idp_id` and `email` need `directory`, with WorkOS's 422s. Each user carries its `groups`; the lists carry `listMetadata` too. An unknown group answers WorkOS's bare 404 `{"message":"Not Found"}` |
+
+As WorkOS, the user and group lists page with absolute cursors (`after` newer, `before` older,
+whatever the `order`) and refuse a `limit` above 100 with 422 (D-102). `POST /directories/{id}/sync`
+(Google Workspace) answers 501.
+
 ## Admin Portal
 
 | SDK method | HTTP | Notes |
 |---|---|---|
-| `adminPortal.generateLink` | `POST /portal/generate_link` | Intents `sso` (Phase Two idp-wizard) and `domain_verification` (Phase Two admin portal, domains). The link is single use, for 5 minutes |
+| `adminPortal.generateLink` | `POST /portal/generate_link` | Intents `sso` (Phase Two idp-wizard's SSO wizards), `dsync` (idp-wizard's SCIM wizard for the directory's type: Okta, Entra ID or generic SCIM; its provider list while the organization has no directory) and `domain_verification` (Phase Two admin portal, domains). The link is single use, for 5 minutes |
 
 ## Events and webhooks
 
@@ -144,7 +163,10 @@ Events produced: `user.created/updated/deleted`, `organization.created/updated/d
 `permission.created/updated/deleted`, `session.created/revoked`,
 `authentication.password_succeeded/_failed`, `authentication.magic_auth_succeeded/_failed`,
 `authentication.sso_succeeded`, `authentication.oauth_succeeded`, `authentication.passkey_succeeded`,
-`connection.deleted`.
+`connection.deleted`, `dsync.deleted`, and from Directory Sync's SCIM writes `dsync.activated` and
+`dsync.user.created/updated/deleted`, `dsync.group.created/updated/deleted` and
+`dsync.group.user_added/user_removed`, plus `dsync.token.created/revoked` on the Events API only (not
+on webhooks, as WorkOS).
 
 Sealed sessions (`loadSealedSession`, `authenticate`, `refresh`, `getLogoutUrl`, and
 `session: { sealSession }` on every grant) need no extra endpoint.
@@ -190,7 +212,7 @@ Differences from real WorkOS that an application can observe.
 
 **Events and webhooks**
 - Webhook delivery is at least once. Retry timing differs from WorkOS's (D-43).
-- Events for Directory Sync and the other out-of-scope products are accepted as names and never fire.
+- Events for the out-of-scope products are accepted as names and never fire.
 - `authentication.*` events carry no IP address or user agent for hosted sign-ins.
 
 **Standalone SSO**
@@ -214,5 +236,9 @@ about. None was promoted to keycloak-orgs.
 | Organization `created_at`, `updated_at` | `WOS_ORG` | Phase Two has none; changes made in Phase Two that raise no event do not move `updated_at` |
 | Session organization | `WOS_SESSION` | Phase Two's active-organization attribute and mapper are unrelated and never read |
 | Events for Phase Two changes | `WOS_EVENT`, through the listener | Phase Two paths that raise no Keycloak admin event are not heard (appendix C §A10): member attribute changes, IdP link and unlink, individual domain add or remove, organization config, invitation resend. Invitation acceptance through Phase Two is heard through its user event and settled just after the request |
-| SCIM-provisioned members | Phase Two SCIM | They appear as members with the default role; `directory_managed` is always false; a SCIM `active:false` disables the Keycloak user for every organization |
+| SCIM-provisioned members | Phase Two SCIM | They appear as members with `directory_managed: true`, the default role unless the directory maps groups to roles (then the highest-priority role their groups map to, all of them with multiple roles, else the default role; set in the admin UI's API, `PUT /dashboard/directories/{id}/groups/{groupId}/role`) and their directory user's `custom_attributes`; deleting such a membership answers 422 `organization_membership_directory_managed`, as on WorkOS. A member the IdP first writes after being added another way becomes directory-managed too. A SCIM `active:false` or `DELETE` makes the membership `inactive` and ends the user's sessions in the organization; the Keycloak user stays enabled. A SCIM create for an address that already has a user links to that user when they are a member of the organization (a directory set up again finds its members) or their email is on one of its verified domains, as WorkOS's Directory Provisioning links by email; their names and email stay theirs. Anyone else is refused with 409, where WorkOS would invite them |
+| Directory users are users (D-2) | `WOS_DIRECTORY_USER`, a Keycloak user each | Keycloak has no user outside the environment's users, so every directory user is also a user with a `directory_managed` membership, as on WorkOS with Directory Provisioning on. An application that used Directory Sync without AuthKit sees them in `GET /user_management/users`; they cannot sign in until they have a credential or an SSO connection |
+| One directory per organization | The organization's SCIM component | WorkOS allows several directories in one organization; Phase Two's SCIM server has one endpoint per organization, so a second directory is refused (409) |
+| Directory groups and their role mappings | `WOS_DIRECTORY_GROUP`, `WOS_DIRECTORY_GROUP_MEMBER` | They are not organization roles or Keycloak groups: Phase Two's portal, API and token mappers see only the roles the mappings give members. Phase Two's own SCIM URL answers groups from the same tables |
+| Directory user state, `RAW`, custom attributes | `WOS_DIRECTORY_USER` | The Keycloak user holds only what Metatavu's server stores (the address and the names); a deactivated directory user's Keycloak user stays enabled |
 | Admin Portal `return_url`, `success_url` | `WOS_PORTAL_LINK` | idp-wizard and the admin portal have no such links |

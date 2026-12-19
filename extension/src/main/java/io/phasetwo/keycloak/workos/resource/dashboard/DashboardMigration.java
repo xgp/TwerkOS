@@ -1,9 +1,11 @@
 package io.phasetwo.keycloak.workos.resource.dashboard;
 
+import io.phasetwo.keycloak.workos.core.Directories;
 import io.phasetwo.keycloak.workos.core.Hostnames;
 import io.phasetwo.keycloak.workos.core.migration.AppInventory;
 import io.phasetwo.keycloak.workos.core.migration.ConnectionFile;
 import io.phasetwo.keycloak.workos.core.migration.Cutover;
+import io.phasetwo.keycloak.workos.core.migration.DirectoryTracker;
 import io.phasetwo.keycloak.workos.core.migration.Migration;
 import io.phasetwo.keycloak.workos.core.migration.PasswordImport;
 import io.phasetwo.keycloak.workos.core.migration.SsoTracker;
@@ -365,39 +367,73 @@ public class DashboardMigration {
 
   // ------------------------------------------------------------------ directories
 
-  /** Directory Sync is not available yet: the WorkOS directories, read only (plan P9). */
+  /**
+   * The directory tracker (Directory Sync plan §7.5, D-122): the directories imported from WorkOS,
+   * and those the import skipped (not SCIM).
+   */
   @GET
   @Path("directories")
-  @SuppressWarnings("unchecked")
   public Response directories() {
+    return read(() -> new DirectoryTracker(call.ctx).list());
+  }
+
+  @GET
+  @Path("directories/{id}")
+  public Response directory(@PathParam("id") String id) {
     return read(
         () -> {
-          WosMigrationEntity m = migration().row();
-          List<Map<String, Object>> out = new ArrayList<>();
-          String error = null;
-          if (m != null && m.getSourceKeyEnc() != null) {
-            try {
-              for (Map<String, Object> d : migration().client(m).all("/directories", Map.of()))
-                out.add(
-                    Json.obj()
-                        .with("id", d.get("id"))
-                        .with("name", d.get("name"))
-                        .with("type", d.get("type"))
-                        .with("state", d.get("state"))
-                        .with("organization_id", d.get("organization_id")));
-            } catch (WorkOSClient.ApiError e) {
-              error = "WorkOS answered " + e.status;
-            }
-          }
-          return Json.obj()
-              .with("object", "list")
-              .with("available", false)
-              .with(
-                  "message",
-                  "Directory Sync is not available yet. These directories stay on WorkOS until it is.")
-              .with("error", error)
-              .with("data", out);
+          DirectoryTracker t = new DirectoryTracker(call.ctx);
+          return t.detail(t.require(id));
         });
+  }
+
+  /**
+   * {@code {group_ids}}: confirms group-to-role mappings inferred from the imported memberships
+   * (Directory Sync plan §7.1, D-123); answers the directory with {@code memberships_updated}.
+   */
+  @POST
+  @Path("directories/{id}/role-mappings")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response confirmDirectoryRoles(@PathParam("id") String id, String raw) {
+    Map<String, Object> b = call.body(raw);
+    return write(() -> new DirectoryTracker(call.ctx).confirmRoles(id, b));
+  }
+
+  @PATCH
+  @Path("directories/{id}")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response patchDirectory(@PathParam("id") String id, String raw) {
+    Map<String, Object> b = call.body(raw);
+    return write(() -> new DirectoryTracker(call.ctx).patch(id, b));
+  }
+
+  @POST
+  @Path("directories/{id}/send")
+  public Response sendDirectory(@PathParam("id") String id) {
+    return write(() -> new DirectoryTracker(call.ctx).send(id));
+  }
+
+  /**
+   * {@code {value}}: the IdP's WorkOS token, entered by the operator (plan §7.3 method 1, D-120):
+   * checked against WorkOS before it is stored, as {@code POST /dashboard/directories/{id}/tokens}
+   * does; answers the tracker row, never the value.
+   */
+  @POST
+  @Path("directories/{id}/token")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response directoryToken(@PathParam("id") String id, String raw) {
+    Map<String, Object> b = call.body(raw);
+    return call.write(
+        OperationType.CREATE,
+        201,
+        guarded(
+            () -> {
+              DirectoryTracker t = new DirectoryTracker(call.ctx);
+              DirectoryTracker.Migrated m = t.require(id);
+              DashboardDirectories.enterToken(
+                  call.ctx, new Directories(call.ctx), m.org().getId(), b);
+              return t.json(m);
+            }));
   }
 
   // ------------------------------------------------------------------ cutover

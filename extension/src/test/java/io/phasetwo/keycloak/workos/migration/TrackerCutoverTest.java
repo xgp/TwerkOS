@@ -2,6 +2,7 @@ package io.phasetwo.keycloak.workos.migration;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
@@ -55,6 +56,302 @@ class TrackerCutoverTest extends AbstractMigrationTest {
         .extract()
         .jsonPath()
         .getMap("");
+  }
+
+  Map<String, Object> directory(Env env, Object id) {
+    return admin(env.realm(), "migration", "directories", String.valueOf(id))
+        .get()
+        .then()
+        .statusCode(200)
+        .extract()
+        .jsonPath()
+        .getMap("");
+  }
+
+  Map<String, Object> checklistItem(Env env, String id) {
+    List<Map<String, Object>> items =
+        admin(env.realm(), "migration", "cutover").get().jsonPath().getList("items");
+    return items.stream().filter(i -> id.equals(i.get("id"))).findFirst().orElseThrow();
+  }
+
+  /**
+   * Directory Sync plan §7.4, §7.5 (D-122): the directory tracker, its token and mapping columns,
+   * the IT admin message, verification by the IdP's first request, and the checklist's warnings.
+   */
+  @Test
+  void directoryTracker() throws Exception {
+    WorkOSStub.Env src = source();
+    var acme = src.addOrganization("Acme Dir", null, List.of());
+    src.itContacts.put(String.valueOf(acme.get("id")), List.of("it@acme-d.example"));
+    var beta = src.addOrganization("Beta Dir", null, List.of());
+    var okta = src.addDirectory(acme, "okta scim v2.0", "Acme Okta");
+    var alice =
+        src.addDirectoryUser(
+            okta, "alice@acme-d.example", "Alice", "D", "00uALICE0000000000011", "active", null);
+    src.addDirectoryUser(
+        okta, "bob@acme-d.example", "Bob", "D", "00uBOB000000000000011", "active", null);
+    var eng = src.addDirectoryGroup(okta, "Engineering", "00gENG00000000000011");
+    src.addGroupMember(eng, alice);
+    String token = src.scimToken(okta);
+    var entra = src.addDirectory(beta, "azure scim v2.0", "Beta Entra");
+    var gsuite = src.addDirectory(beta, "gsuite directory", "Beta Google");
+    Object key = okta.get("external_key");
+    String oktaId = String.valueOf(okta.get("id"));
+    String entraId = String.valueOf(entra.get("id"));
+
+    Env env = createEnvironment();
+    RealmRepresentation rr = keycloak.realms().realm(env.realm()).toRepresentation();
+    rr.setSmtpServer(
+        Map.of(
+            "host",
+            "host.testcontainers.internal",
+            "port",
+            String.valueOf(smtp.port()),
+            "from",
+            "noreply@twerkos.test"));
+    keycloak.realms().realm(env.realm()).update(rr);
+    connect(env, src, false);
+    startImport(env);
+    awaitState(env, "syncing", Duration.ofSeconds(120));
+
+    // the list: the two SCIM directories, and the Google one skipped (not SCIM)
+    JsonPath list =
+        admin(env.realm(), "migration", "directories")
+            .get()
+            .then()
+            .statusCode(200)
+            .extract()
+            .jsonPath();
+    assertThat(list.getList("data.id").size(), is(2));
+    assertThat(list.getList("skipped.id"), is(List.of(gsuite.get("id"))));
+    assertThat(list.getString("skipped[0].message"), containsString("not supported"));
+
+    // before the token: WorkOS's URL and the new one, the base URL to change, the token to be
+    // checked on first use, nothing mapped yet, the organization's IT contact
+    Map<String, Object> d = directory(env, oktaId);
+    assertThat(d.get("status"), is("not_started"));
+    assertThat(d.get("organization_name"), is("Acme Dir"));
+    assertThat(String.valueOf(d.get("workos_url")), endsWith("/scim/v2.0/" + key));
+    assertThat(String.valueOf(d.get("new_url")), endsWith("/scim/v2.0/" + key));
+    assertThat(String.valueOf(d.get("new_url")), not(is(d.get("workos_url"))));
+    assertThat(d.get("idp_change"), is("base_url"));
+    assertThat(d.get("token_status"), is("checked_on_first_use"));
+    assertThat(d.get("users_total"), is(2));
+    assertThat(d.get("users_mapped"), is(0));
+    assertThat(d.get("groups_total"), is(1));
+    assertThat(d.get("groups_mapped"), is(0));
+    assertThat(d.get("contact_email"), is("it@acme-d.example"));
+    // the message: the new URL, the token unchanged, Okta's screen, nothing secret
+    String message = String.valueOf(d.get("message"));
+    assertThat(message, containsString(String.valueOf(d.get("new_url"))));
+    assertThat(message, containsString("Keep the bearer token"));
+    assertThat(message, containsString("Okta"));
+    assertThat(message, not(containsString(token)));
+    assertThat(message, not(containsString(src.key)));
+
+    // the checklist warns (does not block) for both directories
+    assertThat(checklistItem(env, "directories").get("status"), is("warning"));
+    assertThat(checklistItem(env, "directories").get("detail"), is("2 not verified yet"));
+    assertThat(checklistItem(env, "directory_tokens").get("status"), is("warning"));
+
+    // the operator's statuses; verified is not theirs to set
+    admin(env.realm(), "migration", "directories", oktaId)
+        .body(Map.of("status", "verified"))
+        .patch()
+        .then()
+        .statusCode(400)
+        .body("code", is("invalid_status"));
+    admin(env.realm(), "migration", "directories", oktaId)
+        .body(Map.of("status", "url_changed", "note", "Okta admin on it"))
+        .patch()
+        .then()
+        .statusCode(200)
+        .body("status", is("url_changed"))
+        .body("note", is("Okta admin on it"));
+    admin(env.realm(), "migration", "directories", "directory_unknown")
+        .get()
+        .then()
+        .statusCode(400)
+        .body("code", is("not_found"));
+
+    // the IdP's token entered through the tracker: WorkOS refuses a wrong one; the right one is
+    // stored (never echoed) and maps every imported user and group to WorkOS's SCIM ids
+    admin(env.realm(), "migration", "directories", oktaId, "token")
+        .body(Map.of("value", "se_WRONGwrongWRONGwrong00009"))
+        .post()
+        .then()
+        .statusCode(422)
+        .body("errors[0].field", is("value"));
+    String entered =
+        admin(env.realm(), "migration", "directories", oktaId, "token")
+            .body(Map.of("value", token))
+            .post()
+            .then()
+            .statusCode(201)
+            .body("token_status", is("known"))
+            .body("token_sources", is(List.of("entered")))
+            .extract()
+            .asString();
+    assertThat(entered, not(containsString(token)));
+    await(
+        "users and groups mapped",
+        Duration.ofSeconds(30),
+        () -> {
+          Map<String, Object> x = directory(env, oktaId);
+          return Integer.valueOf(2).equals(x.get("users_mapped"))
+                  && Integer.valueOf(1).equals(x.get("groups_mapped"))
+              ? true
+              : null;
+        });
+    assertThat(
+        String.valueOf(checklistItem(env, "directory_tokens").get("detail")),
+        containsString("1 without"));
+
+    // Beta's directory: no IT contact to send to, then one added and the message sent
+    admin(env.realm(), "migration", "directories", entraId, "send")
+        .post()
+        .then()
+        .statusCode(400)
+        .body("code", is("no_contact"));
+    admin(env.realm(), "migration", "directories", entraId)
+        .body(Map.of("contact_email", "it@beta-d.example"))
+        .patch()
+        .then()
+        .statusCode(200);
+    admin(env.realm(), "migration", "directories", entraId, "send")
+        .post()
+        .then()
+        .statusCode(200)
+        .body("status", is("sent"))
+        .body("sent_at", notNullValue());
+    await(
+        "the directory's IT admin message",
+        Duration.ofSeconds(20),
+        () -> smtp.mails().stream().anyMatch(m -> m.isTo("it@beta-d.example")) ? true : null);
+
+    // the IdP's first SCIM request here: verified, with its time; the checklist counts one left
+    workos(env.host(), null, "scim/v2.0/" + key + "/Users")
+        .header("Authorization", "Bearer " + token)
+        .get()
+        .then()
+        .statusCode(200);
+    Map<String, Object> v = directory(env, oktaId);
+    assertThat(v.get("status"), is("verified"));
+    assertThat(v.get("verified_at"), notNullValue());
+    assertThat(checklistItem(env, "directories").get("detail"), is("1 not verified yet"));
+    // the operator's status no longer hides it
+    admin(env.realm(), "migration", "directories", oktaId)
+        .body(Map.of("status", "not_started"))
+        .patch()
+        .then()
+        .statusCode(200)
+        .body("status", is("verified"));
+  }
+
+  /**
+   * Directory Sync plan §7.1 (D-123): WorkOS has no API for a directory's group-to-role mappings,
+   * so the tracker infers them from the imported memberships, says how many memberships confirming
+   * them would change, and the operator confirms them.
+   */
+  @Test
+  void directoryRolesInferred() throws Exception {
+    WorkOSStub.Env src = source();
+    src.addRole("admin", "Admin");
+    src.addRole("viewer", "Viewer");
+    var acme = src.addOrganization("Acme Roles", null, List.of());
+    var dirx = src.addDirectory(acme, "okta scim v2.0", "Acme Roles Okta");
+    String[][] people = {
+      {"ann", "admin"}, {"ben", "admin"}, {"cat", "viewer"},
+      {"dan", "member"}, {"eve", "admin"}, {"fay", "admin"}
+    };
+    Map<String, Map<String, Object>> du = new java.util.LinkedHashMap<>();
+    Map<String, Object> membership = new java.util.HashMap<>();
+    int n = 0;
+    for (String[] p : people) {
+      String email = p[0] + "@acme-r.example";
+      var u = src.addUser(email, p[0], "R", true);
+      membership.put(p[0], src.addMembership(acme, u, "active", p[1]).get("id"));
+      du.put(
+          p[0],
+          src.addDirectoryUser(
+              dirx, email, p[0], "R", String.format("00uROLE%013d", ++n), "active", null));
+    }
+    var admins = src.addDirectoryGroup(dirx, "Admins", "00gADMINS00000000001");
+    for (String p : List.of("ann", "ben", "eve")) src.addGroupMember(admins, du.get(p));
+    // all admins because they are also in Admins: says nothing about Leads
+    var leads = src.addDirectoryGroup(dirx, "Leads", "00gLEADS000000000001");
+    for (String p : List.of("ann", "ben")) src.addGroupMember(leads, du.get(p));
+    var viewers = src.addDirectoryGroup(dirx, "Viewers", "00gVIEWERS0000000001");
+    src.addGroupMember(viewers, du.get("cat"));
+    // mixed roles, and everyone: no single role
+    var mixed = src.addDirectoryGroup(dirx, "Mixed", "00gMIXED000000000001");
+    for (String p : List.of("ann", "dan")) src.addGroupMember(mixed, du.get(p));
+    var everyone = src.addDirectoryGroup(dirx, "Everyone", "00gEVERYONE000000001");
+    for (String p : du.keySet()) src.addGroupMember(everyone, du.get(p));
+    // fay is an admin in no group: the mappings would make her a member
+    String dirId = String.valueOf(dirx.get("id"));
+
+    Env env = createEnvironment();
+    connect(env, src, false);
+    startImport(env);
+    awaitState(env, "syncing", Duration.ofSeconds(120));
+
+    Map<String, Object> d = directory(env, dirId);
+    @SuppressWarnings("unchecked")
+    Map<String, Object> inferred = (Map<String, Object>) d.get("inferred_roles");
+    @SuppressWarnings("unchecked")
+    List<Map<String, Object>> mappings = (List<Map<String, Object>>) inferred.get("mappings");
+    assertThat(
+        mappings.stream().map(m -> m.get("name") + "=" + m.get("role_slug")).toList(),
+        is(List.of("Admins=admin", "Viewers=viewer")));
+    assertThat(mappings.get(0).get("group_id"), is(admins.get("id")));
+    assertThat(mappings.get(0).get("members"), is(3));
+    assertThat(inferred.get("memberships_changed"), is(1));
+    // the list does not compute them
+    JsonPath list =
+        admin(env.realm(), "migration", "directories")
+            .get()
+            .then()
+            .statusCode(200)
+            .extract()
+            .jsonPath();
+    assertThat(list.getString("data[0].id"), is(dirId));
+    assertThat(list.get("data[0].inferred_roles"), is((Object) null));
+
+    // only inferred groups, as a non-empty list
+    admin(env.realm(), "migration", "directories", dirId, "role-mappings")
+        .body(Map.of("group_ids", List.of(leads.get("id"))))
+        .post()
+        .then()
+        .statusCode(400)
+        .body("code", is("not_inferred"));
+    admin(env.realm(), "migration", "directories", dirId, "role-mappings")
+        .body(Map.of("group_ids", List.of()))
+        .post()
+        .then()
+        .statusCode(400)
+        .body("code", is("invalid_group_ids"));
+
+    // confirmed together: only fay's membership changes, and nothing is inferred any more
+    admin(env.realm(), "migration", "directories", dirId, "role-mappings")
+        .body(Map.of("group_ids", List.of(admins.get("id"), viewers.get("id"))))
+        .post()
+        .then()
+        .statusCode(200)
+        .body("memberships_updated", is(1))
+        .body("inferred_roles.mappings", is(List.of()))
+        .body("inferred_roles.memberships_changed", is(0));
+    // fay, in no mapped group, now has the default role; the others keep theirs
+    Map<String, String> expected =
+        Map.of(
+            "ann", "admin", "ben", "admin", "cat", "viewer", "dan", "member", "eve", "admin", "fay",
+            "member");
+    for (var e : expected.entrySet())
+      workos(env, "user_management/organization_memberships/" + membership.get(e.getKey()))
+          .get()
+          .then()
+          .statusCode(200)
+          .body("role.slug", is(e.getValue()));
   }
 
   @Test
@@ -233,13 +530,20 @@ class TrackerCutoverTest extends AbstractMigrationTest {
         .put()
         .then()
         .statusCode(200);
-    await(
-        "ready",
-        Duration.ofSeconds(30),
-        () ->
-            admin(env.realm(), "migration", "cutover").get().jsonPath().getBoolean("ready")
-                ? true
-                : null);
+    // the last answer is kept so that a timeout says which item still blocks
+    String[] lastCutover = {null};
+    try {
+      await(
+          "ready",
+          Duration.ofSeconds(30),
+          () -> {
+            String body = admin(env.realm(), "migration", "cutover").get().asString();
+            lastCutover[0] = body;
+            return JsonPath.from(body).getBoolean("ready") ? true : null;
+          });
+    } catch (AssertionError e) {
+      throw new AssertionError(e.getMessage() + "; last cutover view: " + lastCutover[0], e);
+    }
     JsonPath started =
         admin(env.realm(), "migration", "cutover", "start")
             .post()

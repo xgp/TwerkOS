@@ -1,0 +1,341 @@
+{
+  "source": "Generic SCIM directory on WorkOS, 2026-12-17, probe-dsync-lifecycle.mjs. SCIM bodies trimmed to the response; REST lists filtered to the probe's users.",
+  "steps": [
+    {
+      "step": "POST A",
+      "status": 201,
+      "body": {
+        "userName": "dsync-probe-a-dck713@example.com",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "dsync-probe-a-dck713@example.com"
+          }
+        ],
+        "name": {
+          "givenName": "Probe",
+          "familyName": "dck713"
+        },
+        "externalId": "probe-dck713",
+        "active": true,
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "id": "scim_user_01MA35XNSMEXBCGXP49YTTF5BB",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-17T23:38:12.139Z",
+          "lastModified": "2026-12-17T23:38:12.139Z"
+        }
+      }
+    },
+    {
+      "step": "POST B with A's externalId",
+      "status": 201,
+      "body": {
+        "userName": "dsync-probe-b-dck713@example.com",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "dsync-probe-b-dck713@example.com"
+          }
+        ],
+        "name": {
+          "givenName": "Probe",
+          "familyName": "dck713"
+        },
+        "externalId": "probe-dck713",
+        "active": true,
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "id": "scim_user_01MA35XNZ4T3CTJQE3KYHVKADH",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-17T23:38:12.318Z",
+          "lastModified": "2026-12-17T23:38:12.318Z"
+        }
+      }
+    },
+    {
+      "step": "REST users after creates",
+      "status": 200,
+      "body": []
+    },
+    {
+      "step": "PATCH A active false",
+      "status": 200,
+      "body": {
+        "name": {
+          "givenName": "Probe",
+          "familyName": "dck713"
+        },
+        "active": false,
+        "emails": [
+          {
+            "type": "work",
+            "value": "dsync-probe-a-dck713@example.com",
+            "primary": true
+          }
+        ],
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "userName": "dsync-probe-a-dck713@example.com",
+        "externalId": "probe-dck713",
+        "id": "scim_user_01MA35XNSMEXBCGXP49YTTF5BB",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-17T23:38:12.139Z",
+          "lastModified": "2026-12-17T23:38:12.638Z"
+        }
+      }
+    },
+    {
+      "step": "GET A after deactivation",
+      "status": 200,
+      "body": {
+        "name": {
+          "givenName": "Probe",
+          "familyName": "dck713"
+        },
+        "active": false,
+        "emails": [
+          {
+            "type": "work",
+            "value": "dsync-probe-a-dck713@example.com",
+            "primary": true
+          }
+        ],
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "userName": "dsync-probe-a-dck713@example.com",
+        "externalId": "probe-dck713",
+        "id": "scim_user_01MA35XNSMEXBCGXP49YTTF5BB",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-17T23:38:12.139Z",
+          "lastModified": "2026-12-17T23:38:12.673Z"
+        }
+      }
+    },
+    {
+      "step": "filter A by userName after deactivation",
+      "status": 200,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+        ],
+        "totalResults": 1,
+        "Resources": [
+          {
+            "name": {
+              "givenName": "Probe",
+              "familyName": "dck713"
+            },
+            "active": false,
+            "emails": [
+              {
+                "type": "work",
+                "value": "dsync-probe-a-dck713@example.com",
+                "primary": true
+              }
+            ],
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User",
+              "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+            ],
+            "userName": "dsync-probe-a-dck713@example.com",
+            "externalId": "probe-dck713",
+            "id": "scim_user_01MA35XNSMEXBCGXP49YTTF5BB",
+            "meta": {
+              "resourceType": "User",
+              "created": "2026-12-17T23:38:12.139Z",
+              "lastModified": "2026-12-17T23:38:12.673Z"
+            }
+          }
+        ],
+        "startIndex": 1,
+        "itemsPerPage": 1
+      }
+    },
+    {
+      "step": "REST users after deactivation",
+      "status": 200,
+      "body": [
+        {
+          "id": "directory_user_01MA35XPBGSREG7R1252ADNSQX",
+          "email": "dsync-probe-b-dck713@example.com",
+          "state": "active",
+          "idp_id": "probe-dck713"
+        }
+      ]
+    },
+    {
+      "step": "POST A again while deactivated",
+      "status": 409,
+      "body": {
+        "detail": "Another user already exists with this username 'dsync-probe-a-dck713@example.com'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "PATCH A active true",
+      "status": 200,
+      "body": {
+        "name": {
+          "givenName": "Probe",
+          "familyName": "dck713"
+        },
+        "active": true,
+        "emails": [
+          {
+            "type": "work",
+            "value": "dsync-probe-a-dck713@example.com",
+            "primary": true
+          }
+        ],
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "userName": "dsync-probe-a-dck713@example.com",
+        "externalId": "probe-dck713",
+        "id": "scim_user_01MA35XNSMEXBCGXP49YTTF5BB",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-17T23:38:12.139Z",
+          "lastModified": "2026-12-17T23:38:14.833Z"
+        }
+      }
+    },
+    {
+      "step": "REST users after reactivation",
+      "status": 200,
+      "body": [
+        {
+          "id": "directory_user_01MA35XRGPPW758SDXVZHEK5M4",
+          "email": "dsync-probe-a-dck713@example.com",
+          "state": "active",
+          "idp_id": "probe-dck713"
+        },
+        {
+          "id": "directory_user_01MA35XPBGSREG7R1252ADNSQX",
+          "email": "dsync-probe-b-dck713@example.com",
+          "state": "active",
+          "idp_id": "probe-dck713"
+        }
+      ]
+    },
+    {
+      "step": "POST A again while active",
+      "status": 409,
+      "body": {
+        "detail": "Another user already exists with this username 'dsync-probe-a-dck713@example.com'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "DELETE A",
+      "status": 204,
+      "body": ""
+    },
+    {
+      "step": "GET A after DELETE",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA35XNSMEXBCGXP49YTTF5BB' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "step": "PATCH A active true after DELETE",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA35XNSMEXBCGXP49YTTF5BB' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "step": "REST users after DELETE",
+      "status": 200,
+      "body": [
+        {
+          "id": "directory_user_01MA35XPBGSREG7R1252ADNSQX",
+          "email": "dsync-probe-b-dck713@example.com",
+          "state": "active",
+          "idp_id": "probe-dck713"
+        }
+      ]
+    },
+    {
+      "step": "POST A after DELETE",
+      "status": 201,
+      "body": {
+        "userName": "dsync-probe-a-dck713@example.com",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "dsync-probe-a-dck713@example.com"
+          }
+        ],
+        "name": {
+          "givenName": "Probe",
+          "familyName": "dck713"
+        },
+        "externalId": "probe-dck713",
+        "active": true,
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "id": "scim_user_01MA35XWC7BWKB3HK417CE87FK",
+        "meta": {
+          "resourceType": "User",
+          "created": "2026-12-17T23:38:18.879Z",
+          "lastModified": "2026-12-17T23:38:18.879Z"
+        }
+      }
+    },
+    {
+      "step": "REST users after the create after DELETE",
+      "status": 200,
+      "body": [
+        {
+          "id": "directory_user_01MA35XWQMGXW6PE2H4J5T0TB5",
+          "email": "dsync-probe-a-dck713@example.com",
+          "state": "active",
+          "idp_id": "probe-dck713"
+        },
+        {
+          "id": "directory_user_01MA35XPBGSREG7R1252ADNSQX",
+          "email": "dsync-probe-b-dck713@example.com",
+          "state": "active",
+          "idp_id": "probe-dck713"
+        }
+      ]
+    }
+  ]
+}

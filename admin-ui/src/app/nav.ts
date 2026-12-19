@@ -45,12 +45,13 @@ export const NAV: NavItem[] = [
   { label: "Users", path: "users", icon: User, group: "main", step: 4, description: "Everyone who can sign in to your applications.", action: { label: "Create user", permission: "manage_users" } },
   { label: "Applications", path: "applications", icon: Layers, group: "main", step: 7, description: "Client IDs, redirect URIs, sessions and CORS.", action: { label: "Create application", permission: "manage_clients" } },
   {
-    label: "Authentication", path: "authentication", icon: Fingerprint, group: "products", step: 6, description: "How users sign in: methods, providers and features.",
+    label: "Authentication", path: "authentication", icon: Fingerprint, group: "products", step: 6, description: "How users sign in: methods, providers, features and Directory Sync.",
     children: [
       { label: "Analytics", path: "authentication/analytics" },
       { label: "Methods", path: "authentication/methods" },
       { label: "Providers", path: "authentication/oauth-providers" },
       { label: "Features", path: "authentication/features" },
+      { label: "Directory Sync", path: "authentication/directory-sync" },
     ],
     related: ["authorization", "branding", "domains", "admin-portal"],
   },

@@ -147,6 +147,235 @@ class ImportTest extends AbstractMigrationTest {
     assertThat(((Number) step(again, "organizations").get("skipped")).intValue(), is(2));
   }
 
+  /**
+   * Directory Sync plan §7.2, D-117: a SCIM directory, its users and groups keep WorkOS's ids; a
+   * directory user is the AuthKit user with its email when the organization may take it, else a
+   * new user; memberships directory-managed; no event; other directory types skipped.
+   */
+  @Test
+  void directoriesUsersAndGroupsKeepWorkOSIds() {
+    WorkOSStub.Env src = source();
+    var acme =
+        src.addOrganization(
+            "Acme", null, List.<String[]>of(new String[] {"acme.example", "verified"}));
+    var globex = src.addOrganization("Globex", null, List.of());
+    var alice = src.addUser("alice@acme.example", "Alice", "Authkit", true);
+    var dave = src.addUser("dave@elsewhere.example", "Dave", "Outside", true);
+    var aliceMembership = src.addMembership(acme, alice, "active");
+    aliceMembership.put("directory_managed", true);
+    var okta = src.addDirectory(acme, "okta scim v2.0", "Acme Okta");
+    src.addDirectory(globex, "gsuite directory", "Globex Google");
+    var dAlice =
+        src.addDirectoryUser(
+            okta,
+            "alice@acme.example",
+            "Alice",
+            "Directory",
+            "00uALICE0000000000001",
+            "active",
+            Map.of("department", "Engineering"));
+    var dBob =
+        src.addDirectoryUser(
+            okta, "bob@acme.example", "Bob", "New", "00uBOB000000000000001", "active", null);
+    var dCarol =
+        src.addDirectoryUser(
+            okta, "carol@acme.example", "Carol", "Kept", "00uCAROL0000000000001", "inactive", null);
+    var dDave =
+        src.addDirectoryUser(
+            okta,
+            "dave@elsewhere.example",
+            "Dave",
+            "Outside",
+            "00uDAVE00000000000001",
+            "active",
+            null);
+    var eng = src.addDirectoryGroup(okta, "Engineering", "Engineering");
+    var ops = src.addDirectoryGroup(okta, "Ops", "00gOPS000000000000001");
+    src.addGroupMember(eng, dAlice);
+    src.addGroupMember(eng, dBob);
+    src.addGroupMember(ops, dBob);
+
+    Env env = createEnvironment();
+    connect(env, src, false);
+    startImport(env);
+    JsonPath s = awaitState(env, "syncing", Duration.ofSeconds(120));
+    assertThat(((Number) step(s, "directories").get("ok")).intValue(), is(1));
+    assertThat(((Number) step(s, "directories").get("skipped")).intValue(), is(1));
+    assertThat(((Number) step(s, "directory_users").get("ok")).intValue(), is(3));
+    assertThat(((Number) step(s, "directory_users").get("failed")).intValue(), is(1));
+    assertThat(((Number) step(s, "directory_groups").get("ok")).intValue(), is(2));
+    List<Map<String, Object>> failed = items(env, "failed");
+    assertThat(failed.size(), is(1));
+    assertThat(failed.get(0).get("workos_id"), is(dDave.get("id")));
+    assertThat(String.valueOf(failed.get(0).get("message")), containsString("conflict"));
+    List<Map<String, Object>> skipped = items(env, "skipped");
+    assertThat(
+        skipped.stream().anyMatch(i -> String.valueOf(i.get("message")).contains("not supported")),
+        is(true));
+
+    // the directory as WorkOS had it
+    String dir = String.valueOf(okta.get("id"));
+    workos(env, "directories/" + dir)
+        .get()
+        .then()
+        .statusCode(200)
+        .body("organization_id", is(acme.get("id")))
+        .body("name", is("Acme Okta"))
+        .body("external_key", is(okta.get("external_key")))
+        .body("type", is("okta scim v2.0"))
+        .body("state", is("linked"))
+        .body("created_at", is((String) okta.get("created_at")));
+    workos(env, "directories")
+        .queryParam("organization_id", globex.get("id"))
+        .get()
+        .then()
+        .statusCode(200)
+        .body("data", empty());
+
+    // directory users with WorkOS's ids and fields; the inactive one kept as such
+    workos(env, "directories/" + dir + "/users/" + dAlice.get("id"))
+        .get()
+        .then()
+        .statusCode(200)
+        .body("idp_id", is("00uALICE0000000000001"))
+        .body("email", is("alice@acme.example"))
+        .body("first_name", is("Alice"))
+        .body("last_name", is("Directory"))
+        .body("state", is("active"))
+        .body("custom_attributes.department", is("Engineering"))
+        .body("created_at", is((String) dAlice.get("created_at")));
+    workos(env, "directories/" + dir + "/users/" + dCarol.get("id"))
+        .get()
+        .then()
+        .statusCode(200)
+        .body("state", is("inactive"));
+    workos(env, "directories/" + dir + "/users/" + dDave.get("id")).get().then().statusCode(404);
+    List<String> users =
+        workos(env, "directories/" + dir + "/users")
+            .queryParam("order", "asc")
+            .get()
+            .then()
+            .statusCode(200)
+            .extract()
+            .jsonPath()
+            .getList("data.id");
+    assertThat(users, is(ids(dAlice, dBob, dCarol)));
+
+    // groups and their members
+    workos(env, "directories/" + dir + "/groups/" + eng.get("id"))
+        .get()
+        .then()
+        .statusCode(200)
+        .body("idp_id", is("Engineering"))
+        .body("name", is("Engineering"));
+    workos(env, "directories/" + dir + "/groups/" + ops.get("id"))
+        .get()
+        .then()
+        .statusCode(200)
+        .body("idp_id", is("00gOPS000000000000001"));
+    List<String> engMembers =
+        workos(env, "directories/" + dir + "/users")
+            .queryParam("group", eng.get("id"))
+            .queryParam("order", "asc")
+            .get()
+            .then()
+            .statusCode(200)
+            .extract()
+            .jsonPath()
+            .getList("data.id");
+    assertThat(engMembers, is(ids(dAlice, dBob)));
+
+    // Alice is the AuthKit user, her imported membership now directory-managed; Bob a new user
+    workos(env, "user_management/organization_memberships/" + aliceMembership.get("id"))
+        .get()
+        .then()
+        .statusCode(200)
+        .body("user_id", is(alice.get("id")))
+        .body("directory_managed", is(true));
+    JsonPath bob =
+        workos(env, "user_management/users")
+            .queryParam("email", "bob@acme.example")
+            .get()
+            .then()
+            .statusCode(200)
+            .extract()
+            .jsonPath();
+    assertThat(bob.getList("data").size(), is(1));
+    assertThat(bob.getString("data[0].first_name"), is("Bob"));
+    workos(env, "user_management/organization_memberships")
+        .queryParam("user_id", bob.getString("data[0].id"))
+        .get()
+        .then()
+        .statusCode(200)
+        .body("data[0].organization_id", is(acme.get("id")))
+        .body("data[0].directory_managed", is(true))
+        .body("data[0].status", is("active"));
+    String carolId =
+        workos(env, "user_management/users")
+            .queryParam("email", "carol@acme.example")
+            .get()
+            .then()
+            .extract()
+            .path("data[0].id");
+    workos(env, "user_management/organization_memberships")
+        .queryParam("user_id", carolId)
+        .queryParam("statuses", "inactive")
+        .get()
+        .then()
+        .statusCode(200)
+        .body("data[0].status", is("inactive"))
+        .body("data[0].directory_managed", is(true));
+    // Dave stays the user outside the organization, untouched
+    workos(env, "user_management/organization_memberships")
+        .queryParam("user_id", dave.get("id"))
+        .get()
+        .then()
+        .statusCode(200)
+        .body("data", empty());
+
+    // no events (plan O-1), and no token yet: the SCIM URL refuses until one is learned (§7.3)
+    workos(env, "events")
+        .queryParam(
+            "events",
+            "dsync.activated,dsync.user.created,dsync.group.created,dsync.group.user_added,organization_membership.created,organization_membership.updated")
+        .get()
+        .then()
+        .statusCode(200)
+        .body("data", empty());
+    workos(env.host(), null, "scim/v2.0/" + okta.get("external_key") + "/Users")
+        .header("Authorization", "Bearer se_notATokenTwerkOSKnows0000")
+        .get()
+        .then()
+        .statusCode(401);
+
+    // a re-run changes nothing; a group's new member arrives on the next run
+    startImport(env);
+    JsonPath again = awaitState(env, "syncing", Duration.ofSeconds(120));
+    assertThat(((Number) step(again, "directory_users").get("skipped")).intValue(), is(3));
+    assertThat(((Number) step(again, "directory_groups").get("skipped")).intValue(), is(2));
+    src.addGroupMember(ops, dCarol);
+    startImport(env);
+    JsonPath third = awaitState(env, "syncing", Duration.ofSeconds(120));
+    assertThat(((Number) step(third, "directory_groups").get("ok")).intValue(), is(1));
+    List<String> opsMembers =
+        workos(env, "directories/" + dir + "/users")
+            .queryParam("group", ops.get("id"))
+            .queryParam("order", "asc")
+            .get()
+            .then()
+            .extract()
+            .jsonPath()
+            .getList("data.id");
+    assertThat(opsMembers, is(ids(dBob, dCarol)));
+  }
+
+  @SafeVarargs
+  private static List<String> ids(Map<String, Object>... objects) {
+    List<String> out = new ArrayList<>();
+    for (Map<String, Object> o : objects) out.add(String.valueOf(o.get("id")));
+    return out;
+  }
+
   @Test
   void aConflictFailsTheItemAndOverwritesNothing() {
     WorkOSStub.Env src = source();

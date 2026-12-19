@@ -20,6 +20,12 @@ import org.keycloak.userprofile.UserProfileProvider;
 
 /** Operator-side setup of an environment: its binding, its settings and its applications. */
 public final class Environment {
+  /** keycloak-orgs' realm flag that turns on its organization SCIM API. */
+  public static final String SCIM_ENABLED = "_providerConfig.orgs.config.scimEnabled";
+
+  /** The realm role keycloak-scim-server gives the users it provisions. */
+  public static final String SCIM_MANAGED_ROLE = "scim-managed";
+
   private final Ctx ctx;
 
   public Environment(Ctx ctx) {
@@ -153,8 +159,30 @@ public final class Environment {
     new TeamRoles(ctx).sync();
     new Flows(ctx).ensure(); // the environment's sign-in and registration flows (UI-D7)
     new Branding(ctx).useTheme(); // the TwerkOS sign-in theme, when installed (UI-D9)
+    ensureScim();
     HostRealmResolver.reloadAfterCommit(ctx.session);
     return get();
+  }
+
+  /**
+   * Directory Sync's realm setup (plan §5.5): keycloak-orgs' SCIM flag, without which its org SCIM
+   * API and idp-wizard's SCIM wizards answer 404, and the realm role {@code scim-managed}, which
+   * keycloak-scim-server grants to the users it creates and reads to decide which users it sees,
+   * but never creates. Returns true when it changed something. Idempotent.
+   */
+  public boolean ensureScim() {
+    boolean changed = false;
+    // keycloak-orgs 0.210: Orgs.ORG_CONFIG_SCIM_ENABLED_KEY, read as a boolean attribute
+    if (!"true".equals(ctx.realm.getAttribute(SCIM_ENABLED))) {
+      ctx.realm.setAttribute(SCIM_ENABLED, "true");
+      changed = true;
+    }
+    // keycloak-scim-server 1.10.0.2: the role name it grants and filters users by
+    if (ctx.realm.getRole(SCIM_MANAGED_ROLE) == null) {
+      ctx.realm.addRole(SCIM_MANAGED_ROLE);
+      changed = true;
+    }
+    return changed;
   }
 
   /**
@@ -204,6 +232,10 @@ public final class Environment {
     String mode = config.get("issuer-mode");
     if (mode != null && !"client_id".equals(mode) && !WorkOS.ISSUER_MODE_LEGACY.equals(mode))
       throw new IllegalArgumentException("issuer-mode must be client_id or legacy");
+    DirectoryUserFields.parse(config.get("dsync-custom-attributes"), false);
+    String inactive = config.get("dsync-inactive-users");
+    if (inactive != null && !"delete".equals(inactive) && !"keep".equals(inactive))
+      throw new IllegalArgumentException("dsync-inactive-users must be delete or keep");
     config.forEach(
         (k, v) -> {
           if (v == null) ctx.realm.removeAttribute(WorkOS.CONFIG_PREFIX + "." + k);

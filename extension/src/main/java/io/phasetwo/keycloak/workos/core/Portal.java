@@ -32,13 +32,14 @@ import org.keycloak.models.UserModel;
  * stored as a hash, good once, for five minutes, for one organization. Redeeming it mints a Phase
  * Two portal-link action token (valid for one minute, just long enough to be followed) and sends the
  * browser there, which signs it in as the organization's Phase Two admin user and lands in the
- * idp-wizard ({@code sso}) or on the admin portal's domains screen ({@code domain_verification}).
+ * idp-wizard's SSO ({@code sso}) or SCIM ({@code dsync}) wizards, or on the admin portal's domains
+ * screen ({@code domain_verification}).
  */
 public final class Portal {
   public static final long LINK_MS = 5 * 60_000;
-  private static final Set<String> SUPPORTED = Set.of("sso", "domain_verification");
+  private static final Set<String> SUPPORTED = Set.of("sso", "dsync", "domain_verification");
   private static final Set<String> OTHER_INTENTS =
-      Set.of("dsync", "audit_logs", "log_streams", "certificate_renewal", "bring_your_own_key");
+      Set.of("audit_logs", "log_streams", "certificate_renewal", "bring_your_own_key");
   public static final String WIZARD_CLIENT = "idp-wizard";
   public static final String PORTAL_CLIENT = "admin-portal";
 
@@ -124,7 +125,8 @@ public final class Portal {
             ctx.origin() + "/portal/launch/" + token, dir.orgName(o), intents);
     }
     e.setUsedAt(ctx.now());
-    boolean sso = "sso".equals(intent);
+    boolean dsync = "dsync".equals(intent);
+    boolean sso = "sso".equals(intent) || dsync;
     ClientModel client =
         ctx.session.clients().getClientByClientId(ctx.realm, sso ? WIZARD_CLIENT : PORTAL_CLIENT);
     if (client == null)
@@ -139,18 +141,20 @@ public final class Portal {
     // org_id
     // is the Phase Two organization, without which the wizard asks to pick one
     String target =
-        sso && e.getProvider() != null && e.getProtocol() != null
-            ? ctx.realmUrl()
-                + "/wizard/wizard/"
-                + e.getProvider()
-                + "/"
-                + e.getProtocol()
-                + "?org_id="
-                + o.getId()
-            : sso
-                ? ctx.realmUrl() + "/wizard/"
-                : ctx.realmUrl() + "/portal/organizations/" + o.getId() + "/domains";
-    // keycloak-orgs 0.200: internal class of a sibling extension. This is Phase Two's own
+        dsync
+            ? scimWizard(o)
+            : sso && e.getProvider() != null && e.getProtocol() != null
+                ? ctx.realmUrl()
+                    + "/wizard/wizard/"
+                    + e.getProvider()
+                    + "/"
+                    + e.getProtocol()
+                    + "?org_id="
+                    + o.getId()
+                : sso
+                    ? ctx.realmUrl() + "/wizard/"
+                    : ctx.realmUrl() + "/portal/organizations/" + o.getId() + "/domains";
+    // keycloak-orgs 0.210: internal class of a sibling extension. This is Phase Two's own
     // portal-link token, for the organization's admin user, valid just long enough to be followed.
     // Building it here keeps the wizard and portal unchanged; the portal acceptance suite fails if
     // its constructor or handler changes.
@@ -173,6 +177,24 @@ public final class Portal {
         .header("Cache-Control", "no-store")
         .header("Referrer-Policy", "no-referrer")
         .build();
+  }
+
+  /**
+   * Where a {@code dsync} link sends the IT admin (Directory Sync plan §8.3, D-107): idp-wizard's
+   * SCIM wizard for the directory's type ({@code okta/scim}, {@code entraid/scim}, otherwise the
+   * generic {@code scim/scim}; idp-wizard 0.64's routes), or, while the organization has no
+   * directory, the wizard's provider list, where they pick the provider. The wizard writes the SCIM
+   * configuration; TwerkOS fills its directory keys on first read.
+   */
+  private String scimWizard(OrganizationModel o) {
+    var c = new Directories(ctx).component(o.getId());
+    if (c == null) return ctx.realmUrl() + "/wizard/?org_id=" + o.getId();
+    String type = c.get(Directories.TYPE);
+    String provider =
+        Directories.OKTA.equals(type)
+            ? "okta"
+            : Directories.AZURE.equals(type) ? "entraid" : "scim";
+    return ctx.realmUrl() + "/wizard/wizard/" + provider + "/scim?org_id=" + o.getId();
   }
 
   /**
@@ -354,4 +376,55 @@ public final class Portal {
     }
     return u;
   }
+
+  /**
+   * idp-wizard's SCIM wizards start by reading {@code GET /realms/{realm}/orgs/config} and go on only
+   * when it says {@code scimEnabled}; keycloak-orgs answers that route to a realm manager only, so
+   * the IT admin, signed in as the organization's admin user, could not pass the wizard's first step
+   * (D-130). On the environment's hostname the wizard's request comes here
+   * ({@code routing/WorkOSRootPathFilter}): a realm manager gets keycloak-orgs' answer, a holder of
+   * {@code manage-organization} in one of the realm's organizations gets {@code scimEnabled} alone.
+   */
+  public Map<String, Object> wizardOrgsConfig() {
+    var auth =
+        new org.keycloak.services.managers.AppAuthManager.BearerTokenAuthenticator(ctx.session)
+            .authenticate();
+    if (auth == null) throw WorkOSException.unauthorized();
+    UserModel u = auth.user();
+    var realm = ctx.realm;
+    boolean scim = realm.getAttribute(ORGS_CONFIG + "scimEnabled", false);
+    ClientModel rm = realm.getClientByClientId(Constants.REALM_MANAGEMENT_CLIENT_ID);
+    var manageRealm = rm == null ? null : rm.getRole(org.keycloak.models.AdminRoles.MANAGE_REALM);
+    if (manageRealm != null && u.hasRole(manageRealm)) {
+      // keycloak-orgs 0.210: OrganizationsResource.getOrganizationConfig's fields and defaults
+      Map<String, Object> m = new java.util.LinkedHashMap<>();
+      m.put("createAdminUserEnabled", realm.getAttribute(ORGS_CONFIG + "createAdminUser", true));
+      m.put("sharedIdpsEnabled", realm.getAttribute(ORGS_CONFIG + "sharedIdps", false));
+      m.put("multipleIdpsEnabled", realm.getAttribute(ORGS_CONFIG + "multipleIdps", false));
+      m.put("validateIdpEnabled", realm.getAttribute(ORGS_CONFIG + "validateIdp", false));
+      m.put(
+          "expirationInSecs",
+          realm.getAttribute("_providerConfig.orgs.portalLink.expirationInSecs", 86400));
+      m.put("scimEnabled", scim);
+      m.put(
+          "switchOrganizationTokensEnabled",
+          realm.getAttribute(ORGS_CONFIG + "switchOrganizationTokens", true));
+      return m;
+    }
+    boolean orgAdmin =
+        ctx.session
+            .getProvider(io.phasetwo.service.model.OrganizationProvider.class)
+            .getUserOrganizationsStream(realm, u)
+            .anyMatch(
+                o -> {
+                  var r = o.getRoleByName(OrganizationAdminAuth.ORG_ROLE_MANAGE_ORGANIZATION);
+                  return r != null && r.hasRole(u);
+                });
+    if (!orgAdmin) throw WorkOSException.unauthorized();
+    Map<String, Object> m = new java.util.LinkedHashMap<>();
+    m.put("scimEnabled", scim);
+    return m;
+  }
+
+  private static final String ORGS_CONFIG = "_providerConfig.orgs.config.";
 }

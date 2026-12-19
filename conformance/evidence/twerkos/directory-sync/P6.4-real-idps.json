@@ -1,0 +1,159 @@
+{
+  "recorded": "2026-12-18",
+  "through": "the owner's Cloudflare tunnel to the local stack (env-a alias), plan §10.3, task P6.4",
+  "runs": {
+    "okta": {
+      "how": "Okta \"SCIM 2.0 Test App (OAuth Bearer Token)\": assign a user, push a group with the user, rename the group, remove the member, unassign the user",
+      "directory_type": "okta scim v2.0",
+      "state": "active",
+      "events": [
+        {
+          "event": "dsync.activated",
+          "name": "P6.4 okta",
+          "state": "active"
+        },
+        {
+          "event": "dsync.user.created",
+          "email": "kc-wizard-test@<okta-test-domain>",
+          "name": "KC Wizard Test",
+          "state": "active",
+          "idp_id": "<Okta user ID>"
+        },
+        {
+          "event": "dsync.group.created",
+          "name": "TwerkOS P6.4 Platform",
+          "idp_id": "TwerkOS P6.4 Platform"
+        },
+        {
+          "event": "dsync.group.user_added",
+          "email": "kc-wizard-test@<okta-test-domain>",
+          "name": "TwerkOS P6.4 Platform",
+          "idp_id": "<Okta user ID>"
+        },
+        {
+          "event": "dsync.group.updated",
+          "name": "TwerkOS P6.4 Platform Renamed",
+          "idp_id": "TwerkOS P6.4 Platform"
+        },
+        {
+          "event": "dsync.group.user_removed",
+          "email": "kc-wizard-test@<okta-test-domain>",
+          "name": "TwerkOS P6.4 Platform Renamed",
+          "idp_id": "<Okta user ID>"
+        },
+        {
+          "event": "dsync.user.deleted",
+          "email": "kc-wizard-test@<okta-test-domain>",
+          "name": "KC Wizard Test",
+          "state": "active",
+          "idp_id": "<Okta user ID>"
+        }
+      ],
+      "users_after": [],
+      "groups_after": [
+        {
+          "name": "TwerkOS P6.4 Platform Renamed",
+          "idp_id": "TwerkOS P6.4 Platform"
+        }
+      ]
+    },
+    "entra-objectid": {
+      "how": "Entra ID non-gallery app, externalId <- objectId (WorkOS's mapping): group on demand with two members; then, with scope \"assigned users and groups\", the unassigned user on demand (active False). An earlier on-demand run with scope \"all users and groups\" re-sent unchanged attributes",
+      "directory_type": "azure scim v2.0",
+      "state": "active",
+      "events": [
+        {
+          "event": "dsync.activated",
+          "name": "P6.4 entra-objectid",
+          "state": "active"
+        },
+        {
+          "event": "dsync.group.created",
+          "name": "SCIM Capture Engineering",
+          "idp_id": "<Entra object ID (GUID)>"
+        },
+        {
+          "event": "dsync.user.created",
+          "email": "kc-wizard-test@<entra-tenant>.onmicrosoft.com",
+          "name": "KC Wizard Test",
+          "state": "active",
+          "idp_id": "<Entra object ID (GUID)>"
+        },
+        {
+          "event": "dsync.user.created",
+          "email": "alice@<entra-guest-domain>",
+          "name": "Alice Smith",
+          "state": "active",
+          "idp_id": "<Entra object ID (GUID)>"
+        },
+        {
+          "event": "dsync.group.user_added",
+          "email": "alice@<entra-guest-domain>",
+          "name": "SCIM Capture Engineering",
+          "idp_id": "<Entra object ID (GUID)>"
+        },
+        {
+          "event": "dsync.group.user_added",
+          "email": "kc-wizard-test@<entra-tenant>.onmicrosoft.com",
+          "name": "SCIM Capture Engineering",
+          "idp_id": "<Entra object ID (GUID)>"
+        },
+        {
+          "event": "dsync.user.updated",
+          "email": "kc-wizard-test@<entra-tenant>.onmicrosoft.com",
+          "name": "KC Wizard Test",
+          "state": "active",
+          "idp_id": "<Entra object ID (GUID)>"
+        },
+        {
+          "event": "dsync.user.deleted",
+          "email": "kc-wizard-test@<entra-tenant>.onmicrosoft.com",
+          "name": "KC Wizard Test",
+          "state": "active",
+          "idp_id": "<Entra object ID (GUID)>"
+        }
+      ],
+      "users_after": [
+        {
+          "email": "alice@<entra-guest-domain>",
+          "state": "active",
+          "idp_id": "<Entra object ID (GUID)>",
+          "groups": [
+            "SCIM Capture Engineering"
+          ]
+        }
+      ],
+      "groups_after": [
+        {
+          "name": "SCIM Capture Engineering",
+          "idp_id": "<Entra object ID (GUID)>"
+        }
+      ]
+    },
+    "entra-default": {
+      "how": "Entra ID non-gallery app, Entra's default externalId <- mailNickname: group on demand with two members. Each user create answered 400 invalidValue, as WorkOS does (.dev/captures/dsync/entra-to-workos.json)",
+      "directory_type": "azure scim v2.0",
+      "state": "active",
+      "events": [
+        {
+          "event": "dsync.activated",
+          "name": "P6.4 entra-default",
+          "state": "active"
+        },
+        {
+          "event": "dsync.group.created",
+          "name": "SCIM Capture Engineering",
+          "idp_id": "<Entra object ID (GUID)>"
+        }
+      ],
+      "users_after": [],
+      "groups_after": [
+        {
+          "name": "SCIM Capture Engineering",
+          "idp_id": "<Entra object ID (GUID)>"
+        }
+      ]
+    }
+  },
+  "validator": "Microsoft Entra SCIM Validator (scimvalidator.microsoft.com), default attributes with groups: failed in the validator page (\"Cannot read properties of undefined (reading 'split')\", its backend answered 500) before any request reached the tunnel; the same with a dummy token. Not run."
+}

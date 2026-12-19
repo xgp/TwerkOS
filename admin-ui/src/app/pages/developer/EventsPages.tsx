@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Button, JsonViewer, ListToolbar, MasterDetail, useToast } from "../../../ui";
@@ -63,8 +63,46 @@ export function EventDetail({ e }: { e: Event }) {
   );
 }
 
+/** The later of two ISO times (either may be missing). */
+export function laterOf(a: string | undefined, b: string | undefined): string | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  return Date.parse(a) >= Date.parse(b) ? a : b;
+}
+
+/**
+ * What a list of events is limited to, beyond the filters the reader picks: the event names that
+ * start with `prefix`, one organization (its `org_…` ID), and events from `since` on.
+ */
+export type EventScope = { prefix?: string; organization_id?: string; since?: string };
+
 /** Events (dashboard spec §12.1): search, event types, date range, export, master–detail. */
 export function EventsPage() {
+  return (
+    <EventsBrowser
+      header={(exportAs) => (
+        <PageHeader
+          title="Events"
+          description="Keep your app in sync with everything that happens in this environment. Events are kept for 30 days."
+          actions={
+            <>
+              <Button onClick={() => void exportAs("csv")} data-testid="export-csv">
+                Export CSV
+              </Button>
+              <Button onClick={() => void exportAs("jsonl")}>Export JSON lines</Button>
+            </>
+          }
+        />
+      )}
+    />
+  );
+}
+
+/**
+ * The event list with its filters, export and master–detail, for the Events page and for a page
+ * that shows part of the log (a directory's Events tab, through `scope`). `header` gets the export.
+ */
+export function EventsBrowser({ scope = {}, header }: { scope?: EventScope; header: (exportAs: (format: "csv" | "jsonl") => Promise<void>) => ReactNode }) {
   const { api, realm } = useEnvApi();
   const toast = useToast();
   const [q, setQ] = useState("");
@@ -72,10 +110,13 @@ export function EventsPage() {
   const [range, setRange] = useState("");
   const { cursor, reset, page } = useCursor();
   const allTypes = useQuery({ queryKey: ["event-types", realm], enabled: !!realm, queryFn: async () => check(await api.GET("/dashboard/events/types")) });
-  const filter = { events: types.length ? types : undefined, range_start: since(range), q: q || undefined };
+  const options = (allTypes.data?.data ?? []).filter((t) => !scope.prefix || t.startsWith(scope.prefix));
+  // with a prefix and no type chosen, every name with the prefix
+  const names = types.length ? types : scope.prefix ? options : undefined;
+  const filter = { events: names, range_start: laterOf(since(range), scope.since), organization_id: scope.organization_id, q: q || undefined };
   const events = useQuery({
-    queryKey: ["events", realm, types, range, q, cursor],
-    enabled: !!realm,
+    queryKey: ["events", realm, scope, types, range, q, cursor],
+    enabled: !!realm && (!scope.prefix || !!allTypes.data),
     queryFn: async () => check(await api.GET("/dashboard/events", { params: { query: { ...filter, limit: 25, ...cursor } } })),
   });
   const exportAs = async (format: "csv" | "jsonl") => {
@@ -92,18 +133,7 @@ export function EventsPage() {
   const p = page(events.data?.list_metadata);
   return (
     <>
-      <PageHeader
-        title="Events"
-        description="Keep your app in sync with everything that happens in this environment. Events are kept for 30 days."
-        actions={
-          <>
-            <Button onClick={() => void exportAs("csv")} data-testid="export-csv">
-              Export CSV
-            </Button>
-            <Button onClick={() => void exportAs("jsonl")}>Export JSON lines</Button>
-          </>
-        }
-      />
+      {header(exportAs)}
       <div className="space-y-3">
         <ListToolbar
           search={{ value: q, onChange: (v) => (setQ(v), reset()), placeholder: "Search by event ID or name" }}
@@ -111,7 +141,7 @@ export function EventsPage() {
             {
               key: "event",
               label: "Event type",
-              options: (allTypes.data?.data ?? []).map((t) => ({ value: t, label: t })),
+              options: options.map((t) => ({ value: t, label: t })),
               selected: types,
               onChange: (v) => (setTypes(v), reset()),
             },

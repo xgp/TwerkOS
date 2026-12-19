@@ -4,10 +4,10 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/organizations",
       "body": {
-        "name": "Org mx66gwxe9",
+        "name": "Org mxu9lxit9",
         "domain_data": [
           {
-            "domain": "v-mx66gwxe9.example.test",
+            "domain": "v-mxu9lxit9.example.test",
             "state": "verified"
           }
         ]
@@ -17,21 +17,21 @@
       "status": 201,
       "body": {
         "object": "organization",
-        "id": "org_01M8VG0E5RQVK1WGZ4E0BJ05XA",
-        "name": "Org mx66gwxe9",
+        "id": "org_01MA6X03FTDADFMB602K7TD9R9",
+        "name": "Org mxu9lxit9",
         "allow_profiles_outside_organization": false,
-        "created_at": "2026-12-02T13:44:51.128Z",
-        "updated_at": "2026-12-02T13:44:51.128Z",
+        "created_at": "2026-12-19T10:19:12.250Z",
+        "updated_at": "2026-12-19T10:19:12.250Z",
         "domains": [
           {
             "object": "organization_domain",
-            "id": "org_domain_01M8VG0E5TDHQ5TX57ZQE2GK5X",
-            "organization_id": "org_01M8VG0E5RQVK1WGZ4E0BJ05XA",
-            "domain": "v-mx66gwxe9.example.test",
+            "id": "org_domain_01MA6X03FVQE7A45XBMWYH6MXF",
+            "organization_id": "org_01MA6X03FTDADFMB602K7TD9R9",
+            "domain": "v-mxu9lxit9.example.test",
             "state": "verified",
             "verification_strategy": "manual",
-            "created_at": "2026-12-02T13:44:51.128Z",
-            "updated_at": "2026-12-02T13:44:51.128Z"
+            "created_at": "2026-12-19T10:19:12.250Z",
+            "updated_at": "2026-12-19T10:19:12.250Z"
           }
         ],
         "metadata": {},
@@ -44,22 +44,22 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/organization_domains",
       "body": {
-        "domain": "d-mx66gwxe9.example.test",
-        "organization_id": "org_01M8VG0E5RQVK1WGZ4E0BJ05XA"
+        "domain": "d-mxu9lxit9.example.test",
+        "organization_id": "org_01MA6X03FTDADFMB602K7TD9R9"
       }
     },
     "response": {
       "status": 201,
       "body": {
         "object": "organization_domain",
-        "id": "org_domain_01M8VG0E5Z7F95CRMYSZ384DFE",
-        "organization_id": "org_01M8VG0E5RQVK1WGZ4E0BJ05XA",
-        "domain": "d-mx66gwxe9.example.test",
+        "id": "org_domain_01MA6X03G0XBMN42RP96QKJ07Y",
+        "organization_id": "org_01MA6X03FTDADFMB602K7TD9R9",
+        "domain": "d-mxu9lxit9.example.test",
         "state": "pending",
         "verification_token": "<redacted:64>",
         "verification_strategy": "dns",
-        "created_at": "2026-12-02T13:44:51.135Z",
-        "updated_at": "2026-12-02T13:44:51.135Z"
+        "created_at": "2026-12-19T10:19:12.256Z",
+        "updated_at": "2026-12-19T10:19:12.256Z"
       }
     }
   },
@@ -68,8 +68,8 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/organization_domains",
       "body": {
-        "domain": "d-mx66gwxe9.example.test",
-        "organization_id": "org_01M8VG0E5RQVK1WGZ4E0BJ05XA"
+        "domain": "d-mxu9lxit9.example.test",
+        "organization_id": "org_01MA6X03FTDADFMB602K7TD9R9"
       }
     },
     "response": {
@@ -83,7 +83,7 @@
   {
     "request": {
       "method": "POST",
-      "url": "https://env-a.localhost:8443/organization_domains/org_domain_01M8VG0E5TDHQ5TX57ZQE2GK5X/verify",
+      "url": "https://env-a.localhost:8443/organization_domains/org_domain_01MA6X03FVQE7A45XBMWYH6MXF/verify",
       "body": {}
     },
     "response": {
@@ -99,7 +99,7 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/organization_domains",
       "body": {
-        "domain": "x-mx66gwxe9.example.test",
+        "domain": "x-mxu9lxit9.example.test",
         "organization_id": "org_01XXXXXXXXXXXXXXXXXXXXXXXX"
       }
     },
@@ -185,7 +185,7 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/organization_domains",
       "body": {
-        "organization_id": "org_01M8VG0E5RQVK1WGZ4E0BJ05XA",
+        "organization_id": "org_01MA6X03FTDADFMB602K7TD9R9",
         "domain": "nope"
       }
     },

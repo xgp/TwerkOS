@@ -95,4 +95,28 @@ node tools/media/assemble-narrated.mjs local/media/migration migration   # migra
 
 `ONLY=scene-n,…` makes `narrate.mjs` speak just those sentences again.
 
-The website's clips (`site/assets/clips/`) are cut from both videos by `site/clips.sh`.
+## The Directory Sync video
+
+About three and a half minutes, for a developer or admin of an app on WorkOS: a directory set up in
+the admin UI, the IT admin's setup link and idp-wizard's Okta SCIM wizard, Okta's changes arriving
+(pending members, roles from groups, a rename, a deactivation, the events), and a directory migrated
+from WorkOS. `okta-standin.mjs` sends Okta's own SCIM requests (as captured in
+`.dev/captures/dsync/okta-to-workos.json`) in place of Okta, and the rehearsal's WorkOS stand-in
+(`stack/scripts/migration-rehearsal/workos-standin.mjs`) stands in for WorkOS; the video says so.
+The script is `dsync-narration.json`, in the migration video's ElevenLabs voice; the cards are
+`dsync-cards.mjs`. It is posted on YouTube ([the Directory Sync video](https://youtu.be/KTgUUGqxK2Y)),
+and its thumbnail is `docs/images/directory-sync-video.png`.
+
+The stack must use the stand-in as the migration's WorkOS API, as for the migration video, and serve
+`env-ds.localhost` (in `stack/Caddyfile`). Then:
+
+```
+node tools/media/narrate.mjs local/media/dsync tools/media/dsync-narration.json
+tools/media/setup-dsync.sh            # env-ds with Acme, the stand-in and an imported env-m; before every take
+NODE_EXTRA_CA_CERTS=local/caddy-root.crt node tools/media/record-dsync.mjs local/media/dsync
+node tools/media/assemble-narrated.mjs local/media/dsync dsync    # dsync.mp4
+```
+
+`NODE_EXTRA_CA_CERTS` lets the Okta stand-in reach the stack's HTTPS hostnames.
+
+The website's clips (`site/assets/clips/`) are cut from these videos by `site/clips.sh`.

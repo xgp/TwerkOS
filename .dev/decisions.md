@@ -1435,3 +1435,1642 @@ put. Checked in `SamlLegacyAcsTest` (a WorkOS-hosted ACS URL is replaced by the 
 AuthnRequest and metadata) and in the rehearsal (the OIDC redirect URI is on WorkOS's host; the
 browser goes to the new URL and never to WorkOS's, and the connection is verified).
 
+
+## D-81 keycloak-orgs 0.211 is swapped into the pinned base image; the old JARs are emptied, not removed
+
+Superseded by D-124 (19 Dec 2026): the base image now ships both, and the swap is gone.
+
+Directory Sync needs keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2 (Directory Sync plan
+Phase 0.9). No `phasetwo-keycloak` build ships them: on 17 Dec 2026 the newest 26.8.2 build has
+keycloak-orgs 0.205 and 26.8.3 has 0.207, both with keycloak-scim-server 1.7.0.1. Moving the base
+would also move every other Phase Two extension. So `Dockerfile` and `stack/Dockerfile` keep the
+pinned base and add the two JARs from Maven Central with `ADD --checksum` (SHA-256 pinned).
+
+The old JARs cannot simply be deleted. The base image is already built, and Keycloak's launcher opens
+every JAR of that build (`lib/quarkus/quarkus-application.dat`) before `kc.sh build` runs: with
+`keycloak-orgs-0.200.jar` gone, the build stops with `NoSuchFileException`. Each old JAR is replaced
+by an empty zip under the same name, which provides nothing and keeps the launcher starting. The
+swap goes when a base image ships both versions. Found running `bin/poc up` in P1.1; the stack's
+server then starts with 0.211 and no errors.
+
+## D-82 Every environment has keycloak-orgs' SCIM flag on and the realm role `scim-managed`
+
+Directory Sync plan §5.5. `Environment.ensureScim` sets `_providerConfig.orgs.config.scimEnabled`
+to `true` and creates the realm role `scim-managed`; binding calls it, and so does the start-up
+back-fill for environments bound before Directory Sync. Without the flag keycloak-orgs' org SCIM
+API (and idp-wizard's SCIM wizards on it) answers 404 for every organization; keycloak-scim-server
+grants the role to the users it creates and reads it to decide which users SCIM sees, but never
+creates it. The flag is on whether or not any organization has a directory: a directory still needs
+its own component and token, so the flag alone exposes nothing.
+
+The role is not an environment role (it lacks the `Roles` mark), so the roles API and the admin UI
+never list it. One departure follows: the slug `scim-managed` is taken in every environment, and
+creating an environment or organization role with that slug is refused as a duplicate, where WorkOS
+would accept it. Turning the flag off by hand is undone at the next bind or start.
+
+## D-83 Organization SCIM is served by the `twerkos` provider, named in the images
+
+Directory Sync plan §5.1. `scim/TwerkOSScimServerProviderFactory` (id `twerkos`, `order()` 200)
+registers for keycloak-scim-server's SPI `organizationScimServerProvider`. Its provider extends Phase
+Two's `PhasetwoOrganizationScimServerProvider` and wraps Phase Two's (anonymous) server in
+`TwerkOSScimServer`, a subclass of Metatavu's `OrganizationScimServer` that hands every method to
+Phase Two's for now; later tasks replace them one by one.
+
+With no configuration the order wins over `phasetwo` (100) and `default`. The packaged image
+(`docker/keycloak.conf`) and the stack (`docker-compose.yml`) also set
+`spi-organization-scim-server-provider--provider=twerkos`. Found in P1.3: when that option names a
+provider, Keycloak loads **only** that factory of the SPI (the server info lists one provider), so
+`phasetwo` and `default` are not started at all in the images. That is harmless, because the
+TwerkOS provider extends Phase Two's provider class, not its factory. The converse matters for
+operators: an option naming `phasetwo` removes `twerkos` silently, so the factory logs which
+provider serves organization SCIM only when it is loaded (`Organization SCIM server provider:
+twerkos`), and warns if another provider outranks it.
+
+## D-84 WorkOS's SCIM URL is served under `/workos`, not rewritten to Phase Two's SCIM path
+
+Directory Sync plan §5.2. The plan had `WorkOSRootPathFilter` rewrite `/scim/v2.0/{segment}/…` to
+`/realms/{realm}/scim/v2/organizations/{segment}/…`. Found in P1.4: every such request answered 500
+(`StringIndexOutOfBoundsException` in RESTEasy Reactive's `saveUriMatchState`). At each sub-resource
+locator RESTEasy Reactive records the matched URI by cutting the **original** request path (Vert.x's,
+which a pre-matching filter does not change) by the length of the **rewritten** path's remainder.
+That only works when the remainder is a suffix of the original path. The `/workos` rewrite meets it
+by luck of construction: after the `workos` realm resource, the remainder is the original path.
+
+So the filter gives `/scim/v2.0/{segment}/…` the same `/realms/{realm}/workos` prefix as every
+other WorkOS root, and `WorkOSRoot#scim` (`@Path("scim/v2.0/{segment}")`) returns
+`scim/WorkOSScimResource`, which mirrors the organization endpoints of Metatavu's `ScimResources`
+and calls them with the segment as the organization ID. Both URLs therefore run the same
+`ScimResources` → `TwerkOSScimServer` code. The resource copies `ScimResources`' paths, parameters
+and defaults (keycloak-scim-server 1.10.0.2), so a version bump re-reads them.
+
+The resource marks the request with the session attribute `workos.scim-base` (no client can set it,
+unlike a header), and `TwerkOSScimServer.getScimContext` then builds Phase Two's context on
+`{base}/scim/v2.0/{segment}/`, so Metatavu's `meta.location` and `Location` name WorkOS's URL. The
+segment is an organization ID or, from P2.2, a directory's `external_key` (`WOS_ID_MAP` kind
+`directory_key`, checked against the realm). The locator refuses a host the environment does not
+serve with 404. Only `v2.0` is routed: `/scim/v2/…`, `/scim/v2.0/` without a segment and dot
+segments are left alone by the filter (Keycloak's 404; Vert.x answers 400 for `..`).
+
+## D-85 The migration row is updated column by column (`@DynamicUpdate`)
+
+Found at the Directory Sync Phase 1 gate (P1.5), in `TrackerCutoverTest`, which had failed now and
+then in long suite runs since 7 December ("timed out waiting for cutover readiness", recorded as
+intermittent in `progress.md`). With the wait reporting the cutover view, the cause showed: `PUT
+…/migration/cutover` answered 200, and a moment later the row had none of its settings
+(`freeze_acknowledged` false, `tail_seconds` back to its default). The migration timer had updated
+the same `WOS_MIGRATION` row in a transaction that read it before the request committed (the lease
+in `MigrationJobs.claim`/`release`, `lastPollAt` in `EventSync.poll`). Hibernate's default update
+writes every column, so the timer wrote back the `SETTINGS` it had read and the operator's settings
+were lost.
+
+`WosMigrationEntity` is now `@DynamicUpdate`: an update writes only the columns that transaction
+changed. The timer never writes `SETTINGS`, and requests never write the lease or poll columns, so
+neither undoes the other. Two operator requests that change settings at the same moment can still
+race; that is the ordinary last-write-wins of one JSON column and was already so. Other entities
+that the timers and requests both update should get the same annotation when they meet the same
+race; none is known.
+
+## D-86 `WOS_DIRECTORY_USER`: `externalId` is unique in the directory by the write, not by an index
+
+Directory Sync P2.1 (plan §5.3). The plan asked for three unique keys on the table. Two are unique
+indexes: (`DIRECTORY_ID`, `USER_ID`) and (`DIRECTORY_ID`, `SCIM_ID`), both never null. The third,
+(`DIRECTORY_ID`, `IDP_ID`), is a plain index: `IDP_ID` (SCIM `externalId`) is nullable, WorkOS
+allows a user without one, and Oracle and SQL Server, which Keycloak supports, treat two rows
+(`dir`, `NULL`) as duplicates of a unique index. The SCIM create and update check it instead
+(P2.7), which they must do anyway to answer WorkOS's 409 before Metatavu is called.
+
+The table has no `DELETED` column yet. D-3's `delete` leaves nothing for a later `active: true`
+to reactivate by SCIM id (plan §5.3.3), so P2.7 decides whether a deleted directory user is a row
+removed or a row kept in a fourth state; the row's `ID` is its primary key, so a new
+`directory_user_…` id is a new row either way.
+
+Rows go with their user and their organization (`core/Cleanup`) and with the realm (the listener
+deletes every listed entity). `DirectoryCleanupTest` checks each path by the listener's warning in
+the server log, because the listener swallows a failed cleanup; the rows themselves arrive with the
+first write (P2.7), which adds them to its cases.
+
+## D-87 A directory's keys are filled after authentication; its state is stored, its request time throttled
+
+Directory Sync P2.2a (plan §5.5). A SCIM configuration made outside TwerkOS (idp-wizard, the Phase
+Two console, the orgs API) has no `workos.directory.*` keys. `core/Directories` fills them on the
+first SCIM request that passes Phase Two's authentication (`TwerkOSScimServer.verifyPermissions`),
+and on the admin UI's first read: id `directory_…`, a 16-character `external_key`, the organization's
+name, type `generic scim v2.0`, state `validating` when the configuration has a credential (a shared
+secret, a JWKS URI, a Basic password, Keycloak mode, or a TwerkOS token) and `unlinked` otherwise,
+and `created_at`/`updated_at`. An unauthenticated request writes nothing, so a caller without the
+token cannot make the component change.
+
+- **Linking.** The first SCIM write that answers 2xx (users or groups) sets `linked` and bumps
+  `updated_at`, as WorkOS did in Phase 0.2. While a directory is not linked, a request whose
+  `User-Agent` starts with `Okta SCIM Client` turns `generic scim v2.0` into `okta scim v2.0` (D-6);
+  another type, or a linked directory, keeps its type.
+- **Disabled.** `ENABLED=false` is not written into `workos.directory.state`; the state the API shows
+  is `unlinked` while it is false, and the stored state again once it is true.
+- **`last_request_at`** is written at most every five minutes. Every component write invalidates the
+  realm's cache cluster-wide and rewrites the component's configuration rows, so writing it on every
+  request would do both on every SCIM call of an initial sync. The admin UI shows the time to the
+  nearest five minutes.
+- **Lost updates.** Keycloak rewrites a component's whole configuration on update. A SCIM request
+  that writes the component in the same moment as an admin edit through Phase Two's API can undo
+  that edit. The writes are rare (the fill, the link, the type, the throttled time), so the window is
+  small; it is accepted. A table of TwerkOS's own would remove it, if it is ever seen.
+- **Index.** The id and the key are in `WOS_ID_MAP` (kinds `directory` and `directory_key`, internal
+  id the organization ID). A lookup holds only while the component still carries that id or key, and
+  a fill replaces the organization's older rows, so a configuration removed and made again answers
+  only on its new key. Organization removal deletes the rows (`core/Cleanup`).
+- **Reading the keys.** Keycloak's admin component endpoint drops configuration keys its provider
+  does not declare (`StripSecretsUtils`), so TwerkOS's keys are not visible there. The admin UI reads
+  them through `GET /dashboard/organizations/{id}/directory`, added in P2.2a ahead of the rest of
+  P5.1's routes.
+
+## D-88 A directory made in TwerkOS answers 401 until its first token
+
+Directory Sync P2.2b (plan §5.5). `POST /dashboard/organizations/{id}/directory` makes the SCIM
+component as keycloak-orgs 0.211's `DefaultScimConfigurationProvider` does (id the organization ID,
+provider `Organization SCIM`, `ORGANIZATION_ID`), with Phase Two's settings of §5.5 and TwerkOS's
+keys: state `unlinked`, no token. The name is the organization's when none is given; the type is one
+of `generic scim v2.0`, `okta scim v2.0`, `azure scim v2.0` (D-6), `generic` by default. 409
+`directory_exists` when the organization already has a SCIM configuration, whoever made it.
+
+- **No credential.** `SCIM_AUTHENTICATION_MODE=EXTERNAL` with no shared secret and no JWKS fails
+  keycloak-scim-server 1.10.0.2's `OrganizationScimConfig.validateConfig`, which Phase Two's
+  `getScimContext` turns into a 500. WorkOS answers 401 to every request to a directory without a
+  token. `TwerkOSScimServer.getScimContext` answers 401 when that failure comes from a directory
+  with no credential (`Directories.withoutCredential`); any other invalid configuration is still
+  Phase Two's 500. P2.3 must build the context itself for a directory that has TwerkOS tokens but no
+  Phase Two secret, since the same validation fails there.
+- **Permissions.** Creating needs `manage_identity_providers`, reading by id
+  `view_identity_providers` (D-5); the dashboard's own mount still needs `view-realm`.
+
+## D-89 Directory tokens: WorkOS's format and suffix, Phase Two's hash, checked before Phase Two's credential
+
+Directory Sync P2.3 (plan §5.5). A directory's bearer tokens are `workos.directory.token` values on
+its SCIM component, one JSON object each (`id` `directory_token_…`, `hash`, `suffix`, `created_at`,
+`source`), two at most.
+
+- **Format.** A generated token is `se_` and 25 base62 characters, as the WorkOS test directories'
+  tokens are. The suffix is the last **three** characters: WorkOS's `dsync.token.created` carries
+  `token_suffix` with three (`captures/dsync/workos-generic-scim.json`), not the four the plan first
+  said. The admin UI's token object has the fields of that event's `data` plus `source`.
+- **Hash.** Phase Two's `Argon2idEncoder` (keycloak-orgs 0.211), the same PHC string its own shared
+  secrets get, checked with Metatavu's `ExternalSharedSecretVerifier`, so a TwerkOS token and Phase
+  Two's secret are hashed and compared the same way. Its parameters are light (16 KiB, 2 passes):
+  every SCIM request checks up to two hashes, and a token has about 149 random bits, so the hash
+  protects against a leaked database, not a guessable secret.
+- **Order.** `verifyPermissions` checks a `Bearer` value (scheme case-insensitive) against the
+  tokens first; otherwise Phase Two's own check runs when the configuration has a credential of its
+  own (shared secret, JWKS or Basic), and 401 when it has none. A directory with tokens but no
+  Phase Two credential fails Phase Two's `validateConfig`, so `getScimContext` builds Phase Two's
+  context itself there (its `createScimContext` is private), after Phase Two's call has checked the
+  organization, the configuration and `ENABLED`. A disabled directory still answers Phase Two's 404
+  before any credential is checked.
+- **State.** The first token turns an `unlinked` directory `validating`, as on WorkOS (Phase 0.2).
+  Revoking the last one leaves the stored state alone; the directory then answers 401 again.
+- **Limit.** A third token answers 409 `directory_token_limit`. Two admins generating at the same
+  moment can each pass the check (Keycloak rewrites the component's whole configuration; D-87's lost
+  update), which at worst leaves three; it is accepted.
+- **Routes.** `GET`/`POST /dashboard/directories/{id}/tokens` and `DELETE …/tokens/{tokenId}` came
+  with P2.3, ahead of the rest of P5.1, so the tests can make tokens. `dsync.token.created` and
+  `revoked` come with P2.9.
+
+## D-90 SCIM PATCH on `RAW`: lenient where Okta and Entra ID need it
+
+Directory Sync P2.4 (plan §5.3.2). `scim/ScimPatch` applies RFC 7644 §3.5.2 operations to the IdP's
+view of a resource held as JSON, as pure functions on a copy (all or nothing). Where the RFC is
+strict and the IdPs are not, it follows the IdPs (Phase 0.8, `captures/dsync/`):
+
+- **`op`** in any case; **pathless** `add`/`replace` apply each key of the object value as a path,
+  so Okta's `{active: false}` and `{id, displayName}` work; read-only keys there (`id`, `meta`,
+  `groups`) and `schemas` are skipped. A path naming a read-only attribute answers `mutability`.
+- **Booleans.** `active` and `primary` given as `"True"`/`"False"` are stored as booleans, in a PATCH
+  and in a `POST`/`PUT` body (`ScimPatch.replacement`, which also drops the read-only attributes Okta
+  echoes in its `PUT`).
+- **Value filters** (`eq ne co sw ew gt ge lt le pr`, `and`, `or`, `not`, parentheses). An `add` or
+  `replace` whose filter matches nothing **creates the element** when the filter is made of `eq`
+  tests joined by `and` (`emails[type eq "work"].value` on a user with no email, as Entra ID sends);
+  otherwise `noTarget`. A `remove` that matches nothing changes nothing, as does removing an absent
+  attribute (the IdPs retry).
+- **Complex attributes.** `replace` of a complex attribute keeps the sub-attributes it does not name
+  (§3.5.2.3); a multi-valued attribute without a filter is replaced whole. `add` to a multi-valued
+  attribute does not repeat a value (same `value`, and the same `type` when both have one) and keeps
+  one `primary`. `remove` with a value on a multi-valued path removes those values (Entra ID's
+  member removal).
+- **Enterprise extension.** By URN path or as one object under its URN; schema URNs and attribute
+  names match without regard to case, an existing key keeps its spelling; writing the extension adds
+  its URN to `schemas`; removing its last attribute removes it. Entra ID's `manager` sent as a bare
+  id is stored as `{value: id}`, the schema's form, so `manager_id` (P2.6) reads one place.
+- **Errors.** `ScimPatch.Invalid` carries the `scimType` (`invalidSyntax`, `invalidPath`,
+  `invalidValue`, `noTarget`, `mutability`); P2.7 answers it through Metatavu's `ScimErrors` with
+  400. The PatchOp `schemas` value is not required. Which operations are passed on to Metatavu is
+  P2.7's split.
+
+## D-91 SCIM user ids: rows made on create and on first sight, Keycloak IDs still accepted
+
+Directory Sync P2.5 (plan §5.3.1). `scim/ScimIds` rewrites every user Metatavu returns (create,
+find, list, PUT, PATCH) to its directory user's `scim_user_…` id, and rebuilds `meta` from the row:
+`resourceType`, `created`/`lastModified` as ISO 8601 with milliseconds in UTC (as WorkOS writes them,
+`captures/dsync/workos-generic-scim.json`), and `location` on the URL the request came in on
+(`{base}Users/{scim id}`). The create's `Location` header is set to the same URL: Metatavu's doubles
+`v2/`. WorkOS's `meta` has no `location`; TwerkOS keeps one, as RFC 7644 §3.1 recommends and the
+plan's §5.3.1 says.
+
+- **When a row is made.** `core/DirectoryUsers.ensure` makes the row (`directory_user_…`,
+  `scim_user_…`, state `active`) on a successful create, with `RAW` the request and `IDP_ID` its
+  `externalId`, and **on first sight** of any user SCIM shows that no row describes: one provisioned
+  through Phase Two's URL before TwerkOS, or a member made with `scim-managed` otherwise. SCIM sees
+  such a user, so the directory provisions it; minting on sight keeps the rule "no SCIM response
+  carries a Keycloak id" without a migration. Its `RAW` is null until the IdP's next `PUT` or `PATCH`
+  (P2.7 writes `RAW` on updates).
+- **Incoming ids.** A `scim_user_…` id is looked up in the request's directory (realm and
+  organization); one it does not hold answers Metatavu's SCIM 404 ("User not found"), the same answer
+  as for any unknown user, so another directory's ids are neither reachable nor revealed. **Any other
+  id is passed on as it is**: an IdP that provisioned through Phase Two's URL before TwerkOS holds
+  Keycloak IDs, and Metatavu scopes them to the organization and to `scim-managed` itself; its
+  responses then name the SCIM id, which such an IdP stores on its next read. WorkOS would answer
+  404; keeping the old ids working is the smaller break for existing Phase Two directories.
+- **Groups** are not translated yet: Phase Two's group responses (organization roles until P3.2)
+  still name members by Keycloak ID. P3.2 replaces the group methods (D-1) and names members by
+  `scim_user_…` id.
+- A list makes one lookup per user on the page (200 at most); P2.7 or P4 may batch it.
+
+## D-92 Directory user fields from `RAW`; custom attributes only through mappings
+
+Directory Sync P2.6 (plan §5.3.2). `core/DirectoryUserFields` reads a directory user's WorkOS
+fields from `RAW` as WorkOS answered them for the same requests (`captures/dsync/`): `email` the
+primary `emails` value, else the first, else `userName` when it is an email address (Entra ID's
+default mapping sends no `emails`); `first_name`/`last_name` from `name`; `name` from `displayName`,
+else `name.formatted`, never built from the parts; `idp_id` from `externalId`; `job_title`,
+`username` null and `emails` `[]`. `DirectoryUserFieldsTest` checks them against the captured Okta,
+Entra ID and generic responses.
+
+- **No custom attribute without a mapping.** The plan read "WorkOS's predefined names … from the
+  enterprise extension" as always filled. The captures say otherwise: a generic directory's user
+  sent with `department`, `employeeNumber` and `manager` in the enterprise extension, and Entra ID's
+  `department` PATCH, both gave `custom_attributes: {}` and `previous_attributes: {}`. WorkOS fills a
+  custom attribute only once the environment maps it. So `custom_attributes` is `{}` until the
+  setting `dsync-custom-attributes` (JSON `[{name, path}]`) names something; then every mapped name
+  is a key, `null` when the user has no value.
+- **Predefined names.** `department_name`, `division_name`, `cost_center_name`, `employee_number`,
+  `manager_id` (the enterprise extension's `department`, `division`, `costCenter`,
+  `employeeNumber`, `manager.value`), `job_title` (`title`), `employment_type` (`userType`) and
+  `username` (`userName`) may leave out the path. The list and the paths are TwerkOS's reading of
+  WorkOS's documentation, not observed (WorkOS's mappings are dashboard-only); any other name needs
+  a path. Checking the predefined list against WorkOS's dashboard belongs with P6.4.
+- **Paths** are RFC 7644 attribute paths read by `ScimPatch.read`: sub-attributes, value filters
+  (the first match), URN-prefixed paths, and a dot after the URN as some mapping screens write it.
+  A sub-attribute of a multi-valued attribute without a filter reads the primary value. The setting
+  is checked when it is written (400 for JSON that is not such a list, a blank or repeated name, an
+  unknown name without a path, a path that does not parse).
+- **Per-directory overrides** (`workos.directory.custom_attributes` on the component, written by the
+  admin UI in Phase 5) replace a name's path, add names, and remove one with an explicit
+  `"path": null`. A stored setting that no longer parses is ignored with a warning, so SCIM keeps
+  working.
+- **When.** `CUSTOM_ATTRIBUTES` is computed when the IdP writes the user (the create now; P2.7 on
+  `PUT` and `PATCH`), not on read, so events and the REST API agree on one value. A mapping change
+  shows on a user's next write; WorkOS's behaviour here was not observed.
+
+## D-93 SCIM user writes: `RAW` is TwerkOS's, Metatavu sees only what it stores
+
+Directory Sync P2.7a (plan §5.3.2, §5.3.3). `scim/ScimUsers` handles create, PUT and PATCH before
+Phase Two's server (Metatavu's user code) runs.
+
+- **`RAW`.** A create or PUT stores its body (`ScimPatch.replacement`: `id`, `meta`, `groups`
+  dropped, booleans read) with nulls removed: Metatavu's `User` serialises absent fields as nulls,
+  which are not the IdP's view. A PATCH is applied by `ScimPatch` to the stored `RAW`; a user with
+  none yet (first sight, D-91) starts from what SCIM shows of it, without `active`. `IDP_ID`,
+  `CUSTOM_ATTRIBUTES` and `UPDATED_AT` follow every successful write (`DirectoryUsers.write`), so
+  `meta.lastModified` moves with it.
+- **The PATCH split.** Metatavu refuses a whole PATCH with 400 when one path is not a user attribute
+  it knows (`title`, `displayName`, the enterprise extension: Entra ID's default PATCHes). TwerkOS
+  passes on only operations whose path is one of Metatavu's user attributes for the context
+  (`MetadataController.getUserAttributes`, the core URN prefix removed; `emails…` paths as Metatavu
+  reads them), never `active`, `id`, `meta`, `schemas` or `groups`. A pathless operation keeps the
+  keys Metatavu stores, with one level of nesting opened (`{"name": {"givenName": …}}` →
+  `name.givenName`, which Metatavu alone refuses). When nothing is left, Metatavu is not called and
+  the answer is the user as SCIM shows it. A PATCH `ScimPatch` cannot parse answers SCIM's 400 with
+  its `scimType`, before anything is written.
+- **`active` never reaches the Keycloak user** (D-3). A create is passed on without `active`
+  (enabled); a PUT is passed on with the Keycloak user's own `enabled`, because Metatavu writes
+  `enabled = active` (absent meaning true) on every PUT, which would also undo an operator's
+  disable. What `active: false` does to the directory user and the membership is D-94.
+- **`externalId eq "…"`** is answered from `IDP_ID` (exact match, RFC 7643 `caseExact`), with
+  Metatavu's `findUser` for each match (so its scope rules hold) and SCIM's paging; it goes to
+  Metatavu only when the user profile has an `externalId` attribute, which Metatavu then stores
+  and filters itself. Other filters still go to Metatavu.
+- **`externalId` unique per directory** (D-86): withdrawn by D-94; WorkOS accepts duplicates.
+- **The azure GUID rule** applies to a create and to any write that sets a non-GUID `externalId`
+  on an `azure scim v2.0` directory: 400 `invalidValue` with WorkOS's detail (`entra-to-workos.json`).
+  A missing `externalId` is accepted; WorkOS's answer to one was not observed.
+
+## D-94 SCIM deactivation and DELETE: rows kept in two more states; `externalId` not unique
+
+Directory Sync P2.7b (plan §5.3.3, D-3). Before building it, a live probe of the generic test
+directory (`stack/scripts/workos-live/probe-dsync-lifecycle.mjs`,
+`captures/dsync/workos-user-lifecycle.json`) showed what WorkOS does across a user's life:
+
+| Request | WorkOS |
+|---|---|
+| A second create with the same `externalId` | 201: both users exist, both have the `idp_id` |
+| `active: false` | 200; SCIM `GET` still 200 with `active: false`, and the `userName` filter finds it; the directory user is gone from `GET /directory_users` |
+| A create for the same `userName` while deactivated, or active | 409 `uniqueness`, "Another user already exists with this username '…'" |
+| `active: true` | 200, same SCIM id; a new `directory_user_…` id |
+| `DELETE /Users/{id}` | 204; then `GET` and `PATCH` on the id answer 404 |
+| A create after `DELETE` | 201 with a new `scim_user_…` id and a new `directory_user_…` id |
+
+Decisions:
+
+- **D-93's `externalId` uniqueness is withdrawn.** WorkOS accepts duplicates, so TwerkOS does too:
+  the 409 is gone and `externalId eq` answers every match. D-86's plain index stays.
+- **Two more `STATE` values**, internal (the WorkOS API never shows them; P4 lists only `active` and
+  `inactive` rows): `deleted`, a directory user the IdP deactivated with `dsync-inactive-users =
+  delete` (the default), still a SCIM resource with `active: false`; and `removed`, one the IdP
+  deleted, which SCIM no longer finds by its SCIM id or Keycloak ID and leaves out of lists and
+  filters. A `removed` row is kept, not deleted, because the Keycloak user is still an (inactive)
+  member and SCIM's list (Metatavu's, over the organization's members) would otherwise show it as a
+  new directory user on first sight (D-91). A list's `totalResults` is short by the removed users
+  on other pages; the page itself is exact.
+- **Transitions** (`DirectoryUsers.deactivate`, `reactivate`, `remove`, `recreate`): the state follows
+  the `active` of `RAW` after every successful create, PUT and PATCH (`ScimUsers.lifecycle`). A
+  `deleted` user made active again is a new row with a new `directory_user_…` id and the same SCIM id
+  (the id is the primary key, so the old row is removed first); an `inactive` one (`keep`) keeps
+  its id. A create whose `userName` names a user with a `removed` row replaces that row with new ids
+  and stores the attributes with Metatavu's update (its create would answer 409 for the existing
+  Keycloak user), answering 201. A create for a deactivated user is Metatavu's 409, as on WorkOS.
+  A create with `active: false` creates the user and deactivates it at once.
+- **The membership** follows every transition through `Members.setStatus(org, user, active)`, the
+  same code as the WorkOS API's deactivate and reactivate: `workos.status = inactive`, the user's
+  sessions in the organization ended, `organization_membership.updated`. Only a transition touches
+  it, so an operator's deactivation is not undone by the IdP's next PUT of an active user.
+  `DELETE` never calls Phase Two's delete, which removed the membership: the membership stays,
+  inactive, as WorkOS keeps it.
+- **SCIM's `active`** is the directory user's (`state = active`), not the Keycloak user's `enabled`,
+  which SCIM no longer changes.
+- `meta.created` of a user made active again is the new row's time; WorkOS keeps the SCIM
+  resource's. No client is known to read it.
+- The `dsync.user.*` events of these transitions are P2.9's (`deleted` on deactivation and
+  `DELETE`, `created` on reactivation of a `deleted` user, `updated` with `keep`).
+
+## D-95 Directory-managed memberships: marked by every SCIM write, reported by `ScimUsers`
+
+Directory Sync P2.8 (plan §5.3.3, §5.7).
+
+- **The mark.** Membership attributes `workos.directory_managed = true` and `workos.directory_id`
+  (the directory's `directory_…` id) are set by every successful SCIM create, PUT and PATCH of the
+  user (`Members.manage`), not only by a create: a member first seen through a SCIM list (D-91)
+  whom the IdP then writes is the directory's, as WorkOS links a provisioned user to an existing
+  one. Deactivation and `DELETE` keep the mark (the membership stays, inactive, D-94). Clearing it
+  is the directory delete's (§5.5, Phase 4).
+- **`membershipJson`** reads `directory_managed` from the attribute, and a managed membership's
+  `custom_attributes` are its directory user's `CUSTOM_ATTRIBUTES` (D-92); others stay `{}`.
+- **Events.** Phase Two's SCIM create sends its `ORGANIZATION_MEMBERSHIP` admin event (path
+  `organizations/{orgId}/members`, no user ID; details `username`, `email`) during Metatavu's
+  create, before TwerkOS has written `RAW`, so the listener cannot report the membership with its
+  custom attributes or its mark. The listener therefore leaves SCIM's own membership events
+  (`authDetails.userId = SCIM_CLIENT`, no client) to `scim/ScimUsers`, apart from the invitation
+  reconciliation Phase Two's member add needs, and `ScimUsers` emits `organization_membership.created`
+  after the write (`updated` instead for an adopted member who was one before; one `updated` when a
+  PUT or PATCH first marks a member, folded into the status change when the write also deactivates
+  or reactivates). The listener now also reads the `organizations/{id}/members[/{uid}]` path, with
+  the user from the details when the path has none, for any other sender.
+- **`DELETE /user_management/organization_memberships/{id}`** of a managed membership answers 422
+  `organization_membership_directory_managed`, "A directory-managed organization membership cannot
+  be deleted. Remove the user from the directory instead." The message is the WorkOS emulator's
+  (`@workos/emulate` 0.x `routes/memberships.js`); production's was not captured. The dashboard's
+  delete goes through the same code. Deactivation through the API is still allowed, as WorkOS does
+  not refuse it as far as is known.
+
+## D-96 Directory Sync events: one per SCIM write, judged by what the API shows
+
+Directory Sync P2.9 (plan §5.7). `core/Dsync` builds and emits `dsync.activated`, `dsync.user.*`
+and `dsync.token.*`.
+
+- **One user event per write, from the API's view.** `ScimUsers` takes a snapshot of the directory
+  user before each successful create, PUT, PATCH and `DELETE` and compares it with the row after.
+  The WorkOS API shows rows in states `active` and `inactive` (D-94). Not shown before and shown
+  after: `dsync.user.created` (a new user, a user made on first sight by an earlier list, a deleted
+  user reactivated with a new id, a create after `DELETE`). Shown before and not after:
+  `dsync.user.deleted`, with the write's fields and the state it had (`active`, as WorkOS sent it,
+  or `inactive` under `keep`). Shown both times: `dsync.user.updated` with `previous_attributes`
+  when `RAW` or a field changed; nothing when the write changed nothing, as WorkOS sent nothing for
+  Okta's repeated identical rename. Deactivation therefore emits only `deleted`, as Okta's capture
+  shows; with `keep` it is an `updated` with `previous_attributes: {state: "active"}`. A create with
+  `active: false` under `delete` emits nothing, since the API never shows the user (not observed on
+  WorkOS).
+- **`previous_attributes`**: the earlier value of each root field that changed (`null` when the
+  earlier snapshot lacked it), and the changed custom attributes one by one under
+  `custom_attributes`; `updated_at` and `raw_attributes` never count. A change WorkOS does not map
+  (Okta's `title`) gives `{}`, as captured.
+- **`dsync.activated`** is emitted by `Directories.seen` on the write that links the directory, so
+  any write path reports it. `ScimUsers` links the directory before it reports the user, so
+  `activated` comes first, as on WorkOS. Its `state` is `active`; `domains` is
+  `[{object, id, domain}]`.
+- **Order of events in one request.** Event ids are now monotonic ULIDs (`Ids.monotonicId`): the
+  Events API lists by time then id, and two events of one request often share a millisecond, which
+  random ULIDs listed in either order.
+- **Token events** are emitted by `Directories.addToken` and `revokeToken`, so P7.3's `entered` and
+  `workos` tokens emit them too (an import emits nothing, as every import). Their payload is the
+  token without `source`. They are on the Events API only (plan §5.5): `Events.EVENTS_API_ONLY`
+  queues no webhook delivery, and the webhook dialog does not offer them.
+- **Roles** in the payload are the membership's until P3.3 computes them from groups; a user who
+  is not a member shows the environment's default role. `Dsync.userJson` is the directory user's
+  API JSON for P4.
+- `conformance/lib/event-schemas.mjs` reads every event schema from `@workos/openapi-spec`, which
+  already defines the `dsync.*` events: nothing to add there. The webhook test samples gain
+  synthesized `dsync.activated` and `dsync.user.*` payloads.
+
+## D-97 `WOS_DIRECTORY_GROUP[_MEMBER]`: members carry `REALM_ID`; names and `externalId` not unique
+
+Directory Sync P3.1 (plan §5.4). Two departures from the plan's tables:
+
+- **`WOS_DIRECTORY_GROUP_MEMBER` has `REALM_ID`.** The plan gave it `GROUP_ID`,
+  `DIRECTORY_USER_ID` and `CREATED_AT` only, but the environment's removal deletes every entity of
+  `WorkOSEntityProvider` by `realmId` (`WorkOSEventListenerFactory`), and `core/Cleanup` scopes
+  every delete by it. The key stays the pair (`@IdClass`, the first composite key in the extension).
+- **Only (`DIRECTORY_ID`, `SCIM_ID`) is a unique index on groups.** (`DIRECTORY_ID`, `NAME`) and
+  (`DIRECTORY_ID`, `IDP_ID`) are plain indexes: `IDP_ID` is nullable (D-86's reason), and whether a
+  duplicate `displayName` is refused, and with what comparison, is the SCIM write's decision (P3.2,
+  against WorkOS's behaviour), which an index would freeze.
+
+Cleanup: a removed user takes its directory users' group memberships before the directory users
+(by subquery on `WOS_DIRECTORY_USER`); a removed organization takes its groups' memberships, then
+its groups. `DirectoryCleanupTest` runs these queries on every case (it fails when a query names a
+wrong field, checked); the group rows arrive with P3.2, which should add group and member rows to
+its cases. `RAW` on a group is the group without `members`: the members are the member rows.
+
+## D-98 SCIM groups follow WorkOS's rules, not Metatavu's: names repeat, `externalId` does not
+
+Directory Sync P3.2 (plan §5.4). A live probe of WorkOS's generic directory
+(`stack/scripts/workos-live/probe-dsync-groups.mjs`, `captures/dsync/workos-groups.json`) answered
+the questions D-97 left open, and in four places WorkOS differs from keycloak-scim-server and
+keycloak-orgs PR 544, whose rules the plan said to follow. TwerkOS follows WorkOS:
+
+- **A duplicate `displayName` is accepted**, on a create and by a rename (the plan said 409). Two
+  groups named alike are listed together by `displayName eq`, which is exact (case-sensitive), as on
+  WorkOS.
+- **A duplicate `externalId` answers 409** `uniqueness`, "Another group already exists with this ID
+  '…'", WorkOS's text; on a create, PUT or PATCH. Only a group the IdP sent an `externalId` counts:
+  an Okta group's `IDP_ID` is its name (Phase 0.8) but it has no `externalId`, and `externalId eq`
+  does not find it.
+- **A member reference that names no user of the directory is dropped**, on a create and on a PATCH
+  (Metatavu and PR 544 answer 400); removing a member who is not one answers 204.
+- **A member the IdP deactivates stays listed** (states `deleted` and `inactive`); one it deletes
+  (`removed`, D-94) leaves every group. A reactivation that mints a new `directory_user_…` id keeps
+  the user's groups (the member rows move to it); a create after `DELETE` starts with none.
+
+Kept from Metatavu, where WorkOS agreed or was not probed: PATCH answers 204, or 200 with the
+selected attributes when `attributes` is given; `attributes`/`excludedAttributes` on reads; 1-based
+paging; a filter TwerkOS cannot apply (anything but `eq` on `displayName`, `externalId` and `id`,
+joined by `and`) lists every group; a PUT replaces the members only when it names them; a missing
+`displayName` is 400 `invalidValue`; errors are Metatavu's `ScimErrors` (WorkOS's 404 body adds
+`code`, `entity_id` and `message`, which no IdP reads).
+
+**How.** `scim/ScimGroups` applies a PATCH with `ScimPatch` to the stored `RAW` plus the current
+members as `[{value: scim_user_…}]`, so Okta's pathless `{id, displayName}`, Entra ID's
+capitalised one-member `Add` and `{path: members, value}` removal, and `members[value eq "…"]` all
+go through one parser, and the result is checked before anything is written (all or nothing).
+Responses are built as JSON in WorkOS's order (`schemas`, `externalId`, `displayName`, `members`,
+`id`, `meta`), with a member's `display` the IdP's `userName`, and `meta` from the row with
+`location` (WorkOS omits `location`; TwerkOS keeps it, as for users). `meta.lastModified` follows
+`RAW` only: WorkOS did not change it when members were added.
+
+**keycloak-scim-server 1.10.0.2's `Group` drops `externalId`** (it has no such field and ignores
+unknown keys). On WorkOS's URL, `WorkOSScimResource` reads group bodies as JSON and keeps them in a
+session attribute for `ScimGroups`. On Phase Two's URL only `displayName` and `members` arrive: a
+group created there has no `externalId` (its `idp_id` is its name, as Okta's), and a PUT there
+keeps the stored one. Upstream change for §12: `additionalProperties` on `Group`, as `User` has.
+
+## D-99 Roles from directory groups: decided by the directory only once it maps a group
+
+Directory Sync P3.3 (plan §5.4). WorkOS's group-to-role mapping is set in its dashboard and has no
+API, so it could not be probed; the rules below take the plan's account of WorkOS (§4.4: the
+highest-priority mapped role, all of them with multiple roles, the default role otherwise) and
+choose where it is silent. `needs-owner.md` §19 asks the owner to check them on WorkOS.
+
+- **A directory decides roles only once it maps a group.** Until then, roles of its memberships are
+  the API's and the admin UI's, as for any membership, and group writes leave them alone. Mapping
+  the first group recomputes every directory user of the directory, so users in no mapped group go
+  to the default role. Clearing the last mapping leaves the roles as they are. (Alternative not
+  taken: always enforce, which would reset to the default role every role an application set on a
+  directory-managed membership of a directory that never used role assignment.)
+- **When roles are recomputed:** a SCIM group write that adds or removes members of a mapped group
+  (for those members), the deletion of a mapped group (for its members), a mapping change through
+  the admin UI (for the group's members, or every directory user on the first mapping), and every
+  SCIM user write (create, PUT, PATCH, a create after `DELETE`), whose one membership event
+  reports the result. A `DELETE`d user is not recomputed: its membership is inactive and it has
+  left its groups; a create after it starts with none, so the default role.
+- **Not recomputed on their own:** a change of the priority list, of multiple roles, or of the
+  default role; the next recomputation of each member applies it. Turning multiple roles off
+  already keeps each membership's highest-priority role (D-59), which is what a recomputation
+  gives. A role deleted after it was mapped no longer counts; its holders moved to the default role
+  with its deletion.
+- **The API may still set a role** on a directory-managed membership; the next recomputation
+  replaces it while the directory maps groups.
+- **Events:** one `organization_membership.updated` per changed membership. No `dsync.user.updated`
+  for a role change alone (P3.4 may revisit with `dsync.group.*`).
+- **The mapping is TwerkOS's**: `ROLE_SLUG` on the group row, not part of `RAW`; it does not move the
+  group's `updated_at` (D-98: that follows the IdP's writes). A mapped slug must be an environment
+  role or a role of the organization.
+- **Admin UI routes now** (plan §8.2, P5.1's list): `GET /dashboard/directories/{id}/groups`
+  (every group with its mapping and member count, not paged yet) and `PUT …/groups/{groupId}/role`
+  (`{role_slug}` or `null`; `manage_identity_providers`, D-5), so the mapping can be set and tested
+  before Phase 5.
+
+## D-100 `dsync.group.*`: one event per real change, as a live probe of WorkOS showed
+
+Directory Sync P3.4 (plan §5.7). A live probe of the generic test directory
+(`stack/scripts/workos-live/probe-dsync-group-events.mjs`, `captures/dsync/workos-group-events.json`)
+recorded the events WorkOS published after each SCIM write. TwerkOS follows it:
+
+- **`dsync.group.created`** on a create, then **`user_added`** for each member it was created with.
+  WorkOS's Events API listed them in this order in the probe, though the Phase 0 captures had
+  `user_added` first; TwerkOS emits `created` first (plan §5.7).
+- **`dsync.group.updated`** when a group field or the IdP's view (`RAW`) changed, with
+  `previous_attributes` (`Dsync.previousAttributes`, as for users). A rename to the same name, or a
+  PUT that changes only the members, sends none, and such a PUT keeps `updated_at` (WorkOS's did).
+- **`user_added`/`user_removed`** only for a member who really joined or left: a repeated add, or a
+  removal of a non-member, sends nothing. Removals come before additions in one write. Each is
+  `{user, group, directory_id}`, the user as the API shows it after the write (roles already
+  recomputed, D-99), the group without `raw_attributes`. A directory user the API does not show
+  (deactivated with `delete`) gets no member event.
+- **`dsync.group.deleted`** with the group's `raw_attributes` and `updated_at` the delete's time,
+  and **no `user_removed`** for its members.
+- **A member deactivated or deleted** sends only its `dsync.user.deleted`; no `user_removed`. **A
+  member reactivated** gets a new directory user id and keeps its groups (D-94); WorkOS sends
+  `dsync.user.created`, then `user_added` for each of its groups, and so does TwerkOS.
+- **`raw_attributes`** is the IdP's view in `created` and `deleted`, and `{}` in `updated` and in the
+  group of `user_added`/`user_removed`, as WorkOS sends it.
+- **`idp_id` does not follow a rename.** WorkOS kept a group's `idp_id` through a rename and through
+  an `externalId` change. For a group without an `externalId` (Okta's), `IDP_ID` now keeps the
+  create's `displayName`. A group whose `externalId` changes still takes the new value, because
+  `IDP_ID` is the index the `externalId` filter and the 409 check search; WorkOS keeps the old one
+  and sends `previous_attributes: {}`, TwerkOS sends `{idp_id: <old>}`. IdPs do not change a group's
+  `externalId` in practice (Entra ID's is the object ID); a column of its own would close the gap.
+- **`dsync.activated`** comes before a group's events when a group is the directory's first write
+  (`ScimGroups` marks the directory seen before it emits, as `ScimUsers` does).
+- A role change alone still sends no `dsync.user.updated` (D-99): the probe did not cover role
+  mappings, which WorkOS sets only in its dashboard.
+
+## D-101 `GET /directories` pages with WorkOS's absolute cursors; a directory's delete keeps its members
+
+Directory Sync P4.1 (plan §6). A read-only live probe of the WorkOS development environment's three
+test directories (`stack/scripts/workos-live/probe-dsync-directories.mjs`,
+`captures/dsync/workos-directories.json`) showed that WorkOS's directory list does not page as its
+other lists do (`Keyset.page`). TwerkOS follows the probe, with `Keyset.absolutePage`:
+
+- **Cursors are absolute.** `after=X` lists the directories newer than X and `before=X` the older
+  ones, whatever the `order`; the page is the `limit` nearest the cursor, listed in the requested
+  order. `list_metadata.before` is the page's oldest id when older directories exist, `after` its
+  newest when newer ones exist (the first page of the default `desc` order has `before` set and
+  `after` null). The Node and Python SDKs' auto-pagination, which follows `after`, therefore reads
+  one page of this list on WorkOS, and does on TwerkOS.
+- **An unknown cursor is read as its ULID's time** (WorkOS listed every directory after
+  `directory_01AAAA…` and none before it) and one that is not a ULID gives an empty page
+  (`Ids.ulidTime`).
+- **`limit`** above 100 is accepted (WorkOS answered 200 to 101 and 1000); TwerkOS reads it as 100.
+  Below 1 or not a number: 422 `limit must not be less than 1`. Both cursors: 422 with WorkOS's
+  wording for this list, "Please provide either \"after\" or \"before\" parameters.".
+- **Filters.** `search` matches part of the name or the type, in any case (WorkOS found the
+  directory named "… Entra" by `azure`); `organization_id` unknown or malformed gives an empty list,
+  as on WorkOS; `domain` (deprecated) one of the organization's domains, case-insensitive. The list
+  carries `listMetadata` as well as `list_metadata`, as WorkOS's does.
+- **404** `{"message":"Directory not found: '<id>'.","code":"entity_not_found","entity_id"}` for an
+  unknown id, a malformed one, or another environment's.
+- **Delete.** A directory cannot be deleted on WorkOS without losing one of the owner's test
+  directories, so the delete follows the plan (§5.5) and the OpenAPI specification, unprobed:
+  `dsync.deleted` (the directory without `external_key`, `state` `deleting`, `updated_at` the time
+  of the delete), then the directory users, groups and their memberships and the id-map rows go
+  (`Cleanup.directoryRemoved`, shared with the organization's removal) and the SCIM component is
+  removed, so both SCIM URLs answer 404. The organization memberships keep their status and roles,
+  lose `directory_managed` and `directory_id` (`Members.unmanage`), and each sends
+  `organization_membership.updated`, since a field of the membership changed (as `Members.manage`
+  reports the opposite change, D-95). No `dsync.user.deleted` or `dsync.group.*`. 202 `Accepted`,
+  as for an organization. The organization can be given a new directory, with a new id and key.
+- `dsync.deleted` now reaches webhooks (it has a sample in `workos/webhook-samples.json`).
+
+## D-102 Directory users and groups: absolute cursors with a strict limit, as a live probe of WorkOS showed
+
+Directory Sync P4.2 (plan §6). A live probe made three users and two groups in the generic test
+directory through its SCIM endpoint, read every route, deactivated one user and deleted all it made
+(`stack/scripts/workos-live/probe-dsync-directory-users.mjs`,
+`captures/dsync/workos-directory-users.json`). `core/DsyncApi` follows it:
+
+- **Paging.** The user and group lists, current and deprecated, have absolute cursors as the
+  directory list does (D-101: `after` newer, `before` older, whatever the `order`, including
+  `normal`), but validate as WorkOS's other lists: a `limit` above 100 is 422 `limit must not be
+  greater than 100`, and both cursors give `Provide either …` (not the directory list's
+  `Please provide either …`). With a cursor, its side always counts as having rows: `after=` an
+  unknown ULID listed every user with `list_metadata.before` set to the oldest. TwerkOS pages them
+  with `Keyset.absolutePage(Source, …)`, one bounded query per page; the `email` filter reads the
+  directory's visible rows in memory, since the email is computed from `RAW` (§5.3.2).
+- **Visibility.** A user the IdP deactivated (with the default `delete`) is gone from every route:
+  lists, the get, the deprecated get, the `email` filter (404 `Directory User not found`). TwerkOS
+  shows `active` and `inactive` rows only (`Dsync.visible`, D-94).
+- **Filters.** `idp_id` exact; `email` any case; `group` and `user` an unknown id give an empty
+  list; an unknown directory is 404 `Directory not found` on every route that names one (also
+  `GET /directories/{unknown}/users/{a real user}`).
+- **Deprecated routes.** `/directory_users` needs `directory` or `group` (422 on both fields, plus
+  `The "directory" parameter is required when "idp_id"|"email" is provided.`); `/directory_groups`
+  needs `directory` or `user`. Their lists carry `listMetadata` too; the current routes' lists do
+  not. Each user carries `groups` (the group JSON, `raw_attributes` `{}`), in the order it joined
+  them. An unknown `/directory_groups/{id}` answers a bare 404 `{"message":"Not Found"}`, unlike
+  every other route, and TwerkOS answers the same.
+- Not probed: an unknown `group` on `/directory_users` alone (TwerkOS: empty list), and the group
+  lists' `limit` validation (TwerkOS: as the user lists').
+
+## D-103 The emulator as a differential check of Directory Sync: where it differs, WorkOS's captures decide
+
+Directory Sync P4.5 (plan §10.4). `bin/poc emulator` now runs `directory-sync` as well as
+`headless`. The `@workos/emulate` 0.20.0 emulator has no SCIM endpoint and no route that makes a
+directory, so with `TARGET=emulator` the suite seeds it (`seedEmulator` in `conformance/lib/env.mjs`)
+with what DS1 provisions through SCIM on TwerkOS: the same organization, directory, four users, two
+groups and three group memberships. DS5 (the IdP's changes) is skipped. DS6 reads the seed's events
+from the Events API, because the emulator logs them but does not deliver them. The checks that need a
+second environment, a token or a group `idp_id` (which the seed file cannot set) run only on TwerkOS.
+Every other assertion is the same on both targets. The second directory is seeded `unlinked` (the
+SDK's `inactive`), because the seed file cannot make a `validating` one.
+
+Result: DS1 passes, DS5 is skipped, and DS2, DS3, DS4, DS6 and DS7 fail on the emulator. Each fails
+where the emulator differs from WorkOS's captured behaviour, and TwerkOS follows WorkOS there. A probe
+of the seeded emulator (every route, the Events API, the delete) found the differences below. None of
+them calls for a change in TwerkOS:
+
+- **Cursors** are relative (the first page of `limit=1` sets `after`, not `before`). WorkOS's cursors
+  are absolute on directories, users and groups (D-101, D-102). DS2 fails here.
+- **No `/directories/{id}/users|groups[/{id}]` routes** (404 `not_found`). WorkOS serves them, and the
+  Node SDK's `listDirectoryUsers`/`getDirectoryUser` and the Python SDK call them (D-102). DS3 and
+  DS7 fail here.
+- **Directory users** lack `name`, `job_title`, `emails` and `roles` and list their keys in another
+  order (`id` near the end). They carry `groups` on every route and in `dsync.user.created`, and fill
+  `raw_attributes`. WorkOS's users have the keys of §6 in WorkOS's order, `raw_attributes` `{}`, and
+  `groups` only on the deprecated routes (`captures/dsync/workos-generic-scim.json`, D-102). DS4 and
+  DS6 fail here.
+- **Validation and errors**: `/directory_users` with no filter answers 200, and `limit=101` is
+  accepted. WorkOS answers 422 to both on user lists. An unknown `/directory_groups/{id}` answers
+  `entity_not_found` with a body, where WorkOS answers the bare `{"message":"Not Found"}` (D-102).
+- **Directories** carry `domain` and no `listMetadata` duplicate. WorkOS's directories have no
+  `domain` key, and its list carries both spellings of the list metadata (D-101).
+- **The same on both**: 404 `Directory not found: '<id>'.`; `dsync.activated` with `state` `active`
+  and `domains`, as WorkOS sends it; `DELETE /directories/{id}` answering 202 `Accepted` and
+  delivering `dsync.deleted` in state `deleting`; the memberships kept, no longer
+  `directory_managed`.
+
+## D-104 The admin UI's directory routes page as the dashboard does, and settings apply on the next write
+
+P5.1 (Directory Sync plan §8.2). The admin UI's directory users and groups
+(`GET /dashboard/directories/{id}/users|groups`) are dashboard lists: newest first unless
+`order=asc`, relative cursors, `limit` 25 by default and at most 100 (`DashboardCall.page`), not
+the WorkOS API's absolute cursors and 422 above 100 (D-101, D-102), which belong to the wire
+contract only. They show what the WorkOS API shows: users in state `active` or `inactive`, never
+those deactivated with `delete` or removed by a SCIM `DELETE`; a group's `members` counts the same
+users. `search` matches part of the email, the first and last name, or `name`, in any case.
+
+`PATCH /dashboard/directories/{id}` changes only the fields sent. A new name or type moves
+`updated_at` (the WorkOS object's), Phase Two's switches do not. The type can change in any state:
+the Okta `User-Agent` rule still only corrects a generic directory that is not yet linked (D-6).
+Custom attribute overrides and the environment's `dsync-custom-attributes` (now also through
+`PUT /dashboard/directory-sync/settings`) are not recomputed over existing directory users: a
+user's stored `custom_attributes` follow on the IdP's next write of that user, as D-92 decided for
+the setting itself. Recomputing on save is left for later; it needs no schema change.
+
+The admin UI's delete is the WorkOS API's (`Directories.delete`), behind the confirmation phrase
+`DELETE DIRECTORY` as the other dashboard deletes. The migration routes of §8.2 come with the
+tracker (P7.4).
+
+## D-105 A directory's Events tab: `dsync.*`, its organization, and the time since it was made
+
+P5.2c (Directory Sync plan §8.1). The Events tab shows "the Events page filtered to `dsync.*` and
+this directory". Events carry no directory column: `WOS_EVENT` has the organization (`ORG_ID`), and
+every `dsync.*` event is emitted with it (`core/Dsync`). An organization has one directory at a time,
+and a directory's delete (`dsync.deleted`) comes before the next one is made, so the events of the
+directory's organization with a `dsync.` name, from the directory's `created_at` on, are this
+directory's. The tab uses the existing `GET /dashboard/events` filters (`events`, `organization_id`,
+`range_start`) and needs no server change; a date range the reader picks starts at the later of the
+two. The admin UI's Events page and the tab share one component (`EventsBrowser`), so the tab has
+the page's search, type filter (only `dsync.*` names offered), detail pane and export.
+
+A filter on `data.directory_id` was not added: it would need a JSON match or a new column on
+`WOS_EVENT` for no difference while an organization has one directory. If several directories per
+organization come (`docs/not-implemented.md`), add a `DIRECTORY_ID` column then.
+
+The Settings tab edits the name and type in one dialog and Phase Two's five switches (`enabled`,
+`email_as_username`, `link_idp`, `adopt_federated_users`, `manage_all_users`) in another, each a
+`PATCH` of the fields it holds (D-104). The Delete tab is a danger zone with the typed
+`DELETE DIRECTORY`, then the organization's page, whose Features card offers "Set up" again.
+
+## D-106 Directory-managed memberships in the admin UI: a badge, the directory's role read-only, removal refused by the server
+
+P5.3 (Directory Sync plan §8.1). The admin UI's membership rows (`GET
+/dashboard/organizations/{id}/members` and `GET /dashboard/users/{id}/memberships`) already carried
+WorkOS's `directory_managed` and `custom_attributes` (`Directory.membershipJson`); `dashboard.yaml`
+now declares them, and those two lists add two dashboard-only fields (`Members.dashboardJson`):
+`directory_id`, the managing directory (null when none manages the membership), for the badge's
+link, and `role_from_directory`, true when that directory maps any group to a role
+(`DirectoryRoles.inUse`), since it then decides the membership's roles (D-99). The WorkOS API's
+membership is unchanged.
+
+The admin UI shows "Directory managed" beside the membership's status on the organization's Users
+tab and the user's memberships, linking to the directory. "Edit membership role" is hidden when
+`role_from_directory` is true: the directory would set the roles back on its next write of the user,
+or on the next mapping change. The API still accepts a role change for such a membership; whether
+WorkOS refuses it was not probed (no capture), so the server is left as it is and the admin UI does
+not offer it. "Remove from organization" stays offered: the server refuses it with WorkOS's
+`organization_membership_directory_managed` (D-95) and the confirmation dialog shows that message,
+which is what "refused with WorkOS's message" of §8.1 asks.
+
+Authentication → Directory Sync is the environment's settings page: inactive users `delete`/`keep`
+(D-3) and the environment's custom attribute mappings (D-92), on `GET/PUT
+/dashboard/directory-sync/settings` (D-104). "Users and Events filters" of the task needed no new
+filter: the directory page's Users tab has search, state and group (P5.2a); the Events page's type
+filter and the webhook dialog read their names from the server (`Events.TYPES`,
+`Webhooks.eventTypes`), which list `dsync.*` since P2.9 (the webhook dialog without the token
+events, `Events.EVENTS_API_ONLY`).
+
+## D-107 The Admin Portal's `dsync` intent opens idp-wizard's SCIM wizards
+
+P5.4 (Directory Sync plan §8.3). `POST /portal/generate_link` and the admin UI's setup links accept
+`dsync`; `audit_logs`, `log_streams`, `certificate_renewal` and `bring_your_own_key` stay 501. A
+`dsync` link signs the IT admin in as the organization's Phase Two admin user, as `sso` does, and
+sends them to idp-wizard:
+
+- the organization has a directory: the SCIM wizard of its type, `/wizard/wizard/okta/scim`,
+  `/wizard/wizard/entraid/scim`, otherwise the generic `/wizard/wizard/scim/scim`, with `org_id`
+  (the routes of idp-wizard 0.64's bundle, `wizards/{okta,entraid,scim}/scim.json`);
+- it has none yet: the wizard's provider list with `org_id`, where Okta and Entra ID show their
+  SCIM option beside SSO. WorkOS's portal asks for the directory provider first; the wizard's list
+  is the nearest page (it has no filter by protocol), so the IT admin could set up SSO from it too.
+
+The wizard writes the organization's SCIM configuration with its own shared secret, which TwerkOS
+accepts after its own tokens (D-89), and TwerkOS fills its directory keys on the first read (D-87).
+Its type is then `generic scim v2.0`, corrected to Okta's by the first request's `User-Agent`
+(D-6); an Entra ID directory made through the wizard stays generic until the admin UI changes it,
+because the wizard does not tell the server which wizard it was. The wizard shows Phase Two's SCIM
+URL, which works (§5.1). No `dsync` success URL setting is added: idp-wizard reads none
+(`urls_applied: false`).
+
+## D-108 scim-bridge's user rules, as WorkOS answers them today: required attributes, types, email choice
+
+P6.1a (Directory Sync plan §10.3). WorkOS's `scim-bridge` lists what WorkOS's SCIM server accepts
+(`docs/workos-scim-requirements.md`). A live probe of the generic test directory
+(`stack/scripts/workos-live/probe-dsync-requirements.mjs`,
+`captures/dsync/workos-scim-requirements.json`) sent each rule's request. The users' part:
+
+| Request | WorkOS |
+|---|---|
+| Create or PUT without `userName` | 400 `invalidValue`, `'userName' is required` |
+| Create with a blank `userName` | 400 `invalidValue`, `Required attributes missing: username` |
+| Create with no `emails` entry with a value, `userName` not an address | 400 `invalidValue`, `Required attributes missing: emails`; nothing kept (the corrected create is a plain 201) |
+| The same with an address as `userName` | 201; the directory user's `email` is the `userName` (the SCIM response has no `emails`) |
+| PUT with no usable email | **404**, `User '<scim id>' not found`, no `scimType` (the doc says `invalidSyntax`); the user unchanged |
+| PATCH leaving no usable email | 400 `invalidValue`, `Required attributes missing` |
+| PATCH `add`/`replace` with a `null` value | 400 `invalidValue`, `'Operations.<n>.value' is invalid input` |
+| `active` a string, `emails` an object, `name.givenName` a number (create, PUT) | 400 `invalidSyntax`, `'<path>' is expected <type>, received <type>` |
+| `active: false` on create | 201 (this environment; the doc's soft-delete caveat not seen) |
+| No `name` | 201, `first_name`/`last_name` null |
+| A malformed primary email | 201, `email` null |
+| An entry with no `primary` and no `type` | 201, `email` null, even with an address as `userName` |
+| `type: other`, then `type: home` | `email` the home address |
+
+Decisions:
+
+- **`ScimUsers.refuse`** checks, in this order: the JSON types (create and PUT on WorkOS's URL, which
+  now reads user bodies as JSON and keeps them, `ScimUsers.BODY_ATTRIBUTE`, as groups do, D-98;
+  checked after authentication, so a bad body without a token is still 401), `userName`, a usable
+  email (`DirectoryUserFields.hasUsableEmail`: an entry with a non-blank value, or an address as
+  `userName`), then the azure GUID rule. Each answer is WorkOS's, including the PUT's 404. Phase
+  Two's URL gets the same checks except the types (its body is Metatavu's `User`).
+- **A refused create keeps nothing.** WorkOS holds such a user in `validating` with a processing
+  error, emits nothing, and merges the corrected create into it. No API shows the held row, so
+  TwerkOS keeps none; the corrected create is a plain create either way.
+- **A PATCH with a null value** is refused for users and groups alike (`ScimPatch.operations`); it
+  replaces the old "needs a value" message for a missing one. A `remove` clears a value.
+- **The directory user's `email`** follows WorkOS's choice (`DirectoryUserFields.email`): `primary`,
+  else the first `work`, else the first `home`; null when none or when the chosen value is not an
+  address; the `userName` when it is an address and no entry has a value. The old fallback to the
+  first entry of any type (P2.6's guess, in `DirectoryUserFieldsTest.emailRules`) is withdrawn.
+- **A `userName` that is not an address** (scim-bridge's `ACME\jdoe`) is accepted beside an email, as
+  on WorkOS. With `SCIM_EMAIL_AS_USERNAME`, on every directory made in TwerkOS, Metatavu refuses it
+  (`Invalid email format for userName`), so its copy of the request is named by the directory
+  user's email and carries no `emails` (`ScimUsers.namedByEmail`); `RAW` keeps the IdP's
+  `userName`. A user with neither an address as `userName` nor a chosen address (only a malformed
+  email) still gets Metatavu's 400, where WorkOS accepts it without an email: a Keycloak user needs
+  a username.
+- **Not probed, guessed:** `'emails.0.value'` and other paths' type errors (only the three above
+  are checked), an empty-string `userName` (taken as blank), a PATCH that removes `userName` (the
+  PATCH message), the order WorkOS reports several errors in.
+
+## D-109 SCIM user uniqueness: `userName` among the directory's users, the email among its active ones
+
+P6.1b (Directory Sync plan §5.3.3, §10.3). scim-bridge's `workos-scim-requirements.md` says
+`userName` is unique per directory case-insensitively and no two active users share an email. The
+P6.1a probe covered creates (`captures/dsync/workos-scim-requirements.json`); a second probe of the
+generic test directory (`stack/scripts/workos-live/probe-dsync-uniqueness.mjs`,
+`captures/dsync/workos-scim-uniqueness.json`) sent the rest:
+
+| Request | WorkOS |
+|---|---|
+| Create, PUT or PATCH with another user's `userName` in another case | 409 `uniqueness`, `Another user already exists with this username '<userName as sent>'` |
+| The user's own `userName` in another case (PUT) | 200 |
+| Create with a deactivated user's `userName` | 409; after that user's `DELETE`, 201 |
+| Create, PUT or PATCH whose primary email an active user has, in another case | 409 `uniqueness`, `Another user already exists with this email '<email lowercased>'` |
+| The same address as a second, non-primary entry | 201: only the chosen email counts |
+| No `emails`, the address as `userName` | 409: it is the user's email (D-108) |
+| The address as `userName` beside another email | 201 |
+| Create with a deactivated user's email | 201 |
+| Reactivating (PATCH or PUT `active: true`) the deactivated user while another active user has its email | 409 `uniqueness`; the user stays deactivated |
+| The REST API's `email` | lowercased (`uq-md-…` for `uq-mD-…`) |
+
+Decisions:
+
+- **`ScimUsers.taken`**, after `refuse` on a create, PUT and PATCH: the `userName` against the
+  directory's other users not `removed`, then, when the user is active after the write, the email
+  WorkOS chooses (`DirectoryUserFields.email`) against its other `active` users. Both are compared
+  lowercased through two new columns of `WOS_DIRECTORY_USER`, `USER_NAME` and `EMAIL` (changelog
+  `jpa-changelog-workos-20261219.xml`, indexed by directory, not unique because the state decides
+  which rows count), kept by every write and filled for older rows at start-up
+  (`DirectoryUsers.backfillKeys`). The details are WorkOS's. A user that no write has described
+  (first seen through a list, D-91) has no `RAW` and counts for neither until the IdP writes it.
+  Not probed, decided: an inactive result (a create or PUT with `active: false`) skips the email
+  check, as only active users hold their email.
+- **The directory user's `email` is lowercased**, as WorkOS's REST API shows it.
+- **Metatavu's copy carries no `emails`** whenever `SCIM_EMAIL_AS_USERNAME` is on, not only when
+  `userName` is not an address (D-108). Metatavu then stores only `userName`, but its create checks
+  the realm for `emails[0]` and refused a user whose address another user had only in `RAW` (the
+  test's case: the address as one user's `userName`, then another user's email); its PUT refuses
+  `emails` that differ from `userName`, which WorkOS accepts.
+- **SCIM responses show the IdP's `userName` and `emails`** from `RAW` (`ScimIds.outbound`), as
+  WorkOS echoes them, not Metatavu's copy named by the email. A `RAW` without `emails` keeps
+  Metatavu's (WorkOS answers none there: not followed, no client known to read it).
+- **Left as is:** the Keycloak user is still named by an address (the `userName` or the chosen
+  email), unique in the environment. Where WorkOS sees no clash but two users of the directory would
+  need the same Keycloak username (a deactivated user named by its email through a non-address
+  `userName`, and a new user with that email and another non-address `userName`), Metatavu's 409
+  `User already exists with username` stands. So does its check against users outside the
+  directory (another organization's, or the environment's own), which WorkOS cannot see.
+
+## D-110 SCIM group identity: the current `externalId`, else the current `displayName`; WorkOS's schema errors and 413
+
+P6.1c (Directory Sync plan §5.4, §10.3). scim-bridge's `workos-scim-requirements.md` says WorkOS
+identifies a group by `externalId`, else `displayName`, refuses a collision with 409, and keeps the
+identity "sticky across renames", which looked at odds with D-98's "names repeat". D-98's duplicate
+names all had `externalId`s. A probe of the generic test directory
+(`stack/scripts/workos-live/probe-dsync-group-identity.mjs`, `captures/dsync/workos-group-identity.json`,
+run three times) settled it; with `workos-scim-requirements.json` (P6.1a's run):
+
+| Request | WorkOS |
+|---|---|
+| Create without `displayName` | 400 `invalidValue`, `'displayName' is required` |
+| Create with `displayName: ""` | 400 `invalidValue`, `'displayName' is string must contain at least 1 character(s)` |
+| Create with `displayName: " "` | 201 |
+| Create without `externalId`, named as another such group | 409 `uniqueness`, `Another group already exists with this ID '<name>'` |
+| The same name in another case | 201 (exact comparison) |
+| Create with an `externalId` equal to a name-only group's name, or named as another group's `externalId` (no `externalId` of its own) | 409, the same text: one identity space |
+| Create named as a group that has an `externalId` | 201 |
+| Create with a name-only group's name after its rename, waiting 8 s | 201; its new name 409 |
+| The same, at once after the rename | 409 on the old name in some runs: WorkOS's index lags its writes by seconds |
+| Create after the group's `DELETE` (8 s) | 201 |
+| PATCH or PUT renaming a name-only group onto another's name | 204 / 200: renames are not checked |
+| PATCH `externalId` onto another group's | 409 `uniqueness`, `Another group already exists with this external ID '…'` |
+| Create with a group's former `externalId` (8 s after the change) | 201 |
+| A member `value` of `""`, a number, missing | 400 `invalidValue` `'members.0.value' is string must contain at least 1 character(s)`; `invalidSyntax` `'members.0.value' is expected string, received number`; `invalidValue` `'members.0.value' is required` |
+| A body over 2,000 KB | 413, body `{"message":"Payload Too Large"}` |
+
+Decisions:
+
+- **A group's identity is its current `externalId`, else its current `displayName`**, compared
+  exactly (`DirectoryGroups.withIdentity`, `identity`). A create that takes a live group's identity
+  is refused with WorkOS's 409 and text. The "sticky" rename of scim-bridge's doc is the lag above,
+  which TwerkOS does not reproduce: it answers as WorkOS does once settled. The identity is not
+  `IDP_ID`, which keeps the create's name through renames (D-100).
+- **Renames are not checked**; a PUT or PATCH is checked only on `externalId`, against other groups'
+  `externalId`s, now with WorkOS's "external ID" text (D-98's PATCH 409 had "ID"). PUT was not
+  probed; it answers as PATCH.
+- **Schema errors are WorkOS's**: `displayName` missing, not a string (`invalidSyntax`, the
+  `expected …, received …` text of D-108) or empty; `externalId` not a string; on a create or PUT,
+  `members` an array of objects whose `value` is a non-empty string. A PATCH's member values are
+  not checked (unprobed): a value naming no user is dropped (D-98).
+- **413 for a body over 2,000 KB** (2,048,000 bytes, as Node's body parser reads "2000kb") on every
+  SCIM write of WorkOS's URL, read from `Content-Length` before the token is looked at
+  (`WorkOSScimResource.tooLarge`). A chunked body without a length is not limited beyond Quarkus's
+  own limit. Phase Two's URL keeps Phase Two's behaviour.
+- A group body that Metatavu's `Group` cannot read (a `members` that is no array of objects) is
+  passed on empty, and `ScimGroups` refuses it from the kept body, as `ScimUsers` does (D-108).
+
+## D-111 scim-bridge's IdP simulator as a client: run through `PUBLIC_URL`; WorkOS's event stream coalesces; a second directory's users refused
+
+P6.2 (Directory Sync plan Phase 0.7, §10.3). scim-bridge 0.4.5 in `DEMO_MODE`, unchanged, drives
+its bundled demo directory with an IdP simulator. Phase 0.7 asked whether that simulator can act as
+an IdP against a TwerkOS directory.
+
+- **Not by repointing the demo directory.** The simulator drives only the demo directory, and only
+  while both of its legs are the bridge's bundled fakes (`drivableDemoDirectory`, a safety check
+  against provisioning a real directory without panel credentials); the proxy checks the row again
+  on every simulator request. **It does through `PUBLIC_URL`**: the simulator sends to
+  `PUBLIC_URL` + `/scim/v2`, not to the proxy's loopback address, so
+  `stack/scripts/scim-bridge-demo.mjs` starts the bridge with `PUBLIC_URL` at a forwarder of its own
+  that sends each request to the target directory's SCIM URL with the target's token. The bridge's
+  proxy is never in the path; the bridge's own migration modes are not exercised (they need an
+  imported directory and the panel).
+- **The same run on both targets** (the simulator's seed, then each of its verbs once, and on the
+  stack 15 s of its random churn): every request answered as WorkOS answered it, the error bodies
+  WorkOS's, the API's users, groups and members the simulator's
+  (`conformance/evidence/twerkos/directory-sync/P6.2-scim-bridge.json`, 20 checks;
+  `captures/dsync/scim-bridge-demo-workos.json`). The simulator names a group's `externalId` after
+  its display name, so its churn re-creates a renamed group's old name with the renamed group's
+  `externalId`; WorkOS and TwerkOS both refuse it with 409 (D-110). The fixed run now includes it.
+- **WorkOS's event stream coalesces changes made seconds apart.** The fixed run makes 20 changes.
+  WorkOS published one event per change in the first of three runs, the same counts TwerkOS emits
+  (D-96, D-100). In the second it left out one `dsync.group.user_added`, and in the third five events
+  (a user's create, `user_added` and deactivation, another user's `updated` and `user_removed`).
+  These were missing for good, read minutes later, not late. **Decision:** TwerkOS keeps one event per
+  change. An application that applies events to a store ends in the same state either way. The
+  script checks TwerkOS against the one-per-change counts and records WorkOS's without checking
+  them.
+- **A second directory's users are refused.** The second stack run made a new organization and
+  directory in env-c, and every seeded user got Metatavu's 409 `User already exists with username`:
+  the first run's directory had made Keycloak users with those addresses. Keycloak usernames and
+  emails are unique in the environment. D-109 left this check as it is, for users outside the
+  directory. On WorkOS, directory users belong to their directory, and the same person in two
+  directories is two directory users. The case is common: one IdP provisioning two organizations'
+  directories, and a directory deleted and set up again, since P4.1 keeps the Keycloak users and
+  their now-unmanaged memberships. **Open, task P6.2b:** what a SCIM create does when the address
+  already has a Keycloak user in the environment. Metatavu's own adoption (`adoptFederatedUsers`)
+  covers only users linked to an identity provider. Until P6.2b, the script's stack run removes the
+  Keycloak users it made (exactly the `userName`s its 201 creates sent), so reruns start clean.
+
+## D-112 A SCIM create for an address the environment already has: taken by the user's organization or its verified domain, the profile left alone
+
+P6.2b (Directory Sync plan §5.3.3, D-111). A SCIM create whose `userName` or email already has a
+Keycloak user outside the directory got Metatavu's 409 `User already exists with username`: the same
+person provisioned by a second organization's directory, by a directory deleted and set up again
+(P4.1 keeps the Keycloak users and their memberships), or a user who signed up first. Metatavu's
+own adoption (`SCIM_ADOPT_FEDERATED_USERS`) covers only members linked to one of the organization's
+identity providers under the identity the request names.
+
+What WorkOS does:
+
+- **Directory Sync alone does not touch User Management.** A live probe
+  (`stack/scripts/workos-live/probe-dsync-existing-users.mjs`, `captures/dsync/workos-existing-users.json`)
+  of the generic and Okta test directories: a create for an address nobody has made no User
+  Management user; a create for the address of a user made through the User Management API answered
+  201 and left that user and its memberships as they were, through a deactivation and a `DELETE`;
+  the same address in two directories of different organizations, 201 in both. (In passing: an Okta
+  directory refuses an `externalId` that is not an Okta user ID, with 400 `invalidValue` and the
+  detail ``externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.``; a
+  13-character `00u…` value was refused and a 20-character one accepted. TwerkOS has no such rule:
+  task P6.2c.)
+- **Directory Provisioning**, AuthKit's feature that WorkOS support turns on for a whole team
+  (workos.com/docs/authkit/directory-provisioning, read 18 Dec 2026), is what TwerkOS's directories
+  do: each directory user is linked to an AuthKit user and a `directory_managed` membership in the
+  directory's organization. AuthKit users' emails are unique, so a directory user whose email a user
+  already has is linked to that user. A directory made again matches each directory user to an
+  existing membership of the organization by email and links it in place
+  (`organization_membership.updated`). A user on one of the organization's verified domains becomes
+  an active member; anyone else a **pending** member with an invitation email. Names reach the
+  user's global profile only when the organization captures the user's email domain, and an email
+  change only under the same authority; otherwise existing users keep their names and email.
+
+Decisions:
+
+- **A create takes the existing Keycloak user** (`ScimUsers.adopt`) when the request names exactly
+  one user (by `userName` and by the email Metatavu would store, as Metatavu's adoption finds it),
+  that user is not a service account, Phase Two's own adoption does not take them, and either the
+  organization already has the user as a member (a deleted directory's user, an invited or
+  signed-up member, an earlier directory's deactivated user) or the user's email is on one of the
+  organization's verified domains. The user becomes this directory's directory user (new
+  `scim_user_…` and `directory_user_…` ids, `RAW` the request, `dsync.user.created`), a member if
+  not already (`organization_membership.created`; for a member, `organization_membership.updated`,
+  the membership directory-managed and active again), and gets `scim-managed` so that SCIM finds
+  them. 201 as a create.
+- **Everyone else stays refused** with Metatavu's 409. Adopting a user outside the organization and
+  its verified domains would let an IdP claim any account of the environment by naming its email.
+  WorkOS invites such a user (pending); TwerkOS has no invitation path in its SCIM create, and makes
+  every new directory user an active member whatever the domain. Both are owner questions
+  (`needs-owner.md` §19), defaults: as now.
+- **The profile is left alone.** An adopting create writes nothing on the Keycloak user (names,
+  email, username, email verification) and adds no identity provider link (Phase Two's
+  `SCIM_LINK_IDP` runs only in Metatavu's create). The membership is marked
+  `workos.directory_adopted`, and that directory's later PUT, PATCH and create-after-`DELETE` reach
+  only the directory user (`RAW`, the WorkOS API's fields), not Metatavu: an IdP that did not make
+  the account cannot rename it or move its email, as WorkOS's capture rule keeps it. A user's
+  creating organization is the user attribute `workos.directory_org`, set by Phase Two's create
+  through TwerkOS; its directories own the profile, so a directory made again by the same
+  organization writes it as the first did. Users made before this change have no such attribute:
+  a directory made again adopts them without the profile (safe, and their directory user is right).
+  Not followed: the SCIM response of an adopted user shows the Keycloak user's names, not the IdP's
+  (Metatavu's `User` is rebuilt from the Keycloak user; `userName` and `emails` already come from
+  `RAW`, D-109).
+- **Domain capture is not modelled**: a verified domain is enough to take the user, but never to
+  write their profile, which is stricter than WorkOS's capture rule.
+- **`scim-bridge-demo.mjs`** on the stack now reuses one organization, "scim-bridge demo", deletes
+  the earlier run's directory and sets up a new one, and keeps the Keycloak users it made (its
+  cleanup, D-111, is gone): from the second run on, its seeded users are taken back by the new
+  directory. A second organization cannot take them, because `acme.test` is the fixture
+  organization Acme's verified domain and domains are unique among organizations.
+
+## D-113 Okta and Azure directories require the IdP's own user ID as `externalId`
+
+P6.2c (Directory Sync plan §4.4, §5.3.3, D-112). D-112's probe saw an `okta scim v2.0` directory on
+WorkOS refuse an `externalId` that was not an Okta user ID. A second live probe
+(`stack/scripts/workos-live/probe-dsync-okta-external-id.mjs`,
+`captures/dsync/workos-okta-external-id.json`) pinned the rule down:
+
+- An Okta directory accepts exactly `00u` followed by 17 letters or digits (mixed case, all
+  digits, all lower case). It refuses 19 and 21 characters, 13 and 30, `00U…`, `0oa…`, `00g…`,
+  `01u…`, a hyphen or underscore, a leading space, `00u` alone, an email, a GUID, the empty string,
+  and **no `externalId` at all**. Every refusal is 400 `invalidValue` with
+  ``externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.``
+- The rule holds on PUT (a non-Okta value, and a body without `externalId`) and on PATCH (with a
+  path and pathless). A PATCH that leaves a valid stored ID alone (`active: false`) is accepted.
+- An Azure directory also refuses a create **without** `externalId` and with the empty string
+  (its GUID text); an upper-case GUID is accepted. TwerkOS let a missing `externalId` through on
+  Azure.
+
+Decisions:
+
+- `ScimUsers.refuse` checks the result of every create, PUT and PATCH (the IdP's view, `RAW` after
+  the PATCH): an Azure directory's `externalId` must be a GUID and an Okta directory's must match
+  `^00u[A-Za-z0-9]{17}$`, a missing one refused on both, with WorkOS's detail. Generic directories
+  take any `externalId`, or none.
+- A directory whose type changes to Okta or Azure (the dashboard's `PATCH`, or Okta's
+  `User-Agent` typing an `unlinked` generic directory, D-87) refuses later writes of users stored
+  without such an ID, as WorkOS's PUT without one shows. A type change itself was not probed on
+  WorkOS.
+- The tests, the Node `directory-sync` suite and the admin UI's e2e spec now send Okta user IDs to
+  their Okta directories (the Node suite derives one from the address).
+
+## D-114 Okta's SCIM test files: plain JSON, list `schemas`, WorkOS's 401; deactivation differs by directory type
+
+P6.3 (Directory Sync plan §10.3). Okta's two SCIM 2.0 test files are ported to
+`conformance/scim/okta-scim.test.mjs` (`node:test`, no SDK): the SPEC file's twelve requests and
+assertions against a generic directory, and the CRUD file with each Okta API step replaced by the
+SCIM requests Okta sends for it (`okta-to-workos.json`), against an Okta directory.
+`OKTA_SCIM_TARGET=workos` runs the same file against WorkOS's generic and Okta test directories
+(`captures/dsync/workos-okta-scim-files.json`). WorkOS passes the SPEC file. On TwerkOS it found
+three differences, now fixed on WorkOS's URL:
+
+- A SCIM write sent with `Content-Type: application/json` (the SPEC file's creates) answered 415.
+  `WorkOSScimResource`'s write endpoints now take `application/json` as well as
+  `application/scim+json`, as WorkOS does.
+- User lists had no `schemas` (Metatavu's `UsersList` has no field for it), and the SPEC file
+  requires `urn:ietf:params:scim:api:messages:2.0:ListResponse`. `ScimIds.outbound` now answers a
+  user list with `schemas`, `totalResults`, `Resources`, `startIndex`, `itemsPerPage`, WorkOS's
+  key order (on Phase Two's URL too, since RFC 7644 calls for `schemas` there as well).
+- A refused credential answered `{"error":"Invalid bearer token"}`. On WorkOS's URL it now answers
+  WorkOS's `{"schemas":[…Error],"detail":"Unauthorized","status":"401"}`, for TwerkOS's token check
+  and Phase Two's alike. Phase Two's URL keeps Phase Two's answer.
+
+The CRUD file found something new on WorkOS. A probe
+(`stack/scripts/workos-live/probe-dsync-deactivated-reads.mjs`,
+`captures/dsync/workos-deactivated-reads.json`) deactivated a user on each test directory three
+ways (pathless PATCH, PATCH `path: active`, PUT), and on the Okta directory with and without Okta's
+`User-Agent`. **The directory type decides, not the request:**
+
+| After `active: false` | generic | okta | azure |
+|---|---|---|---|
+| `GET /Users/{id}` | 200, `active: false` | 404 | 200, `active: false` |
+| `userName` / `externalId` filter | finds it | `totalResults` 0 | finds it |
+| create with the same `userName` (and `externalId`, D-116) | 409 `uniqueness` | 201, a new SCIM id | 201, **the same SCIM id**, active again |
+| PATCH `active: true` on the id | 200 | 404 | 200 |
+
+So D-94's table holds for generic directories only. On an Okta directory a deactivation removes
+the SCIM user as `DELETE` does, and Okta's own CRUD file fails its "Verify if user is deactivated"
+step on WorkOS. On an Azure directory, a create naming a deactivated user's `userName` reactivates
+that user.
+
+Decisions:
+
+- The port asserts WorkOS's answers. Where Okta's file expects something else (200 with `active:
+  false` after an Okta deactivation), the test says so and asserts WorkOS's 404. The reassignment
+  is modelled as Okta's lookup by `userName` (now empty) followed by a create.
+- P6.3 is split. P6.3a is the port and the three fixes above. P6.3b: an Okta directory's
+  deactivation (PATCH or PUT) removes the SCIM user as `DELETE` does (D-94's `removed`), with the
+  directory user's events and membership as for a deactivation. P6.3c: an Azure directory's create
+  that names a deactivated user's `userName` reactivates that user. The probe did not read the
+  WorkOS API or the events for these cases. P6.3b and P6.3c probe them first.
+
+## D-115 An Okta directory's deactivation removes the SCIM user, as `DELETE` does
+
+P6.3b (Directory Sync plan §5.3.3). D-114 found that WorkOS's Okta directory forgets a deactivated
+user on SCIM. A second probe (`stack/scripts/workos-live/probe-dsync-okta-deactivation.mjs`,
+`captures/dsync/workos-okta-deactivation.json`) read the WorkOS API and events around it, with a
+group of two users, one deactivated by Okta's pathless PATCH and one by PUT:
+
+- The SCIM answer to the deactivation is 200 with `active: false`; then `GET /Users/{id}`, the
+  PATCH that would reactivate it and a `DELETE` answer 404.
+- The API: the directory user is 404 by its `directory_user_…` id and gone from the directory's and
+  the group's user lists. The SCIM group has no members left.
+- Events: one `dsync.user.deleted`, with the user as it was (`state: active`); no
+  `dsync.group.user_removed` (as for a `DELETE`, D-100). The real Okta capture
+  (`okta-to-workos.json`, the unassign) had the same single `dsync.user.deleted`.
+- Okta's create of the same `userName` after it: a new `scim_user_…` id, a new `directory_user_…`
+  id, `dsync.user.created`, in no group.
+
+That is TwerkOS's `DELETE` (D-94's `removed`) in every point. Decisions:
+
+- `ScimUsers.lifecycle`: on an `okta scim v2.0` directory, `active: false` (pathless PATCH, PATCH of
+  `active`, PUT, or a create with it) removes the directory user (`DirectoryUsers.remove`, out of
+  its groups) and deactivates the membership, ending the user's sessions in the organization. The
+  write's response still shows `active: false`, as WorkOS's does. The Keycloak user stays enabled.
+  Generic and Azure directories keep D-94's rules.
+- `dsync-inactive-users = keep` does not change it. WorkOS's test environment deletes inactive
+  users, so the probe could not see the setting at work on an Okta directory. A kept `inactive` user
+  would sit beside the new directory user Okta's reassignment creates, with the same email. The
+  question is in `needs-owner.md` §19.
+- `ScimProvisioningTest.deactivationAndDeleteActOnTheDirectoryUserAndMembership` ran on an Okta
+  directory with the generic rules; it now runs on a generic directory, where WorkOS's captures
+  (`workos-user-lifecycle.json`, `workos-deactivated-reads.json`) show those rules. The Okta rules
+  have their own case.
+- `okta-scim` is now in `bin/poc test`'s default suites.
+
+## D-116 An Azure directory's create naming a user's `externalId` is a PUT to that user
+
+P6.3c (Directory Sync plan §5.3.3). D-114's table said an Azure directory's create "with the same
+`userName`" as a deactivated user reactivates it. Its probe sent the same `externalId` too, so it
+could not tell the two apart. A second probe
+(`stack/scripts/workos-live/probe-dsync-azure-reactivation.mjs`,
+`captures/dsync/workos-azure-reactivation.json`) did, on the Azure test directory, with users A and
+B in a group and A deactivated by Entra ID's PATCH:
+
+- A create with A's `userName` and a **new** `externalId`: 409 `uniqueness`, the generic rule
+  (D-109). The same while A is active.
+- A create with A's `externalId` (its `userName` upper-cased, or with new names, title and a second
+  email): 201, A's SCIM id, `active: true`, and the create's body in full (the upper-cased
+  `userName`, the new names and emails). The API: a new `directory_user_…` id, back in A's group;
+  events `dsync.user.created` and `dsync.group.user_added`. That is a PUT with `active: true` on a
+  deleted directory user (D-94, D-100).
+- A create with A's `externalId` and **another** `userName` while A is active: 201, A's SCIM id, A
+  renamed; the same directory user, `dsync.user.updated` with `previous_attributes.email`.
+- A create with the `externalId` of deactivated B and a new `userName`: B reactivated under the new
+  name (same SCIM id, new directory user).
+- A create with `active: false` for deactivated A: 201, A's id, still deactivated, the body
+  replaced, no event.
+
+So the match is by `externalId` (Entra ID's object ID), not `userName`, and the create is answered
+as a PUT. Decisions:
+
+- `ScimUsers.create`: on an `azure scim v2.0` directory, after the request checks of D-108/D-113
+  and before the uniqueness check, a create whose `externalId` is the `IDP_ID` of a directory user
+  of the directory that the IdP has not deleted (`removed`) is a PUT to that user (`replace`: the
+  PUT's uniqueness, adoption and lifecycle rules and events), answered 201 with the user's SCIM id
+  and `Location`. With several such rows (possible from before this rule) the oldest is taken.
+- Generic directories keep D-94 (a duplicate `externalId` is a new user); an Okta directory's
+  deactivated user is `removed` (D-115), so its re-create is a new user, as WorkOS's probe showed.
+  Whether an Okta directory's create matching an **active** user's `externalId` also updates it is
+  unprobed.
+- D-114's table row for Azure reads "create with the same `userName` and `externalId`".
+
+## D-117 Importing WorkOS directories: three steps, placeholder SCIM ids, D-112's rule for existing users
+
+P7.1 (Directory Sync plan §7.2). Plan §7.2 had one import step `directories` and `SCIM_ID` "empty
+until the token is known". The code showed otherwise:
+
+- **Three steps.** `Importer` pages one list per step with one cursor, so the import is
+  `directories`, `directory_users`, `directory_groups` after `memberships`. The last two read one
+  list per imported SCIM directory (`Importer.perDirectory`, cursor `directory|after`, as the
+  per-organization steps). A group's item carries `member_ids` from `?group=`, so a change of
+  members changes its source hash and is applied on a re-run.
+- **SCIM ids.** `WOS_DIRECTORY_USER.SCIM_ID` and `WOS_DIRECTORY_GROUP.SCIM_ID` are NOT NULL and
+  unique in their directory (P2.1, P3.1); a nullable unique column counts two NULLs as a duplicate
+  on some vendors (the reason D-86 gave for `IDP_ID`). So an imported row gets a placeholder
+  `scim_user_…`/`scim_group_…` and a new column `IMPORTED` (changelog 20261220): null for a row
+  TwerkOS's SCIM made, `unmapped` for an imported row whose SCIM id is the placeholder, `mapped`
+  once §7.3 sets WorkOS's id. An IdP write through TwerkOS clears `unmapped`, since the IdP then
+  holds the id TwerkOS answered. P7.3's mapping and P7.4's "mapped / total" read this column.
+- **`RAW`.** WorkOS's REST API shows `raw_attributes: {}`, so until §7.3 reads WorkOS's SCIM
+  record, `RAW` is a SCIM user built from the REST fields (`externalId`, `userName` from `username`
+  else the email, `name`, the email as primary work email, `title`, `active`), so the API shows
+  what WorkOS showed. `custom_attributes` are stored as WorkOS computed them. A group's `RAW` has
+  its `displayName`, and its `idp_id` as `externalId` only when it is not the name (WorkOS uses the
+  name for a group sent without one, Phase 0.8). A `mapped` row keeps its `RAW` on a re-run.
+- **Existing users.** Plan §7.2 said "match by email in that organization". The import takes the
+  user with the email when the organization has the user as a member or the email is on one of
+  its verified domains, as a SCIM create does (D-112), and marks the membership adopted unless the
+  directory made the user; another user with the email fails the item as a conflict, as the other
+  kinds' conflicts do. A user with no match is created, owned by the directory (D-2, D-112).
+- **Types.** A type ending in `scim v2.0` is imported with WorkOS's type as it is (OneLogin,
+  JumpCloud and others included, served as generic); any other type is recorded as skipped "not
+  supported" and its users and groups are not read. The directory keeps WorkOS's state (`linked`)
+  but has no token, so its SCIM URL answers 401 (D-88) until §7.3 learns one.
+- **Ids across environments.** `WOS_ID_MAP`'s public id is global: a WorkOS directory id already
+  held by another environment fails the item as a conflict rather than leaving the directory
+  unreachable by id.
+- The stub serves `/directories[/{id}]`, its `users` and `groups` (with `group`, `idp_id`, `email`,
+  `user` filters), the deprecated `/directory_users` and `/directory_groups`, and appends the
+  `dsync.*` events WorkOS would list for its fixtures (for P7.2). Its cursors are relative; WorkOS's
+  are absolute (D-101, D-102); the two agree for `order=asc`, the only order the import uses.
+- Found on the way: changelog 20261219 named its `USER_NAME` index `IDX_P2_WOS_DIRECTORY_USER_5`,
+  the name 20261217 had already given the `(REALM_ID, ORG_ID)` index, so its precondition marked it
+  ran without creating it. Changelog 20261220 creates it as `IDX_P2_WOS_DIRECTORY_USER_7`.
+
+## D-118 The live sync's `dsync` family: re-read, import again, stop once verified
+
+P7.2 (Directory Sync plan §7.2). `EventSync` follows the ten `dsync.*` events (`dsync.activated`,
+`dsync.deleted`, `dsync.user.created/updated/deleted`, `dsync.group.created/updated/deleted`,
+`dsync.group.user_added/user_removed`) in the same `events` filter as the other families: a live
+read of WorkOS's Events API with all 40 names answered 200 with `dsync.*` events among them.
+`dsync.token.*` is not followed (tokens are never exported, §7.3).
+
+- **Handlers re-read** as the other families do: the directory (`/directories/{id}`), the
+  directory user (`/directories/{id}/users/{userId}`), the group (`/directories/{id}/groups/{groupId}`)
+  with its members from `?group=`. A present object goes through P7.1's import entry points
+  (`importDirectory`, `importUser`, `importGroup`), so the sync and the import write the same
+  rows. A 404 means gone: the directory is deleted as `DELETE /directories/{id}` deletes it (members
+  kept, no longer directory-managed, D-101; no events, the session carries `workos.import`), the
+  directory user becomes `removed` and leaves its groups (`DirectoryUsers.importRemove`, as a SCIM
+  `DELETE`; the membership is the `organization_membership.*` events' to change), the group goes
+  with its members (`DirectoryGroups.importDelete`). A user or group event whose directory is not
+  here yet imports the directory first; a member whose own event has not arrived is imported with
+  its group.
+- **A user WorkOS made again.** WorkOS gives a new `directory_user_…` id after a delete and a
+  re-create, and on a reactivation under its default of deleting deactivated users (D-94). The
+  table keeps (directory, user) unique, so `importUser` drops the old row when it is `removed` or
+  `deleted`; an active or inactive one is still a conflict.
+- **Conflicts and other types are recorded, not failed.** A directory user the import may not
+  take (D-117's rule) is recorded as `ignored` with "conflict: …"; a non-SCIM directory's events as
+  `ignored` with "not supported". A handler result `ignored: <why>` now keeps the reason in the
+  event row's `message`. Failing them would hold the cursor and, after five attempts, fail the
+  migration over an item the import has already listed.
+- **`verified`.** Plan §7.5's tracker table arrives with P7.4. Until then, and as the source P7.4's
+  status should read, a directory is `verified` once it has had an authenticated SCIM request at
+  TwerkOS: `workos.directory.last_request_at`, which only `Directories.seen` writes
+  (`Directories.verified`). An imported directory has no token, so nothing reaches it before the
+  token is entered, generated or checked (§7.3). From then on every `dsync.*` event for it,
+  `dsync.deleted` included, is recorded `ignored` with "verified": TwerkOS is the source, and the
+  customer deleting the WorkOS directory does not delete TwerkOS's.
+- The stub gained `updateDirectoryUser`, `deleteDirectoryUser` (memberships dropped without
+  removals, D-100), `removeGroupMember`, `deleteDirectoryGroup` and `deleteDirectory`
+  (`dsync.deleted` with `state: deleting`, as `Dsync.deleted` sends).
+
+## D-119 A migrated directory's token checked against WorkOS: the fallback's window, 503 when WorkOS cannot answer
+
+P7.3a (Directory Sync plan §7.3, method 3; D-4). An imported directory gets
+`workos.directory.workos_scim_url`, `{WorkOS API base}/scim/v2.0/{external_key}` (Phase 0.1: the
+generic test directory's SCIM URL is on `api.workos.com` with the `external_key` as segment; that a
+directory set up on a custom API domain also answers on `api.workos.com` is assumed, unchecked). A
+directory made in TwerkOS has no such key and never asks WorkOS.
+
+- **The window.** D-4 says "until the migration is finished plus 14 days", the same window as the
+  password fallback (O-9). The plan's §5.5 had a component key `workos_check_until`; the code reads
+  the migration row instead (`Migration.fallbackOpen`, now shared with
+  `LegacyPasswordCredentialProvider`): open while importing, syncing, paused or failed, and in
+  cutover or finished until `fallback_until`. So the cutover's `fallback_days` ends both, and a
+  cancelled or draft migration checks nothing. No key to keep in step.
+- **The context.** An imported directory has Phase Two's `EXTERNAL` mode with no secret, so Phase
+  Two refuses its configuration and TwerkOS answered 401 before any token (D-88). It now builds the
+  context when the directory has tokens or the check applies, and `verifyPermissions` checks a
+  bearer value that matches no stored hash with one `GET …/Users?count=1` (Phase 0.3;
+  `ScimTokenCheck`, `WorkOSClient.scimTokenStatus`, 5 s, no retry). WorkOS's 200 stores the token
+  (`source: workos`, with `dsync.token.created` on the Events API as any stored token) and the
+  request goes on; that first authenticated request also makes the directory `verified` (D-118).
+- **Refusals.** Any 4xx other than 429 is a refusal: 401, cached 5 minutes by a SHA-256 of realm,
+  organization and token (only digests are kept). A request without a bearer token asks nothing.
+- **WorkOS cannot answer.** A network error, a 429 or a 5xx is not a verdict on the token: a 401
+  could make Okta or Entra ID stop provisioning on a credential error, so TwerkOS answers 503 with a
+  SCIM error body and `Retry-After: 60`, uncached. The same 503 when the directory has had 10 checks
+  in the current minute (the per-directory rate limit), which also keeps a flood of guessed tokens
+  from reaching WorkOS.
+- **Concurrency and the limit.** A token WorkOS has just accepted is kept as accepted in memory for
+  5 minutes, so requests arriving before the stored hash commits neither ask WorkOS again nor store
+  it twice. A revoked learned token is thus accepted for up to 5 more minutes, and then learned
+  again from WorkOS while the window is open: revoking does not lock out the IdP's WorkOS token
+  during the window. A directory that already has two tokens (WorkOS's limit) learns no third; its
+  unknown tokens are refused without asking WorkOS.
+- The caches are per node: in a cluster each node may ask WorkOS once for the same token.
+- `WorkOSStub` serves `/scim/v2.0/{external_key}/Users` with a token per directory
+  (`Env.scimToken`), WorkOS's SCIM 401 body for any other, and records each request without its
+  token. Its list is empty for now; P7.3c's mapping needs its users and groups.
+
+## D-120 The operator's entered token: checked against WorkOS at any time, only for an imported directory
+
+P7.3b (Directory Sync plan §7.3, method 1). `POST /dashboard/directories/{id}/tokens` with a
+`value` stores the bearer token the IdP already holds, as scim-bridge's "Existing IdP bearer token"
+does; without a body the route generates a token as before.
+
+- **Checked first.** `ScimTokenCheck.enter` sends the same `GET {workos_scim_url}/Users?count=1`
+  as method 3 (D-119). WorkOS's 200 stores the hash with `source: entered` (and
+  `dsync.token.created`); the response is the stored token's JSON, never the value. Any other 4xx
+  is 422 on `value`; a network error, 429, 5xx or the directory's 10 checks a minute (shared with
+  method 3) is 503 `workos_unavailable`. A token the directory already holds is 409
+  `directory_token_exists`, and a directory with two tokens 409 `directory_token_limit`, both
+  without asking WorkOS.
+- **No window.** Method 3's window (the password fallback's) limits what an unattended IdP request
+  can teach TwerkOS. An operator entering a token is an admin action with
+  `manage_identity_providers`, and WorkOS itself is the check, so it works whenever WorkOS still
+  serves the directory, before or after the cutover.
+- **No caches.** An operator who retries a refused token is asked again (the rate still applies);
+  an accepted one is put in method 3's accepted cache and taken off its refused one, so a SCIM
+  request racing the commit neither stores it twice nor gets a stale 401.
+- **A directory made in TwerkOS** has no WorkOS SCIM URL to check against. Storing an unchecked
+  operator-chosen secret would let a weak or reused value become a SCIM credential, which WorkOS
+  never allows (its tokens are always minted). Such a directory answers 422 `not_migrated` on
+  `value`: generate a token instead.
+- Value rules: a string of printable ASCII without spaces, at most 512 characters (WorkOS's are 28);
+  surrounding whitespace stripped, since a pasted token often carries it.
+
+## D-121 Mapping a migrated directory's SCIM ids: a job after the token is accepted, a lazy read with the request's own WorkOS token
+
+P7.3c (Directory Sync plan §7.3, "Mapping the SCIM ids"). A live read probe
+(`probe-dsync-scim-reads.mjs`, `captures/dsync/workos-scim-reads.json`) settled what the plan
+assumed: WorkOS's SCIM lists page with a 1-based `startIndex` (0 read as 1) and `count` (1000
+accepted), a page past the end is empty with `totalResults`; `/Users/{id}` and `/Groups/{id}`
+answer the record or 404. A user's record is the IdP's body plus `id` and `meta` (the enterprise
+schema in `schemas`); a group's also lists `members`. The REST API's `username` is null even when
+the SCIM `userName` is the email, and a group sent without `externalId` has its name as `idp_id`.
+
+- **The job** (`core/migration/ScimIdMapping`) starts where WorkOS has just answered 200 for the
+  token, in both methods (`ScimTokenCheck.check` and `enter`), when the directory has `unmapped`
+  rows. It runs after the commit (`Background.afterCommit`), so a refused or rolled-back request
+  starts nothing, and holds the token only in its own memory. It pages `/Users` then `/Groups`
+  (`count` 100) and maps each page in its own transaction, stopping when no `unmapped` row of the
+  kind is left. One job per directory per node. WorkOS failing (any status but 200) ends it with a
+  warning; the rest is left to the lazy path.
+- **Matching a user** (`DirectoryUsers.mapScim`): only `unmapped` rows of the organization, never
+  `removed`. By `externalId` = `IDP_ID`; when none, by `userName`, then by the chosen email, both
+  lowercased, but only among rows without an `IDP_ID` (a row with another `IDP_ID` is another of
+  the IdP's users, whatever its email). Several candidates are narrowed by `userName` then email;
+  a match that stays ambiguous maps nothing. The row takes WorkOS's `scim_user_…` id and the record
+  without `id`, `meta` and `groups` as `RAW` (the lookup columns follow it); `CUSTOM_ATTRIBUTES`
+  stay as WorkOS computed them (D-117); `IMPORTED = mapped`, which keeps `RAW` on later imports.
+- **Matching a group** (`DirectoryGroups.mapScim`): by `externalId` = `IDP_ID`; a group without
+  one by `IDP_ID` = `displayName`, else by name (WorkOS's `idp_id` keeps the name the group was
+  made with, D-100), only among imported groups without an `externalId` of their own. `RAW` is the
+  record without `id`, `meta` and `members`; members stay as imported.
+- **The lazy path** (`ScimIdMapping.resolve`): a `scim_user_…` or `scim_group_…` id that no row
+  has, in a user lookup (`ScimIds.inbound`), a group lookup or a group member value
+  (`ScimGroups`), is read with one `GET …/Users/{id}` or `/Groups/{id}` and mapped, then served.
+  The token is the request's own bearer, only when it is the IdP's WorkOS token: it matched a
+  stored token with `source` `workos` or `entered`, or method 3 just accepted it
+  (`TwerkOSScimServer.verifyPermissions` puts it in a request-scoped session attribute). A token
+  TwerkOS generated is never sent to WorkOS. Nothing is asked once the directory has no `unmapped`
+  row of that kind. WorkOS's 404, or a record that matches no row, is not asked again for 5
+  minutes; at most 120 reads per directory a minute. Over the rate the id stays unknown for that
+  request: a user lookup answers 404 and a group member is dropped, as for any unknown id (D-98).
+  With the job running beside it this should be rare; the IdP's next full push repairs it.
+- No window: the mapping only reads with a token WorkOS accepts, so it works as long as WorkOS
+  serves the directory (method 1's reasoning, D-120). The caches and the running flag are per node.
+- `WorkOSStub`'s SCIM endpoint serves its directories' users and groups as WorkOS's records, each
+  with its own `scim_…` id (`Env.scimId`), paged as WorkOS pages, and the single reads with
+  WorkOS's 404 text. `ScimTokenCheckTest.checks` now counts only the token check
+  (`GET …/Users?count=1`), not the mapping's reads.
+
+## D-122 The directory tracker: the operator's status in a table, everything else read from the directory
+
+Directory Sync plan §7.4, §7.5, P7.4a. `core/migration/DirectoryTracker`, table
+`WOS_MIGRATION_DIRECTORY` (changelog 20261221), routes `GET /dashboard/migration/directories[/{id}]`,
+`PATCH …/{id}`, `POST …/{id}/send`, `POST …/{id}/token` (and the operator API's mirror).
+
+- **What is stored.** Only what nothing else knows: the operator's status (`not_started`, `sent`,
+  `url_changed`), the contact, a note, the time the message was sent, and the time of the IdP's
+  first authenticated SCIM request. The plan's `TOKEN_SOURCE` and "users and groups mapped /
+  total" columns are read live: the sources of the directory's stored tokens, and the rows'
+  `IMPORTED` (`mapped`, `unmapped`; a row the IdP wrote here is neither and leaves the count).
+  Copies would drift from the directory.
+- **`verified` is not the operator's.** The plan says the tracker's `verified` should agree with
+  the live sync's (D-118). `SsoTracker` lets the operator set `verified`; here that would show a
+  directory as verified while the sync still follows WorkOS for it and a WorkOS deletion would
+  still delete it. So `verified` is computed from `Directories.verified` (its `last_request_at`),
+  `PATCH` refuses it (400 `invalid_status`), and an operator status never hides it.
+  `Directories.seen` records the time on the first request of a directory imported from WorkOS
+  (`workos_scim_url` set).
+- **Token status**: `known` (a `workos` or `entered` token is stored), `checked_on_first_use`
+  (none, and the fallback's window is open, D-119), `generated` (only tokens TwerkOS made: the IdP
+  must switch to one), `unknown`.
+- **§7.4's row** (`idp_change`): `none` when WorkOS's SCIM URL is on a hostname this environment
+  serves (a custom API domain that moved with DNS); `base_url` when the token is known or checkable;
+  `base_url_new_token_full_sync` otherwise. The Entra OAuth row is not detected (WorkOS's API does
+  not say which method a directory uses).
+- **The message never carries a token.** The plan's "when the token is not known it gives a new
+  token" would put a bearer secret in an email. The message asks the admin to use the new token
+  "we send you through our usual secure channel"; the operator generates it on the Tokens tab.
+  The email reuses the SSO message template with its own subject.
+- **The checklist** adds two warnings, never blockers (a directory can still be verified after
+  cutover while the window is open): `directories` counts directories not verified whose IdP must
+  change its URL (`idp_change` not `none`); `directory_tokens` counts directories not verified
+  whose token is not `known`.
+- **`POST …/token`** shares `DashboardDirectories.enterToken` with `POST
+  /dashboard/directories/{id}/tokens` (D-120's checks and answers) and answers the tracker row.
+- **Skipped directories.** WorkOS directories the import skipped (not SCIM, D-117) are listed
+  under `skipped` with the import item's message; they have no row.
+
+## D-123 Inferred group-to-role mappings: one common role per group, explained groups left out, confirmed together
+
+Directory Sync plan §7.1, P7.6a. WorkOS has no API for a directory's group-to-role mappings, and
+P7.1's import carried each membership's role but mapped no group, so after the migration the
+IdP's next change to a member followed D-99's "directory maps no group" rule: roles stayed with
+the API, and a new member of an admins' group got the default role. The plan's rule ("the role
+every one of its members holds when they are all in no other mapped group") is circular at
+import time, when nothing is mapped yet; this is the form built (`DirectoryRoles.infer`):
+
+- **A group's candidate** is the one role besides the environment's default that every member
+  of the group holds (the intersection of their membership roles, minus the default). No
+  candidate when the members share none, or share more than one, or the group is empty. A group
+  whose members all hold only the default role infers nothing: the default comes anyway.
+- **Explained groups are left out.** A candidate group whose members are all in another candidate
+  group of the same role that is larger (or the same size and older by id) is dropped: its
+  members hold the role because of the other group (a "Leads" group inside "Admins").
+- **The check.** The tracker's single-directory read carries `inferred_roles`: the mappings
+  (group, name, role, member count) and `memberships_changed`, how many directory-managed
+  memberships confirming them all would change (D-99's resolver over the inferred mappings,
+  against the roles held now). A non-zero count is a member whose role WorkOS did not get from a
+  group (set by hand on WorkOS, or by a mapping no inference finds); the operator sees it before
+  confirming. The list does not compute it (it reads every member's roles).
+- **Confirming** (`POST /dashboard/migration/directories/{id}/role-mappings` with `group_ids`)
+  accepts only inferred groups (400 `not_inferred`), sets them all, then recomputes every
+  directory user once (`DirectoryRoles.confirm`), so no member passes through the default role
+  between two mappings, and each changed membership emits one `organization_membership.updated`.
+  Once the directory maps a group nothing more is inferred; further mappings are the directory's
+  Role assignment tab (D-99).
+- **Not automatic.** The import does not map groups on its own: a wrong inference would rewrite
+  roles on the IdP's next write, and the operator is the one who knows WorkOS's table.
+
+## D-124 The base image moves to phasetwo-keycloak 26.8.3.1797620458; the JAR swap of D-81 goes
+
+The owner's decision (19 Dec 2026). `quay.io/phasetwo/phasetwo-keycloak:26.8.3.1797620458` (built
+18 Dec 2026, pinned by digest `sha256:2c789f0b…7c4e`) ships keycloak-scim-server 1.10.0.2 and
+keycloak-orgs **0.210**, not 0.211. The two releases differ in one method only,
+`IdentityProvidersResource.idpDefaults` (with `_providerConfig.orgs.config.sharedIdps` on, 0.211 no
+longer also writes the single-organization `home.idp.discovery.org` key); TwerkOS never turns
+`sharedIdps` on, and every other class of the two JARs is identical. So `Dockerfile` and
+`stack/Dockerfile` take the image as it is, the pom moves to Keycloak 26.8.3, keycloak-orgs 0.210,
+keycloak-events 0.75 and keycloak-themes 0.109 (the image's versions; the container tests run
+`keycloak-crdb:26.8.3` with them), the `// keycloak-orgs 0.211:` markers read 0.210, and the stack's
+image is `twerkos/keycloak:26.8.3`. The move also brings the image's keycloak-magic-link 0.103,
+phasetwo-idp-wizard 0.68, phasetwo-admin-portal 0.68 and keycloak-atomic-auth-flows 0.7.
+
+## D-125 WorkOS's role assignment, checked: directory users show the default role, a mapping change emits `dsync.user.updated`, clearing the last mapping resets to the default
+
+The owner's check of D-99's three questions (19 Dec 2026), run on WorkOS's generic test directory
+with the dashboard's Role assignment dialog (`probe-dsync-role-assignment.mjs`,
+`captures/dsync/workos-role-assignment.json`). The Demo environment does not have Directory
+Provisioning (no User Management user or membership is made for a directory user), so what WorkOS
+does to *memberships* could not be seen; what it does to directory users and their events could:
+
+- **No mapping**: the directory user's `role`/`roles` are the default role (`member`). The dialog
+  says users without an explicit role "receive the default Member role".
+- **A mapping change alone** (no IdP request) changes the group's members at once: `role`/`roles`
+  move, `updated_at` moves, and WorkOS sends **`dsync.user.updated`** with `previous_attributes`
+  `{role, roles}`.
+- **Clearing the last mapping** sends the members back to the default role, with the same event.
+- Question (2) (a role set through the API on a directory-managed membership) needs Directory
+  Provisioning and stays as D-99 took it.
+
+Built: `Dsync.userJson` takes a directory user's roles from `DirectoryRoles.rolesFor` (the
+directory's mappings, the default role when none apply), no longer from the membership, so a role
+set through the API while nothing is mapped shows on the membership only. `DirectoryRoles.map`
+snapshots the group's members first and reports `dsync.user.updated` for each whose roles changed
+(with a new `updated_at`), beside `organization_membership.updated` for each changed membership.
+Clearing the last mapping resets the group's directory-managed memberships to the default role
+(`resetAndReport`), where D-99 left them. `ScimGroupsTest.groupRoleMappingsDecideTheMembersRoles`
+checks all three.
+
+D-115's question (does "keep inactive users" change an Okta directory's deactivation) cannot be
+checked in the dashboard: WorkOS's documentation (Directory Sync → Handle inactive users) says the
+"custom management flow" is turned on per environment by WorkOS support. D-115's default stands.
+
+
+## D-126 `userName eq` is answered from the directory user's `userName`, not Metatavu's Keycloak username
+
+Checked on 19 Dec 2026 (`probe-dsync-username-filter.mjs`, the same cases against WorkOS's generic
+test directory, `captures/dsync/workos-username-filter.json`, and a directory on the stack,
+`conformance/evidence/twerkos/directory-sync/username-filter.json`). WorkOS answers
+`userName eq "…"` case-insensitively on the IdP's `userName` only: a user whose `userName` is not an
+address is found by it and not by its email, and the answer carries the `userName` as sent. On
+the stack the filter went to Metatavu, which matches the Keycloak username; for a `userName` that is
+not an address that username is the email (D-108), so the user was found by its email and not by
+its `userName`, the reverse of WorkOS. Addresses in any case already matched.
+
+`ScimUsers.listByExternalId` now answers `userName eq` as it answers `externalId eq`: the
+directory's users whose lowercased `USER_NAME` (D-109) is the value, deleted ones left out,
+deactivated ones shown inactive, which is what WorkOS's generic directory answered for both
+filters (`workos-deactivated-reads.json`). Both of WorkOS's SCIM URLs and Phase Two's take this
+path. A backslash in a filter value (`ACME\\jdoe`) is read as Metatavu's parser reads it; WorkOS's
+reading of an escaped value was not probed. `ScimProvisioningTest.userNameIsUniqueCaseInsensitively`
+checks it.
+
+The same probe ran a user through Phase Two's own SCIM URL on the stack (create, read on both URLs,
+PATCH, DELETE, the WorkOS API and the three `dsync.user.*` events): all as on WorkOS's URL, which
+until now only the container tests had checked.
+
+## D-127 A directory whose organization has a domain carries `domain`, last
+
+Checked on 19 Dec 2026 (`probe-dsync-directory-domain.mjs`, `captures/dsync/workos-directory-domain.json`):
+with a pending domain added to the generic test directory's organization, WorkOS's single read,
+its list and its `domain` filter all answer the directory with a `domain` key after `updated_at`,
+the domain's name; no `metadata`. Without a domain the key is absent (plan §6). `Directories.json`
+now adds it the same way, the organization's first domain by creation (WorkOS's choice among
+several was not probed); `dsync.activated` keeps listing every domain in `domains` and never
+carries `domain`; neither does `dsync.deleted`, whose fields in WorkOS's OpenAPI specification have
+no `domain` (found in P9.1, when a test's organization first had a domain). `DirectoryApiTest.listsAndGetsTheEnvironmentsDirectories` checks it.
+
+## D-128 A directory's new user off the organization's verified domains is a pending member with an invitation
+
+D-112 (1), the owner's decision of 19 Dec 2026: match WorkOS's Directory Provisioning
+(workos.com/docs/authkit/directory-provisioning), where a directory user on one of the
+organization's verified domains becomes an active member and anyone else a pending member with an
+invitation email. Until now every directory user became an active member.
+
+**Built.**
+
+- A SCIM create that makes a new Keycloak user whose email is not on a verified domain of the
+  organization gives a membership with `workos.status = pending` and `workos.directory_invited`,
+  reported as `organization_membership.created` with `status: pending`, then an invitation
+  (`Invitations.forDirectoryMember`): the environment's default role, no inviter, the environment's
+  expiry, mailed, `invitation.created`, mirrored in Phase Two. Its membership ID is the member's
+  own, so `acceptInvitation`, or sign-in with the invitation token, makes that membership active
+  (`organization_membership.updated`), with the roles the directory's mappings gave it. The
+  directory user, the IdP's 201 and `dsync.user.created` are unchanged.
+- D-31 stays for invitations sent through the API: they make no membership. A directory's pending
+  member is the one case of a pending Phase Two membership; `Directory.status` reads it, the
+  membership lists find it by the attribute, and like an inactive member it is not a member for
+  sign-in, tokens or the organization's user list.
+- Deactivation (`active: false`, or Okta's removal) and `DELETE` of a pending member: superseded by
+  D-129 (the membership is deleted). Reactivation, or a create after a `DELETE`, makes a new pending
+  membership with a new invitation.
+- The membership API answers 400 `cannot_reactivate_pending_organization_membership` to
+  `deactivate`, `reactivate` and `createOrganizationMembership` for a pending member, as for any
+  pending membership.
+- A domain verified later: the member's next SCIM write makes the membership active and revokes the
+  invitation (`Members.activateInvited`). Verifying a domain does not by itself touch members
+  (WorkOS's behaviour there was not probed).
+- Users the environment already has: unchanged. A member keeps their status, and an existing user is
+  taken on a verified domain (D-112) or refused with 409 (D-112 (2), kept). A directory made again
+  takes its members back with their status, so a pending member stays pending.
+- Memberships already provisioned before this change carry no `workos.directory_invited` and stay
+  active: nothing is migrated.
+- The migration's import (D-117) is unchanged: a WorkOS membership imported as `pending` is carried by
+  the organization's invitation, as before, and directory users are imported as they are.
+- An invitation revoked through the API or the admin UI leaves its membership pending with no open
+  invitation; the IdP deactivating and reactivating the user makes a new one. The admin UI's
+  removal of a pending directory member is refused (422 `organization_membership_directory_managed`),
+  as for any directory-managed membership, and does not revoke the invitation that shares its ID.
+- A directory deleted with a pending member leaves the member pending, no longer directory-managed,
+  with its invitation open (D-101 keeps memberships as they are).
+
+Not probed on WorkOS (Directory Provisioning is off in the Demo environment, D-99 (2)): the event
+order, the invitation's role and expiry, and what deactivating a pending member does there.
+
+## D-129 Deprovisioning as WorkOS documents it: a pending member deleted, an active one reset to the default role; no events when a directory goes
+
+WorkOS's Directory Provisioning page (workos.com/docs/authkit/directory-provisioning, read 19 Dec
+2026, since expanded with a table of provisioning actions) documents what D-128 had to choose and
+three things TwerkOS did otherwise. The owner asked to match the first three (19 Dec 2026); the
+fourth, names copied to the user's profile only under the organization's domain capture, differs
+from D-112 and is left to the owner.
+
+- **A pending member deprovisioned** (deactivated, an Okta removal, `DELETE`): WorkOS deletes the
+  membership (`organization_membership.deleted`). TwerkOS did make it inactive. Now
+  `Members.deprovision` revokes its invitation and reports the membership deleted. The Phase Two
+  membership stays underneath with `workos.status = removed` (`Directory.REMOVED`): Phase Two's SCIM
+  server serves only the organization's members, so deleting it would answer the IdP's next request
+  for the user (its `DELETE`, its reactivation) with 404, where WorkOS's SCIM answers. A removed
+  membership is gone for WorkOS: the API (404 on its ID), the membership and user lists, the admin
+  UI, sign-in (`Directory.isMember` is false), role recomputation and the user's deletion events. It
+  is made again with a new ID by the IdP's reactivation, the membership API, the admin UI or an
+  accepted invitation (`Members.revive`). The IdP reactivating
+  the user, or creating it again after a `DELETE`, makes a new pending membership with a new
+  invitation (`ScimUsers.provisionAgain`): WorkOS's table says only "Organization membership
+  reactivated", which a deleted membership cannot be; TwerkOS provisions it as new, as WorkOS's
+  first sync does for a directory user with no membership. A directory set up again takes back a
+  user its organization's directory made (`workos.directory_org`) though no longer a member, pending
+  off the verified domains (an exception to D-112 (2), which still refuses other users).
+- **An active member deprovisioned**: WorkOS deactivates the membership, revokes the sessions and
+  resets the role to the default role; a re-provisioned user's membership is "reactivated with its
+  previous role". TwerkOS kept the roles. Now the reset happens, with the roles it had kept on the
+  membership (`workos.roles_before_deprovision`) and restored on reactivation, then the directory's
+  mappings applied. While inactive, a mapping change does not touch it (`DirectoryRoles.recompute`
+  skips inactive memberships). One `organization_membership.updated` either way. The membership
+  API's own `deactivate` still keeps the roles.
+- **A directory deleted**: WorkOS leaves memberships as they are and emits no
+  `organization_membership` events. TwerkOS emitted `organization_membership.updated` for each
+  member no longer directory-managed. Now `Members.unmanage` emits nothing; `directory_managed`
+  still turns false (D-101), which WorkOS's page does not mention.
+
+Checks: `ScimProvisioningTest` (D-128's test moved to these rules; D-112's directory made again),
+`DirectoryApiTest` (no membership events on delete), the stack's DS7 (three pending members left).
+
+## D-130 idp-wizard's SCIM wizards read whether SCIM is enabled through TwerkOS
+
+Found recording the Directory Sync video. idp-wizard 0.68's SCIM wizards (Okta, Entra ID, generic)
+start with *Verify SCIM is enabled*: `GET /realms/{realm}/orgs/config`, which must answer
+`scimEnabled: true` before *Continue* unlocks. keycloak-orgs 0.210 answers that route only to a
+caller that can manage the realm (`canManageRealm`, else 401). The IT admin a `dsync` link signs in
+is the organization's Phase Two admin user (D-44, D-107), who holds the organization's roles and not
+`manage-realm`, so the wizard stopped at step 1 with "You don't have permission". The wizard's next
+call, `PUT /realms/{realm}/orgs/{id}/scim`, is allowed to the organization's admin; only the read
+was refused. `PortalDsyncTest` checked where a link lands, not the wizard's calls.
+
+On an environment's hostname, the pre-matching filter now sends `GET /realms/{realm}/orgs/config` to
+`/realms/{realm}/workos/orgs/config` when its bearer token was issued by that realm to `idp-wizard`
+(`azp`, `iss`; the filter decodes the payload only to route, the route verifies the token). The
+remainder `/orgs/config` is a suffix of the original path (D-84). `Portal.wizardOrgsConfig` answers:
+
+- a realm manager (`realm-management` `manage-realm`): keycloak-orgs' answer, its fields and
+  defaults copied (`// keycloak-orgs 0.210:`);
+- a holder of `manage-organization` in one of the realm's organizations: `{"scimEnabled": …}` only;
+- anyone else: 401.
+
+Every other caller (another host, another client, a master token) still reaches keycloak-orgs.
+Granting the portal user `manage-realm` was rejected: it would give an outside IT admin the whole
+environment. The fix belongs upstream (keycloak-orgs letting an organization admin read
+`scimEnabled`, or the wizard skipping the check in organization mode); this stands in until then.
+Test: `PortalDsyncTest.theWizardReadsWhetherScimIsEnabledAsTheOrganizationsAdmin`.

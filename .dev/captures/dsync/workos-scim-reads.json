@@ -1,0 +1,453 @@
+{
+  "source": "Generic SCIM directory on WorkOS, 2026-12-18, probe-dsync-scim-reads.mjs. Users a, b, c; group One (externalId, members a and b), group Two (no externalId, member b). The directory may hold other users and groups, so page ids are the directory's.",
+  "users_count_100": {
+    "request": "GET /Users?startIndex=1&count=100",
+    "status": 200,
+    "body": {
+      "schemas": [
+        "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+      ],
+      "totalResults": 4,
+      "Resources": [
+        {
+          "name": {
+            "givenName": "Reads",
+            "familyName": "a-f5a215"
+          },
+          "title": "Engineer",
+          "active": true,
+          "emails": [
+            {
+              "type": "work",
+              "value": "dsync-sr-a-f5a215@example.com",
+              "primary": true
+            }
+          ],
+          "schemas": [
+            "urn:ietf:params:scim:schemas:core:2.0:User",
+            "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+          ],
+          "userName": "dsync-sr-a-f5a215@example.com",
+          "externalId": "sr-a-f5a215",
+          "id": "scim_user_<1>",
+          "meta": {
+            "resourceType": "User",
+            "created": "2026-12-18T14:57:48.912Z",
+            "lastModified": "2026-12-18T14:57:49.659Z"
+          }
+        },
+        {
+          "name": {
+            "givenName": "Reads",
+            "familyName": "b-f5a215"
+          },
+          "active": true,
+          "emails": [
+            {
+              "type": "work",
+              "value": "dsync-sr-b-f5a215@example.com",
+              "primary": true
+            }
+          ],
+          "schemas": [
+            "urn:ietf:params:scim:schemas:core:2.0:User",
+            "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+          ],
+          "userName": "dsync-sr-b-f5a215@example.com",
+          "externalId": "sr-b-f5a215",
+          "id": "scim_user_<2>",
+          "meta": {
+            "resourceType": "User",
+            "created": "2026-12-18T14:57:49.097Z",
+            "lastModified": "2026-12-18T14:57:49.731Z"
+          }
+        },
+        {
+          "name": {
+            "givenName": "Reads",
+            "familyName": "c-f5a215"
+          },
+          "active": true,
+          "emails": [
+            {
+              "type": "work",
+              "value": "dsync-sr-c-f5a215@example.com",
+              "primary": true
+            }
+          ],
+          "schemas": [
+            "urn:ietf:params:scim:schemas:core:2.0:User",
+            "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+          ],
+          "userName": "dsync-sr-c-f5a215@example.com",
+          "externalId": "sr-c-f5a215",
+          "id": "scim_user_<3>",
+          "meta": {
+            "resourceType": "User",
+            "created": "2026-12-18T14:57:49.259Z",
+            "lastModified": "2026-12-18T14:57:49.835Z"
+          }
+        }
+      ],
+      "startIndex": 1,
+      "itemsPerPage": 4
+    },
+    "note": "Resources: only this probe's users; totalResults is the directory's"
+  },
+  "users_default": {
+    "request": "GET /Users",
+    "status": 200,
+    "keys": [
+      "schemas",
+      "totalResults",
+      "Resources",
+      "startIndex",
+      "itemsPerPage"
+    ],
+    "totalResults": 4,
+    "startIndex": 1,
+    "itemsPerPage": 4,
+    "ids": [
+      "scim_user_<4>",
+      "scim_user_<1>",
+      "scim_user_<2>",
+      "scim_user_<3>"
+    ]
+  },
+  "users_start_1_count_2": {
+    "request": "GET /Users?startIndex=1&count=2",
+    "status": 200,
+    "keys": [
+      "schemas",
+      "totalResults",
+      "Resources",
+      "startIndex",
+      "itemsPerPage"
+    ],
+    "totalResults": 4,
+    "startIndex": 1,
+    "itemsPerPage": 2,
+    "ids": [
+      "scim_user_<4>",
+      "scim_user_<1>"
+    ]
+  },
+  "users_start_3_count_2": {
+    "request": "GET /Users?startIndex=3&count=2",
+    "status": 200,
+    "keys": [
+      "schemas",
+      "totalResults",
+      "Resources",
+      "startIndex",
+      "itemsPerPage"
+    ],
+    "totalResults": 4,
+    "startIndex": 3,
+    "itemsPerPage": 2,
+    "ids": [
+      "scim_user_<2>",
+      "scim_user_<3>"
+    ]
+  },
+  "users_start_0_count_2": {
+    "request": "GET /Users?startIndex=0&count=2",
+    "status": 200,
+    "keys": [
+      "schemas",
+      "totalResults",
+      "Resources",
+      "startIndex",
+      "itemsPerPage"
+    ],
+    "totalResults": 4,
+    "startIndex": 1,
+    "itemsPerPage": 2,
+    "ids": [
+      "scim_user_<4>",
+      "scim_user_<1>"
+    ]
+  },
+  "users_count_0": {
+    "request": "GET /Users?count=0",
+    "status": 200,
+    "keys": [
+      "schemas",
+      "totalResults",
+      "startIndex",
+      "itemsPerPage",
+      "Resources"
+    ],
+    "totalResults": 4,
+    "startIndex": 1,
+    "itemsPerPage": 0,
+    "ids": []
+  },
+  "users_count_1000": {
+    "request": "GET /Users?startIndex=1&count=1000",
+    "status": 200,
+    "keys": [
+      "schemas",
+      "totalResults",
+      "Resources",
+      "startIndex",
+      "itemsPerPage"
+    ],
+    "totalResults": 4,
+    "startIndex": 1,
+    "itemsPerPage": 4,
+    "ids": [
+      "scim_user_<4>",
+      "scim_user_<1>",
+      "scim_user_<2>",
+      "scim_user_<3>"
+    ]
+  },
+  "users_start_past_end": {
+    "request": "GET /Users?startIndex=100000&count=10",
+    "status": 200,
+    "keys": [
+      "schemas",
+      "totalResults",
+      "Resources",
+      "startIndex",
+      "itemsPerPage"
+    ],
+    "totalResults": 4,
+    "startIndex": 100000,
+    "itemsPerPage": 0,
+    "ids": []
+  },
+  "user_get": {
+    "request": "GET /Users/scim_user_<1>",
+    "status": 200,
+    "body": {
+      "name": {
+        "givenName": "Reads",
+        "familyName": "a-f5a215"
+      },
+      "title": "Engineer",
+      "active": true,
+      "emails": [
+        {
+          "type": "work",
+          "value": "dsync-sr-a-f5a215@example.com",
+          "primary": true
+        }
+      ],
+      "schemas": [
+        "urn:ietf:params:scim:schemas:core:2.0:User",
+        "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+      ],
+      "userName": "dsync-sr-a-f5a215@example.com",
+      "externalId": "sr-a-f5a215",
+      "id": "scim_user_<1>",
+      "meta": {
+        "resourceType": "User",
+        "created": "2026-12-18T14:57:48.912Z",
+        "lastModified": "2026-12-18T14:57:49.659Z"
+      }
+    }
+  },
+  "user_get_unknown": {
+    "request": "GET /Users/scim_user_<5>",
+    "status": 404,
+    "body": {
+      "detail": "User 'scim_user_<5>' not found",
+      "schemas": [
+        "urn:ietf:params:scim:api:messages:2.0:Error"
+      ],
+      "status": "404"
+    }
+  },
+  "groups_count_100": {
+    "request": "GET /Groups?startIndex=1&count=100",
+    "status": 200,
+    "body": {
+      "schemas": [
+        "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+      ],
+      "totalResults": 3,
+      "startIndex": 1,
+      "itemsPerPage": 3,
+      "Resources": [
+        {
+          "schemas": [
+            "urn:ietf:params:scim:schemas:core:2.0:Group"
+          ],
+          "externalId": "sr-g1-f5a215",
+          "displayName": "Reads One f5a215",
+          "members": [
+            {
+              "value": "scim_user_<1>",
+              "display": "dsync-sr-a-f5a215@example.com"
+            },
+            {
+              "value": "scim_user_<2>",
+              "display": "dsync-sr-b-f5a215@example.com"
+            }
+          ],
+          "id": "scim_group_<1>",
+          "meta": {
+            "resourceType": "Group",
+            "created": "2026-12-18T14:57:49.539Z",
+            "lastModified": "2026-12-18T14:57:49.620Z"
+          }
+        },
+        {
+          "schemas": [
+            "urn:ietf:params:scim:schemas:core:2.0:Group"
+          ],
+          "displayName": "Reads Two f5a215",
+          "members": [
+            {
+              "value": "scim_user_<2>",
+              "display": "dsync-sr-b-f5a215@example.com"
+            }
+          ],
+          "id": "scim_group_<2>",
+          "meta": {
+            "resourceType": "Group",
+            "created": "2026-12-18T14:57:49.734Z",
+            "lastModified": "2026-12-18T14:57:50.012Z"
+          }
+        }
+      ]
+    },
+    "note": "Resources: only this probe's groups; totalResults is the directory's"
+  },
+  "groups_start_1_count_1": {
+    "request": "GET /Groups?startIndex=1&count=1",
+    "status": 200,
+    "keys": [
+      "schemas",
+      "totalResults",
+      "startIndex",
+      "itemsPerPage",
+      "Resources"
+    ],
+    "totalResults": 3,
+    "startIndex": 1,
+    "itemsPerPage": 1,
+    "ids": [
+      "scim_group_<3>"
+    ]
+  },
+  "groups_start_2_count_1": {
+    "request": "GET /Groups?startIndex=2&count=1",
+    "status": 200,
+    "keys": [
+      "schemas",
+      "totalResults",
+      "startIndex",
+      "itemsPerPage",
+      "Resources"
+    ],
+    "totalResults": 3,
+    "startIndex": 2,
+    "itemsPerPage": 1,
+    "ids": [
+      "scim_group_<1>"
+    ]
+  },
+  "groups_excluded_members": {
+    "request": "GET /Groups?startIndex=1&count=100&excludedAttributes=members",
+    "status": 200,
+    "keys": [
+      "schemas",
+      "totalResults",
+      "startIndex",
+      "itemsPerPage",
+      "Resources"
+    ],
+    "totalResults": 3,
+    "startIndex": 1,
+    "itemsPerPage": 3,
+    "ids": [
+      "scim_group_<3>",
+      "scim_group_<1>",
+      "scim_group_<2>"
+    ]
+  },
+  "group_get": {
+    "request": "GET /Groups/scim_group_<1>",
+    "status": 200,
+    "body": {
+      "schemas": [
+        "urn:ietf:params:scim:schemas:core:2.0:Group"
+      ],
+      "externalId": "sr-g1-f5a215",
+      "displayName": "Reads One f5a215",
+      "members": [
+        {
+          "value": "scim_user_<1>",
+          "display": "dsync-sr-a-f5a215@example.com"
+        },
+        {
+          "value": "scim_user_<2>",
+          "display": "dsync-sr-b-f5a215@example.com"
+        }
+      ],
+      "id": "scim_group_<1>",
+      "meta": {
+        "resourceType": "Group",
+        "created": "2026-12-18T14:57:49.539Z",
+        "lastModified": "2026-12-18T14:57:49.620Z"
+      }
+    }
+  },
+  "group_get_unknown": {
+    "request": "GET /Groups/scim_group_<4>",
+    "status": 404,
+    "body": {
+      "code": "entity_not_found",
+      "entity_id": "scim_group_<4>",
+      "message": "Directory Group not found: 'scim_group_<4>'.",
+      "detail": "Directory Group not found: 'scim_group_<4>'.",
+      "schemas": [
+        "urn:ietf:params:scim:api:messages:2.0:Error"
+      ],
+      "status": "404"
+    }
+  },
+  "rest_users": {
+    "request": "GET /directories/{id}/users?order=asc&limit=100",
+    "status": 200,
+    "mine": [
+      {
+        "id": "directory_user_<1>",
+        "idp_id": "sr-a-f5a215",
+        "email": "dsync-sr-a-f5a215@example.com",
+        "username": null
+      },
+      {
+        "id": "directory_user_<2>",
+        "idp_id": "sr-b-f5a215",
+        "email": "dsync-sr-b-f5a215@example.com",
+        "username": null
+      },
+      {
+        "id": "directory_user_<3>",
+        "idp_id": "sr-c-f5a215",
+        "email": "dsync-sr-c-f5a215@example.com",
+        "username": null
+      }
+    ]
+  },
+  "rest_groups": {
+    "request": "GET /directories/{id}/groups?order=asc&limit=100",
+    "status": 200,
+    "mine": [
+      {
+        "id": "directory_group_<1>",
+        "idp_id": "sr-g1-f5a215",
+        "name": "Reads One f5a215"
+      },
+      {
+        "id": "directory_group_<2>",
+        "idp_id": "Reads Two f5a215",
+        "name": "Reads Two f5a215"
+      }
+    ]
+  }
+}

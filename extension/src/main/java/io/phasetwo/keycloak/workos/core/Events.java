@@ -64,7 +64,26 @@ public final class Events {
           "password_reset.succeeded",
           "connection.activated",
           "connection.deactivated",
-          "connection.deleted");
+          "connection.deleted",
+          Dsync.ACTIVATED,
+          Dsync.DELETED,
+          Dsync.USER_CREATED,
+          Dsync.USER_UPDATED,
+          Dsync.USER_DELETED,
+          Dsync.GROUP_CREATED,
+          Dsync.GROUP_UPDATED,
+          Dsync.GROUP_DELETED,
+          Dsync.GROUP_USER_ADDED,
+          Dsync.GROUP_USER_REMOVED,
+          Dsync.TOKEN_CREATED,
+          Dsync.TOKEN_REVOKED);
+
+  /**
+   * Events WorkOS puts on the Events API only, never on webhooks (Directory Sync plan §5.5): no
+   * delivery is queued for them, and the webhook dialog does not offer them.
+   */
+  public static final Set<String> EVENTS_API_ONLY =
+      Set.of(Dsync.TOKEN_CREATED, Dsync.TOKEN_REVOKED);
 
   /**
    * Names WorkOS accepts that this server never produces (Directory Sync and the like). They are
@@ -92,7 +111,8 @@ public final class Events {
     // webhook (migration plan O-1). One check here, so no service can forget it.
     if (ctx.session.getAttribute(io.phasetwo.keycloak.workos.WorkOS.IMPORT_ATTR) != null) return;
     WosEventEntity e = new WosEventEntity();
-    e.setId(Ids.id("event"));
+    // monotonic: events of one request list in the order they were emitted (D-96)
+    e.setId(Ids.monotonicId("event"));
     e.setRealmId(ctx.realm.getId());
     e.setEvent(name);
     e.setOrgId(orgInternalId);
@@ -102,6 +122,7 @@ public final class Events {
     e.setCreatedAt(ctx.now());
     ctx.em.persist(e);
     ctx.em.flush();
+    if (EVENTS_API_ONLY.contains(name)) return;
     for (WosWebhookEndpointEntity ep :
         ctx.em
             .createQuery(

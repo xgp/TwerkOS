@@ -246,7 +246,7 @@ public final class Invitations {
             Json.obj()
                 .with("message", "Email already invited to organization.")
                 .with("code", "email_already_invited_to_organization"));
-      if (existing != null && o.hasMembership(existing))
+      if (existing != null && dir.isMember(o, existing))
         throw new WorkOSException(
             400,
             Json.obj()
@@ -269,6 +269,33 @@ public final class Invitations {
     mail(i, o, inviter);
     events.emit("invitation.created", eventData(i), i.getOrgId(), null);
     return json(i);
+  }
+
+  /**
+   * Directory Sync (D-128): the invitation of a member a directory made off the organization's
+   * verified domains, as WorkOS's Directory Provisioning invites them. Its pending membership is
+   * the member's own (same id), its role the environment's default (the directory's mappings set
+   * the membership's roles), it is mailed and reported as any invitation; accepting it makes the
+   * membership active ({@link #acceptFor}). Null when the user has no email or already has one open.
+   */
+  public WosInvitationEntity forDirectoryMember(OrganizationModel o, UserModel u) {
+    String email = u.getEmail() == null ? null : u.getEmail().trim().toLowerCase();
+    if (o == null || !Users.validEmail(email) || pendingFor(o, email) != null) return null;
+    List<String> slugs = List.of(new Roles(ctx).defaultRole());
+    WosInvitationEntity i = newRow(email, o, null, slugs, ctx.now() + defaultDays() * 86_400_000L);
+    i.setMembershipId(dir.membershipId(o, u));
+    mirror(i, o, null, slugs);
+    mail(i, o, null);
+    events.emit("invitation.created", eventData(i), i.getOrgId(), null);
+    return i;
+  }
+
+  /** Revokes the organization's open invitation of this user, if any (D-128). */
+  public boolean revokeFor(OrganizationModel o, UserModel u) {
+    WosInvitationEntity i = o == null || u == null ? null : pendingFor(o, u.getEmail());
+    if (i == null) return false;
+    markRevoked(i);
+    return true;
   }
 
   WosInvitationEntity newRow(
@@ -440,9 +467,21 @@ public final class Invitations {
     if (o != null) {
       List<String> slugs = roleSlugs(i);
       if (slugs.isEmpty()) slugs = List.of(new Roles(ctx).defaultRole());
-      if (!o.hasMembership(u)) new Members(ctx).add(o, u, slugs, i.getMembershipId());
+      Members members = new Members(ctx);
+      if (members.revive(o, u, i.getMembershipId())) {
+        // a membership the IdP's deprovisioning removed (D-129): made anew by this invitation
+        new Roles(ctx).setRoles(o, u, slugs, 422);
+        members.emitCreated(o, u);
+      } else if (!o.hasMembership(u)) members.add(o, u, slugs, i.getMembershipId());
       else if ("inactive".equals(dir.status(o, u)))
         o.getMembershipDetails(u).removeAttribute(Directory.STATUS_ATTR);
+      else if ("pending".equals(dir.status(o, u))) {
+        // a directory's pending member (D-128): active now, with the roles the directory gave
+        o.getMembershipDetails(u).removeAttribute(Directory.STATUS_ATTR);
+        o.getMembershipDetails(u).removeAttribute(Directory.DIRECTORY_INVITED_ATTR);
+        dir.touchMembership(o, u);
+        new Members(ctx).emitUpdated(o, u);
+      }
     }
     i.setState("accepted");
     i.setAcceptedAt(ctx.now());

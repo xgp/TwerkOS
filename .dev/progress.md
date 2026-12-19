@@ -139,6 +139,13 @@ Differences, all on the emulator's side by its own documentation or by the real 
 - it omits `permissions` when a role has none;
 - after a user leaves the session's organization, a refresh naming no organization still returns the old `org_id` there; this stack drops it (D-24).
 
+Since Directory Sync P4.5, `bin/poc emulator` also runs `directory-sync`, seeding the emulator with
+the suite's data (it has no SCIM endpoint): 1 passed, 5 failed, 1 skipped. Each failure is the
+emulator differing from WorkOS's captures, where TwerkOS follows WorkOS (D-103): relative cursors
+where WorkOS's are absolute; no `/directories/{id}/users|groups` routes; directory users without
+`name`, `job_title`, `emails` and `roles`, in another key order, with `groups` on every route and in
+`dsync.user.created`.
+
 ## Other checks
 
 - Unit tests for the pure helpers (`mvn test` in `extension/`): see the end of this document.
@@ -316,7 +323,7 @@ Also fixed on the way: the host map reloaded before the binding committed (D-74)
 | 8 Cutover | **Done** | `TrackerCutoverTest`: blockers prevent start; start enables webhook endpoints and sets the times; the sync runs during the tail and stops after it; finish waits for the tail, removes the key and staged secrets | |
 | Operator API (§8) | **Done**: the same class mounted at `/admin/realms/{realm}/workos/migration` | used by every container test | D-76 |
 
-Full suite (`mvn test`, 145 tests, with the database matrix): all pass after `TrackerCutoverTest` was updated for the SSO URL's port; no existing test changed. On 7 December the migration tests (now 25 with `SamlLegacyAcsTest`'s two new ones) pass; `TrackerCutoverTest` once timed out waiting 30 s for cutover readiness in a long run and passed on both reruns (intermittent, not investigated further).
+Full suite (`mvn test`, 145 tests, with the database matrix): all pass after `TrackerCutoverTest` was updated for the SSO URL's port; no existing test changed. On 7 December the migration tests (now 25 with `SamlLegacyAcsTest`'s two new ones) pass; `TrackerCutoverTest` once timed out waiting 30 s for cutover readiness in a long run and passed on both reruns. Explained on 17 December (D-85): the migration timer's update of the row put back the settings it had read before the cutover request committed; the row is now updated column by column.
 
 Also: `MigrationUnitTest` (7: hash formats, bcrypt cost, argon2id and PBKDF2 PHC decoding, the
 connection file's validation, CSV parsing, external keys); the database matrix runs a migration on
@@ -362,3 +369,248 @@ or the owner's IdPs.
 
 **Not exercised:** encrypted-assertion decryption with an imported key; signed logout requests; a
 429 from live WorkOS.
+
+# Directory Sync
+
+WorkOS Directory Sync (SCIM) on keycloak-orgs and keycloak-scim-server
+([directory-sync-plan.md](directory-sync-plan.md)), built on branch `directory-sync` from 17 December
+2026 by the implementing loop ([directory-sync-tasks.md](directory-sync-tasks.md)). Decisions D-81
+onward. Phase 0 (ground truth) is recorded in the plan's §11.
+
+## Phase 1: foundations
+
+| Task | Built | Tests (container) | Decisions |
+|---|---|---|---|
+| P1.1 | keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2 in `pom.xml`, `deps[]` and both Dockerfiles (pinned base, the two jars swapped in by SHA-256, the old ones emptied); `getDeps()` makes resolved jars readable; the `// keycloak-orgs 0.211:` sites re-read | the full suite on the bump alone: 147/0. `bin/poc up` served the new jars and started without errors | D-81 |
+| P1.2 | `Environment.ensureScim`: `_providerConfig.orgs.config.scimEnabled` and the realm role `scim-managed`, on bind and in the start-up back-fill | `ScimRealmSetupTest` (3): a plain realm untouched, a new environment, a back-filled one (by re-binding) | D-82 |
+| P1.3 | `scim/`: `TwerkOSScimServerProviderFactory` (id `twerkos`, order 200), a provider and server that hand every call to Phase Two's; the SPI option in `docker/keycloak.conf` and the stack | `ScimProviderOrderTest` (3): chosen by order alone; chosen by the option on a second server, which loads only the named factory; SCIM answers as Phase Two's | D-83 |
+| P1.4 | WorkOS's SCIM URL `/scim/v2.0/{segment}/…` on an environment hostname, served under `/workos` by `WorkOSRoot#scim` and `scim/WorkOSScimResource` (a direct rewrite to Phase Two's path answers 500 in RESTEasy Reactive); locations on the URL the request came in on; the `external_key` lookup in place for P2.2 | `ScimRoutingTest` (3): create, read, filter, PATCH, a group and delete through WorkOS's URL and Phase Two's; 404 for an unknown segment, another environment's organization, the wrong host, `v2`, `Bulk` and dot segments; 401 for a wrong token | D-84 |
+
+Gate (P1.5): the full extension suite (`mvn install`): **156 passed, 0 failed**, on the third run.
+The first two failed in `TrackerCutoverTest` alone, the migration's old intermittent failure: a
+lost update of the migration row by its timer, fixed by D-85. The test's wait now reports the
+cutover view when it times out, and no assertion changed.
+
+**Not yet verified on the stack.** P1.3's SPI option and P1.4's routing have run only in the
+container tests. The stack is still running a server started before P1.3. Restarting it (`bin/poc
+up`) needed approval this run did not have. The next restart should show `Organization SCIM server
+provider: twerkos` in the log, and a create and delete through `https://env-a.localhost:8443/scim/v2.0/{orgId}/Users`.
+
+**Left for later phases:** the `external_key` segment is untested until P2.2 writes the rows. An
+unknown segment answers Keycloak's plain 404, not a SCIM error body (P2.5 or P6).
+
+## Phase 2: directories and users
+
+| Task | Built | Tests (container unless marked) | Decisions |
+|---|---|---|---|
+| P2.1 | `WOS_DIRECTORY_USER` and `jpa-changelog-workos-20261217.xml`, listed in `WorkOSEntityProvider`; rows removed with their realm, organization and user | `DirectoryCleanupTest` (3); the database matrix (Postgres, MySQL, MariaDB) 6/0 | D-86 |
+| P2.2 | `core/Directories`: the `workos.directory.*` keys on the SCIM component, filled after the first authenticated request (id, `external_key`, name, type with the Okta `User-Agent` rule, state, times); `WOS_ID_MAP` kinds `directory` and `directory_key`; `unlinked` → `validating` → `linked`; `POST`/`GET /dashboard/organizations/{id}/directory`, `GET /dashboard/directories/{id}`; 401 instead of Phase Two's 500 before the first token | `DirectoriesTest` (5), `DirectoriesUnitTest` (5, unit), `DashboardDirectoriesTest` (3), `DashboardContractTest`, `SupportViewerWritesTest` | D-87, D-88 |
+| P2.3 | Directory tokens: WorkOS's `se_` format and 3-character suffix, Phase Two's Argon2id encoder, at most two, revoke; checked in `verifyPermissions` before Phase Two's credential; dashboard token routes | `DirectoryTokensTest` (2), `ScimAuthTest` (4: wrong, revoked, disabled, other environment and organization) | D-89 |
+| P2.4 | `scim/ScimPatch`: RFC 7644 PATCH on the IdP's `RAW`, with Okta's and Entra ID's formats (case-insensitive `op`, pathless values, `"True"`/`"False"`, URN paths, value filters) | `ScimPatchTest` (12, unit) on the captured requests | D-90 |
+| P2.5 | `scim/ScimIds`: `scim_user_…`/`directory_user_…` minted and translated both ways; `meta` and `Location` rebuilt | `ScimIdsTest` (4): no SCIM response carries a Keycloak ID | D-91 |
+| P2.6 | Directory user fields from `RAW` in WorkOS's order: email, names, `idp_id`, `custom_attributes` through environment and per-directory mappings, deprecated fields empty | `DirectoryUserFieldsTest` (9) against WorkOS's captured answers | D-92 |
+| P2.7 | `scim/ScimUsers`: `RAW` on create, PUT and PATCH; the PATCH split (Metatavu sees only what it stores, never `active`); `externalId eq` from `IDP_ID`; the azure GUID rule; D-3 on `active:false` and `DELETE` (row deleted or `inactive`, membership deactivated, the organization's sessions revoked); a new `directory_user_…` id after a delete | `ScimProvisioningTest` (4) replaying Okta's and Entra ID's captured requests; a live probe against WorkOS (`probe-dsync-lifecycle.mjs`) | D-93, D-94 |
+| P2.8 | Directory-managed memberships (`workos.directory_managed`, `workos.directory_id`), 422 `organization_membership_directory_managed` on delete; SCIM membership events from `ScimUsers`, not the listener | `DirectoryMembershipsTest` (2) | D-95 |
+| P2.9 | `core/Dsync`: `dsync.activated`, `dsync.user.created/updated/deleted` (one per write, by what the API shows, with `previous_attributes`), `dsync.token.*` (Events API only); monotonic event ids | `DsyncPayloadsTest` (5), `PreviousAttributesTest` (5), `IdsTest` (5) | D-96 |
+
+Gate (P2.10): the full extension suite (`mvn install`): **220 passed, 0 failed**, in 17.5 minutes,
+on the first run (the database matrix included). P2.8's setup error in `DirectoryMembershipsTest`
+did not recur.
+
+**Left for later phases:** groups still name members by Keycloak ID and come from Phase Two's
+server (P3.2); `roles`/`role` in the user payloads are the membership's until P3.3. Nothing reads
+directory users through the WorkOS API yet, so the new id after a delete and the row cleanup are
+asserted only from P4.1 (`DirectoryCleanupTest`). `dsync.deleted` has no webhook sample (P4.1).
+
+**Still not verified on the stack.** `bin/poc up` needed approval in this run too, so nothing from
+P1.3 onward has run on the stack's server; Phase 1's checks above still apply, plus a directory
+made through the dashboard, a token, and a create and DELETE through WorkOS's SCIM URL.
+
+## Phase 3: groups and roles
+
+| Task | Built | Tests (container unless marked) | Decisions |
+|---|---|---|---|
+| P3.1 | `WOS_DIRECTORY_GROUP` and `WOS_DIRECTORY_GROUP_MEMBER` (members carry `REALM_ID`; only the SCIM id unique), removed with their user, organization and realm | `DirectoryCleanupTest` (3); the database matrix's schema case on Postgres, MySQL and MariaDB | D-97 |
+| P3.2 | `scim/ScimGroups`: the six group methods served from `core/DirectoryGroups` (D-1) with WorkOS's rules: names repeat, a duplicate `externalId` answers 409, unknown members dropped, deactivated members listed, one member per PATCH, pathless renames, 204 on PATCH | `ScimGroupsTest` (3); a live probe against WorkOS (`probe-dsync-groups.mjs`, `captures/dsync/workos-groups.json`) | D-98 |
+| P3.3 | `core/DirectoryRoles`: roles from directory group mappings (priority, multiple roles, default role), decided by the directory only once it maps a group; dashboard routes to list groups and set a group's role | `RoleMappingTest` (6), `ScimGroupsTest` (4, with the access token's `role`/`roles`) | D-99 |
+| P3.4 | `dsync.group.created/updated/deleted` and `dsync.group.user_added/removed` through `core/Dsync`: one event per real change, none for a deactivated or deleted member or a deleted group's members, `user_added` again after a reactivation, `idp_id` fixed through renames | `DsyncPayloadsTest` (9); a live probe of WorkOS's Events API (`probe-dsync-group-events.mjs`, `captures/dsync/workos-group-events.json`) | D-100 |
+
+Gate (P3.5): the full extension suite (`mvn install`): **234 passed, 0 failed**, in 18.3 minutes,
+on the first run.
+
+**Left for later phases:** nothing reads directory groups through the WorkOS API yet (P4.2, with
+`Dsync.groupJson`). D-99's rule (roles decided only once a group is mapped) was not probed on
+WorkOS; the owner question is in `needs-owner.md` §19. Changes to priority, the multiple-roles
+setting or the default role do not recompute roles on their own. TwerkOS's SCIM user responses carry
+no `groups` attribute yet (P6.1). The database matrix's `migrationTablesWork` failed in full matrix
+runs during P3.1 with `source_unreachable (404)`, which looks like Testcontainers' host forwarding
+rather than the schema; still open (see the task list's notes).
+
+**Still not verified on the stack.** No run so far could restart it (`bin/poc up` needs approval).
+
+## Phase 4: WorkOS API
+
+| Task | Built | Tests (container unless marked) | Decisions |
+|---|---|---|---|
+| P4.1 | `DirectoriesResource`: `GET /directories` (filters `organization_id`, `domain`, `search`; WorkOS's absolute cursors, a `limit` above 100 accepted), `GET`/`DELETE /directories/{id}` in §6's field order, `POST …/sync` 501; the delete emits `dsync.deleted`, unmarks the memberships and leaves them active | `DirectoryApiTest` (3), `KeysetTest` (6), `IdsTest` (6), `DirectoryCleanupTest` (3); a read-only live probe of WorkOS's directory list | D-101 |
+| P4.2 | `core/DsyncApi`: `/directories/{id}/users|groups[/{id}]` and the deprecated `/directory_users|groups[/{id}]` (`groups` on users, `listMetadata`, the 422s, bare 404s); deactivated users hidden; a `limit` above 100 refused | `DirectoryApiTest` (4), `DirectoryCleanupTest` (3, rows read back through the routes), `KeysetTest` (8); a live probe (`probe-dsync-directory-users.mjs`, `captures/dsync/workos-directory-users.json`) | D-102 |
+| P4.3 | The Rule 4 checks (Node R4, Python K3) expect WorkOS's 404 `entity_not_found` for an unknown directory; `/sync` and the portal's `dsync` intent stay 501 | `bin/poc test environments`, `bin/poc python` on the stack | |
+| P4.4 | Acceptance: `conformance/tests/directory-sync.test.mjs` (DS1–DS7: seeding through WorkOS's SCIM URL on the stack, every `directorySync` method current and deprecated, filters, paging, 404s, `dsync.*` webhooks verified by the SDK); the Python SDK's three `test_k3_directory_sync_*` cases | DS1–DS7 7/7 on @workos-inc/node 12.3.0 and 12.4.0; `bin/poc python` 9/0 (owner's run); every suite on both SDK sets (`RESULTS.md`) | |
+| P4.5 | `bin/poc emulator` runs `directory-sync` too, seeding `@workos/emulate` with DS1's data | emulator 1 passed, 5 failed, 1 skipped, each failure an emulator difference (see Emulator comparison) | D-103 |
+
+Gate (P4.6): the full extension suite (`mvn install`): **243 passed, 0 failed**, in 18.9 minutes,
+on the first run. The 15 Node suites on the regression pins (12.3.0) against the stack: every suite
+green, `RESULTS.md` **134 passed, 0 failed, 2 skipped** (enterprise-idps, which needs the owner's
+browser); the latest set (12.4.0) 134/0/2 from P4.4c and P4.4d; Python 9/0.
+
+**Verified on the stack.** The stack has run the Directory Sync server since P4.3 (its log shows
+`Organization SCIM server provider: twerkos`; keycloak-orgs 0.211 and keycloak-scim-server
+1.10.0.2 in `providers/`). The `directory-sync` suite covers what Phases 1 to 3 left unverified
+there through WorkOS's SCIM URL: a directory and token made through the dashboard API, user and
+group creates, PATCHes, deactivation, DELETE, a wrong token's 401 and the 404 after the directory
+delete.
+
+**Left for later phases:** SCIM through Phase Two's URL
+(`/realms/{realm}/scim/v2.0/{orgId}/…`) is still unchecked on the stack (container tests only). A
+directory whose organization has a domain is unchecked on WorkOS (plan §6). The SDKs'
+`autoPagination()` returns only the first page on WorkOS's absolute cursors, as on WorkOS (D-101,
+D-102). The database matrix's `migrationTablesWork` failure of P3.1 is still open.
+
+## Phase 5: admin UI and Admin Portal
+
+| Task | Built | Tests (container unless marked) | Decisions |
+|---|---|---|---|
+| P5.1 | Dashboard API for directories (§8.2): `PATCH`/`DELETE` (typed confirmation), paged users and groups lists, the directory user, environment settings `GET/PUT /dashboard/directory-sync/settings`; `dashboard.yaml`, D-5 permissions | `DashboardDirectoriesTest` (6), `DashboardContractTest`, `SupportViewerWritesTest` | D-104 |
+| P5.2 | Organization → Features card; `directories/:directoryId` with Users, Groups, Role assignment, Attributes, Tokens, Settings, Events and Delete tabs; the directory user page | admin UI Vitest; `e2e/directory-sync.spec.ts` on the stack | D-105 |
+| P5.3 | Authentication → Directory Sync settings page; "Directory managed" badges and the directory's role read-only on membership tables; `dsync.*` in the event type lists | `DashboardDirectoriesTest`, `DashboardUsersTest`, `DirectoryMembershipsTest`; e2e `directory-sync` 2/2 | D-106 |
+| P5.4 | Admin Portal `dsync` intent: links open idp-wizard's SCIM wizard for the directory's type, or the provider list before a directory | `PortalDsyncTest` (2); Node `portal` 4/4 on both SDK sets | D-107 |
+
+Gate (P5.5): the full extension suite (`mvn install`): **248 passed, 0 failed**, in 19.6 minutes, on
+the first run. `bin/poc test` gains the `directory-ui` suite, the Playwright smoke of the directory
+pages (`admin-ui/e2e/directory-sync.spec.ts` on env-c): **2 passed** on the stack, evidence in
+`conformance/evidence/twerkos/directory-ui.junit.xml`; `RESULTS.md` pins 137/0/2. Admin UI: `tsc -b`
+clean, Vitest **38 passed**.
+
+**Verified on the stack.** Every page of §8.1 except Migration, through the e2e spec: a directory set
+up from the Features card, users and a group provisioned through WorkOS's SCIM URL and shown, a group
+mapped to a role, an attribute override, tokens generated and revoked, settings changed, the
+directory's events, the typed delete; the environment settings page; the Admin Portal's `dsync` link
+into idp-wizard (Node `portal`).
+
+**Left for later phases:** the `directory-ui` suite has not run under `SDK_SET=latest` (the command
+needed approval); it uses no SDK, so its latest column in `RESULTS.md` reads "not run" until a full
+latest run. Python's changed K3 portal case (P5.4) waits for the owner's `bin/poc python`. The
+Migration → Directories page and the migration routes are P7.4.
+
+## Phase 6: SCIM conformance
+
+Each rule came from a live probe of WorkOS's test directories (generic, Okta, Azure) before the
+code changed; the probes are under `stack/scripts/workos-live/`, their trimmed answers under
+`.dev/captures/dsync/`.
+
+| Task | Built | Tests (container unless marked) | Decisions |
+|---|---|---|---|
+| P6.1 | scim-bridge's `docs/workos-scim-requirements.md` as WorkOS answers it: `userName` and a usable email required, JSON types checked, WorkOS's choice of the directory user's email; `userName` and an active user's email unique case-insensitively in the directory (lookup columns `USER_NAME`/`EMAIL`, changelog 20261219); SCIM responses carry the IdP's `userName` and `emails`; group identity (current `externalId`, else current name), WorkOS's schema errors, 413 over 2,000 KB | `ScimProvisioningTest`, `DirectoryUserFieldsTest`, `ScimGroupsTest`; three live probes (`probe-dsync-requirements.mjs`, `workos-scim-requirements.json`, `workos-group-identity.json`) | D-108, D-109, D-110 |
+| P6.2 | scim-bridge's IdP simulator, the bridge unchanged, against a TwerkOS directory (`stack/scripts/scim-bridge-demo.mjs`, a forwarder behind `PUBLIC_URL`); a SCIM create takes an existing user who is a member of the organization or on its verified domain, others refused; Okta directories take only an Okta user ID (`00u` + 17) as `externalId`, Okta and Azure refuse a missing one | `ScimProvisioningTest`; the demo on the stack and on WorkOS's generic directory | D-111, D-112, D-113 |
+| P6.3 | Okta's SCIM 2.0 SPEC and CRUD test files ported to `conformance/scim/okta-scim.test.mjs` (OS1, OS2; `bin/poc test okta-scim`); WorkOS's URL takes `application/json` writes, lists `schemas` in WorkOS's order and answers WorkOS's 401 body; an Okta directory's deactivation removes the SCIM user as `DELETE` does; an Azure directory's create naming a user's `externalId` is a PUT to that user | `ScimProvisioningTest` (12), `DsyncPayloadsTest` (10), `ScimRoutingTest`, `ScimAuthTest`; OS1 and OS2 on WorkOS and on the stack | D-114, D-115, D-116 |
+| P6.4 | The owner's runs of real Okta and Entra ID tenants against env-a through a tunnel: the event sequences WorkOS gave in the captures; Entra's default `mailNickname` mapping refused with WorkOS's 400 | evidence `conformance/evidence/twerkos/directory-sync/P6.4-real-idps.json` (owner's browser) | |
+
+Gate (P6.5): the full extension suite (`mvn install`): **259 passed, 0 failed**, in 19.7 minutes, on
+the first run. On the restarted stack (Keycloak on the gate's jar, `bin/poc ui`), `bin/poc test`'s
+17 default suites on the regression pins: every suite green, `RESULTS.md` **139 passed, 0 failed,
+2 skipped** (enterprise-idps, the owner's browser), with `okta-scim` OS1 and OS2, `directory-sync`
+7/7 and `directory-ui` 2/2. `scim-bridge-demo.mjs` on env-c: **19 checks passed, 0 failed**
+(evidence `directory-sync/P6.2-scim-bridge.json`).
+
+**Verified on the stack.** Okta's SPEC and CRUD files, scim-bridge's simulator (a fixed run and a
+churn, every request answered as WorkOS answered it, one event per change) and the real Okta and
+Entra ID tenants (P6.4) all provision through WorkOS's SCIM URL on the stack.
+
+**Left for later phases:** the Entra SCIM Validator failed in its own page before sending a request
+(P6.4; retry later). `okta-scim` has not run on the latest SDK set (it uses no SDK; its latest
+column reads "not run"). Owner questions in `needs-owner.md` §19: directory users outside the
+verified domains (D-112: no invitations), and `keep` for Okta directories (D-115: not applied).
+`userName eq` filters still go to Metatavu (D-109, unchecked). An on-demand Entra run that re-sends
+unchanged attributes emits `dsync.user.updated` (P6.4; not seen on WorkOS). SCIM through Phase
+Two's URL is still checked only in container tests.
+
+## Phase 7: migration
+
+What the migration reads from WorkOS was checked live first: `check-dsync-migration-reads.mjs` on
+the three test directories (58/0, capture `workos-migration-reads.json`) and the SCIM read probe
+(`workos-scim-reads.json`); `WorkOSStub` and the rehearsal's stand-in serve the same keys.
+
+| Task | Built | Tests (container unless marked) | Decisions |
+|---|---|---|---|
+| P7.1 | Import steps `directories`, `directory_users`, `directory_groups` with WorkOS's ids; placeholder SCIM ids marked `IMPORTED = unmapped` (changelog 20261220); D-112's rule for existing users; non-SCIM directories skipped | `ImportTest` (5); database matrix | D-117 |
+| P7.2 | The ten `dsync.*` events in the live sync (`EventSync`), through the import's entry points; a directory stops following WorkOS once `verified` (its first authenticated SCIM request at TwerkOS) | `SyncTest` (3) | D-118 |
+| P7.3 | Token methods: the IdP's WorkOS token checked on first use against the directory's WorkOS SCIM URL while the fallback's window is open (refusals cached, 503 when WorkOS cannot answer); the operator's entered token checked before it is stored; the SCIM id mapping, a job after WorkOS accepts the token and a lazy read on unknown ids | `ScimTokenCheckTest` (3), `ScimIdMappingTest` (2) | D-119, D-120, D-121 |
+| P7.4 | `WOS_MIGRATION_DIRECTORY` and `DirectoryTracker` (changelog 20261221): URLs, the IdP change, token status and sources, mapped counts, status, contact, message, send; two checklist warnings; the Migration → Directories page | `TrackerCutoverTest`; admin UI Vitest; e2e `migration-directories` | D-122 |
+| P7.5 | The rehearsal's WorkOS stand-in (`workos-standin.mjs`: the emulator plus per-directory routes, a SCIM endpoint, an IdP control route), a SCIM directory in the seed, `run.mjs directories`; the live check of the migration's reads; `migration.spec.ts` opens the directory's tracker row | stand-in checked on its own; live check 58/0 | |
+| P7.6 | Group-to-role mappings inferred from the imported memberships (one common role per group, explained groups left out), shown on the tracker with the memberships they would change and confirmed together | `TrackerCutoverTest` (3); e2e `migration-directories` 3/3 | D-123 |
+
+Gate (P7.6c): the full extension suite (`mvn install`): **268 passed, 0 failed**, in 20.2 minutes,
+on the first run (the `OptimisticLockException` seen once in P7.6a did not recur). The database
+matrix (Postgres, MySQL, MariaDB) with changelogs 20261220 and 20261221: **6 passed, 0 failed**.
+On the stack restarted on the gate's jar (`bin/poc ui`): e2e `directory-sync` and
+`migration-directories` **5 passed**, Node `directory-sync` **7/7** on the pins (evidence
+refreshed). Admin UI `tsc -b` clean, Vitest 42/0 (P7.6b).
+
+**Verified on the stack.** The Migration → Directories page against routed tracker answers, and
+Directory Sync as before. Not verified end to end: the rehearsal with a directory (P7.5c, the
+owner's: restarting the stack with the stand-in as WorkOS needs approval), so the import, live sync,
+token check on first use and cutover have run only in container tests against `WorkOSStub`.
+
+**Left for later phases:** P7.5c (`rehearse.sh` with `3-directories`) and the Entra SCIM Validator
+(P6.4), both the owner's. The SCIM id mapping's paging past one page is checked live, not in a
+container test. Inferred roles are never applied without the operator's confirmation (D-123).
+
+## Phase 8: documentation
+
+| Task | Built | Tests | Decisions |
+|---|---|---|---|
+| P8.1 | `docs/directory-sync.md` (setup in the admin UI and the Admin Portal, the endpoint and tokens, Okta, Entra ID, generic SCIM, existing users, roles from groups, custom attributes, inactive users, events, delete, migration, differences from WorkOS); the rows of plan §9 in `supported-operations.md`, `not-implemented.md`, `data-model.md`, `admin-ui-differences.md`, `docker.md`, the tutorials, `README.md` and the site | `node site/build.mjs` builds 16 docs; every relative link and anchor in the changed docs resolves | |
+
+Final gate (P8.2): the full extension suite (`mvn install`): **268 passed, 0 failed**, 21.3 minutes,
+on the second run. The first run lost `DashboardOrganizationsTest` (9 errors, no assertion reached)
+to a 404 on the first admin token a second after its container started, as P2.8 once lost
+`DirectoryMembershipsTest`; the class passed when rerun after `FirstRunTest`, the order of the
+failed run. `AbstractTestBase` now waits for the first admin token before any test runs. On the
+stack restarted on the gate's jar (`bin/poc ui`), `bin/poc test`'s default suites on the
+regression pins: every suite green, `RESULTS.md` **142 passed, 0 failed, 2 skipped**
+(enterprise-idps, the owner's browser); `bin/poc python` **9 passed, 0 failed** (it ran
+unattended this time). The latest set's column (135/0/2) is from earlier runs (`SDK_SET=latest`
+needs approval).
+
+## Summary
+
+Directory Sync is built: a WorkOS SCIM endpoint per directory (`/scim/v2.0/{external_key}`) on
+keycloak-scim-server 1.10.0.2 and keycloak-orgs 0.211, with WorkOS's tokens, ids, field order, error
+bodies and IdP-specific rules (Okta and Entra ID) taken from live probes of WorkOS's test
+directories (`.dev/captures/dsync/`, D-81 to D-123); directory users and groups in TwerkOS's own
+tables; directory-managed memberships and roles from group mappings; `dsync.*` events and webhooks;
+the WorkOS API's `/directories`, `/directory_users` and `/directory_groups`; the admin UI's
+directory pages, settings and Admin Portal setup links; migration of directories from WorkOS
+(import, live sync until the IdP talks to TwerkOS, WorkOS's token accepted on first use, SCIM id
+mapping, the tracker and inferred group roles); the docs.
+
+Verified: 268 container tests; the Node SDK suites on both SDK sets, the Python SDK, Okta's SCIM
+test files, scim-bridge's simulator, and the Playwright directory pages, all against the stack;
+the owner's runs of real Okta and Entra ID tenants (P6.4).
+
+**The owner's session, 19 Dec 2026.** The base image moved to `phasetwo-keycloak:26.8.3.1797620458`
+(keycloak-orgs 0.210, keycloak-scim-server 1.10.0.2), with no JAR swap (D-124): full suite **268
+passed, 0 failed**; `bin/poc test` on the pins **142/0/2**; the packaged `Dockerfile` built and
+started (Keycloak 26.8.3, the `twerkos` SCIM provider, the demo template applied). The migration
+rehearsal with its directory (P7.5c): **51 passed, 0 failed**. Checked against WorkOS and built:
+role assignment (D-125), `userName eq` (D-126), a directory's `domain` (D-127); Phase Two's SCIM URL
+on the stack. The admin-token wait (P8.2) moved into `AbstractTestBase.adminClient` for every server
+the tests start; five runs of the failing class order did not reproduce the race.
+
+P9.1 (D-128), the owner's D-112 decision: a new directory user off the organization's verified
+domains is a pending member with an invitation, as WorkOS's Directory Provisioning; accepting it
+makes the same membership active.
+
+**Still open** (`needs-owner.md` §19): the Entra SCIM Validator, which fails in Microsoft's
+own page before any request; D-99 (2) and D-115, which need a WorkOS environment with Directory
+Provisioning or support's "keep inactive users".

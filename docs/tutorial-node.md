@@ -173,7 +173,7 @@ its test suites run through this SDK version.
 - It covers the operations listed in
   [supported operations](supported-operations.md). Anything else answers
   501, and those are listed in [not implemented](not-implemented.md).
-  Directory Sync is not there yet.
+  Directory Sync covers SCIM directories ([directory sync](directory-sync.md)).
 
 ## Already have users on WorkOS?
 

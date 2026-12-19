@@ -102,11 +102,15 @@ test("organizations: create, domain, policies, invite, members, delete", async (
   // setup link: shown once
   await page.getByRole("tab", { name: "Features" }).click();
   await page.getByTestId("invite-contact").click();
+  // Directory Sync is offered beside SSO and Domain Verification (P5.4), off by default
+  await expect(page.getByTestId("intent-dsync")).not.toBeChecked();
+  await page.getByTestId("intent-dsync").check();
   await page.getByTestId("setup-next").click();
   await expect(page.getByTestId("setup-link")).toContainText("/portal/launch/");
   await page.keyboard.press("Escape");
   await page.getByTestId("invite-contact").click();
   await expect(page.getByRole("dialog")).toContainText("will expire on");
+  await expect(page.getByRole("dialog")).toContainText("Domain Verification, Single Sign-On and Directory Sync");
   await expect(page.getByTestId("setup-link")).toHaveCount(0);
   await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);

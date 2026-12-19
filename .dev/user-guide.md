@@ -66,7 +66,7 @@ Shown for env-a. For the other environments, swap the host and the client ID:
 | API key | `node -p 'require("./local/stack.json").envs["env-a"].apiKey'` |
 
 [supported-operations.md](../docs/supported-operations.md) lists every supported endpoint. Any other WorkOS
-path returns 501 `unsupported_operation`; for example, `curl -k https://env-a.localhost:8443/directories`.
+path returns 501 `unsupported_operation`; for example, `curl -k https://env-a.localhost:8443/audit_logs/events`.
 
 ### The browser certificate warning
 
@@ -308,7 +308,7 @@ bin/poc test headless hosted      # selected suites
 SDK_SET=latest bin/poc apps       # the same apps on the latest SDK set (node 12.4.0), in local/latest/
 SDK_SET=latest bin/poc test       # all suites on the latest set; writes conformance/evidence/twerkos-latest/
 bin/poc python                    # the Python suite (workos 10.9.0) against env-c; writes conformance/evidence/python/
-bin/poc emulator                  # the target-agnostic suite against @workos/emulate, for comparison
+bin/poc emulator                  # headless and directory-sync (seeded, no SCIM) against @workos/emulate, for comparison
 ```
 
 Suites:
@@ -322,6 +322,9 @@ Suites:
 | `invitations` | Invitations (API, headless, hosted, Phase Two adoption) and membership status |
 | `portal` | Admin Portal links into Phase Two's idp-wizard and admin portal |
 | `events` | The event log, webhook endpoints, signed delivery, retries, restart |
+| `directory-sync` | Directory Sync: a directory provisioned through WorkOS's SCIM URL, every `directorySync` method (current and deprecated), the `dsync.*` webhooks, delete |
+| `directory-ui` | Playwright smoke of the admin UI's Directory Sync pages on env-c (`admin-ui/e2e/directory-sync.spec.ts`; no SDK, so the same on both sets; needs `bin/poc ui` after a UI change) |
+| `okta-scim` | Okta's SCIM 2.0 test files ported (`conformance/scim/okta-scim.test.mjs`, plain `fetch`, no SDK): the SPEC file on a generic directory, the CRUD file on an Okta directory (D-114, D-115) |
 | `extras` | Standalone SSO API, passkeys, hosted emailed code, social provider routing |
 | `matrix` | Which SDK versions the suites and the apps actually loaded |
 

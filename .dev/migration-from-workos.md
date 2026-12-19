@@ -52,7 +52,7 @@ support@workos.com. **Gone** means WorkOS does not release it at all.
 | SAML IdP entity ID, SSO URL, metadata URL | Dashboard or support (not in the API: `GET /connections/{id}` returns only id, org, type, name, state, domains, timestamps) | n/a | | Often the customer's IdP admin can give the metadata URL again |
 | SAML SP signing and encryption **private** keys | **Gone** ("WorkOS holds the corresponding private key, which is never exposed") | n/a | | Matters only if the IdP checks signed AuthnRequests or encrypts assertions |
 | OIDC client secret | **Gone** (write-only) | n/a | | The IdP admin issues a new secret, or the customer still has it |
-| Directory Sync (SCIM) connections, directory users and groups | API for data; bearer token **gone** | **Not supported** (501) | | keycloak-orgs has a SCIM server, but it is not wired to the WorkOS API. Planned in `directory-sync-plan.md`; the token can be kept (see Directories (SCIM) below) |
+| Directory Sync (SCIM) connections, directory users and groups | API for data; bearer token **gone** | Supported (SCIM server and the `/directories`, `/directory_users`, `/directory_groups` routes); import not yet | | The import is Phase 7 of `directory-sync-plan.md`; the token can be kept (see Directories (SCIM) below) |
 | MFA factors (TOTP) | **Gone** (secrets never exported) | TOTP supported | | Users re-enroll |
 | Sessions, refresh tokens | **Gone** | n/a | | Every user signs in again (refresh tokens are looked up by hash, `Sessions.java:148-150`) |
 | Branding (logo, colors) | Dashboard | Supported (`Branding.java`) | | Re-upload |

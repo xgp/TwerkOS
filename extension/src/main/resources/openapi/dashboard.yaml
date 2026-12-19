@@ -512,6 +512,52 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OrganizationDetail"
+  /dashboard/organizations/{id}/directory:
+    parameters:
+      - $ref: "#/components/parameters/OrgId"
+    get:
+      operationId: getOrganizationDirectory
+      summary: The organization's directory (Directory Sync), with its SCIM URLs
+      description: >-
+        view_users and view_identity_providers. A SCIM configuration made elsewhere (idp-wizard, the
+        Phase Two console) gets its directory id, external_key, name, type and state on this first
+        read. 404 when the organization has no SCIM configuration.
+      responses:
+        "200":
+          description: The directory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardDirectory"
+        "404":
+          description: The organization has no directory
+    post:
+      operationId: createOrganizationDirectory
+      summary: Set up a directory in TwerkOS
+      description: >-
+        manage_identity_providers. Makes the organization's SCIM configuration with Phase Two's
+        settings for a WorkOS directory (enabled, external authentication, email as username, link
+        to the organization's SSO connection when it has one, adopt users who signed in by SSO) and
+        the directory's keys. State unlinked until a token is generated. 409 when the organization
+        already has a SCIM configuration.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, description: "The organization's name when absent or blank" }
+                type: { type: string, enum: ["generic scim v2.0", "okta scim v2.0", "azure scim v2.0"], default: "generic scim v2.0" }
+      responses:
+        "201":
+          description: The directory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardDirectory"
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
   /dashboard/organizations/{id}/members:
     parameters:
       - $ref: "#/components/parameters/OrgId"
@@ -599,12 +645,16 @@ paths:
     delete:
       operationId: removeOrganizationMember
       summary: Remove the membership; for a pending row, revoke its invitation
-      description: manage_users.
+      description: >-
+        manage_users. A directory-managed membership is refused with 422
+        `organization_membership_directory_managed`, as WorkOS refuses it (D-95).
       responses:
         "204":
           description: Removed
         "404":
           $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Invalid"
   /dashboard/organizations/{id}/members/{membershipId}/deactivate:
     parameters:
       - $ref: "#/components/parameters/OrgId"
@@ -808,7 +858,7 @@ paths:
               properties:
                 intents:
                   type: array
-                  items: { type: string, enum: [sso, domain_verification] }
+                  items: { type: string, enum: [sso, dsync, domain_verification] }
       responses:
         "201":
           description: The setup link, with the link
@@ -2064,6 +2114,364 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/WizardProvider"
+  /dashboard/directories/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: The directory's directory_… id
+        schema: { type: string }
+    get:
+      operationId: getDirectory
+      summary: A directory by its id (Directory Sync)
+      description: view_identity_providers. The same object as GET /dashboard/organizations/{id}/directory.
+      responses:
+        "200":
+          description: The directory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardDirectory"
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      operationId: updateDirectory
+      summary: Change the directory's name, type, Phase Two's switches or custom attribute overrides
+      description: >-
+        manage_identity_providers. Only the fields sent change. A new name or type moves updated_at.
+        custom_attributes overrides the environment's mappings for this directory ([{name, path}];
+        a null path removes an environment mapping here; null or [] for none); directory users'
+        stored custom attributes follow on their next SCIM write.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                type: { type: string, enum: ["generic scim v2.0", "okta scim v2.0", "azure scim v2.0"] }
+                enabled: { type: boolean }
+                email_as_username: { type: boolean }
+                link_idp: { type: boolean }
+                adopt_federated_users: { type: boolean }
+                manage_all_users: { type: boolean }
+                custom_attributes:
+                  type: [array, "null"]
+                  items: { $ref: "#/components/schemas/CustomAttributeMapping" }
+      responses:
+        "200":
+          description: The directory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardDirectory"
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    delete:
+      operationId: deleteDirectory
+      summary: Delete the directory (type DELETE DIRECTORY)
+      description: >-
+        manage_identity_providers. As DELETE /directories/{id}: emits dsync.deleted; the directory's
+        users and groups go; the members and their users stay, no longer directory-managed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Confirm"
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /dashboard/directories/{id}/users:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: The directory's directory_… id
+        schema: { type: string }
+    get:
+      operationId: listDirectoryUsers
+      summary: The directory's users, newest first, as the WorkOS API shows them
+      description: >-
+        view_identity_providers. Users deactivated with dsync-inactive-users = delete are not
+        listed, as on WorkOS. Search matches part of the email or the name, in any case.
+      parameters:
+        - name: state
+          in: query
+          schema: { type: string, enum: [active, inactive] }
+        - name: group
+          in: query
+          description: A directory_group_… id
+          schema: { type: string }
+        - $ref: "#/components/parameters/Search"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Before"
+        - $ref: "#/components/parameters/After"
+        - $ref: "#/components/parameters/Order"
+      responses:
+        "200":
+          description: A page of directory users
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, data, list_metadata]
+                properties:
+                  object: { type: string, const: list }
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/DirectoryUser" }
+                  list_metadata: { $ref: "#/components/schemas/ListMetadata" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /dashboard/directories/{id}/users/{userId}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: The directory's directory_… id
+        schema: { type: string }
+      - name: userId
+        in: path
+        required: true
+        description: The directory user's directory_user_… id
+        schema: { type: string }
+    get:
+      operationId: getDirectoryUser
+      summary: A directory user, with its environment user, groups and SCIM record
+      description: view_identity_providers.
+      responses:
+        "200":
+          description: The directory user
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/DirectoryUser"
+                  - type: object
+                    required: [user_id, scim_id, groups, raw]
+                    properties:
+                      user_id: { type: [string, "null"], description: "The environment user's user_… id" }
+                      scim_id: { type: [string, "null"], description: "The SCIM resource id the IdP uses (scim_user_…)" }
+                      groups:
+                        type: array
+                        items: { $ref: "#/components/schemas/DashboardDirectoryGroup" }
+                      raw: { type: object, description: The SCIM record as the IdP last sent it }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /dashboard/directory-sync/settings:
+    get:
+      operationId: getDirectorySyncSettings
+      summary: The environment's Directory Sync settings
+      description: >-
+        view_identity_providers. inactive_users is dsync-inactive-users (delete when unset);
+        custom_attributes is dsync-custom-attributes; predefined_custom_attributes are the names
+        that need no path, with their default SCIM paths.
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectorySyncSettings"
+    put:
+      operationId: updateDirectorySyncSettings
+      summary: Change the environment's Directory Sync settings
+      description: >-
+        manage_identity_providers. Only the fields sent change; custom_attributes null or [] removes
+        the mappings. Directory users' stored custom attributes follow on their next SCIM write.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                inactive_users: { type: string, enum: [delete, keep] }
+                custom_attributes:
+                  type: [array, "null"]
+                  items: { $ref: "#/components/schemas/CustomAttributeMapping" }
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectorySyncSettings"
+        "422": { $ref: "#/components/responses/Invalid" }
+  /dashboard/directories/{id}/tokens:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: The directory's directory_… id
+        schema: { type: string }
+    get:
+      operationId: listDirectoryTokens
+      summary: The directory's bearer tokens, oldest first (suffix only)
+      description: view_identity_providers. Never the value or its hash.
+      responses:
+        "200":
+          description: Tokens
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, data]
+                properties:
+                  object: { type: string, const: list }
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DirectoryToken"
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      operationId: createDirectoryToken
+      summary: Generate a bearer token, or store the token the IdP already holds
+      description: >-
+        manage_identity_providers. Stored as an Argon2id hash. An unlinked directory becomes
+        validating. 409 directory_token_limit when the directory already has two, as WorkOS allows.
+        Without a body, a new token is generated and the response is the only place its value
+        appears. With value (Directory Sync plan §7.3, method 1), the token the IdP holds for a
+        directory imported from WorkOS is checked with one GET on the directory's WorkOS SCIM URL
+        and stored with source entered only when WorkOS answers 200; the value is not echoed. 422
+        on value when WorkOS refuses it or the directory was made in TwerkOS (not_migrated), 409
+        directory_token_exists when the directory already has it, 503 workos_unavailable when
+        WorkOS cannot answer or the directory's checks are over 10 a minute.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                value:
+                  type: string
+                  description: The bearer token the IdP holds for the directory on WorkOS
+      responses:
+        "201":
+          description: The token, and its value when generated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token]
+                properties:
+                  token:
+                    $ref: "#/components/schemas/DirectoryToken"
+                  value: { type: string, description: "se_ then 25 letters and digits, as WorkOS's; only for a generated token" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503":
+          description: WorkOS could not check the entered token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /dashboard/directories/{id}/groups:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: The directory's directory_… id
+        schema: { type: string }
+    get:
+      operationId: listDirectoryGroups
+      summary: The directory's groups, newest first, with their mapped roles
+      description: view_identity_providers. members counts the members the WorkOS API lists.
+      parameters:
+        - name: user
+          in: query
+          description: A directory_user_… id; only that user's groups
+          schema: { type: string }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Before"
+        - $ref: "#/components/parameters/After"
+        - $ref: "#/components/parameters/Order"
+      responses:
+        "200":
+          description: A page of groups
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, data, list_metadata]
+                properties:
+                  object: { type: string, const: list }
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/DashboardDirectoryGroup" }
+                  list_metadata: { $ref: "#/components/schemas/ListMetadata" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /dashboard/directories/{id}/groups/{groupId}/role:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: The directory's directory_… id
+        schema: { type: string }
+      - name: groupId
+        in: path
+        required: true
+        description: The group's directory_group_… id
+        schema: { type: string }
+    put:
+      operationId: mapDirectoryGroupRole
+      summary: Map a directory group to a role, or to none
+      description: >-
+        manage_identity_providers. Once the directory maps any group, it decides the roles of the
+        memberships it manages: the highest-priority mapped role of the user's groups (all of them
+        with multiple roles), else the default role. Mapping the first group recomputes every
+        directory user; clearing the last mapping leaves roles as they are. Each changed membership
+        emits organization_membership.updated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role_slug]
+              properties:
+                role_slug:
+                  type: [string, "null"]
+                  description: An environment role or a role of the organization; null for none
+      responses:
+        "200":
+          description: The group's mapping
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, group_id, name, role_slug, memberships_updated]
+                properties:
+                  object: { type: string, const: directory_group_role }
+                  group_id: { type: string }
+                  name: { type: [string, "null"] }
+                  role_slug: { type: [string, "null"] }
+                  memberships_updated: { type: integer }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /dashboard/directories/{id}/tokens/{tokenId}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: The directory's directory_… id
+        schema: { type: string }
+      - name: tokenId
+        in: path
+        required: true
+        description: The token's directory_token_… id
+        schema: { type: string }
+    delete:
+      operationId: revokeDirectoryToken
+      summary: Revoke a bearer token
+      description: manage_identity_providers. The IdP holding it is refused from the next request on.
+      responses:
+        "204":
+          description: Revoked
+        "404": { $ref: "#/components/responses/NotFound" }
   /dashboard/connections/{id}:
     parameters:
       - name: id
@@ -2663,8 +3071,8 @@ paths:
   /dashboard/migration/directories:
     get:
       operationId: listMigrationDirectories
-      summary: "WorkOS directories, read only: Directory Sync is not available yet"
-      description: "Migration from WorkOS (migration plan Phase 7). manage_users and manage_realm."
+      summary: "The directory tracker: directories imported from WorkOS, and those skipped"
+      description: "Migration from WorkOS (Directory Sync plan §7.5, D-122). manage_users and manage_realm."
       responses:
         "200":
           description: OK
@@ -2672,6 +3080,108 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MigrationDirectoryList"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/directories/{id}:
+    get:
+      operationId: getMigrationDirectory
+      summary: "One directory, with the IT admin message"
+      description: "Migration from WorkOS (Directory Sync plan §7.5, D-122). manage_users and manage_realm."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationDirectory"
+        "400": { $ref: "#/components/responses/BadRequest" }
+    patch:
+      operationId: patchMigrationDirectory
+      summary: "Set the status, the contact or the note"
+      description: "Migration from WorkOS (Directory Sync plan §7.5, D-122). manage_users and manage_realm. verified is not settable: it comes from the IdP's first request here."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [not_started, sent, url_changed] }
+                contact_email: { type: [string, "null"] }
+                note: { type: [string, "null"] }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationDirectory"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/directories/{id}/send:
+    post:
+      operationId: sendMigrationDirectoryMessage
+      summary: "Send the IT admin message to the contact"
+      description: "Migration from WorkOS (Directory Sync plan §7.5, D-122). manage_users and manage_realm."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationDirectory"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/directories/{id}/role-mappings:
+    post:
+      operationId: confirmMigrationDirectoryRoles
+      summary: "Confirm group-to-role mappings inferred from the imported memberships"
+      description: "Migration from WorkOS (Directory Sync plan §7.1, D-123). manage_users and manage_realm. Each group takes its inferred role, then every directory user is recomputed once. 400 not_inferred for a group with no inferred mapping."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [group_ids]
+              properties:
+                group_ids: { type: array, items: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationDirectory"
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /dashboard/migration/directories/{id}/token:
+    post:
+      operationId: enterMigrationDirectoryToken
+      summary: "Enter the IdP's WorkOS token, checked against WorkOS before it is stored"
+      description: "Migration from WorkOS (Directory Sync plan §7.3 method 1, D-120, D-122). manage_users and manage_realm. Answers the tracker row, never the value."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value: { type: string }
+      responses:
+        "201":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationDirectory"
         "400": { $ref: "#/components/responses/BadRequest" }
   /dashboard/migration/cutover:
     get:
@@ -3992,6 +4502,110 @@ components:
         connection_type: { type: string }
         name: { type: string }
         state: { type: string, enum: [active, inactive] }
+    DashboardDirectory:
+      type: object
+      description: >-
+        The WorkOS directory object (fields in WorkOS's order) plus the admin UI's fields: the last
+        SCIM request (written at most every five minutes), Phase Two's enabled switch, the
+        directory's SCIM base URLs (WorkOS's, then Phase Two's), Phase Two's other switches, the
+        directory's custom attribute overrides, and how many users and groups the WorkOS API lists.
+      required: [object, id, organization_id, name, external_key, type, state, created_at, updated_at, last_request_at, enabled, scim_url, phasetwo_scim_url, email_as_username, link_idp, adopt_federated_users, manage_all_users, custom_attributes, user_count, group_count]
+      properties:
+        object: { type: string, const: directory }
+        id: { type: string }
+        organization_id: { type: string }
+        name: { type: string }
+        external_key: { type: string }
+        type: { type: string, enum: ["generic scim v2.0", "okta scim v2.0", "azure scim v2.0"] }
+        state: { type: string, enum: [unlinked, validating, linked] }
+        created_at: { type: string }
+        updated_at: { type: string }
+        last_request_at: { type: [string, "null"] }
+        enabled: { type: boolean }
+        scim_url: { type: string }
+        phasetwo_scim_url: { type: string }
+        email_as_username: { type: boolean }
+        link_idp: { type: boolean, description: Link provisioned users to the organization's identity provider }
+        adopt_federated_users: { type: boolean, description: Take over a user who signed in by SSO before provisioning }
+        manage_all_users: { type: boolean }
+        custom_attributes:
+          type: array
+          items: { $ref: "#/components/schemas/CustomAttributeMapping" }
+        user_count: { type: integer, description: Directory users the WorkOS API lists (active and inactive) }
+        group_count: { type: integer }
+    CustomAttributeMapping:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        path:
+          type: [string, "null"]
+          description: >-
+            A SCIM path (a predefined name may leave it out; in a directory's overrides, null
+            removes the environment's mapping of this name)
+    DirectorySyncSettings:
+      type: object
+      required: [object, inactive_users, custom_attributes, predefined_custom_attributes]
+      properties:
+        object: { type: string, const: directory_sync_settings }
+        inactive_users: { type: string, enum: [delete, keep] }
+        custom_attributes:
+          type: array
+          items: { $ref: "#/components/schemas/CustomAttributeMapping" }
+        predefined_custom_attributes:
+          type: object
+          additionalProperties: { type: string }
+    DirectoryUser:
+      type: object
+      description: The WorkOS directory user, as GET /directories/{id}/users/{userId} answers.
+      required: [object, id, directory_id, organization_id, idp_id, email, first_name, last_name, state, raw_attributes, custom_attributes, created_at, updated_at, role]
+      properties:
+        object: { type: string, const: directory_user }
+        id: { type: string }
+        directory_id: { type: string }
+        organization_id: { type: string }
+        idp_id: { type: [string, "null"] }
+        email: { type: [string, "null"] }
+        first_name: { type: [string, "null"] }
+        last_name: { type: [string, "null"] }
+        name: { type: [string, "null"] }
+        job_title: { type: [string, "null"] }
+        username: { type: [string, "null"] }
+        emails: { type: array, items: { type: object } }
+        state: { type: string, enum: [active, inactive] }
+        raw_attributes: { type: object }
+        custom_attributes: { type: object }
+        created_at: { type: string }
+        updated_at: { type: string }
+        roles: { type: array, items: { type: object } }
+        role: { type: object }
+    DashboardDirectoryGroup:
+      type: object
+      required: [object, id, directory_id, idp_id, name, role_slug, members, created_at, updated_at]
+      properties:
+        object: { type: string, const: directory_group }
+        id: { type: string, description: "directory_group_…" }
+        directory_id: { type: string }
+        idp_id: { type: [string, "null"] }
+        name: { type: [string, "null"] }
+        role_slug: { type: [string, "null"] }
+        members: { type: integer }
+        created_at: { type: string }
+        updated_at: { type: string }
+    DirectoryToken:
+      type: object
+      description: >-
+        WorkOS's directory_token (as dsync.token.created carries it) plus where it came from:
+        generated here, entered by an operator, or learned from WorkOS on first use (migration).
+      required: [object, id, directory_id, organization_id, token_suffix, source, created_at]
+      properties:
+        object: { type: string, const: directory_token }
+        id: { type: string }
+        directory_id: { type: string }
+        organization_id: { type: string }
+        token_suffix: { type: string, description: The token's last three characters }
+        source: { type: string, enum: [generated, entered, workos] }
+        created_at: { type: string }
     Organization:
       type: object
       required: [object, id, name, created_at, updated_at, domains, metadata, external_id, user_count, connections]
@@ -4214,12 +4828,24 @@ components:
         organization_name: { type: string }
         user_id: { type: [string, "null"] }
         status: { type: string, enum: [active, inactive, pending] }
+        directory_managed: { type: boolean, description: A directory provisions this membership (removing it is refused) }
+        directory_id:
+          type: [string, "null"]
+          description: >-
+            The directory that manages the membership (organization members and user memberships
+            lists only; null when none does)
+        role_from_directory:
+          type: boolean
+          description: >-
+            The managing directory maps groups to roles, so it decides this membership's roles
+            (organization members and user memberships lists only; D-99)
         role:
           $ref: "#/components/schemas/RoleRef"
         roles:
           type: array
           items:
             $ref: "#/components/schemas/RoleRef"
+        custom_attributes: { type: object, description: A directory-managed membership's directory user's custom attributes }
         created_at: { type: [string, "null"] }
         updated_at: { type: [string, "null"] }
         user:
@@ -4647,24 +5273,66 @@ components:
       properties:
         object: { type: string, const: list }
         data: { type: array, items: { $ref: "#/components/schemas/MigrationConnection" } }
+    MigrationDirectory:
+      type: object
+      required: [id, status, workos_url, new_url, idp_change, token_status]
+      properties:
+        object: { type: string, const: migration_directory }
+        id: { type: string, description: "WorkOS's directory_… id, kept" }
+        name: { type: [string, "null"] }
+        type: { type: [string, "null"] }
+        organization_id: { type: [string, "null"] }
+        organization_name: { type: [string, "null"] }
+        status: { type: string, enum: [not_started, sent, url_changed, verified] }
+        workos_url: { type: string, description: "the directory's SCIM URL on WorkOS" }
+        new_url: { type: string, description: "its SCIM URL here: same segment" }
+        idp_change:
+          type: string
+          enum: [none, base_url, base_url_new_token_full_sync]
+          description: "Directory Sync plan §7.4: none (a custom domain that moves with DNS), the base URL only, or the base URL, a new token and a full sync"
+        token_status:
+          type: string
+          enum: [known, checked_on_first_use, generated, unknown]
+        token_sources: { type: array, items: { type: string, enum: [generated, entered, workos] } }
+        users_mapped: { type: integer }
+        users_total: { type: integer }
+        groups_mapped: { type: integer }
+        groups_total: { type: integer }
+        mapping_running: { type: boolean }
+        contact_email: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+        sent_at: { type: [string, "null"] }
+        verified_at: { type: [string, "null"] }
+        message: { type: string, description: the IT admin message (single directory only) }
+        inferred_roles:
+          type: object
+          description: "Single directory only. Group-to-role mappings inferred from the imported memberships (plan §7.1, D-123), for the operator to confirm; empty once the directory maps a group"
+          properties:
+            mappings:
+              type: array
+              items:
+                type: object
+                properties:
+                  group_id: { type: string }
+                  name: { type: [string, "null"] }
+                  role_slug: { type: string }
+                  members: { type: integer }
+            memberships_changed: { type: integer, description: "memberships whose roles confirming every mapping would change" }
+        memberships_updated: { type: integer, description: "after a confirmation: memberships whose roles changed" }
     MigrationDirectoryList:
       type: object
-      required: [object, available, data]
+      required: [object, data, skipped]
       properties:
         object: { type: string, const: list }
-        available: { type: boolean }
-        message: { type: string }
-        error: { type: [string, "null"] }
-        data:
+        data: { type: array, items: { $ref: "#/components/schemas/MigrationDirectory" } }
+        skipped:
           type: array
+          description: "WorkOS directories the import skipped (not SCIM): they stay on WorkOS"
           items:
             type: object
             properties:
               id: { type: string }
-              name: { type: [string, "null"] }
-              type: { type: [string, "null"] }
-              state: { type: [string, "null"] }
-              organization_id: { type: [string, "null"] }
+              message: { type: [string, "null"] }
     MigrationCutover:
       type: object
       required: [object, state, ready, items, blockers]

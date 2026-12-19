@@ -7,6 +7,8 @@
     "GET https://idp.localhost:8443/realms/corp/protocol/openid-connect/auth",
     "POST https://idp.localhost:8443/realms/corp/login-actions/authenticate",
     "GET https://env-a.localhost:8443/realms/env-a/broker/globex-oidc/endpoint",
+    "GET https://env-a.localhost:8443/realms/env-a/login-actions/first-broker-login",
+    "GET https://env-a.localhost:8443/realms/env-a/broker/after-first-broker-login",
     "GET https://env-a.localhost:8443/realms/env-a/workos/callback",
     "GET http://localhost:3999/callback",
     "GET https://env-a.localhost:8443/user_management/authorize",
@@ -17,6 +19,8 @@
     "GET https://idp.localhost:8443/realms/corp/login-actions/authenticate",
     "POST https://idp.localhost:8443/realms/corp/login-actions/authenticate",
     "POST https://env-a.localhost:8443/realms/env-a/broker/initech-saml/endpoint",
+    "GET https://env-a.localhost:8443/realms/env-a/login-actions/first-broker-login",
+    "GET https://env-a.localhost:8443/realms/env-a/broker/after-first-broker-login",
     "GET https://env-a.localhost:8443/realms/env-a/workos/callback",
     "GET http://localhost:3999/callback"
   ],
@@ -34,8 +38,8 @@
           "data": [
             {
               "object": "connection",
-              "id": "conn_01M8TYW1K5ZW1D6EMP6T4RFY3G",
-              "organization_id": "org_01M8TYG5TV981SK05AJF880K9M",
+              "id": "conn_01MA6W7DW3Y7WN8SQAK259SQ4F",
+              "organization_id": "org_01MA6VPX0DW10YDWWS1VPM4C35",
               "connection_type": "GenericSAML",
               "name": "Initech SSO",
               "state": "active",
@@ -47,13 +51,13 @@
                   "domain": "initech.test"
                 }
               ],
-              "created_at": "2026-12-02T08:45:21.381Z",
-              "updated_at": "2026-12-02T08:45:21.381Z"
+              "created_at": "2026-12-19T10:05:43.683Z",
+              "updated_at": "2026-12-19T10:05:43.683Z"
             },
             {
               "object": "connection",
-              "id": "conn_01M8TYKS4QFHF8Q5B5X427T5Y6",
-              "organization_id": "org_01M8TYG5T2Z0AJ1P8Y9XQ3R9G1",
+              "id": "conn_01MA6VZ5961X7A1Y27TP5K2DT3",
+              "organization_id": "org_01MA6VPWZN5FTNH9QRDVKNZGQ2",
               "connection_type": "GenericOIDC",
               "name": "Globex SSO",
               "state": "active",
@@ -65,8 +69,8 @@
                   "domain": "globex.test"
                 }
               ],
-              "created_at": "2026-12-02T08:40:50.583Z",
-              "updated_at": "2026-12-02T08:40:50.583Z"
+              "created_at": "2026-12-19T10:01:12.742Z",
+              "updated_at": "2026-12-19T10:01:12.742Z"
             }
           ],
           "list_metadata": {
@@ -93,7 +97,7 @@
         "body": {
           "user": {
             "object": "user",
-            "id": "user_01M8TYXPVXTJ64M713RMJME99M",
+            "id": "user_01MA6W8RHW1E0XWGJDGR2Z0WJ8",
             "email": "sam@globex.test",
             "email_verified": true,
             "first_name": "Sam",
@@ -101,20 +105,20 @@
             "name": null,
             "profile_picture_url": null,
             "metadata": {},
-            "last_sign_in_at": "2026-12-02T13:23:14.663Z",
+            "last_sign_in_at": "2026-12-19T10:06:27.409Z",
             "locale": null,
-            "created_at": "2026-12-02T08:46:15.928Z",
-            "updated_at": "2026-12-02T08:46:15.928Z",
+            "created_at": "2026-12-19T10:06:27.381Z",
+            "updated_at": "2026-12-19T10:06:27.381Z",
             "external_id": null
           },
-          "organization_id": "org_01M8TYG5T2Z0AJ1P8Y9XQ3R9G1",
+          "organization_id": "org_01MA6VPWZN5FTNH9QRDVKNZGQ2",
           "access_token": {
             "<jwt claims>": {
               "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
-              "sub": "user_01M8TYXPVXTJ64M713RMJME99M",
-              "sid": "session_01M8VERW377NB87PWXHRWP9EFB",
-              "jti": "01M8VERW3D1AV2EFPC0RYPPD61",
-              "org_id": "org_01M8TYG5T2Z0AJ1P8Y9XQ3R9G1",
+              "sub": "user_01MA6W8RHW1E0XWGJDGR2Z0WJ8",
+              "sid": "session_01MA6W8RJHHPJ9H745E7F7PQ58",
+              "jti": "01MA6W8RJP0M0J0G30BSS36G9D",
+              "org_id": "org_01MA6VPWZN5FTNH9QRDVKNZGQ2",
               "role": "member",
               "roles": [
                 "member"
@@ -125,12 +129,12 @@
               ],
               "client_id": "client_01TWERK0SENVA0000000000AAA",
               "aud": "client_01TWERK0SENVA0000000000AAA",
-              "auth_time": 1796217794,
-              "iat": 1796217794,
-              "exp": 1796217854
+              "auth_time": 1797674787,
+              "iat": 1797674787,
+              "exp": 1797674847
             }
           },
-          "refresh_token": "<redacted:43:fp=e47b7857>",
+          "refresh_token": "<redacted:43:fp=df2b7d15>",
           "authentication_method": "SSO"
         }
       }
@@ -152,7 +156,7 @@
         "body": {
           "user": {
             "object": "user",
-            "id": "user_01M8TYXQET3TVSNM8P2HFKJT8R",
+            "id": "user_01MA6W8S442T339Q3G8D7X3KBW",
             "email": "ian@initech.test",
             "email_verified": true,
             "first_name": "Ian",
@@ -160,20 +164,20 @@
             "name": null,
             "profile_picture_url": null,
             "metadata": {},
-            "last_sign_in_at": "2026-12-02T13:23:15.322Z",
+            "last_sign_in_at": "2026-12-19T10:06:28.043Z",
             "locale": null,
-            "created_at": "2026-12-02T08:46:16.530Z",
-            "updated_at": "2026-12-02T08:46:16.530Z",
+            "created_at": "2026-12-19T10:06:27.963Z",
+            "updated_at": "2026-12-19T10:06:27.963Z",
             "external_id": null
           },
-          "organization_id": "org_01M8TYG5TV981SK05AJF880K9M",
+          "organization_id": "org_01MA6VPX0DW10YDWWS1VPM4C35",
           "access_token": {
             "<jwt claims>": {
               "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
-              "sub": "user_01M8TYXQET3TVSNM8P2HFKJT8R",
-              "sid": "session_01M8VERWQTREH76GKSVH5E5CJJ",
-              "jti": "01M8VERWQXZF3AJK802562ZZW5",
-              "org_id": "org_01M8TYG5TV981SK05AJF880K9M",
+              "sub": "user_01MA6W8S442T339Q3G8D7X3KBW",
+              "sid": "session_01MA6W8S6BYY60PJYSEG5M2Y8T",
+              "jti": "01MA6W8S6DT0PMPAR86W87KMTB",
+              "org_id": "org_01MA6VPX0DW10YDWWS1VPM4C35",
               "role": "member",
               "roles": [
                 "member"
@@ -184,12 +188,12 @@
               ],
               "client_id": "client_01TWERK0SENVA0000000000AAA",
               "aud": "client_01TWERK0SENVA0000000000AAA",
-              "auth_time": 1796217795,
-              "iat": 1796217795,
-              "exp": 1796217855
+              "auth_time": 1797674787,
+              "iat": 1797674788,
+              "exp": 1797674848
             }
           },
-          "refresh_token": "<redacted:43:fp=7c020fa3>",
+          "refresh_token": "<redacted:43:fp=478abf74>",
           "authentication_method": "SSO"
         }
       }
@@ -202,7 +206,7 @@
           "grant_type": "refresh_token",
           "client_id": "client_01TWERK0SENVA0000000000AAA",
           "client_secret": "<redacted:56>",
-          "refresh_token": "<redacted:43:fp=e47b7857>"
+          "refresh_token": "<redacted:43:fp=df2b7d15>"
         }
       },
       "response": {
@@ -210,7 +214,7 @@
         "body": {
           "user": {
             "object": "user",
-            "id": "user_01M8TYXPVXTJ64M713RMJME99M",
+            "id": "user_01MA6W8RHW1E0XWGJDGR2Z0WJ8",
             "email": "sam@globex.test",
             "email_verified": true,
             "first_name": "Sam",
@@ -218,20 +222,20 @@
             "name": null,
             "profile_picture_url": null,
             "metadata": {},
-            "last_sign_in_at": "2026-12-02T13:23:14.663Z",
+            "last_sign_in_at": "2026-12-19T10:06:27.409Z",
             "locale": null,
-            "created_at": "2026-12-02T08:46:15.928Z",
-            "updated_at": "2026-12-02T08:46:15.928Z",
+            "created_at": "2026-12-19T10:06:27.381Z",
+            "updated_at": "2026-12-19T10:06:27.381Z",
             "external_id": null
           },
-          "organization_id": "org_01M8TYG5T2Z0AJ1P8Y9XQ3R9G1",
+          "organization_id": "org_01MA6VPWZN5FTNH9QRDVKNZGQ2",
           "access_token": {
             "<jwt claims>": {
               "iss": "https://env-a.localhost:8443/user_management/client_01TWERK0SENVA0000000000AAA",
-              "sub": "user_01M8TYXPVXTJ64M713RMJME99M",
-              "sid": "session_01M8VERW377NB87PWXHRWP9EFB",
-              "jti": "01M8VERWR3SC1AGW4A00X1BS7M",
-              "org_id": "org_01M8TYG5T2Z0AJ1P8Y9XQ3R9G1",
+              "sub": "user_01MA6W8RHW1E0XWGJDGR2Z0WJ8",
+              "sid": "session_01MA6W8RJHHPJ9H745E7F7PQ58",
+              "jti": "01MA6W8S6K72BGH0GHMAQQHFEX",
+              "org_id": "org_01MA6VPWZN5FTNH9QRDVKNZGQ2",
               "role": "member",
               "roles": [
                 "member"
@@ -242,12 +246,12 @@
               ],
               "client_id": "client_01TWERK0SENVA0000000000AAA",
               "aud": "client_01TWERK0SENVA0000000000AAA",
-              "auth_time": 1796217794,
-              "iat": 1796217795,
-              "exp": 1796217855
+              "auth_time": 1797674787,
+              "iat": 1797674788,
+              "exp": 1797674848
             }
           },
-          "refresh_token": "<redacted:43:fp=d21b5cb9>",
+          "refresh_token": "<redacted:43:fp=ee8bc280>",
           "authentication_method": "SSO"
         }
       }

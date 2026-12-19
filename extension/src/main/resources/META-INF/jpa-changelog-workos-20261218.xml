@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.5.xsd">
+  <!-- WHY: Directory Sync groups (.dev/directory-sync-plan.md 5.4, D-1, D-97). Both tables carry
+       REALM_ID and are removed with the realm; their rows go with their organization, and members
+       with their directory user's Keycloak user (core/Cleanup). -->
+  <!-- WOS_DIRECTORY_GROUP: a group as one directory (an organization's SCIM component) provisions it -->
+  <changeSet author="phasetwo" id="workos-wos-directory-group-create-table">
+    <createTable tableName="WOS_DIRECTORY_GROUP">
+      <column name="ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="SCIM_ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="ORG_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="DIRECTORY_ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="IDP_ID" type="VARCHAR(255)"/>
+      <column name="NAME" type="VARCHAR(255)"/>
+      <column name="RAW" type="CLOB"/>
+      <column name="ROLE_SLUG" type="VARCHAR(255)"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="UPDATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_DIRECTORY_GROUP" tableName="WOS_DIRECTORY_GROUP"/>
+  </changeSet>
+  <!-- the SCIM id the IdP holds is unique in its directory -->
+  <changeSet author="phasetwo" id="workos-wos-directory-group-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_DIRECTORY_GROUP_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_DIRECTORY_GROUP_0" tableName="WOS_DIRECTORY_GROUP" unique="true"><column name="DIRECTORY_ID"/><column name="SCIM_ID"/></createIndex>
+  </changeSet>
+  <!-- displayName and externalId lookups; neither unique in the database (D-97): the SCIM write
+       decides duplicates, as D-86 does for users -->
+  <changeSet author="phasetwo" id="workos-wos-directory-group-index-1">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_DIRECTORY_GROUP_1"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_DIRECTORY_GROUP_1" tableName="WOS_DIRECTORY_GROUP"><column name="DIRECTORY_ID"/><column name="NAME"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-directory-group-index-2">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_DIRECTORY_GROUP_2"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_DIRECTORY_GROUP_2" tableName="WOS_DIRECTORY_GROUP"><column name="DIRECTORY_ID"/><column name="IDP_ID"/></createIndex>
+  </changeSet>
+  <!-- keyset paging of a directory's groups -->
+  <changeSet author="phasetwo" id="workos-wos-directory-group-index-3">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_DIRECTORY_GROUP_3"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_DIRECTORY_GROUP_3" tableName="WOS_DIRECTORY_GROUP"><column name="REALM_ID"/><column name="DIRECTORY_ID"/><column name="ID"/></createIndex>
+  </changeSet>
+  <!-- cleanup when an organization is removed -->
+  <changeSet author="phasetwo" id="workos-wos-directory-group-index-4">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_DIRECTORY_GROUP_4"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_DIRECTORY_GROUP_4" tableName="WOS_DIRECTORY_GROUP"><column name="REALM_ID"/><column name="ORG_ID"/></createIndex>
+  </changeSet>
+  <!-- WOS_DIRECTORY_GROUP_MEMBER: a directory user in a directory group -->
+  <changeSet author="phasetwo" id="workos-wos-directory-group-member-create-table">
+    <createTable tableName="WOS_DIRECTORY_GROUP_MEMBER">
+      <column name="GROUP_ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="DIRECTORY_USER_ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="CREATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="GROUP_ID, DIRECTORY_USER_ID" constraintName="PK_P2_WOS_DIRECTORY_GROUP_MEMBER" tableName="WOS_DIRECTORY_GROUP_MEMBER"/>
+  </changeSet>
+  <!-- a directory user's groups (the user's API JSON, role recomputation, cleanup) -->
+  <changeSet author="phasetwo" id="workos-wos-directory-group-member-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_DIRECTORY_GROUP_MEMBER_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_DIRECTORY_GROUP_MEMBER_0" tableName="WOS_DIRECTORY_GROUP_MEMBER"><column name="DIRECTORY_USER_ID"/></createIndex>
+  </changeSet>
+  <!-- the environment's removal -->
+  <changeSet author="phasetwo" id="workos-wos-directory-group-member-index-1">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_DIRECTORY_GROUP_MEMBER_1"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_DIRECTORY_GROUP_MEMBER_1" tableName="WOS_DIRECTORY_GROUP_MEMBER"><column name="REALM_ID"/></createIndex>
+  </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,851 @@
+{
+  "source": "Generic SCIM directory on WorkOS, 2026-12-18, probe-dsync-group-events.mjs. Each step lists the dsync events of this directory WorkOS published after it (Events API, read about 10 s later; late events can land on the next step).",
+  "steps": [
+    {
+      "step": "POST user A",
+      "status": 201,
+      "events": [
+        {
+          "event": "dsync.user.created",
+          "data": {
+            "id": "directory_user_01MA3F3X42B71G7CZX1MVW7SYQ",
+            "name": null,
+            "role": {
+              "slug": "member"
+            },
+            "email": "dsync-gev-a-6fy24o@example.com",
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "state": "active",
+            "emails": [],
+            "idp_id": "gev-a-6fy24o",
+            "object": "directory_user",
+            "username": null,
+            "job_title": null,
+            "last_name": "6fy24o",
+            "created_at": "2026-12-18T02:18:53.428Z",
+            "first_name": "Probe",
+            "updated_at": "2026-12-18T02:18:53.428Z",
+            "directory_id": "directory_<redacted>",
+            "raw_attributes": {},
+            "organization_id": "org_<redacted>",
+            "custom_attributes": {}
+          }
+        }
+      ]
+    },
+    {
+      "step": "POST user B",
+      "status": 201,
+      "events": [
+        {
+          "event": "dsync.user.created",
+          "data": {
+            "id": "directory_user_01MA3F47APBDHSYHRV5YNJ9G67",
+            "name": null,
+            "role": {
+              "slug": "member"
+            },
+            "email": "dsync-gev-b-6fy24o@example.com",
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "state": "active",
+            "emails": [],
+            "idp_id": "gev-b-6fy24o",
+            "object": "directory_user",
+            "username": null,
+            "job_title": null,
+            "last_name": "6fy24o",
+            "created_at": "2026-12-18T02:19:03.879Z",
+            "first_name": "Probe",
+            "updated_at": "2026-12-18T02:19:03.879Z",
+            "directory_id": "directory_<redacted>",
+            "raw_attributes": {},
+            "organization_id": "org_<redacted>",
+            "custom_attributes": {}
+          }
+        }
+      ]
+    },
+    {
+      "step": "POST user C",
+      "status": 201,
+      "events": [
+        {
+          "event": "dsync.user.created",
+          "data": {
+            "id": "directory_user_01MA3F4HF6ABCM78G7QZY94TAJ",
+            "name": null,
+            "role": {
+              "slug": "member"
+            },
+            "email": "dsync-gev-c-6fy24o@example.com",
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "state": "active",
+            "emails": [],
+            "idp_id": "gev-c-6fy24o",
+            "object": "directory_user",
+            "username": null,
+            "job_title": null,
+            "last_name": "6fy24o",
+            "created_at": "2026-12-18T02:19:14.265Z",
+            "first_name": "Probe",
+            "updated_at": "2026-12-18T02:19:14.265Z",
+            "directory_id": "directory_<redacted>",
+            "raw_attributes": {},
+            "organization_id": "org_<redacted>",
+            "custom_attributes": {}
+          }
+        }
+      ]
+    },
+    {
+      "step": "POST group with member A",
+      "status": 201,
+      "events": [
+        {
+          "event": "dsync.group.created",
+          "data": {
+            "id": "directory_group_01MA3F4VDXW1R6N3Y08PNJDRAX",
+            "name": "Probe Ev 6fy24o",
+            "idp_id": "gev-6fy24o",
+            "object": "directory_group",
+            "created_at": "2026-12-18T02:19:24.469Z",
+            "updated_at": "2026-12-18T02:19:24.469Z",
+            "directory_id": "directory_<redacted>",
+            "raw_attributes": {
+              "schemas": [
+                "urn:ietf:params:scim:schemas:core:2.0:Group"
+              ],
+              "externalId": "gev-6fy24o",
+              "displayName": "Probe Ev 6fy24o"
+            },
+            "organization_id": "org_<redacted>"
+          }
+        },
+        {
+          "event": "dsync.group.user_added",
+          "data": {
+            "user": {
+              "id": "directory_user_01MA3F3X42B71G7CZX1MVW7SYQ",
+              "name": null,
+              "role": {
+                "slug": "member"
+              },
+              "email": "dsync-gev-a-6fy24o@example.com",
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "state": "active",
+              "emails": [],
+              "idp_id": "gev-a-6fy24o",
+              "object": "directory_user",
+              "username": null,
+              "job_title": null,
+              "last_name": "6fy24o",
+              "created_at": "2026-12-18T02:18:53.428Z",
+              "first_name": "Probe",
+              "updated_at": "2026-12-18T02:18:53.428Z",
+              "directory_id": "directory_<redacted>",
+              "raw_attributes": {},
+              "organization_id": "org_<redacted>",
+              "custom_attributes": {}
+            },
+            "group": {
+              "id": "directory_group_01MA3F4VDXW1R6N3Y08PNJDRAX",
+              "name": "Probe Ev 6fy24o",
+              "idp_id": "gev-6fy24o",
+              "object": "directory_group",
+              "created_at": "2026-12-18T02:19:24.469Z",
+              "updated_at": "2026-12-18T02:19:24.469Z",
+              "directory_id": "directory_<redacted>",
+              "raw_attributes": {},
+              "organization_id": "org_<redacted>"
+            },
+            "directory_id": "directory_<redacted>"
+          }
+        }
+      ]
+    },
+    {
+      "step": "POST group without members",
+      "status": 201,
+      "events": [
+        {
+          "event": "dsync.group.created",
+          "data": {
+            "id": "directory_group_01MA3F55JBZE2W41MSGNF106TV",
+            "name": "Probe Empty 6fy24o",
+            "idp_id": "gev-empty-6fy24o",
+            "object": "directory_group",
+            "created_at": "2026-12-18T02:19:34.854Z",
+            "updated_at": "2026-12-18T02:19:34.854Z",
+            "directory_id": "directory_<redacted>",
+            "raw_attributes": {
+              "schemas": [
+                "urn:ietf:params:scim:schemas:core:2.0:Group"
+              ],
+              "externalId": "gev-empty-6fy24o",
+              "displayName": "Probe Empty 6fy24o"
+            },
+            "organization_id": "org_<redacted>"
+          }
+        }
+      ]
+    },
+    {
+      "step": "PATCH add B",
+      "status": 204,
+      "events": [
+        {
+          "event": "dsync.group.user_added",
+          "data": {
+            "user": {
+              "id": "directory_user_01MA3F47APBDHSYHRV5YNJ9G67",
+              "name": null,
+              "role": {
+                "slug": "member"
+              },
+              "email": "dsync-gev-b-6fy24o@example.com",
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "state": "active",
+              "emails": [],
+              "idp_id": "gev-b-6fy24o",
+              "object": "directory_user",
+              "username": null,
+              "job_title": null,
+              "last_name": "6fy24o",
+              "created_at": "2026-12-18T02:19:03.879Z",
+              "first_name": "Probe",
+              "updated_at": "2026-12-18T02:19:03.879Z",
+              "directory_id": "directory_<redacted>",
+              "raw_attributes": {},
+              "organization_id": "org_<redacted>",
+              "custom_attributes": {}
+            },
+            "group": {
+              "id": "directory_group_01MA3F4VDXW1R6N3Y08PNJDRAX",
+              "name": "Probe Ev 6fy24o",
+              "idp_id": "gev-6fy24o",
+              "object": "directory_group",
+              "created_at": "2026-12-18T02:19:24.469Z",
+              "updated_at": "2026-12-18T02:19:24.469Z",
+              "directory_id": "directory_<redacted>",
+              "raw_attributes": {},
+              "organization_id": "org_<redacted>"
+            },
+            "directory_id": "directory_<redacted>"
+          }
+        }
+      ]
+    },
+    {
+      "step": "PATCH add B again",
+      "status": 204,
+      "events": []
+    },
+    {
+      "step": "PATCH remove B",
+      "status": 204,
+      "events": []
+    },
+    {
+      "step": "PATCH remove B again",
+      "status": 204,
+      "events": [
+        {
+          "event": "dsync.group.user_removed",
+          "data": {
+            "user": {
+              "id": "directory_user_01MA3F47APBDHSYHRV5YNJ9G67",
+              "name": null,
+              "role": {
+                "slug": "member"
+              },
+              "email": "dsync-gev-b-6fy24o@example.com",
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "state": "active",
+              "emails": [],
+              "idp_id": "gev-b-6fy24o",
+              "object": "directory_user",
+              "username": null,
+              "job_title": null,
+              "last_name": "6fy24o",
+              "created_at": "2026-12-18T02:19:03.879Z",
+              "first_name": "Probe",
+              "updated_at": "2026-12-18T02:19:03.879Z",
+              "directory_id": "directory_<redacted>",
+              "raw_attributes": {},
+              "organization_id": "org_<redacted>",
+              "custom_attributes": {}
+            },
+            "group": {
+              "id": "directory_group_01MA3F4VDXW1R6N3Y08PNJDRAX",
+              "name": "Probe Ev 6fy24o",
+              "idp_id": "gev-6fy24o",
+              "object": "directory_group",
+              "created_at": "2026-12-18T02:19:24.469Z",
+              "updated_at": "2026-12-18T02:19:24.469Z",
+              "directory_id": "directory_<redacted>",
+              "raw_attributes": {},
+              "organization_id": "org_<redacted>"
+            },
+            "directory_id": "directory_<redacted>"
+          }
+        }
+      ]
+    },
+    {
+      "step": "PATCH rename",
+      "status": 204,
+      "events": [
+        {
+          "event": "dsync.group.updated",
+          "data": {
+            "id": "directory_group_01MA3F4VDXW1R6N3Y08PNJDRAX",
+            "name": "Probe Ev 6fy24o renamed",
+            "idp_id": "gev-6fy24o",
+            "object": "directory_group",
+            "created_at": "2026-12-18T02:19:24.469Z",
+            "updated_at": "2026-12-18T02:20:27.350Z",
+            "directory_id": "directory_<redacted>",
+            "raw_attributes": {},
+            "organization_id": "org_<redacted>",
+            "previous_attributes": {
+              "name": "Probe Ev 6fy24o"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "step": "PATCH rename to the same name",
+      "status": 204,
+      "events": []
+    },
+    {
+      "step": "PUT new externalId, members A and C",
+      "status": 200,
+      "events": [
+        {
+          "event": "dsync.group.updated",
+          "data": {
+            "id": "directory_group_01MA3F4VDXW1R6N3Y08PNJDRAX",
+            "name": "Probe Ev 6fy24o renamed",
+            "idp_id": "gev-6fy24o",
+            "object": "directory_group",
+            "created_at": "2026-12-18T02:19:24.469Z",
+            "updated_at": "2026-12-18T02:20:47.913Z",
+            "directory_id": "directory_<redacted>",
+            "raw_attributes": {},
+            "organization_id": "org_<redacted>",
+            "previous_attributes": {}
+          }
+        },
+        {
+          "event": "dsync.group.user_added",
+          "data": {
+            "user": {
+              "id": "directory_user_01MA3F4HF6ABCM78G7QZY94TAJ",
+              "name": null,
+              "role": {
+                "slug": "member"
+              },
+              "email": "dsync-gev-c-6fy24o@example.com",
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "state": "active",
+              "emails": [],
+              "idp_id": "gev-c-6fy24o",
+              "object": "directory_user",
+              "username": null,
+              "job_title": null,
+              "last_name": "6fy24o",
+              "created_at": "2026-12-18T02:19:14.265Z",
+              "first_name": "Probe",
+              "updated_at": "2026-12-18T02:19:14.265Z",
+              "directory_id": "directory_<redacted>",
+              "raw_attributes": {},
+              "organization_id": "org_<redacted>",
+              "custom_attributes": {}
+            },
+            "group": {
+              "id": "directory_group_01MA3F4VDXW1R6N3Y08PNJDRAX",
+              "name": "Probe Ev 6fy24o renamed",
+              "idp_id": "gev-6fy24o",
+              "object": "directory_group",
+              "created_at": "2026-12-18T02:19:24.469Z",
+              "updated_at": "2026-12-18T02:20:47.913Z",
+              "directory_id": "directory_<redacted>",
+              "raw_attributes": {},
+              "organization_id": "org_<redacted>"
+            },
+            "directory_id": "directory_<redacted>"
+          }
+        }
+      ]
+    },
+    {
+      "step": "PUT members C only",
+      "status": 200,
+      "events": [
+        {
+          "event": "dsync.group.user_removed",
+          "data": {
+            "user": {
+              "id": "directory_user_01MA3F3X42B71G7CZX1MVW7SYQ",
+              "name": null,
+              "role": {
+                "slug": "member"
+              },
+              "email": "dsync-gev-a-6fy24o@example.com",
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "state": "active",
+              "emails": [],
+              "idp_id": "gev-a-6fy24o",
+              "object": "directory_user",
+              "username": null,
+              "job_title": null,
+              "last_name": "6fy24o",
+              "created_at": "2026-12-18T02:18:53.428Z",
+              "first_name": "Probe",
+              "updated_at": "2026-12-18T02:18:53.428Z",
+              "directory_id": "directory_<redacted>",
+              "raw_attributes": {},
+              "organization_id": "org_<redacted>",
+              "custom_attributes": {}
+            },
+            "group": {
+              "id": "directory_group_01MA3F4VDXW1R6N3Y08PNJDRAX",
+              "name": "Probe Ev 6fy24o renamed",
+              "idp_id": "gev-6fy24o",
+              "object": "directory_group",
+              "created_at": "2026-12-18T02:19:24.469Z",
+              "updated_at": "2026-12-18T02:20:47.913Z",
+              "directory_id": "directory_<redacted>",
+              "raw_attributes": {},
+              "organization_id": "org_<redacted>"
+            },
+            "directory_id": "directory_<redacted>"
+          }
+        }
+      ]
+    },
+    {
+      "step": "PATCH add A back",
+      "status": 204,
+      "events": [
+        {
+          "event": "dsync.group.user_added",
+          "data": {
+            "user": {
+              "id": "directory_user_01MA3F3X42B71G7CZX1MVW7SYQ",
+              "name": null,
+              "role": {
+                "slug": "member"
+              },
+              "email": "dsync-gev-a-6fy24o@example.com",
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "state": "active",
+              "emails": [],
+              "idp_id": "gev-a-6fy24o",
+              "object": "directory_user",
+              "username": null,
+              "job_title": null,
+              "last_name": "6fy24o",
+              "created_at": "2026-12-18T02:18:53.428Z",
+              "first_name": "Probe",
+              "updated_at": "2026-12-18T02:18:53.428Z",
+              "directory_id": "directory_<redacted>",
+              "raw_attributes": {},
+              "organization_id": "org_<redacted>",
+              "custom_attributes": {}
+            },
+            "group": {
+              "id": "directory_group_01MA3F4VDXW1R6N3Y08PNJDRAX",
+              "name": "Probe Ev 6fy24o renamed",
+              "idp_id": "gev-6fy24o",
+              "object": "directory_group",
+              "created_at": "2026-12-18T02:19:24.469Z",
+              "updated_at": "2026-12-18T02:20:47.913Z",
+              "directory_id": "directory_<redacted>",
+              "raw_attributes": {},
+              "organization_id": "org_<redacted>"
+            },
+            "directory_id": "directory_<redacted>"
+          }
+        }
+      ]
+    },
+    {
+      "step": "PATCH user C active false (member)",
+      "status": 200,
+      "events": [
+        {
+          "event": "dsync.user.deleted",
+          "data": {
+            "id": "directory_user_01MA3F4HF6ABCM78G7QZY94TAJ",
+            "name": null,
+            "role": {
+              "slug": "member"
+            },
+            "email": "dsync-gev-c-6fy24o@example.com",
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "state": "active",
+            "emails": [],
+            "idp_id": "gev-c-6fy24o",
+            "object": "directory_user",
+            "username": null,
+            "job_title": null,
+            "last_name": "6fy24o",
+            "created_at": "2026-12-18T02:19:14.265Z",
+            "first_name": "Probe",
+            "updated_at": "2026-12-18T02:21:18.833Z",
+            "directory_id": "directory_<redacted>",
+            "raw_attributes": {},
+            "organization_id": "org_<redacted>",
+            "custom_attributes": {}
+          }
+        }
+      ]
+    },
+    {
+      "step": "PATCH user C active true",
+      "status": 200,
+      "events": [
+        {
+          "event": "dsync.user.created",
+          "data": {
+            "id": "directory_user_01MA3F8N422H0CTFBDMCQFYKKW",
+            "name": null,
+            "role": {
+              "slug": "member"
+            },
+            "email": "dsync-gev-c-6fy24o@example.com",
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "state": "active",
+            "emails": [],
+            "idp_id": "gev-c-6fy24o",
+            "object": "directory_user",
+            "username": null,
+            "job_title": null,
+            "last_name": "6fy24o",
+            "created_at": "2026-12-18T02:21:29.075Z",
+            "first_name": "Probe",
+            "updated_at": "2026-12-18T02:21:29.075Z",
+            "directory_id": "directory_<redacted>",
+            "raw_attributes": {},
+            "organization_id": "org_<redacted>",
+            "custom_attributes": {}
+          }
+        },
+        {
+          "event": "dsync.group.user_added",
+          "data": {
+            "user": {
+              "id": "directory_user_01MA3F8N422H0CTFBDMCQFYKKW",
+              "name": null,
+              "role": {
+                "slug": "member"
+              },
+              "email": "dsync-gev-c-6fy24o@example.com",
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "state": "active",
+              "emails": [],
+              "idp_id": "gev-c-6fy24o",
+              "object": "directory_user",
+              "username": null,
+              "job_title": null,
+              "last_name": "6fy24o",
+              "created_at": "2026-12-18T02:21:29.075Z",
+              "first_name": "Probe",
+              "updated_at": "2026-12-18T02:21:29.075Z",
+              "directory_id": "directory_<redacted>",
+              "raw_attributes": {},
+              "organization_id": "org_<redacted>",
+              "custom_attributes": {}
+            },
+            "group": {
+              "id": "directory_group_01MA3F4VDXW1R6N3Y08PNJDRAX",
+              "name": "Probe Ev 6fy24o renamed",
+              "idp_id": "gev-6fy24o",
+              "object": "directory_group",
+              "created_at": "2026-12-18T02:19:24.469Z",
+              "updated_at": "2026-12-18T02:20:47.913Z",
+              "directory_id": "directory_<redacted>",
+              "raw_attributes": {},
+              "organization_id": "org_<redacted>"
+            },
+            "directory_id": "directory_<redacted>"
+          }
+        }
+      ]
+    },
+    {
+      "step": "GET group after C deactivated and reactivated",
+      "status": 200,
+      "events": []
+    },
+    {
+      "step": "DELETE user A (member)",
+      "status": 204,
+      "events": [
+        {
+          "event": "dsync.user.deleted",
+          "data": {
+            "id": "directory_user_01MA3F3X42B71G7CZX1MVW7SYQ",
+            "name": null,
+            "role": {
+              "slug": "member"
+            },
+            "email": "dsync-gev-a-6fy24o@example.com",
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "state": "active",
+            "emails": [],
+            "idp_id": "gev-a-6fy24o",
+            "object": "directory_user",
+            "username": null,
+            "job_title": null,
+            "last_name": "6fy24o",
+            "created_at": "2026-12-18T02:18:53.428Z",
+            "first_name": "Probe",
+            "updated_at": "2026-12-18T02:21:49.802Z",
+            "directory_id": "directory_<redacted>",
+            "raw_attributes": {},
+            "organization_id": "org_<redacted>",
+            "custom_attributes": {}
+          }
+        }
+      ]
+    },
+    {
+      "step": "GET group after A deleted",
+      "status": 200,
+      "events": []
+    },
+    {
+      "step": "POST user A again",
+      "status": 201,
+      "events": [
+        {
+          "event": "dsync.user.created",
+          "data": {
+            "id": "directory_user_01MA3F9ZA4V038GW3G85YNXW1D",
+            "name": null,
+            "role": {
+              "slug": "member"
+            },
+            "email": "dsync-gev-a-6fy24o@example.com",
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "state": "active",
+            "emails": [],
+            "idp_id": "gev-a-6fy24o",
+            "object": "directory_user",
+            "username": null,
+            "job_title": null,
+            "last_name": "6fy24o",
+            "created_at": "2026-12-18T02:22:12.277Z",
+            "first_name": "Probe",
+            "updated_at": "2026-12-18T02:22:12.277Z",
+            "directory_id": "directory_<redacted>",
+            "raw_attributes": {},
+            "organization_id": "org_<redacted>",
+            "custom_attributes": {}
+          }
+        }
+      ]
+    },
+    {
+      "step": "DELETE group with member C",
+      "status": 204,
+      "events": [
+        {
+          "event": "dsync.group.deleted",
+          "data": {
+            "id": "directory_group_01MA3F4VDXW1R6N3Y08PNJDRAX",
+            "name": "Probe Ev 6fy24o renamed",
+            "idp_id": "gev-6fy24o",
+            "object": "directory_group",
+            "created_at": "2026-12-18T02:19:24.469Z",
+            "updated_at": "2026-12-18T02:22:22.393Z",
+            "directory_id": "directory_<redacted>",
+            "raw_attributes": {
+              "schemas": [
+                "urn:ietf:params:scim:schemas:core:2.0:Group"
+              ],
+              "externalId": "gev-new-6fy24o",
+              "displayName": "Probe Ev 6fy24o renamed"
+            },
+            "organization_id": "org_<redacted>"
+          }
+        }
+      ]
+    },
+    {
+      "step": "after cleanup (late events)",
+      "events": [
+        {
+          "event": "dsync.group.deleted",
+          "data": {
+            "id": "directory_group_01MA3F55JBZE2W41MSGNF106TV",
+            "name": "Probe Empty 6fy24o",
+            "idp_id": "gev-empty-6fy24o",
+            "object": "directory_group",
+            "created_at": "2026-12-18T02:19:34.854Z",
+            "updated_at": "2026-12-18T02:22:32.554Z",
+            "directory_id": "directory_<redacted>",
+            "raw_attributes": {
+              "schemas": [
+                "urn:ietf:params:scim:schemas:core:2.0:Group"
+              ],
+              "externalId": "gev-empty-6fy24o",
+              "displayName": "Probe Empty 6fy24o"
+            },
+            "organization_id": "org_<redacted>"
+          }
+        },
+        {
+          "event": "dsync.user.deleted",
+          "data": {
+            "id": "directory_user_01MA3F9ZA4V038GW3G85YNXW1D",
+            "name": null,
+            "role": {
+              "slug": "member"
+            },
+            "email": "dsync-gev-a-6fy24o@example.com",
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "state": "active",
+            "emails": [],
+            "idp_id": "gev-a-6fy24o",
+            "object": "directory_user",
+            "username": null,
+            "job_title": null,
+            "last_name": "6fy24o",
+            "created_at": "2026-12-18T02:22:12.277Z",
+            "first_name": "Probe",
+            "updated_at": "2026-12-18T02:22:32.516Z",
+            "directory_id": "directory_<redacted>",
+            "raw_attributes": {},
+            "organization_id": "org_<redacted>",
+            "custom_attributes": {}
+          }
+        },
+        {
+          "event": "dsync.user.deleted",
+          "data": {
+            "id": "directory_user_01MA3F47APBDHSYHRV5YNJ9G67",
+            "name": null,
+            "role": {
+              "slug": "member"
+            },
+            "email": "dsync-gev-b-6fy24o@example.com",
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "state": "active",
+            "emails": [],
+            "idp_id": "gev-b-6fy24o",
+            "object": "directory_user",
+            "username": null,
+            "job_title": null,
+            "last_name": "6fy24o",
+            "created_at": "2026-12-18T02:19:03.879Z",
+            "first_name": "Probe",
+            "updated_at": "2026-12-18T02:22:32.452Z",
+            "directory_id": "directory_<redacted>",
+            "raw_attributes": {},
+            "organization_id": "org_<redacted>",
+            "custom_attributes": {}
+          }
+        },
+        {
+          "event": "dsync.user.deleted",
+          "data": {
+            "id": "directory_user_01MA3F8N422H0CTFBDMCQFYKKW",
+            "name": null,
+            "role": {
+              "slug": "member"
+            },
+            "email": "dsync-gev-c-6fy24o@example.com",
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "state": "active",
+            "emails": [],
+            "idp_id": "gev-c-6fy24o",
+            "object": "directory_user",
+            "username": null,
+            "job_title": null,
+            "last_name": "6fy24o",
+            "created_at": "2026-12-18T02:21:29.075Z",
+            "first_name": "Probe",
+            "updated_at": "2026-12-18T02:22:32.487Z",
+            "directory_id": "directory_<redacted>",
+            "raw_attributes": {},
+            "organization_id": "org_<redacted>",
+            "custom_attributes": {}
+          }
+        }
+      ]
+    }
+  ]
+}

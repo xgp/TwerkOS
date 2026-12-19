@@ -65,6 +65,15 @@ public final class WorkOS {
   public static final String OIDC_PROVIDER_ID = "workos-oidc";
 
   /**
+   * Directory Sync's organization SCIM server (keycloak-scim-server SPI {@code
+   * organizationScimServerProvider}, scim/). Order 200, above Phase Two's {@code phasetwo} (100).
+   */
+  public static final String SCIM_PROVIDER_ID = "twerkos";
+
+  /** The SPI whose default provider must be {@link #SCIM_PROVIDER_ID}. */
+  public static final String SCIM_SPI = "organizationScimServerProvider";
+
+  /**
    * {@code staging} (default) or {@code production}. Drives the admin UI's staging and production
    * rules (redirect schemes, wildcards).
    */
@@ -148,6 +157,19 @@ public final class WorkOS {
   public static final String CONFIG_PORTAL_SUCCESS_DOMAIN =
       CONFIG_PREFIX + ".portal.success-url.domain-verification";
 
+  /**
+   * Directory Sync's custom attribute mappings, JSON {@code [{name, path}]}: each directory user's
+   * {@code custom_attributes} (Directory Sync plan §5.3.2, D-92).
+   */
+  public static final String CONFIG_DSYNC_CUSTOM_ATTRIBUTES =
+      CONFIG_PREFIX + ".dsync-custom-attributes";
+
+  /**
+   * Directory Sync: what an IdP's deactivation does to the directory user (D-3), {@code delete}
+   * (the default, as WorkOS) or {@code keep} (state {@code inactive}).
+   */
+  public static final String CONFIG_DSYNC_INACTIVE_USERS = CONFIG_PREFIX + ".dsync-inactive-users";
+
   /** Admin Portal support email: the reply-to of portal invitations (team settings, §10). */
   public static final String CONFIG_PORTAL_SUPPORT_EMAIL = CONFIG_PREFIX + ".portal.support-email";
 
@@ -186,5 +208,7 @@ public final class WorkOS {
           "portal.success-url.sso",
           "portal.success-url.domain-verification",
           "portal.support-email",
-          "issuer-mode");
+          "issuer-mode",
+          "dsync-custom-attributes",
+          "dsync-inactive-users");
 }

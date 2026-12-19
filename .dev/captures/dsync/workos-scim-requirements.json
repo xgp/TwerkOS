@@ -1,0 +1,582 @@
+{
+  "source": "Generic SCIM directory on WorkOS, 2026-12-18, probe-dsync-requirements.mjs: the rules of scim-bridge's docs/workos-scim-requirements.md. SCIM bodies trimmed to the error or the user's identity; REST reads filtered to the probe's user.",
+  "steps": [
+    {
+      "step": "POST without userName",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "'userName' is required",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST with blank userName",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "Required attributes missing: username",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST no emails, userName not an email",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "Required attributes missing: emails",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST blank email, userName not an email",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "Required attributes missing: emails",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST no emails, userName an email",
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA48363ZVDW87SG4XBE10RP3",
+        "userName": "req-unemail-xosdpk@example.com",
+        "active": true
+      }
+    },
+    {
+      "step": "REST user whose userName is an email",
+      "status": 200,
+      "body": {
+        "email": "req-unemail-xosdpk@example.com",
+        "emails": [],
+        "state": "active",
+        "first_name": "Req",
+        "last_name": "unemail"
+      }
+    },
+    {
+      "step": "POST malformed email",
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA483DTG65KRXBD1ARXPJVRH",
+        "userName": "req-bademail-xosdpk@example.com",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "not-an-address"
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "POST email with no primary and no type",
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA483DZKEQ9MQGAMNXG9G7QH",
+        "userName": "req-notype-xosdpk@example.com",
+        "emails": [
+          {
+            "value": "req-notype-xosdpk@example.com"
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "POST emails: other type, then home",
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA483E6M6NAFBRC81P3NNY31",
+        "userName": "req-home-xosdpk@example.com",
+        "emails": [
+          {
+            "type": "other",
+            "value": "req-home-other-xosdpk@example.com"
+          },
+          {
+            "type": "home",
+            "value": "req-home-xosdpk@example.com"
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "REST malformed email",
+      "status": 200,
+      "body": {
+        "email": null,
+        "emails": [],
+        "state": "active",
+        "first_name": "Req",
+        "last_name": "bademail"
+      }
+    },
+    {
+      "step": "REST no primary, no type",
+      "status": 200,
+      "body": {
+        "email": null,
+        "emails": [],
+        "state": "active",
+        "first_name": "Req",
+        "last_name": "notype"
+      }
+    },
+    {
+      "step": "REST other then home",
+      "status": 200,
+      "body": {
+        "email": "req-home-xosdpk@example.com",
+        "emails": [],
+        "state": "active",
+        "first_name": "Req",
+        "last_name": "home"
+      }
+    },
+    {
+      "step": "POST dup1",
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA484236GGGGRC6GPKQHBVGK",
+        "userName": "ACME\\jdoe-xosdpk",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "req-dup1-xosdpk@example.com"
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "POST userName differing only in case",
+      "status": 409,
+      "body": {
+        "detail": "Another user already exists with this username 'acme\\JDOE-xosdpk'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "POST mail A",
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA4842DJHRZY5HE6EDYS4QG7",
+        "userName": "req-mailA-xosdpk@example.com",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "shared-xosdpk@example.com"
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "POST mail B, same email other case",
+      "status": 409,
+      "body": {
+        "detail": "Another user already exists with this email 'shared-xosdpk@example.com'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "PATCH mail A active false",
+      "status": 200,
+      "body": {
+        "id": "scim_user_01MA4842DJHRZY5HE6EDYS4QG7",
+        "userName": "req-mailA-xosdpk@example.com",
+        "emails": [
+          {
+            "type": "work",
+            "value": "shared-xosdpk@example.com",
+            "primary": true
+          }
+        ],
+        "active": false
+      }
+    },
+    {
+      "step": "POST mail C, the deactivated user's email",
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA4842Z46GGSAJ3HAQQ2K2VV",
+        "userName": "req-mailC-xosdpk@example.com",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "shared-xosdpk@example.com"
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "POST active \"true\"",
+      "status": 400,
+      "body": {
+        "scimType": "invalidSyntax",
+        "detail": "'active' is expected boolean, received string",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST active false",
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA48439RF4Z7WNXKXQME3Z9M",
+        "userName": "req-inactive-xosdpk@example.com",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "req-inactive-xosdpk@example.com"
+          }
+        ],
+        "active": false
+      }
+    },
+    {
+      "step": "POST for PUTs",
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA4843F9X1T7S8CM0T8S2TVB",
+        "userName": "req-put-xosdpk@example.com",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "req-put-xosdpk@example.com"
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "PUT active \"false\"",
+      "status": 400,
+      "body": {
+        "scimType": "invalidSyntax",
+        "detail": "'active' is expected boolean, received string",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "PUT without userName",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "'userName' is required",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "PUT without a usable email, userName not an email",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4843F9X1T7S8CM0T8S2TVB' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "step": "GET after the refused PUT",
+      "status": 200,
+      "body": {
+        "id": "scim_user_01MA4843F9X1T7S8CM0T8S2TVB",
+        "userName": "req-put-xosdpk@example.com",
+        "emails": [
+          {
+            "type": "work",
+            "value": "req-put-xosdpk@example.com",
+            "primary": true
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "PUT userName not an email, emails kept",
+      "status": 200,
+      "body": {
+        "id": "scim_user_01MA4843F9X1T7S8CM0T8S2TVB",
+        "userName": "req-put-xosdpk",
+        "emails": [
+          {
+            "type": "work",
+            "value": "req-put-xosdpk@example.com",
+            "primary": true
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "PUT userName not an email, emails []",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4843F9X1T7S8CM0T8S2TVB' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "step": "PUT userName not an email, blank email",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4843F9X1T7S8CM0T8S2TVB' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "step": "PATCH givenName null",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "'Operations.0.value' is invalid input",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "PATCH emails to blank",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "Required attributes missing",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "GET after the PATCHes",
+      "status": 200,
+      "body": {
+        "id": "scim_user_01MA4843F9X1T7S8CM0T8S2TVB",
+        "userName": "req-put-xosdpk",
+        "emails": [
+          {
+            "type": "work",
+            "value": "req-put-xosdpk@example.com",
+            "primary": true
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "POST emails not an array",
+      "status": 400,
+      "body": {
+        "scimType": "invalidSyntax",
+        "detail": "'emails' is expected array, received object",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST givenName a number",
+      "status": 400,
+      "body": {
+        "scimType": "invalidSyntax",
+        "detail": "'name.givenName' is expected string, received number",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST without name",
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA4845H02GF4TR2GAW86AJCB",
+        "userName": "req-noname-xosdpk@example.com",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "req-noname-xosdpk@example.com"
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "REST user without name",
+      "status": 200,
+      "body": {
+        "email": "req-noname-xosdpk@example.com",
+        "emails": [],
+        "state": "active",
+        "first_name": null,
+        "last_name": null
+      }
+    },
+    {
+      "step": "POST held: no usable email",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "Required attributes missing: emails",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST held corrected",
+      "status": 201,
+      "body": {
+        "id": "scim_user_01MA484DPXEK6M775W35CRZNXC",
+        "userName": "req-held-xosdpk",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "req-held-xosdpk@example.com"
+          }
+        ],
+        "active": true
+      }
+    },
+    {
+      "step": "POST group without displayName",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "'displayName' is required",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST group with blank displayName",
+      "status": 201,
+      "body": {
+        "id": "scim_group_01MA484E1QDMW7T7RZQQKDE9FY",
+        "displayName": " ",
+        "members": []
+      }
+    },
+    {
+      "step": "POST group by name only",
+      "status": 201,
+      "body": {
+        "id": "scim_group_01MA484E72XZH0ZVDXJWRW8GR7",
+        "displayName": "Req xosdpk",
+        "members": []
+      }
+    },
+    {
+      "step": "POST second group, same name, no externalId",
+      "status": 409,
+      "body": {
+        "detail": "Another group already exists with this ID 'Req xosdpk'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "POST group, same name, with externalId",
+      "status": 201,
+      "body": {
+        "id": "scim_group_01MA484EGGTDXB7MC5NPGSP4Q6",
+        "displayName": "Req xosdpk",
+        "members": []
+      }
+    },
+    {
+      "step": "PATCH group rename",
+      "status": 204,
+      "body": ""
+    },
+    {
+      "step": "POST group with the renamed group's old name",
+      "status": 409,
+      "body": {
+        "detail": "Another group already exists with this ID 'Req xosdpk'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "step": "POST group, empty member value",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "'members.0.value' is string must contain at least 1 character(s)",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST group body over 2,000 KB",
+      "status": 413,
+      "body": {
+        "message": "Payload Too Large"
+      }
+    }
+  ]
+}

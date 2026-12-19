@@ -15,10 +15,35 @@ class IdsTest {
   }
 
   @Test
+  void anIdsTimeIsReadBack() {
+    long before = System.currentTimeMillis();
+    Long t = Ids.ulidTime(Ids.id("directory"));
+    assertTrue(t != null && t >= before && t <= System.currentTimeMillis(), String.valueOf(t));
+    org.junit.jupiter.api.Assertions.assertNull(Ids.ulidTime("x"));
+    org.junit.jupiter.api.Assertions.assertNull(
+        Ids.ulidTime("directory_01AAAAAAAAAAAAAAAAAAAAAAA!"));
+    // the largest first character is 7 (48 bits)
+    org.junit.jupiter.api.Assertions.assertNull(
+        Ids.ulidTime("directory_8ZZZZZZZZZZZZZZZZZZZZZZZZZ"));
+  }
+
+  @Test
   void ulidsSortByTime() throws Exception {
     String a = Ids.ulid();
     Thread.sleep(2);
     assertTrue(a.substring(0, 10).compareTo(Ids.ulid().substring(0, 10)) < 0);
+  }
+
+  @Test
+  void monotonicIdsSortInTheOrderTheyWereMade() {
+    String last = Ids.monotonicId("event");
+    assertTrue(last.matches("event_[0-9A-HJKMNP-TV-Z]{26}"), last);
+    // thousands within a few milliseconds: many share one
+    for (int i = 0; i < 5000; i++) {
+      String next = Ids.monotonicId("event");
+      assertTrue(last.compareTo(next) < 0, last + " then " + next);
+      last = next;
+    }
   }
 
   @Test

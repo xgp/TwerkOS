@@ -1,0 +1,339 @@
+{
+  "source": "Okta SCIM v2.0 directory on WorkOS, probe-dsync-okta-external-id.mjs: one create per externalId value, then a PUT and PATCHes changing an accepted user's externalId; then the Azure SCIM v2.0 directory's answer to a create without one. Bodies trimmed.",
+  "captured_at": "2026-12-18",
+  "steps": [
+    {
+      "step": "POST 00u + 17 mixed case",
+      "externalId": "00uabcDEF123ghiJKL45",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "externalId": "00uabcDEF123ghiJKL45",
+        "active": true
+      }
+    },
+    {
+      "step": "POST 00u + 17 digits",
+      "externalId": "00u12345678901234567",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "externalId": "00u12345678901234567",
+        "active": true
+      }
+    },
+    {
+      "step": "POST 00u + 17 lower",
+      "externalId": "00uabcdef123ghijkl45",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "externalId": "00uabcdef123ghijkl45",
+        "active": true
+      }
+    },
+    {
+      "step": "POST 00u + 16 (19 chars)",
+      "externalId": "00uabcDEF123ghiJKL4",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST 00u + 18 (21 chars)",
+      "externalId": "00uabcDEF123ghiJKL45x",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST 00u + 10 (13 chars)",
+      "externalId": "00uabcDEF123g",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST 00u + 27 (30 chars)",
+      "externalId": "00uabcDEF123ghiJKL45abcdefghij",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST 00U + 17 (upper prefix)",
+      "externalId": "00UabcDEF123ghiJKL45",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST 0oa + 17 (app id)",
+      "externalId": "0oaabcDEF123ghiJKL45",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST 00g + 17 (group id)",
+      "externalId": "00gabcDEF123ghiJKL45",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST 01u + 17",
+      "externalId": "01uabcDEF123ghiJKL45",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST 00u + 16 + hyphen",
+      "externalId": "00uabcDEF123ghiJKL4-",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST 00u + 16 + underscore",
+      "externalId": "00uabcDEF123ghiJKL4_",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST leading space",
+      "externalId": " 00uabcDEF123ghiJKL4",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST 00u alone",
+      "externalId": "00u",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST email",
+      "externalId": "okx-nv5j8v@example.com",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST GUID",
+      "externalId": "8f6c2e5a-3b1d-4c7e-9a2f-1d3e5b7c9a0b",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST empty string",
+      "externalId": "",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST absent",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "PUT externalId to a non-Okta value",
+      "externalId": "not-an-okta-id-nv5j8v",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "PUT without externalId",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "PATCH replace externalId to a non-Okta value",
+      "externalId": "not-an-okta-id-nv5j8v",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "PATCH pathless externalId to a non-Okta value",
+      "externalId": "not-an-okta-id-nv5j8v",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be an Okta user ID (e.g. `00u...`) for Okta SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "PATCH active false (externalId untouched)",
+      "externalId": null,
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "externalId": "00uabcDEF123ghiJKL45",
+        "active": false
+      }
+    },
+    {
+      "step": "POST azure: absent",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be a Microsoft Entra object ID (a GUID) for Azure SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST azure: empty string",
+      "externalId": "",
+      "status": 400,
+      "body": {
+        "scimType": "invalidValue",
+        "detail": "externalId must be a Microsoft Entra object ID (a GUID) for Azure SCIM v2.0 directories.",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "400"
+      }
+    },
+    {
+      "step": "POST azure: upper-case GUID",
+      "externalId": "8F6C2E5A-3B1D-4C7E-9A2F-1D3E5B7C9A0B",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "externalId": "8F6C2E5A-3B1D-4C7E-9A2F-1D3E5B7C9A0B",
+        "active": true
+      }
+    }
+  ]
+}

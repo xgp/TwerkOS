@@ -451,8 +451,10 @@ public final class Webhooks {
   /** The event types the server produces, grouped by object, for the endpoint dialog. */
   public static Map<String, List<String>> eventTypes() {
     Map<String, List<String>> groups = new java.util.TreeMap<>();
-    for (String t : new java.util.TreeSet<>(Events.TYPES))
+    for (String t : new java.util.TreeSet<>(Events.TYPES)) {
+      if (Events.EVENTS_API_ONLY.contains(t)) continue;
       groups.computeIfAbsent(t.substring(0, t.indexOf('.')), k -> new ArrayList<>()).add(t);
+    }
     return groups;
   }
 

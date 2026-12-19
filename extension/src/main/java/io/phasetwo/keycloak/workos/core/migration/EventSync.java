@@ -2,12 +2,16 @@ package io.phasetwo.keycloak.workos.core.migration;
 
 import io.phasetwo.keycloak.workos.WorkOS;
 import io.phasetwo.keycloak.workos.core.Ctx;
+import io.phasetwo.keycloak.workos.core.Directories;
 import io.phasetwo.keycloak.workos.core.Directory;
+import io.phasetwo.keycloak.workos.core.DirectoryGroups;
+import io.phasetwo.keycloak.workos.core.DirectoryUsers;
 import io.phasetwo.keycloak.workos.core.Invitations;
 import io.phasetwo.keycloak.workos.core.Members;
 import io.phasetwo.keycloak.workos.core.Orgs;
 import io.phasetwo.keycloak.workos.core.Roles;
 import io.phasetwo.keycloak.workos.core.Users;
+import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosInvitationEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosMigrationEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosMigrationEventEntity;
@@ -15,6 +19,7 @@ import io.phasetwo.keycloak.workos.util.Json;
 import io.phasetwo.service.model.OrganizationModel;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.jbosslog.JBossLog;
@@ -70,7 +75,18 @@ public final class EventSync {
           "invitation.resent",
           "connection.activated",
           "connection.deactivated",
-          "connection.deleted");
+          "connection.deleted",
+          // Directory Sync (plan §7.2); WorkOS takes all of these names in one filter (D-118)
+          "dsync.activated",
+          "dsync.deleted",
+          "dsync.user.created",
+          "dsync.user.updated",
+          "dsync.user.deleted",
+          "dsync.group.created",
+          "dsync.group.updated",
+          "dsync.group.deleted",
+          "dsync.group.user_added",
+          "dsync.group.user_removed");
 
   public static final int MAX_ATTEMPTS = 5;
   static final long RESCAN_EVERY_MS = 60_000;
@@ -209,6 +225,13 @@ public final class EventSync {
             }
             Migration mig = new Migration(ctx);
             String result = handle(ctx, mig.client(m), name, dataOf(e));
+            // "ignored: why" records the reason with the event
+            String message = null;
+            int colon = result.indexOf(':');
+            if (colon > 0) {
+              message = result.substring(colon + 1).trim();
+              result = result.substring(0, colon);
+            }
             if (row == null) {
               row = new WosMigrationEventEntity();
               row.setId(rowId);
@@ -219,7 +242,8 @@ public final class EventSync {
               ctx.em.persist(row);
             }
             row.setResult(result);
-            row.setMessage(null);
+            row.setMessage(
+                message == null || message.length() <= 1000 ? message : message.substring(0, 1000));
             row.setAttempts(row.getAttempts() + 1);
             row.setEventCreatedAt(epoch(e.get("created_at")));
             row.setCreatedAt(ctx.now());
@@ -462,10 +486,129 @@ public final class EventSync {
         ctx.session.identityProviders().update(idp);
         return "applied";
       }
+      case "dsync" -> {
+        return dsyncDirectory(ctx, c, String.valueOf(d.get("id")));
+      }
+      case "dsync.user" -> {
+        return dsyncUser(
+            ctx, c, String.valueOf(d.get("directory_id")), String.valueOf(d.get("id")));
+      }
+      case "dsync.group" -> {
+        // user_added and user_removed carry the group and the user; the others are the group
+        Object group = d.get("group") instanceof Map<?, ?> g ? g.get("id") : d.get("id");
+        return dsyncGroup(ctx, c, String.valueOf(d.get("directory_id")), String.valueOf(group));
+      }
       default -> {
         return "ignored";
       }
     }
+  }
+
+  // ------------------------------------------------------------------ Directory Sync (plan §7.2)
+
+  static final String VERIFIED =
+      "ignored: verified: the IdP talks to TwerkOS, which is this directory's source (D-118)";
+
+  /** The organization a {@code dsync} event's directory belongs to here, or why it is ignored. */
+  private record Target(String orgId, String ignored) {}
+
+  private static String notScim(Object type) {
+    return "ignored: not supported: a " + type + " directory stays on WorkOS (not SCIM)";
+  }
+
+  /**
+   * {@code dsync.activated} and {@code dsync.deleted}: the directory re-read, imported again, or
+   * deleted here when WorkOS no longer has it, unless verified: then a deletion on WorkOS (the
+   * customer cleaning up) leaves TwerkOS's directory alone.
+   */
+  private static String dsyncDirectory(Ctx ctx, WorkOSClient c, String id) {
+    Directories dirs = new Directories(ctx);
+    String orgId = dirs.orgIdForId(id);
+    if (orgId != null && Directories.verified(dirs.component(orgId))) return VERIFIED;
+    Map<String, Object> w = reread(c, "/directories/" + id);
+    if (w == null) {
+      if (orgId != null) dirs.delete(id);
+      return "applied";
+    }
+    if (!Directories.scimType(String.valueOf(w.get("type")))) return notScim(w.get("type"));
+    OrganizationModel o =
+        new Directory(ctx).orgByPublicId(String.valueOf(w.get("organization_id")));
+    if (o == null) throw new IllegalStateException("its organization is not here yet");
+    dirs.importDirectory(o, w);
+    return "applied";
+  }
+
+  /**
+   * The directory a user or group event is about: imported now when WorkOS has it and its own
+   * event has not been applied yet; ignored when it is not SCIM, gone from WorkOS, or verified.
+   */
+  private static Target target(Ctx ctx, WorkOSClient c, String directoryId) {
+    Directories dirs = new Directories(ctx);
+    String orgId = dirs.orgIdForId(directoryId);
+    if (orgId != null)
+      return Directories.verified(dirs.component(orgId))
+          ? new Target(null, VERIFIED)
+          : new Target(orgId, null);
+    String r = dsyncDirectory(ctx, c, directoryId);
+    orgId = dirs.orgIdForId(directoryId);
+    if (orgId != null) return new Target(orgId, null);
+    return new Target(
+        null, r.startsWith("ignored") ? r : "ignored: directory " + directoryId + " is not here");
+  }
+
+  /**
+   * {@code dsync.user.*}: the directory user re-read and imported (D-117's rule for existing users;
+   * a conflict is recorded with the event, as the import records it with the item), or removed
+   * here when WorkOS no longer has it.
+   */
+  private static String dsyncUser(Ctx ctx, WorkOSClient c, String directoryId, String id) {
+    Target t = target(ctx, c, directoryId);
+    if (t.orgId() == null) return t.ignored();
+    Map<String, Object> w = reread(c, "/directories/" + directoryId + "/users/" + id);
+    DirectoryUsers users = new DirectoryUsers(ctx);
+    if (w == null) {
+      users.importRemove(t.orgId(), id);
+      return "applied";
+    }
+    try {
+      users.importUser(w);
+    } catch (ImportConflict x) {
+      return "ignored: conflict: " + x.getMessage();
+    }
+    return "applied";
+  }
+
+  /**
+   * {@code dsync.group.*}: the group re-read with its members ({@code ?group=}) and imported, a
+   * member whose own event has not arrived yet imported first; or deleted here when WorkOS no longer
+   * has it.
+   */
+  private static String dsyncGroup(Ctx ctx, WorkOSClient c, String directoryId, String id) {
+    Target t = target(ctx, c, directoryId);
+    if (t.orgId() == null) return t.ignored();
+    Map<String, Object> g = reread(c, "/directories/" + directoryId + "/groups/" + id);
+    DirectoryGroups groups = new DirectoryGroups(ctx);
+    if (g == null) {
+      groups.importDelete(t.orgId(), id);
+      return "applied";
+    }
+    DirectoryUsers users = new DirectoryUsers(ctx);
+    List<Object> members = new ArrayList<>();
+    for (Map<String, Object> u :
+        c.all("/directories/" + directoryId + "/users", Map.of("group", id))) {
+      String uid = String.valueOf(u.get("id"));
+      members.add(uid);
+      if (ctx.em.find(WosDirectoryUserEntity.class, uid) == null)
+        try {
+          users.importUser(u);
+        } catch (ImportConflict x) {
+          // left out of the group: importGroup names it, as the import does
+        }
+    }
+    Map<String, Object> gw = new LinkedHashMap<>(g);
+    gw.put("member_ids", members);
+    groups.importGroup(gw);
+    return "applied";
   }
 
   static String json(Object o) {

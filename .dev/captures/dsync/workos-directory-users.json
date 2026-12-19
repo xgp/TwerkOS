@@ -1,0 +1,1065 @@
+{
+  "source": "Generic SCIM directory on WorkOS, 2026-12-18, probe-dsync-directory-users.mjs. Users a, b, c made a second apart; group One has a and b, group Two has b. \"ids\" lists are whole pages of the directory (the directory may hold other users).",
+  "users_all_asc": {
+    "request": "GET /directories/directory_<1>/users?order=asc&limit=100",
+    "status": 200,
+    "body": {
+      "object": "list",
+      "data": [
+        {
+          "object": "directory_user",
+          "id": "directory_user_<1>",
+          "directory_id": "directory_<1>",
+          "organization_id": "org_<1>",
+          "idp_id": "du-a-ub3wly",
+          "email": "dsync-du-a-ub3wly@example.com",
+          "first_name": "A",
+          "last_name": "ub3wly",
+          "name": null,
+          "job_title": null,
+          "username": null,
+          "emails": [],
+          "state": "active",
+          "raw_attributes": {},
+          "custom_attributes": {},
+          "created_at": "2026-12-18T03:42:21.530Z",
+          "updated_at": "2026-12-18T03:42:21.530Z",
+          "roles": [
+            {
+              "slug": "member"
+            }
+          ],
+          "role": {
+            "slug": "member"
+          }
+        },
+        {
+          "object": "directory_user",
+          "id": "directory_user_<2>",
+          "directory_id": "directory_<1>",
+          "organization_id": "org_<1>",
+          "idp_id": "du-b-ub3wly",
+          "email": "dsync-du-b-ub3wly@example.com",
+          "first_name": "B",
+          "last_name": "ub3wly",
+          "name": null,
+          "job_title": null,
+          "username": null,
+          "emails": [],
+          "state": "active",
+          "raw_attributes": {},
+          "custom_attributes": {},
+          "created_at": "2026-12-18T03:42:22.326Z",
+          "updated_at": "2026-12-18T03:42:22.326Z",
+          "roles": [
+            {
+              "slug": "member"
+            }
+          ],
+          "role": {
+            "slug": "member"
+          }
+        },
+        {
+          "object": "directory_user",
+          "id": "directory_user_<3>",
+          "directory_id": "directory_<1>",
+          "organization_id": "org_<1>",
+          "idp_id": "du-c-ub3wly",
+          "email": "dsync-du-c-ub3wly@example.com",
+          "first_name": "C",
+          "last_name": "ub3wly",
+          "name": null,
+          "job_title": null,
+          "username": null,
+          "emails": [],
+          "state": "active",
+          "raw_attributes": {},
+          "custom_attributes": {},
+          "created_at": "2026-12-18T03:42:24.319Z",
+          "updated_at": "2026-12-18T03:42:24.319Z",
+          "roles": [
+            {
+              "slug": "member"
+            }
+          ],
+          "role": {
+            "slug": "member"
+          }
+        }
+      ],
+      "list_metadata": {
+        "before": null,
+        "after": null
+      }
+    }
+  },
+  "groups_all_asc": {
+    "request": "GET /directories/directory_<1>/groups?order=asc&limit=100",
+    "status": 200,
+    "body": {
+      "object": "list",
+      "data": [
+        {
+          "object": "directory_group",
+          "id": "directory_group_<1>",
+          "idp_id": "du-g1-ub3wly",
+          "directory_id": "directory_<1>",
+          "organization_id": "org_<1>",
+          "name": "Probe DU One ub3wly",
+          "created_at": "2026-12-18T03:42:25.681Z",
+          "updated_at": "2026-12-18T03:42:25.681Z",
+          "raw_attributes": {}
+        },
+        {
+          "object": "directory_group",
+          "id": "directory_group_<2>",
+          "idp_id": "du-g2-ub3wly",
+          "directory_id": "directory_<1>",
+          "organization_id": "org_<1>",
+          "name": "Probe DU Two ub3wly",
+          "created_at": "2026-12-18T03:42:26.565Z",
+          "updated_at": "2026-12-18T03:42:26.565Z",
+          "raw_attributes": {}
+        }
+      ],
+      "list_metadata": {
+        "before": null,
+        "after": null
+      }
+    }
+  },
+  "users_default": {
+    "request": "GET /directories/directory_<1>/users",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_user_<3>",
+      "directory_user_<2>",
+      "directory_user_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "users_desc_limit_1": {
+    "request": "GET /directories/directory_<1>/users?limit=1",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_user_<3>"
+    ],
+    "list_metadata": {
+      "before": "directory_user_<3>",
+      "after": null
+    }
+  },
+  "users_asc_limit_1": {
+    "request": "GET /directories/directory_<1>/users?order=asc&limit=1",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_user_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": "directory_user_<1>"
+    }
+  },
+  "users_desc_after_b": {
+    "request": "GET /directories/directory_<1>/users?limit=10&after=directory_user_<2>",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_user_<3>"
+    ],
+    "list_metadata": {
+      "before": "directory_user_<3>",
+      "after": null
+    }
+  },
+  "users_desc_before_b": {
+    "request": "GET /directories/directory_<1>/users?limit=10&before=directory_user_<2>",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_user_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": "directory_user_<1>"
+    }
+  },
+  "users_asc_after_b": {
+    "request": "GET /directories/directory_<1>/users?order=asc&limit=10&after=directory_user_<2>",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_user_<3>"
+    ],
+    "list_metadata": {
+      "before": "directory_user_<3>",
+      "after": null
+    }
+  },
+  "users_asc_before_b": {
+    "request": "GET /directories/directory_<1>/users?order=asc&limit=10&before=directory_user_<2>",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_user_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": "directory_user_<1>"
+    }
+  },
+  "users_normal_after_b": {
+    "request": "GET /directories/directory_<1>/users?order=normal&limit=10&after=directory_user_<2>",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_user_<3>"
+    ],
+    "list_metadata": {
+      "before": "directory_user_<3>",
+      "after": null
+    }
+  },
+  "users_normal_before_b": {
+    "request": "GET /directories/directory_<1>/users?order=normal&limit=10&before=directory_user_<2>",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_user_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": "directory_user_<1>"
+    }
+  },
+  "users_after_unknown": {
+    "request": "GET /directories/directory_<1>/users?after=directory_user_<4>",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_user_<3>",
+      "directory_user_<2>",
+      "directory_user_<1>"
+    ],
+    "list_metadata": {
+      "before": "directory_user_<1>",
+      "after": null
+    }
+  },
+  "users_limit_0": {
+    "request": "GET /directories/directory_<1>/users?limit=0",
+    "status": 422,
+    "body": {
+      "message": "Validation failed",
+      "errors": [
+        {
+          "field": "limit",
+          "code": "limit must not be less than 1"
+        }
+      ]
+    }
+  },
+  "users_limit_101": {
+    "request": "GET /directories/directory_<1>/users?limit=101",
+    "status": 422,
+    "body": {
+      "message": "Validation failed",
+      "errors": [
+        {
+          "field": "limit",
+          "code": "limit must not be greater than 100"
+        }
+      ]
+    }
+  },
+  "users_both_cursors": {
+    "request": "GET /directories/directory_<1>/users?after=x&before=y",
+    "status": 422,
+    "body": {
+      "message": "Validation failed",
+      "errors": [
+        {
+          "field": "before",
+          "code": "Provide either \"before\" or \"after\" parameters."
+        },
+        {
+          "field": "after",
+          "code": "Provide either \"after\" or \"before\" parameters."
+        }
+      ]
+    }
+  },
+  "users_group": {
+    "request": "GET /directories/directory_<1>/users?group=directory_group_<1>",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_user_<2>",
+      "directory_user_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "users_group_unknown": {
+    "request": "GET /directories/directory_<1>/users?group=directory_group_<3>",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "users_idp_id": {
+    "request": "GET /directories/directory_<1>/users?idp_id=du-b-ub3wly",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_user_<2>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "users_email": {
+    "request": "GET /directories/directory_<1>/users?email=dsync-du-c-ub3wly@example.com",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_user_<3>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "users_email_upper": {
+    "request": "GET /directories/directory_<1>/users?email=DSYNC-DU-C-ub3wly@EXAMPLE.COM",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_user_<3>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "users_unknown_directory": {
+    "request": "GET /directories/directory_<9>/users",
+    "status": 404,
+    "body": {
+      "message": "Directory not found: 'directory_<9>'.",
+      "code": "entity_not_found",
+      "entity_id": "directory_<9>"
+    }
+  },
+  "user_get": {
+    "request": "GET /directories/directory_<1>/users/directory_user_<1>",
+    "status": 200,
+    "body": {
+      "object": "directory_user",
+      "id": "directory_user_<1>",
+      "directory_id": "directory_<1>",
+      "organization_id": "org_<1>",
+      "idp_id": "du-a-ub3wly",
+      "email": "dsync-du-a-ub3wly@example.com",
+      "first_name": "A",
+      "last_name": "ub3wly",
+      "name": null,
+      "job_title": null,
+      "username": null,
+      "emails": [],
+      "state": "active",
+      "raw_attributes": {},
+      "custom_attributes": {},
+      "created_at": "2026-12-18T03:42:21.530Z",
+      "updated_at": "2026-12-18T03:42:21.530Z",
+      "roles": [
+        {
+          "slug": "member"
+        }
+      ],
+      "role": {
+        "slug": "member"
+      }
+    }
+  },
+  "user_get_unknown": {
+    "request": "GET /directories/directory_<1>/users/directory_user_<4>",
+    "status": 404,
+    "body": {
+      "message": "Directory User not found: 'directory_user_<4>'.",
+      "code": "entity_not_found",
+      "entity_id": "directory_user_<4>"
+    }
+  },
+  "user_get_wrong_directory": {
+    "request": "GET /directories/directory_<9>/users/directory_user_<1>",
+    "status": 404,
+    "body": {
+      "message": "Directory not found: 'directory_<9>'.",
+      "code": "entity_not_found",
+      "entity_id": "directory_<9>"
+    }
+  },
+  "groups_default": {
+    "request": "GET /directories/directory_<1>/groups",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_group_<2>",
+      "directory_group_<1>",
+      "directory_group_<4>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "groups_desc_limit_1": {
+    "request": "GET /directories/directory_<1>/groups?limit=1",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_group_<2>"
+    ],
+    "list_metadata": {
+      "before": "directory_group_<2>",
+      "after": null
+    }
+  },
+  "groups_desc_after_two": {
+    "request": "GET /directories/directory_<1>/groups?limit=10&after=directory_group_<2>",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "groups_desc_before_one": {
+    "request": "GET /directories/directory_<1>/groups?limit=10&before=directory_group_<1>",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_group_<4>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": "directory_group_<4>"
+    }
+  },
+  "groups_asc_after_one": {
+    "request": "GET /directories/directory_<1>/groups?order=asc&limit=10&after=directory_group_<1>",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_group_<2>"
+    ],
+    "list_metadata": {
+      "before": "directory_group_<2>",
+      "after": null
+    }
+  },
+  "groups_user": {
+    "request": "GET /directories/directory_<1>/groups?user=directory_user_<2>",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_group_<2>",
+      "directory_group_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "groups_user_unknown": {
+    "request": "GET /directories/directory_<1>/groups?user=directory_user_<4>",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "group_get": {
+    "request": "GET /directories/directory_<1>/groups/directory_group_<1>",
+    "status": 200,
+    "body": {
+      "object": "directory_group",
+      "id": "directory_group_<1>",
+      "idp_id": "du-g1-ub3wly",
+      "directory_id": "directory_<1>",
+      "organization_id": "org_<1>",
+      "name": "Probe DU One ub3wly",
+      "created_at": "2026-12-18T03:42:25.681Z",
+      "updated_at": "2026-12-18T03:42:25.681Z",
+      "raw_attributes": {}
+    }
+  },
+  "group_get_unknown": {
+    "request": "GET /directories/directory_<1>/groups/directory_group_<3>",
+    "status": 404,
+    "body": {
+      "message": "Directory Group not found: 'directory_group_<3>'.",
+      "code": "entity_not_found",
+      "entity_id": "directory_group_<3>"
+    }
+  },
+  "groups_unknown_directory": {
+    "request": "GET /directories/directory_<9>/groups",
+    "status": 404,
+    "body": {
+      "message": "Directory not found: 'directory_<9>'.",
+      "code": "entity_not_found",
+      "entity_id": "directory_<9>"
+    }
+  },
+  "dep_users_directory": {
+    "request": "GET /directory_users?directory=directory_<1>&limit=3",
+    "status": 200,
+    "body": {
+      "object": "list",
+      "data": [
+        {
+          "object": "directory_user",
+          "id": "directory_user_<3>",
+          "directory_id": "directory_<1>",
+          "organization_id": "org_<1>",
+          "idp_id": "du-c-ub3wly",
+          "email": "dsync-du-c-ub3wly@example.com",
+          "first_name": "C",
+          "last_name": "ub3wly",
+          "name": null,
+          "job_title": null,
+          "username": null,
+          "emails": [],
+          "state": "active",
+          "raw_attributes": {},
+          "custom_attributes": {},
+          "created_at": "2026-12-18T03:42:24.319Z",
+          "updated_at": "2026-12-18T03:42:24.319Z",
+          "roles": [
+            {
+              "slug": "member"
+            }
+          ],
+          "role": {
+            "slug": "member"
+          },
+          "groups": []
+        },
+        {
+          "object": "directory_user",
+          "id": "directory_user_<2>",
+          "directory_id": "directory_<1>",
+          "organization_id": "org_<1>",
+          "idp_id": "du-b-ub3wly",
+          "email": "dsync-du-b-ub3wly@example.com",
+          "first_name": "B",
+          "last_name": "ub3wly",
+          "name": null,
+          "job_title": null,
+          "username": null,
+          "emails": [],
+          "state": "active",
+          "raw_attributes": {},
+          "custom_attributes": {},
+          "created_at": "2026-12-18T03:42:22.326Z",
+          "updated_at": "2026-12-18T03:42:22.326Z",
+          "roles": [
+            {
+              "slug": "member"
+            }
+          ],
+          "role": {
+            "slug": "member"
+          },
+          "groups": [
+            {
+              "object": "directory_group",
+              "id": "directory_group_<1>",
+              "idp_id": "du-g1-ub3wly",
+              "directory_id": "directory_<1>",
+              "organization_id": "org_<1>",
+              "name": "Probe DU One ub3wly",
+              "created_at": "2026-12-18T03:42:25.681Z",
+              "updated_at": "2026-12-18T03:42:25.681Z",
+              "raw_attributes": {}
+            },
+            {
+              "object": "directory_group",
+              "id": "directory_group_<2>",
+              "idp_id": "du-g2-ub3wly",
+              "directory_id": "directory_<1>",
+              "organization_id": "org_<1>",
+              "name": "Probe DU Two ub3wly",
+              "created_at": "2026-12-18T03:42:26.565Z",
+              "updated_at": "2026-12-18T03:42:26.565Z",
+              "raw_attributes": {}
+            }
+          ]
+        },
+        {
+          "object": "directory_user",
+          "id": "directory_user_<1>",
+          "directory_id": "directory_<1>",
+          "organization_id": "org_<1>",
+          "idp_id": "du-a-ub3wly",
+          "email": "dsync-du-a-ub3wly@example.com",
+          "first_name": "A",
+          "last_name": "ub3wly",
+          "name": null,
+          "job_title": null,
+          "username": null,
+          "emails": [],
+          "state": "active",
+          "raw_attributes": {},
+          "custom_attributes": {},
+          "created_at": "2026-12-18T03:42:21.530Z",
+          "updated_at": "2026-12-18T03:42:21.530Z",
+          "roles": [
+            {
+              "slug": "member"
+            }
+          ],
+          "role": {
+            "slug": "member"
+          },
+          "groups": [
+            {
+              "object": "directory_group",
+              "id": "directory_group_<1>",
+              "idp_id": "du-g1-ub3wly",
+              "directory_id": "directory_<1>",
+              "organization_id": "org_<1>",
+              "name": "Probe DU One ub3wly",
+              "created_at": "2026-12-18T03:42:25.681Z",
+              "updated_at": "2026-12-18T03:42:25.681Z",
+              "raw_attributes": {}
+            }
+          ]
+        }
+      ],
+      "list_metadata": {
+        "before": null,
+        "after": null
+      },
+      "listMetadata": {
+        "before": null,
+        "after": null
+      }
+    }
+  },
+  "dep_users_group": {
+    "request": "GET /directory_users?group=directory_group_<1>",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata",
+      "listMetadata"
+    ],
+    "ids": [
+      "directory_user_<2>",
+      "directory_user_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "dep_users_none": {
+    "request": "GET /directory_users",
+    "status": 422,
+    "body": {
+      "message": "Validation failed",
+      "errors": [
+        {
+          "field": "directory",
+          "code": "Please provide either \"directory\" or \"group\" parameters."
+        },
+        {
+          "field": "group",
+          "code": "Please provide either \"directory\" or \"group\" parameters."
+        }
+      ]
+    }
+  },
+  "dep_users_idp_id_alone": {
+    "request": "GET /directory_users?idp_id=du-b-ub3wly",
+    "status": 422,
+    "body": {
+      "message": "Validation failed",
+      "errors": [
+        {
+          "field": "directory",
+          "code": "Please provide either \"directory\" or \"group\" parameters."
+        },
+        {
+          "field": "group",
+          "code": "Please provide either \"directory\" or \"group\" parameters."
+        },
+        {
+          "field": "idp_id",
+          "code": "The \"directory\" parameter is required when \"idp_id\" is provided."
+        }
+      ]
+    }
+  },
+  "dep_users_email_alone": {
+    "request": "GET /directory_users?email=dsync-du-c-ub3wly@example.com",
+    "status": 422,
+    "body": {
+      "message": "Validation failed",
+      "errors": [
+        {
+          "field": "directory",
+          "code": "Please provide either \"directory\" or \"group\" parameters."
+        },
+        {
+          "field": "group",
+          "code": "Please provide either \"directory\" or \"group\" parameters."
+        },
+        {
+          "field": "email",
+          "code": "The \"directory\" parameter is required when \"email\" is provided."
+        }
+      ]
+    }
+  },
+  "dep_users_idp_id": {
+    "request": "GET /directory_users?directory=directory_<1>&idp_id=du-b-ub3wly",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata",
+      "listMetadata"
+    ],
+    "ids": [
+      "directory_user_<2>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "dep_users_directory_and_group": {
+    "request": "GET /directory_users?directory=directory_<1>&group=directory_group_<2>",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata",
+      "listMetadata"
+    ],
+    "ids": [
+      "directory_user_<2>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "dep_users_unknown_directory": {
+    "request": "GET /directory_users?directory=directory_<9>",
+    "status": 404,
+    "body": {
+      "message": "Directory not found: 'directory_<9>'.",
+      "code": "entity_not_found",
+      "entity_id": "directory_<9>"
+    }
+  },
+  "dep_user_get": {
+    "request": "GET /directory_users/directory_user_<2>",
+    "status": 200,
+    "body": {
+      "object": "directory_user",
+      "id": "directory_user_<2>",
+      "directory_id": "directory_<1>",
+      "organization_id": "org_<1>",
+      "idp_id": "du-b-ub3wly",
+      "email": "dsync-du-b-ub3wly@example.com",
+      "first_name": "B",
+      "last_name": "ub3wly",
+      "name": null,
+      "job_title": null,
+      "username": null,
+      "emails": [],
+      "state": "active",
+      "raw_attributes": {},
+      "custom_attributes": {},
+      "created_at": "2026-12-18T03:42:22.326Z",
+      "updated_at": "2026-12-18T03:42:22.326Z",
+      "roles": [
+        {
+          "slug": "member"
+        }
+      ],
+      "role": {
+        "slug": "member"
+      },
+      "groups": [
+        {
+          "object": "directory_group",
+          "id": "directory_group_<1>",
+          "idp_id": "du-g1-ub3wly",
+          "directory_id": "directory_<1>",
+          "organization_id": "org_<1>",
+          "name": "Probe DU One ub3wly",
+          "created_at": "2026-12-18T03:42:25.681Z",
+          "updated_at": "2026-12-18T03:42:25.681Z",
+          "raw_attributes": {}
+        },
+        {
+          "object": "directory_group",
+          "id": "directory_group_<2>",
+          "idp_id": "du-g2-ub3wly",
+          "directory_id": "directory_<1>",
+          "organization_id": "org_<1>",
+          "name": "Probe DU Two ub3wly",
+          "created_at": "2026-12-18T03:42:26.565Z",
+          "updated_at": "2026-12-18T03:42:26.565Z",
+          "raw_attributes": {}
+        }
+      ]
+    }
+  },
+  "dep_user_get_unknown": {
+    "request": "GET /directory_users/directory_user_<4>",
+    "status": 404,
+    "body": {
+      "message": "Directory User not found: 'directory_user_<4>'.",
+      "code": "entity_not_found",
+      "entity_id": "directory_user_<4>"
+    }
+  },
+  "dep_groups_directory": {
+    "request": "GET /directory_groups?directory=directory_<1>",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata",
+      "listMetadata"
+    ],
+    "ids": [
+      "directory_group_<2>",
+      "directory_group_<1>",
+      "directory_group_<4>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "dep_groups_user": {
+    "request": "GET /directory_groups?user=directory_user_<2>",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata",
+      "listMetadata"
+    ],
+    "ids": [
+      "directory_group_<2>",
+      "directory_group_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "dep_groups_none": {
+    "request": "GET /directory_groups",
+    "status": 422,
+    "body": {
+      "message": "Validation failed",
+      "errors": [
+        {
+          "field": "directory",
+          "code": "Please provide either \"directory\" or \"user\" parameters."
+        },
+        {
+          "field": "user",
+          "code": "Please provide either \"directory\" or \"user\" parameters."
+        }
+      ]
+    }
+  },
+  "dep_group_get": {
+    "request": "GET /directory_groups/directory_group_<1>",
+    "status": 200,
+    "body": {
+      "object": "directory_group",
+      "id": "directory_group_<1>",
+      "idp_id": "du-g1-ub3wly",
+      "directory_id": "directory_<1>",
+      "organization_id": "org_<1>",
+      "name": "Probe DU One ub3wly",
+      "created_at": "2026-12-18T03:42:25.681Z",
+      "updated_at": "2026-12-18T03:42:25.681Z",
+      "raw_attributes": {}
+    }
+  },
+  "dep_group_get_unknown": {
+    "request": "GET /directory_groups/directory_group_<3>",
+    "status": 404,
+    "body": {
+      "message": "Not Found"
+    }
+  },
+  "after_deactivate_users": {
+    "request": "GET /directories/directory_<1>/users?order=asc&limit=100",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [
+      "directory_user_<1>",
+      "directory_user_<2>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "after_deactivate_get": {
+    "request": "GET /directories/directory_<1>/users/directory_user_<3>",
+    "status": 404,
+    "body": {
+      "message": "Directory User not found: 'directory_user_<3>'.",
+      "code": "entity_not_found",
+      "entity_id": "directory_user_<3>"
+    }
+  },
+  "after_deactivate_dep_get": {
+    "request": "GET /directory_users/directory_user_<3>",
+    "status": 404,
+    "body": {
+      "message": "Directory User not found: 'directory_user_<3>'.",
+      "code": "entity_not_found",
+      "entity_id": "directory_user_<3>"
+    }
+  },
+  "after_deactivate_email": {
+    "request": "GET /directories/directory_<1>/users?email=dsync-du-c-ub3wly@example.com",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata"
+    ],
+    "ids": [],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  }
+}

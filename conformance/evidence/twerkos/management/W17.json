@@ -4,10 +4,10 @@
       "method": "POST",
       "url": "https://env-a.localhost:8443/organizations",
       "body": {
-        "name": "Org mx65qy1sf",
+        "name": "Org mxu97cp7f",
         "domain_data": [
           {
-            "domain": "conn-mx65qy1sf.example.test",
+            "domain": "conn-mxu97cp7f.example.test",
             "state": "verified"
           }
         ]
@@ -17,21 +17,21 @@
       "status": 201,
       "body": {
         "object": "organization",
-        "id": "org_01M8VEVEZ51GD8JKAFADFZZ8DM",
-        "name": "Org mx65qy1sf",
+        "id": "org_01MA6WBB8G0WQ2NS1VBYDQ9R4M",
+        "name": "Org mxu97cp7f",
         "allow_profiles_outside_organization": false,
-        "created_at": "2026-12-02T13:24:39.525Z",
-        "updated_at": "2026-12-02T13:24:39.525Z",
+        "created_at": "2026-12-19T10:07:52.080Z",
+        "updated_at": "2026-12-19T10:07:52.080Z",
         "domains": [
           {
             "object": "organization_domain",
-            "id": "org_domain_01M8VEVEZ6B2692QFAKE8PNH38",
-            "organization_id": "org_01M8VEVEZ51GD8JKAFADFZZ8DM",
-            "domain": "conn-mx65qy1sf.example.test",
+            "id": "org_domain_01MA6WBB8HN7JZ2P342B988GXM",
+            "organization_id": "org_01MA6WBB8G0WQ2NS1VBYDQ9R4M",
+            "domain": "conn-mxu97cp7f.example.test",
             "state": "verified",
             "verification_strategy": "manual",
-            "created_at": "2026-12-02T13:24:39.525Z",
-            "updated_at": "2026-12-02T13:24:39.525Z"
+            "created_at": "2026-12-19T10:07:52.080Z",
+            "updated_at": "2026-12-19T10:07:52.080Z"
           }
         ],
         "metadata": {},
@@ -42,7 +42,7 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/connections?organization_id=org_01M8VEVEZ51GD8JKAFADFZZ8DM&order=desc",
+      "url": "https://env-a.localhost:8443/connections?organization_id=org_01MA6WBB8G0WQ2NS1VBYDQ9R4M&order=desc",
       "body": null
     },
     "response": {
@@ -52,21 +52,21 @@
         "data": [
           {
             "object": "connection",
-            "id": "conn_01M8VEVEZH6CXJVHCJNRBJYKW2",
-            "organization_id": "org_01M8VEVEZ51GD8JKAFADFZZ8DM",
+            "id": "conn_01MA6WBB8YJX3ZCYKYEAD6CK8A",
+            "organization_id": "org_01MA6WBB8G0WQ2NS1VBYDQ9R4M",
             "connection_type": "GenericOIDC",
-            "name": "Del mx65qy1sf",
+            "name": "Del mxu97cp7f",
             "state": "active",
             "status": "linked",
             "domains": [
               {
                 "object": "connection_domain",
-                "id": "conn_domain_B7FD28E0D577B7B5A99C5DF9AC",
-                "domain": "conn-mx65qy1sf.example.test"
+                "id": "conn_domain_8FD44A2450BA8FE5C2437A22DA",
+                "domain": "conn-mxu97cp7f.example.test"
               }
             ],
-            "created_at": "2026-12-02T13:24:39.537Z",
-            "updated_at": "2026-12-02T13:24:39.537Z"
+            "created_at": "2026-12-19T10:07:52.094Z",
+            "updated_at": "2026-12-19T10:07:52.094Z"
           }
         ],
         "list_metadata": {
@@ -79,35 +79,35 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/connections/conn_01M8VEVEZH6CXJVHCJNRBJYKW2",
+      "url": "https://env-a.localhost:8443/connections/conn_01MA6WBB8YJX3ZCYKYEAD6CK8A",
       "body": null
     },
     "response": {
       "status": 200,
       "body": {
         "object": "connection",
-        "id": "conn_01M8VEVEZH6CXJVHCJNRBJYKW2",
-        "organization_id": "org_01M8VEVEZ51GD8JKAFADFZZ8DM",
+        "id": "conn_01MA6WBB8YJX3ZCYKYEAD6CK8A",
+        "organization_id": "org_01MA6WBB8G0WQ2NS1VBYDQ9R4M",
         "connection_type": "GenericOIDC",
-        "name": "Del mx65qy1sf",
+        "name": "Del mxu97cp7f",
         "state": "active",
         "status": "linked",
         "domains": [
           {
             "object": "connection_domain",
-            "id": "conn_domain_B7FD28E0D577B7B5A99C5DF9AC",
-            "domain": "conn-mx65qy1sf.example.test"
+            "id": "conn_domain_8FD44A2450BA8FE5C2437A22DA",
+            "domain": "conn-mxu97cp7f.example.test"
           }
         ],
-        "created_at": "2026-12-02T13:24:39.537Z",
-        "updated_at": "2026-12-02T13:24:39.537Z"
+        "created_at": "2026-12-19T10:07:52.094Z",
+        "updated_at": "2026-12-19T10:07:52.094Z"
       }
     }
   },
   {
     "request": {
       "method": "DELETE",
-      "url": "https://env-a.localhost:8443/connections/conn_01M8VEVEZH6CXJVHCJNRBJYKW2",
+      "url": "https://env-a.localhost:8443/connections/conn_01MA6WBB8YJX3ZCYKYEAD6CK8A",
       "body": null
     },
     "response": {
@@ -118,22 +118,22 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/connections/conn_01M8VEVEZH6CXJVHCJNRBJYKW2",
+      "url": "https://env-a.localhost:8443/connections/conn_01MA6WBB8YJX3ZCYKYEAD6CK8A",
       "body": null
     },
     "response": {
       "status": 404,
       "body": {
-        "message": "Connection not found: 'conn_01M8VEVEZH6CXJVHCJNRBJYKW2'.",
+        "message": "Connection not found: 'conn_01MA6WBB8YJX3ZCYKYEAD6CK8A'.",
         "code": "entity_not_found",
-        "entity_id": "conn_01M8VEVEZH6CXJVHCJNRBJYKW2"
+        "entity_id": "conn_01MA6WBB8YJX3ZCYKYEAD6CK8A"
       }
     }
   },
   {
     "request": {
       "method": "GET",
-      "url": "https://env-a.localhost:8443/connections?organization_id=org_01M8VEVEZ51GD8JKAFADFZZ8DM&order=desc",
+      "url": "https://env-a.localhost:8443/connections?organization_id=org_01MA6WBB8G0WQ2NS1VBYDQ9R4M&order=desc",
       "body": null
     },
     "response": {
@@ -151,15 +151,15 @@
   {
     "request": {
       "method": "DELETE",
-      "url": "https://env-a.localhost:8443/connections/conn_01M8VEVEZH6CXJVHCJNRBJYKW2",
+      "url": "https://env-a.localhost:8443/connections/conn_01MA6WBB8YJX3ZCYKYEAD6CK8A",
       "body": null
     },
     "response": {
       "status": 404,
       "body": {
-        "message": "Connection not found: 'conn_01M8VEVEZH6CXJVHCJNRBJYKW2'.",
+        "message": "Connection not found: 'conn_01MA6WBB8YJX3ZCYKYEAD6CK8A'.",
         "code": "entity_not_found",
-        "entity_id": "conn_01M8VEVEZH6CXJVHCJNRBJYKW2"
+        "entity_id": "conn_01MA6WBB8YJX3ZCYKYEAD6CK8A"
       }
     }
   },

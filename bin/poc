@@ -4,9 +4,9 @@
 #   bin/poc ui        rebuild the admin UI (admin-ui/ and dashboard/) and restart Keycloak to serve it
 #   bin/poc setup     (re)create environments env-a, env-b and the corp IdP realm; writes local/stack.json
 #   bin/poc apps      start example app (env-a :3000, env-b :3001) and switch harness (env-a :3002) in the background
-#   bin/poc test [suite...]   run acceptance suites against this stack (default: all). SDK_SET=latest for the latest SDK set (apps too)
+#   bin/poc test [suite...]   run acceptance suites against this stack (default: all, with directory-ui, admin-ui's Playwright directory smoke, and okta-scim, Okta's SCIM test files). SDK_SET=latest for the latest SDK set (apps too)
 #   bin/poc python    run the Python SDK suite against env-c
-#   bin/poc emulator [suite...]   run the target-agnostic suites against @workos/emulate
+#   bin/poc emulator [suite...]   run headless and directory-sync (default) against @workos/emulate
 #   bin/poc down      stop apps and the stack (keeps volumes)
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -78,11 +78,16 @@ case "$cmd" in
     ;;
   test)
     cd "$ROOT/conformance"
-    suites=${*:-"environments headless hosted providers enterprise-idps custom-ui groundwork management roles invitations portal events extras matrix"}
+    suites=${*:-"environments headless hosted providers enterprise-idps custom-ui groundwork management roles invitations portal events directory-sync directory-ui okta-scim extras matrix"}
     # SDK_SET=latest runs the same suites through conformance/sdk-latest (@workos-inc/node 12.4.0); default: the regression pins (12.3.0)
     out="$ROOT/conformance/evidence/twerkos"; [ "${SDK_SET:-pins}" = latest ] && out="$out-latest"
     mkdir -p "$out"
-    for s in $suites; do [ -f "tests/$s.test.mjs" ] || continue; NODE_EXTRA_CA_CERTS="$ROOT/local/caddy-root.crt" TARGET=twerkos node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$out/$s.junit.xml" "tests/$s.test.mjs" || true; done
+    for s in $suites; do
+      # directory-ui: the Playwright smoke of the admin UI's directory pages (admin-ui/e2e/directory-sync.spec.ts, and migration-directories.spec.ts for the migration's directory tracker; no SDK, so the same on both sets)
+      if [ "$s" = directory-ui ]; then (cd "$ROOT/admin-ui" && PLAYWRIGHT_JUNIT_OUTPUT_NAME="$out/$s.junit.xml" npx playwright test e2e/directory-sync.spec.ts e2e/migration-directories.spec.ts --reporter=list,junit) || true; continue; fi
+      # okta-scim: Okta's SCIM 2.0 test files ported (conformance/scim/, no SDK, Directory Sync plan §10.3)
+      f="tests/$s.test.mjs"; [ -f "$f" ] || f="scim/$s.test.mjs"
+      [ -f "$f" ] || continue; NODE_EXTRA_CA_CERTS="$ROOT/local/caddy-root.crt" TARGET=twerkos node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$out/$s.junit.xml" "$f" || true; done
     relpaths "$out"; relpaths "$ROOT/conformance/evidence/emulator"
     node "$ROOT/conformance/report.mjs"
     ;;
@@ -97,10 +102,11 @@ case "$cmd" in
     ;;
   emulator)
     cd "$ROOT/conformance"
-    suites=${*:-"headless"}
+    # directory-sync: the emulator's directory comes from the suite's seed, its SCIM steps are skipped (plan §10.4)
+    suites=${*:-"headless directory-sync"}
     mkdir -p "$ROOT/conformance/evidence/emulator"
     for s in $suites; do TARGET=emulator node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$ROOT/conformance/evidence/emulator/$s.junit.xml" "tests/$s.test.mjs" || true; done
-    relpaths "$out"; relpaths "$ROOT/conformance/evidence/emulator"
+    relpaths "$ROOT/conformance/evidence/emulator"
     node "$ROOT/conformance/report.mjs"
     ;;
   down)

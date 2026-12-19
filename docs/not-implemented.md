@@ -27,7 +27,6 @@ on an environment's hostname.
 
 | Product | SDK namespace | Routes | Closest thing in Phase Two today |
 |---|---|---|---|
-| Directory Sync | `directorySync` | `/directories`, `/directory_users`, `/directory_groups` | keycloak-orgs has a SCIM server. Members it provisions appear here with the default role and `directory_managed: false`; there is no directory, directory user or directory group object |
 | Audit Logs | `auditLogs` | `/audit_logs/events`, `/audit_logs/exports`, `/audit_logs/actions/{action}/schemas`, `/organizations/{id}/audit_logs_retention` | Keycloak's own event store; not exposed in WorkOS's format |
 | Fine-Grained Authorization | `authorization` (resources, `check`, role assignments) | `/authorization/resources`, `/authorization/organizations/{id}/resources/…`, `/authorization/organization_memberships/{id}/check`, `…/role_assignments`, `/authorization/groups/{id}/role_assignments` | None. Roles and permissions (RBAC) are implemented; resource-scoped authorization is not |
 | Groups | `groups` | `/organizations/{id}/groups` and members of a group | None |
@@ -70,8 +69,12 @@ Also outside what is covered:
 | SSO | Creating or changing a connection through the API | (WorkOS has no route; it is done in the dashboard or the Admin Portal) | Connections are made in idp-wizard (through `adminPortal.generateLink`, intent `sso`) or in Keycloak. Get, list and delete are implemented |
 | Organizations | Listing all domains | `GET /organization_domains` | 501. Domains are read through the organization or by ID |
 | Roles | Deleting an environment role through the API | `DELETE /authorization/roles/{slug}` | 501. WorkOS has no such route either (404). The admin UI deletes roles (D-59) |
-| Admin Portal | Intents `dsync`, `audit_logs`, `log_streams`, `certificate_renewal` | `POST /portal/generate_link` | 501. Only `sso` and `domain_verification` |
+| Admin Portal | Intents `audit_logs`, `log_streams`, `certificate_renewal` | `POST /portal/generate_link` | 501. Only `sso`, `dsync` and `domain_verification` |
 | Admin Portal | `revokeLink` | `POST /portal/revoke_link` | 501 (D-44) |
+| Directory Sync | Starting a Google Workspace sync | `POST /directories/{id}/sync` | 501. Only SCIM directories exist here |
+| Directory Sync | Google Workspace, HRIS (BambooHR, Workday, Rippling and others) and file directories | (set up in WorkOS's dashboard) | None. A migration lists them as staying on WorkOS |
+| Directory Sync | Several directories in one organization | (dashboard) | One SCIM directory per organization (Phase Two's SCIM server has one endpoint each); a second is refused with 409 |
+| Directory Sync | SCIM authentication by OAuth client credentials | (dashboard) | Bearer tokens only: the directory's own (`se_…`), or, for a migrated directory, the IdP's WorkOS token checked against WorkOS ([directory-sync.md](directory-sync.md)) |
 
 ## 3. Accepted, with no effect
 
@@ -97,8 +100,7 @@ fire:
 - `organization_domain.verification_failed` (D-38)
 
 Not produced at all: the failure events for SSO, OAuth, passkey, MFA and email verification
-(`authentication.sso_failed` and the like), and every event of a product in §1 (`dsync.*`,
-`api_key.*`, `flag.*`, `group.*`, `vault.*`, `waitlist_user.*` and others). The events that are
+(`authentication.sso_failed` and the like), and every event of a product in §1 (`api_key.*`, `flag.*`, `group.*`, `vault.*`, `waitlist_user.*` and others). The events that are
 produced are listed in [supported-operations.md](supported-operations.md#events-and-webhooks).
 
 **Profile fields.** `role`, `roles`, `groups` and `custom_attributes` of a standalone SSO profile are
@@ -125,7 +127,6 @@ dashboard is in [admin-ui-differences.md](admin-ui-differences.md).
 | Custom email providers and custom emails by event (send your own) | Keycloak's SMTP settings and the three templates of this extension |
 | Session settings in the dashboard (lifetimes, inactivity) | The settings `access-token-seconds` and `session-max-seconds` |
 | Configurable redirect URIs, sign-out redirects and CORS origins in the dashboard | The application call of the operator API |
-| HRIS and other non-SCIM directory connectors | None |
 | Domain policies set in the dashboard (who may join by domain, which sign-in methods a domain allows) | One fixed rule: a verified domain routes sign-in to the organization's connection, and a person who signs in through that connection becomes a member (D-14). Nobody joins by domain through password or social sign-in |
 | WorkOS's hosted Admin Portal screens | Phase Two's idp-wizard and admin portal, opened by the portal link |
 

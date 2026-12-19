@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 /** The admin UI's files at /realms/master/twerkos/, from the packaged theme. */
 class DashboardResourceProviderTest {
   static final String IMAGE =
-      "quay.io/phasetwo/keycloak-crdb:" + System.getProperty("keycloak-version", "26.8.2");
+      "quay.io/phasetwo/keycloak-crdb:" + System.getProperty("keycloak-version", "26.8.3");
   static final KeycloakContainer kc =
       new KeycloakContainer(IMAGE).withProviderClassesFrom("target/classes");
   static final String BASE = "realms/master/twerkos/";

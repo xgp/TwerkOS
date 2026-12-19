@@ -11,6 +11,19 @@ export const orgKeys = {
   one: (realm: string, id: string) => ["organizations", realm, id] as const,
 };
 
+/** The setup link's features (intents) as the admin UI names them. */
+export const INTENT_LABELS: Record<string, string> = {
+  sso: "Single Sign-On",
+  dsync: "Directory Sync",
+  domain_verification: "Domain Verification",
+};
+
+/** The setup link's features in words: "Single Sign-On, Directory Sync and Domain Verification". */
+export function intentList(intents: string[]): string {
+  const words = intents.map((i) => INTENT_LABELS[i] ?? i);
+  return words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
+}
+
 export function useOrganization(id: string) {
   const { api, realm } = useEnvApi();
   return useQuery({

@@ -394,6 +394,13 @@ delete or fill roles such as `admin`.
   All of it is test data and can be deleted after the TwerkOS runs below, which reuse the two apps
   with a new Tenant URL and token.
 - **Okta and Entra ID provisioning runs** against a deployed TwerkOS environment (the tenants of §1–2):
+  **done (2026-12-18)** except the SCIM Validator, which failed in its own page before sending a
+  request (P6.4 in `directory-sync-tasks.md`). Retried on 19 Dec 2026 with a new Entra-type directory on env-a
+  (`local/twerkos-scim-validator.*`, the owner pasting the token): the page loaded the default
+  attributes, then failed again with `reading 'split'`; its console shows its own backend's 500, and
+  no request reached TwerkOS (the directory stayed `validating`). A fault of Microsoft's validator;
+  retry when it is fixed (the owner chose to leave it open, 2026-12-19). The Okta app and the Entra app now point at TwerkOS
+  directories on env-a; the Entra app's mapping is back to `objectId`.
   - Okta's "SCIM 2.0 Test App (OAuth Bearer Token)";
   - an Entra ID non-gallery app, once with Entra's default attribute mapping (`externalId` ←
     `mailNickname`) and once with WorkOS's (`objectId`);
@@ -403,6 +410,106 @@ delete or fill roles such as `admin`.
   (the local stack), so the agent runs these in Chrome after Phase 2, with the owner signed in. The
   same URL serves the Microsoft Entra SCIM Validator. [Without
   these runs, SCIM conformance rests on recorded request sequences and the scim-bridge rules.]
-- **A base image with keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2** (Phase 0.9). The current
-  `phasetwo-keycloak:26.8.2` has 0.200 and 1.7.0.1. [If no image is released, the Dockerfiles
-  replace the two jars.]
+- **A base image with keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2** (Phase 0.9): **decided
+  (2026-12-19)**: the owner moved both images to `phasetwo-keycloak:26.8.3.1797620458`, which ships
+  keycloak-orgs 0.210 (0.211's one change does not touch TwerkOS) and keycloak-scim-server 1.10.0.2;
+  the swap is gone (D-124). The current
+  `phasetwo-keycloak:26.8.2` has 0.200 and 1.7.0.1; the newest builds (17 Dec 2026) have 0.205
+  (26.8.2) and 0.207 (26.8.3), still with 1.7.0.1. [Default taken in P1.1: both Dockerfiles swap the
+  two jars, pinned by SHA-256. When a release ships them, move the base digest and drop the swap.]
+- **How WorkOS applies group-to-role mappings** (P3.3, D-99): **checked (2026-12-19)** in the owner's
+  dashboard: (1) and (3) answered and built (D-125: directory users show the default role, a
+  mapping change emits `dsync.user.updated`, clearing the last mapping resets to the default); (2)
+  needs an environment with Directory Provisioning, which the Demo environment lacks. WorkOS's role assignment has no API,
+  so it was not probed, and the documentation could not be read from the unattended run. Three
+  questions for a WorkOS dashboard check on a test directory: (1) does a directory that maps no
+  group still set its users' roles (to the default role), or leave them to the API; (2) is a role
+  set through `PUT /user_management/organization_memberships/{id}` on a directory-managed
+  membership overwritten at the next group change, or refused; (3) does a mapping change alone
+  (no IdP request) update the memberships at once and emit `organization_membership.updated`, and
+  does it also emit `dsync.user.updated`. [Defaults taken in D-99: (1) left to the API until the
+  first mapping; (2) accepted, then overwritten at the next recomputation; (3) at once, with
+  `organization_membership.updated` only.]
+- **Run the Python SDK suite once** (P4.4b, 2026-12-18): **done (2026-12-18)**, 9 passed, 0 failed. The unattended runs cannot start Python:
+  `bin/poc python` and every direct `pytest` call need approval. With the stack up (`bin/poc up &&
+  bin/poc setup`), run `bin/poc python` once and commit what it writes under
+  `conformance/evidence/python/` (or hand the failures to the next run). The three
+  `test_k3_directory_sync_*` cases were checked without Python: every request they make, with the
+  SDK's parameters, was replayed against env-c in Node (52/52), and the SDK's models, errors and
+  paging were read against them. [Default taken: P4.4b is `[owner]` and the loop goes on with the
+  Node evidence (P4.4c) and P4.5; P4.6's gate lists the Python run as not done until this is.]
+- **Run the latest SDK set's app-driven suites once** (P4.4d, 2026-12-18): **done (2026-12-18)**, the seven suites green on 12.4.0 and the apps back on pins. The unattended run
+  cannot restart the apps on the latest set: `SDK_SET=latest bin/poc apps` needs approval. With the
+  stack up, run `SDK_SET=latest bin/poc apps`, then `SDK_SET=latest bin/poc test environments
+  hosted providers custom-ui invitations portal matrix`, then `bin/poc apps` (back to pins), and
+  commit `conformance/evidence/twerkos-latest/` and `RESULTS.md`. Until then `RESULTS.md`'s latest
+  row counts those seven suites from the 2 December run; the eight suites that do not drive the
+  apps passed on 12.4.0 on 18 December (85/0/2, P4.4c). [Default taken: P4.4d is `[owner]` and the
+  loop goes on with P4.5; P4.6's gate lists this run as not done until it is.]
+- **Fetch the third-party SCIM sources for Phase 6** (P6.1–P6.3, 2026-12-18): **done (2026-12-18)**, both sources are under `local/` and P6.1–P6.3 are back to `[ ]`. P6.1 turns
+  the rules of WorkOS's `scim-bridge` `docs/workos-scim-requirements.md` into test cases, P6.2 runs
+  `scim-bridge`'s demo mode against the stack, and P6.3 ports Okta's SCIM 2.0 spec and CRUD test
+  files. None of the three exists on this machine, and the unattended run cannot fetch them:
+  WebFetch, `gh api` and `git clone` of github.com/workos/scim-bridge all need approval. No default
+  is possible: the rules cannot be written without the document. To unblock, either approve those
+  fetches for one run, or put the sources where the run can read them (both under the git-ignored
+  `local/`):
+  - `git clone --depth 1 https://github.com/workos/scim-bridge.git local/scim-bridge` (P6.1 reads
+    `docs/workos-scim-requirements.md`; P6.2 runs it, after its own `npm install` or build, which may
+    also need approval);
+  - Okta's "SCIM 2.0 Spec Test" and "SCIM 2.0 CRUD Test" files from
+    developer.okta.com/standards/SCIM/SCIMFiles/ into `local/okta-scim-files/`.
+
+  Then set P6.1–P6.3 back to `[ ]` in `directory-sync-tasks.md`. [Default taken: the three tasks
+  are `[owner]`; the loop goes on with P6.5's gate (full suite, `progress.md` saying what Phase 6
+  still lacks) and Phase 7.]
+- **Directory users outside the organization's verified domains** (P6.2b, D-112, 2026-12-18):
+  **decided (2026-12-19)**: (1) match WorkOS: a new directory user off the verified domains becomes a
+  pending member with an invitation (task P9.1 in `directory-sync-tasks.md`, built as D-128); (2) an
+  existing outsider stays refused with the 409. Deprovisioning matched to WorkOS's documentation
+  (D-129, 19 Dec 2026).
+- **idp-wizard's SCIM wizards stop at step 1 for an organization admin** (D-130, 2026-12-19): open,
+  for Phase Two upstream. idp-wizard 0.68's first SCIM step reads `GET /realms/{realm}/orgs/config`,
+  which keycloak-orgs 0.210 answers only to a realm manager, so an IT admin signed in by a portal
+  link cannot continue. TwerkOS answers that read itself on environment hostnames (D-130). The
+  owner files the issue (draft in `local/upstream-idp-wizard-scim-config.md`, untracked) on
+  keycloak-orgs or idp-wizard; remove TwerkOS's route once a release fixes it.
+- **Who writes a directory user's name to the user's profile** (D-129, 2026-12-19): **decided
+  (2026-12-19): keep D-112**; the organization whose directory created the user writes its name. WorkOS's
+  Directory Provisioning page says directory-provided names reach the user's profile only when the
+  organization has domain capture on for the user's email domain (a verified domain alone is not
+  enough), and never otherwise, even for users the directory created. TwerkOS (D-112) lets the
+  organization whose directory created the user write the profile, and no other. Matching WorkOS
+  would need Phase Two's equivalent of domain capture first.
+  WorkOS's Directory Provisioning (AuthKit's documentation, read in P6.2b) adds a directory user
+  whose email is not on one of the organization's verified domains as a **pending** member and
+  emails them an invitation; they become a member only by accepting it. TwerkOS makes every new
+  directory user an active member at once (Phase Two's SCIM create), whatever the domain, and
+  refuses a create naming an existing user of the environment who is neither a member nor on a
+  verified domain (Metatavu's 409), because adopting them would let an IdP claim any account by
+  email. Two questions: (1) should a new directory user outside the verified domains be invited
+  (pending, an invitation email) as on WorkOS, rather than made an active member; (2) should such
+  an existing user get an invitation (201 to the IdP, the membership pending) instead of the 409.
+  Both need the invitation path in the SCIM create, and (1) changes what every current directory
+  does. [Default taken in D-112: neither; new users stay active members, existing outsiders stay
+  refused.]
+- **An Okta directory's deactivation under `dsync-inactive-users = keep`** (P6.3b, D-115,
+  2026-12-18). **Not checkable by the agent (2026-12-19)**: WorkOS's "keep" (custom
+  management flow) is turned on by WorkOS support, not in the dashboard (D-125). The default stands
+  unless the owner asks support to turn it on in the Demo environment. On WorkOS's Okta test directory (an environment on the default, delete inactive
+  users), `active: false` removes the SCIM user as a `DELETE` does: the directory user is gone from
+  the API, `dsync.user.deleted`, and Okta's reassignment creates a new user. Whether WorkOS's
+  "keep inactive users" setting changes that for Okta directories can be checked only by switching
+  the setting in the WorkOS dashboard and rerunning `probe-dsync-okta-deactivation.mjs`.
+  [Default taken in D-115: `keep` does not apply to Okta directories; their deactivated users are
+  removed either way, since a kept inactive user would sit beside the new user Okta's reassignment
+  creates.]
+- **Run the migration rehearsal with its directory** (P7.5c, 2026-12-18). The rehearsal's WorkOS
+  is now `stack/scripts/migration-rehearsal/workos-standin.mjs` (the emulator plus Directory
+  Sync's routes and SCIM endpoint), and `run.mjs directories` checks the directory's migration.
+  Running it needs two commands the loop may not run without approval: restarting the stack with
+  the stand-in as WorkOS (`TWERKOS_MIGRATION_BASE_URL=http://host.docker.internal:4100 bin/poc
+  up`) and stopping the earlier rehearsal's emulator on :4100 (`rehearse.sh` does it with
+  `pkill`). Then `stack/scripts/migration-rehearsal/rehearse.sh` (no failed step) and `bin/poc up`
+  again without the variable (and `bin/poc apps` if `bin/poc setup` ran). [Default taken: P7.5c is
+  `[owner]`; the loop goes on with P7.5b and P7.6.]

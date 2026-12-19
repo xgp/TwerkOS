@@ -8,6 +8,8 @@ import { useOrg } from "./OrganizationPage";
 import { orgKeys, useOrgRoles, type Membership } from "./queries";
 import { AddUsersDialog } from "./AddUsersDialog";
 import { RoleDialog } from "./RoleDialog";
+import { ManagedBadge } from "../directories/ManagedBadge";
+import { roleEditable } from "../directories/directory";
 
 const STATUS_TONE = { active: "success", inactive: "neutral", pending: "warning" } as const;
 const STATUS_LABEL = { active: "Active", inactive: "Inactive", pending: "Pending" } as const;
@@ -61,7 +63,7 @@ export function UsersTab() {
       ];
     return [
       { label: "View user details", onSelect: () => navigate(`/${envId}/users/${m.user!.id}`) },
-      { label: "Edit membership role", hidden: !canWrite, onSelect: () => setEditing(m) },
+      { label: "Edit membership role", hidden: !canWrite || !roleEditable(m), onSelect: () => setEditing(m) },
       m.status === "active"
         ? { label: "Deactivate membership", hidden: !canWrite, onSelect: () => setConfirm({ kind: "deactivate", m }) }
         : {
@@ -130,7 +132,16 @@ export function UsersTab() {
               ),
           },
           { key: "role", header: "Role", render: (m) => m.roles.map((r) => roleName(r.slug)).join(", ") },
-          { key: "membership", header: "Membership", render: (m) => <StatusBadge tone={STATUS_TONE[m.status]}>{STATUS_LABEL[m.status]}</StatusBadge> },
+          {
+            key: "membership",
+            header: "Membership",
+            render: (m) => (
+              <span className="flex flex-wrap items-center gap-1.5">
+                <StatusBadge tone={STATUS_TONE[m.status]}>{STATUS_LABEL[m.status]}</StatusBadge>
+                <ManagedBadge m={m} />
+              </span>
+            ),
+          },
           { key: "signins", header: "Sign-ins", render: (m) => m.user?.sign_in_count ?? 0 },
           { key: "last", header: "Last sign-in", render: (m) => <span className="text-muted">{formatDate(m.user?.last_sign_in_at)}</span> },
           { key: "created", header: "Created", render: (m) => <span className="text-muted">{formatDate(m.created_at)}</span> },

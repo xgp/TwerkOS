@@ -54,7 +54,8 @@ and one end-to-end rehearsal (§10) passes against the WorkOS emulator, recorded
 | Applications inventory with per-app checklist | Automatic discovery of apps calling `api.workos.com` |
 | Migration section of the admin UI; cutover checklist | Multi-environment orchestration (one migration per environment) |
 
-The Directories page of the mockup is shown as "Directory Sync is not available yet" until P9 lands.
+The Directories page of the mockup was shown as "Directory Sync is not available yet" until P9; it is
+now Directory Sync's tracker (Directory Sync plan §7.5, P7.4b).
 
 ## 3. Decisions for the owner
 
@@ -169,6 +170,9 @@ WorkOS's `after` cursor (`limit=100`) and saves the cursor after each page.
 | `users` | `GET /user_management/users` | `Users` | `workos.id` | email_verified, names, external_id, metadata, locale, timestamps; password from staging if present |
 | `identities` | `GET /user_management/users/{id}/identities` | federated identity links | | Only for social providers configured in the environment; otherwise a note |
 | `memberships` | `GET /user_management/organization_memberships` | `Members` | `workos.org_membership_id`, `WOS_ID_MAP` | role and roles, **status** (active, inactive, pending) |
+| `directories` | `GET /directories` | `Directories.importDirectory` | the SCIM component, `WOS_ID_MAP` | SCIM types only; others skipped "not supported". No token (Directory Sync plan §7.2, D-117) |
+| `directory_users` | `GET /directories/{id}/users` | `DirectoryUsers.importUser` | `WOS_DIRECTORY_USER.ID` | Matched to the user by email when the organization may take it (D-112), else a new user; membership `directory_managed`; SCIM id a placeholder until §7.3 |
+| `directory_groups` | `GET /directories/{id}/groups`, members by `?group=` | `DirectoryGroups.importGroup` | `WOS_DIRECTORY_GROUP.ID` | Members exactly as WorkOS lists them |
 | `invitations` | `GET /user_management/invitations` (pending only) | `Invitations` | new IDs | No emails (O-3) |
 | `webhook_endpoints` | `GET /webhook_endpoints` | `Webhooks` | new IDs | Disabled (O-2), new secrets |
 
@@ -401,7 +405,7 @@ then `pnpm gen:api`. Pages, matching the mockup:
 | Data sync | `migration/data` | Per-step bars (ok, note, failed) with counts; failures CSV; re-run; live sync card (cursor, started from, lag, failed batches, pause/resume); recent events table; "not carried over" | `GET migration/steps`, `GET migration/items?status=failed` (CSV), `POST migration/import`, `POST migration/pause`, `…/resume`, `GET migration/events` |
 | Applications | `migration/apps` | Counts by readiness; table (name and kind, client ID, last seen, status); drawer with the checklist; add an integration | `GET/POST migration/apps`, `PATCH migration/apps/{id}` |
 | SSO connections | `migration/sso` | Counts by status; table (organization, type and IdP, current ACS host, status, note); drawer with status stepper, the values the IT admin needs with copy buttons, verification, the message with send and copy; bulk send; CSV export | `GET migration/connections`, `PATCH migration/connections/{id}`, `POST migration/connections/{id}/send`, `POST migration/connections/send` |
-| Directories | `migration/directories` | "Directory Sync is not available yet" with the list of imported directories and their user counts from WorkOS (read only), until P9 | `GET migration/directories` |
+| Directories | `migration/directories` | The directory tracker (Directory Sync plan §7.4, §7.5, D-122): counts by status; table (organization, type, users, status); drawer with the status stepper (`verified` only from the IdP's first request), the IdP change, the new and WorkOS SCIM URLs, token status and sources with "enter the IdP's token", mapped users and groups, contact and note, the message with send and copy; CSV export; directories not migrated (not SCIM) | `GET migration/directories[/{id}]`, `PATCH migration/directories/{id}`, `POST migration/directories/{id}/send`, `POST migration/directories/{id}/token` |
 | Cutover | `migration/cutover` | Checklist computed from the state; window and tail length; DNS records table (host, now, at cutover); rollback note; "Start cutover" disabled while blockers remain; "Finish migration" after the tail | `GET migration/cutover`, `PUT migration/cutover`, `POST migration/cutover/start`, `POST migration/finish` |
 
 Use the existing UI components (`Table`, `MasterDetail`, `StatusBadge`, `Secret`, `CopyChip`,

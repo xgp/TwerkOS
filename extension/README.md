@@ -20,8 +20,9 @@ The stack mounts `target/keycloak-workos-compat.jar` into the server's `provider
 
 | | Version |
 |---|---|
-| Keycloak | 26.8.2 |
-| keycloak-orgs (required at runtime, `provided` here) | 0.200 |
+| Keycloak | 26.8.3 |
+| keycloak-orgs (required at runtime, `provided` here) | 0.210 |
+| keycloak-scim-server (keycloak-orgs' SCIM server, `provided` here) | 1.10.0.2 |
 | Java | 21 |
 
 ## Install
@@ -29,6 +30,32 @@ The stack mounts `target/keycloak-workos-compat.jar` into the server's `provider
 Put the JAR in Keycloak's `providers/` directory beside the Phase Two extensions and run
 `kc.sh build`. Keycloak's own `organization` feature must be disabled; Phase Two organizations
 replace it.
+
+Directory Sync serves organization SCIM through the extension's provider `twerkos`, which wins over
+Phase Two's `phasetwo` and keycloak-scim-server's `default` by its order. The image and the stack
+also name it: `spi-organization-scim-server-provider--provider=twerkos`. With that option Keycloak
+loads only the named provider of the SPI, so naming any other provider turns Directory Sync off. At
+start the server logs `Organization SCIM server provider: twerkos`.
+
+An organization's SCIM endpoint answers on two URLs: Phase Two's
+`/realms/{realm}/scim/v2/organizations/{organizationId}/`, and WorkOS's `/scim/v2.0/{segment}/` on
+the environment's hostname, where the segment is the organization ID or the directory's
+`external_key`. Both run the same server; responses name the URL the request came in on.
+
+Both URLs accept a directory's bearer tokens, generated in the admin UI (`se_…`, shown once, two at
+most, stored as Argon2id hashes), and, beside them, a secret set through Phase Two's own SCIM
+configuration. A directory with neither answers 401.
+
+SCIM groups are the directory's own groups, not Phase Two's organization roles (the groups-as-roles
+of keycloak-orgs 0.210 are not used): `scim_group_…` ids, members by their `scim_user_…` ids, and
+WorkOS's rules (a repeated name is accepted, a repeated `externalId` is a 409, an unknown member is
+dropped). On Phase Two's URL a group's `externalId` is not read, because keycloak-scim-server's group
+model drops it; IdPs should use WorkOS's URL.
+
+The WorkOS API lists, reads and deletes directories (`/directories`, on the environment's hostname
+with its API key; [../docs/supported-operations.md](../docs/supported-operations.md#directory-sync)).
+A directory made elsewhere (idp-wizard, the orgs API) is listed too, with its keys filled on that
+read.
 
 ## Build, format, test
 
@@ -57,14 +84,14 @@ answers on no other host. Applications (client IDs) and API keys belong to one e
 | Method | Path | Description | Success |
 |---|---|---|---|
 | GET | `environment` | The environment: `{id, name, type, realm, hostname, origin}`; 404 when the realm is not an environment | 200 |
-| PUT | `environment` | Bind the realm: `{"hostname", "origin", "name"?}`. Gives it an `environment_…` ID (once) and a name (`name` renames it; without one, a new environment is named after the realm display name or realm name), enables the event listener, creates the default role and the admin UI's team role grants. Safe to repeat | 204 |
+| PUT | `environment` | Bind the realm: `{"hostname", "origin", "name"?}`. Gives it an `environment_…` ID (once) and a name (`name` renames it; without one, a new environment is named after the realm display name or realm name), enables the event listener, creates the default role and the admin UI's team role grants, and turns on keycloak-orgs' SCIM flag (`_providerConfig.orgs.config.scimEnabled`) with the realm role `scim-managed` for Directory Sync (D-82; the start-up back-fill does the same for environments bound before). Safe to repeat | 204 |
 | GET | `config` | The settings that are set: `{"config": {...}}` | 200 |
 | PUT | `config` | Set settings. A null value removes a key; absent keys are left alone; an unknown key is refused | 204 |
 | DELETE | `config` | Remove every setting | 204 |
 | POST | `applications` | Create or update an application: `{"client_id", "name", "redirect_uris", "logout_redirect_uris", "initiate_login_uri"}` | 201, `Location` |
 | POST | `api-keys` | Create an API key: `{"name"}`. The response is the only place the value appears. With `"value"`, imports a key a migrated WorkOS environment's apps use (`sk_live_` or `sk_test_` and 32 or more letters or digits; only its hash is kept; the response carries no value) | 201, `Location` |
 | GET, PUT | `hostnames` | The primary hostname, the aliases the environment also answers on, and the issuer host: `{"aliases": [...], "issuer_host"}`. An alias may not be a hostname another environment uses | 200 |
-| * | `migration/…` | Migration from WorkOS ([../docs/migrating-from-workos.md](../docs/migrating-from-workos.md)): the admin UI's routes (`dashboard/migration/…` in `dashboard.yaml`), mirrored for scripted migrations: `source`, `passwords` (CSV body), `connections-file`, `import`, `pause`, `resume`, `cancel`, `steps`, `items`, `events`, `events/skip`, `apps`, `connections`, `directories`, `cutover`, `cutover/start`, `cutover/resend-invitations`, `finish`. Needs `manage-users` and `manage-realm`. Answers never carry the WorkOS key, a hash, a private key or a client secret | |
+| * | `migration/…` | Migration from WorkOS ([../docs/migrating-from-workos.md](../docs/migrating-from-workos.md)): the admin UI's routes (`dashboard/migration/…` in `dashboard.yaml`), mirrored for scripted migrations: `source`, `passwords` (CSV body), `connections-file`, `import`, `pause`, `resume`, `cancel`, `steps`, `items`, `events`, `events/skip`, `apps`, `connections`, `directories` (the directory tracker: `directories/{id}`, `PATCH`, `…/send`, `…/token`, D-122; `…/role-mappings`, D-123), `cutover`, `cutover/start`, `cutover/resend-invitations`, `finish`. Needs `manage-users` and `manage-realm`. Answers never carry the WorkOS key, a hash, a private key or a client secret | |
 | PUT | `organizations/{orgId}/domains/{domain}/verified` | Mark a domain of a Phase Two organization verified by hand | 204 |
 | POST | `purge` | Run the purge now; returns rows deleted per table | 200 |
 | POST | `reconcile` | Settle invitations and organizations against Phase Two now | 204 |
@@ -101,6 +128,8 @@ Realm attributes named `_providerConfig.workos.<key>`, written through `config` 
 | `portal.logo-redirect-url`, `portal.success-url.sso`, `portal.success-url.domain-verification` | none | Admin Portal settings of the admin UI, stored and shown; phasetwo-admin-portal 0.66 and idp-wizard 0.65 do not use them yet |
 | `portal.support-email` | none | Admin Portal support email (team settings) |
 | `issuer-mode` | `client_id` | `legacy` makes tokens and discovery documents carry `iss` = `https://api.workos.com`, as WorkOS's legacy issuer mode does (a migrated environment whose apps check it) |
+| `dsync-custom-attributes` | none (`custom_attributes` is `{}`) | Directory Sync's custom attribute mappings, JSON `[{"name": …, "path": …}]`: each name becomes a key of every directory user's `custom_attributes`, read from the SCIM path (`title`, `name.givenName`, `emails[type eq "work"].value`, `urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:department`), `null` when the user has none. WorkOS's predefined names may leave out the path: `department_name`, `division_name`, `cost_center_name`, `employee_number`, `manager_id` (enterprise extension), `job_title` (`title`), `employment_type` (`userType`), `username` (`userName`). A directory's component key `workos.directory.custom_attributes` overrides it by name (`"path": null` removes one; the admin UI sets it with `PATCH dashboard/directories/{id}`). Values are computed when the IdP writes the user (D-92). The admin UI sets this key and the next through `dashboard/directory-sync/settings` |
+| `dsync-inactive-users` | `delete` | What an IdP's deactivation (`active: false`) does to the directory user (D-3): `delete` removes it from the directory, as WorkOS does by default (a later `active: true` makes a new `directory_user_…` id); `keep` keeps it in state `inactive`. An `okta scim v2.0` directory's deactivation removes the user as a SCIM `DELETE` does, whatever this says, as WorkOS does (D-115; Okta creates a new user when it reassigns one). Either way the organization membership becomes `inactive`, the user's sessions in the organization end, and the Keycloak user stays enabled |
 
 `_providerConfig.workos.hostname` is the binding itself and is set by `PUT environment`;
 `_providerConfig.workos.hostname-aliases` (comma separated) and `_providerConfig.workos.issuer-host` are
@@ -174,7 +203,7 @@ conditional OTP step, the policy check `ext-workos-policy-check`) and `workos re
 sign-up gate `ext-workos-signup-gate` first), and puts `ext-workos-sso-domain-gate` first in the
 realm's `first broker login` flow: an organization's connection cannot create or link an account
 outside the organization's verified domains, and the application gets `access_denied` /
-`profile_not_allowed_outside_organization` (keycloak-orgs 0.200 refuses the same further down the
+`profile_not_allowed_outside_organization` (keycloak-orgs 0.210 refuses the same further down the
 flow with an error page; D-67). Required action `ext-workos-passkey-prompt` offers a
 passkey. Password policies `workos-zxcvbn(n)` and `workos-pwned` are available to every realm; the
 latter calls Have I Been Pwned with a five-character hash prefix and fails open.

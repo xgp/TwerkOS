@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.5.xsd">
+  <!-- WHY: Directory Sync (.dev/directory-sync-plan.md 5.3). The table carries REALM_ID and is removed
+       with the realm; its rows go with their organization and their user (core/Cleanup). -->
+  <!-- WOS_DIRECTORY_USER: a user as one directory (an organization's SCIM component) provisions it -->
+  <changeSet author="phasetwo" id="workos-wos-directory-user-create-table">
+    <createTable tableName="WOS_DIRECTORY_USER">
+      <column name="ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="SCIM_ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="REALM_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="ORG_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="DIRECTORY_ID" type="VARCHAR(64)"><constraints nullable="false"/></column>
+      <column name="USER_ID" type="VARCHAR(36)"><constraints nullable="false"/></column>
+      <column name="IDP_ID" type="VARCHAR(255)"/>
+      <column name="STATE" type="VARCHAR(16)"/>
+      <column name="RAW" type="CLOB"/>
+      <column name="CUSTOM_ATTRIBUTES" type="CLOB"/>
+      <column name="CREATED_AT" type="BIGINT"/>
+      <column name="UPDATED_AT" type="BIGINT"/>
+    </createTable>
+    <addPrimaryKey columnNames="ID" constraintName="PK_P2_WOS_DIRECTORY_USER" tableName="WOS_DIRECTORY_USER"/>
+  </changeSet>
+  <!-- one row per user and directory -->
+  <changeSet author="phasetwo" id="workos-wos-directory-user-index-0">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_DIRECTORY_USER_0"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_DIRECTORY_USER_0" tableName="WOS_DIRECTORY_USER" unique="true"><column name="DIRECTORY_ID"/><column name="USER_ID"/></createIndex>
+  </changeSet>
+  <!-- the SCIM id the IdP holds is unique in its directory -->
+  <changeSet author="phasetwo" id="workos-wos-directory-user-index-1">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_DIRECTORY_USER_1"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_DIRECTORY_USER_1" tableName="WOS_DIRECTORY_USER" unique="true"><column name="DIRECTORY_ID"/><column name="SCIM_ID"/></createIndex>
+  </changeSet>
+  <!-- externalId lookups; not unique in the database, because IDP_ID is nullable and some vendors
+       count two NULLs as a duplicate. The SCIM write checks it (D-86). -->
+  <changeSet author="phasetwo" id="workos-wos-directory-user-index-2">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_DIRECTORY_USER_2"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_DIRECTORY_USER_2" tableName="WOS_DIRECTORY_USER"><column name="DIRECTORY_ID"/><column name="IDP_ID"/></createIndex>
+  </changeSet>
+  <!-- keyset paging of a directory's users -->
+  <changeSet author="phasetwo" id="workos-wos-directory-user-index-3">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_DIRECTORY_USER_3"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_DIRECTORY_USER_3" tableName="WOS_DIRECTORY_USER"><column name="REALM_ID"/><column name="DIRECTORY_ID"/><column name="ID"/></createIndex>
+  </changeSet>
+  <!-- cleanup when a user or an organization is removed -->
+  <changeSet author="phasetwo" id="workos-wos-directory-user-index-4">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_DIRECTORY_USER_4"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_DIRECTORY_USER_4" tableName="WOS_DIRECTORY_USER"><column name="REALM_ID"/><column name="USER_ID"/></createIndex>
+  </changeSet>
+  <changeSet author="phasetwo" id="workos-wos-directory-user-index-5">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_P2_WOS_DIRECTORY_USER_5"/></not></preConditions>
+    <createIndex indexName="IDX_P2_WOS_DIRECTORY_USER_5" tableName="WOS_DIRECTORY_USER"><column name="REALM_ID"/><column name="ORG_ID"/></createIndex>
+  </changeSet>
+</databaseChangeLog>

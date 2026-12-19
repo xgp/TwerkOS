@@ -1,0 +1,328 @@
+{
+  "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+  "steps": [
+    {
+      "step": "setup: user in an unmapped group",
+      "at": "2026-12-19T09:32:28.697Z",
+      "directory_user": {
+        "status": 200,
+        "role": {
+          "slug": "member"
+        },
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "groups": [
+          "Role Probe i9xdbr"
+        ],
+        "state": "active"
+      },
+      "user_management_users": [],
+      "memberships": [],
+      "events": [
+        {
+          "event": "dsync.group.created",
+          "created_at": "2026-12-19T09:32:23.029Z",
+          "data": {
+            "id": "directory_group_01MA6TABZ7XPZPEDZ3C4FX58QE",
+            "name": "Role Probe i9xdbr",
+            "idp_id": "423187e2-de87-4248-96fd-fd54096e2503",
+            "object": "directory_group",
+            "created_at": "2026-12-19T09:32:22.881Z",
+            "updated_at": "2026-12-19T09:32:22.881Z",
+            "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+            "raw_attributes": {
+              "schemas": [
+                "urn:ietf:params:scim:schemas:core:2.0:Group"
+              ],
+              "externalId": "423187e2-de87-4248-96fd-fd54096e2503",
+              "displayName": "Role Probe i9xdbr"
+            },
+            "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2"
+          }
+        },
+        {
+          "event": "dsync.user.created",
+          "created_at": "2026-12-19T09:32:23.433Z",
+          "data": {
+            "id": "directory_user_01MA6TACC0BGNB06KRCTRE6D4V",
+            "name": null,
+            "role": {
+              "slug": "member"
+            },
+            "email": "role-probe-i9xdbr@example.com",
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "state": "active",
+            "emails": [],
+            "idp_id": "5f6a0079-067d-44fd-9fce-b40f45a29865",
+            "object": "directory_user",
+            "username": null,
+            "job_title": null,
+            "last_name": "Probe",
+            "created_at": "2026-12-19T09:32:23.280Z",
+            "first_name": "Role",
+            "updated_at": "2026-12-19T09:32:23.280Z",
+            "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+            "raw_attributes": {},
+            "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2",
+            "custom_attributes": {}
+          }
+        },
+        {
+          "event": "dsync.group.user_added",
+          "created_at": "2026-12-19T09:32:23.634Z",
+          "data": {
+            "user": {
+              "id": "directory_user_01MA6TACC0BGNB06KRCTRE6D4V",
+              "name": null,
+              "role": {
+                "slug": "member"
+              },
+              "email": "role-probe-i9xdbr@example.com",
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ],
+              "state": "active",
+              "emails": [],
+              "idp_id": "5f6a0079-067d-44fd-9fce-b40f45a29865",
+              "object": "directory_user",
+              "username": null,
+              "job_title": null,
+              "last_name": "Probe",
+              "created_at": "2026-12-19T09:32:23.280Z",
+              "first_name": "Role",
+              "updated_at": "2026-12-19T09:32:23.280Z",
+              "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+              "raw_attributes": {},
+              "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2",
+              "custom_attributes": {}
+            },
+            "group": {
+              "id": "directory_group_01MA6TABZ7XPZPEDZ3C4FX58QE",
+              "name": "Role Probe i9xdbr",
+              "idp_id": "423187e2-de87-4248-96fd-fd54096e2503",
+              "object": "directory_group",
+              "created_at": "2026-12-19T09:32:22.881Z",
+              "updated_at": "2026-12-19T09:32:22.881Z",
+              "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+              "raw_attributes": {},
+              "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2"
+            },
+            "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B"
+          }
+        }
+      ]
+    },
+    {
+      "step": "mapping set in the dashboard, no IdP request",
+      "at": "2026-12-19T09:33:09.982Z",
+      "directory_user": {
+        "status": 200,
+        "role": {
+          "slug": "twerkos-capture-role"
+        },
+        "roles": [
+          {
+            "slug": "twerkos-capture-role"
+          }
+        ],
+        "groups": [
+          "Role Probe i9xdbr"
+        ],
+        "state": "active"
+      },
+      "user_management_users": [],
+      "memberships": [],
+      "events": [
+        {
+          "event": "dsync.user.updated",
+          "created_at": "2026-12-19T09:33:04.867Z",
+          "data": {
+            "id": "directory_user_01MA6TACC0BGNB06KRCTRE6D4V",
+            "name": null,
+            "role": {
+              "slug": "twerkos-capture-role"
+            },
+            "email": "role-probe-i9xdbr@example.com",
+            "roles": [
+              {
+                "slug": "twerkos-capture-role"
+              }
+            ],
+            "state": "active",
+            "emails": [],
+            "idp_id": "5f6a0079-067d-44fd-9fce-b40f45a29865",
+            "object": "directory_user",
+            "username": null,
+            "job_title": null,
+            "last_name": "Probe",
+            "created_at": "2026-12-19T09:32:23.280Z",
+            "first_name": "Role",
+            "updated_at": "2026-12-19T09:33:04.662Z",
+            "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+            "raw_attributes": {},
+            "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2",
+            "custom_attributes": {},
+            "previous_attributes": {
+              "role": {
+                "slug": "member"
+              },
+              "roles": [
+                {
+                  "slug": "member"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "step": "mapping removed in the dashboard",
+      "at": "2026-12-19T09:33:39.754Z",
+      "directory_user": {
+        "status": 200,
+        "role": {
+          "slug": "member"
+        },
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "groups": [
+          "Role Probe i9xdbr"
+        ],
+        "state": "active"
+      },
+      "user_management_users": [],
+      "memberships": [],
+      "events": [
+        {
+          "event": "dsync.user.updated",
+          "created_at": "2026-12-19T09:33:35.845Z",
+          "data": {
+            "id": "directory_user_01MA6TACC0BGNB06KRCTRE6D4V",
+            "name": null,
+            "role": {
+              "slug": "member"
+            },
+            "email": "role-probe-i9xdbr@example.com",
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "state": "active",
+            "emails": [],
+            "idp_id": "5f6a0079-067d-44fd-9fce-b40f45a29865",
+            "object": "directory_user",
+            "username": null,
+            "job_title": null,
+            "last_name": "Probe",
+            "created_at": "2026-12-19T09:32:23.280Z",
+            "first_name": "Role",
+            "updated_at": "2026-12-19T09:33:35.656Z",
+            "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+            "raw_attributes": {},
+            "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2",
+            "custom_attributes": {},
+            "previous_attributes": {
+              "role": {
+                "slug": "twerkos-capture-role"
+              },
+              "roles": [
+                {
+                  "slug": "twerkos-capture-role"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "step": "cleanup: user and group deleted",
+      "at": "2026-12-19T09:33:50.763Z",
+      "directory_user": {
+        "status": 200,
+        "role": {
+          "slug": "member"
+        },
+        "roles": [
+          {
+            "slug": "member"
+          }
+        ],
+        "groups": [
+          "Role Probe i9xdbr"
+        ],
+        "state": "active"
+      },
+      "user_management_users": [],
+      "memberships": [],
+      "events": [
+        {
+          "event": "dsync.user.deleted",
+          "created_at": "2026-12-19T09:33:51.050Z",
+          "data": {
+            "id": "directory_user_01MA6TACC0BGNB06KRCTRE6D4V",
+            "name": null,
+            "role": {
+              "slug": "member"
+            },
+            "email": "role-probe-i9xdbr@example.com",
+            "roles": [
+              {
+                "slug": "member"
+              }
+            ],
+            "state": "active",
+            "emails": [],
+            "idp_id": "5f6a0079-067d-44fd-9fce-b40f45a29865",
+            "object": "directory_user",
+            "username": null,
+            "job_title": null,
+            "last_name": "Probe",
+            "created_at": "2026-12-19T09:32:23.280Z",
+            "first_name": "Role",
+            "updated_at": "2026-12-19T09:33:50.945Z",
+            "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+            "raw_attributes": {},
+            "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2",
+            "custom_attributes": {}
+          }
+        },
+        {
+          "event": "dsync.group.deleted",
+          "created_at": "2026-12-19T09:33:51.129Z",
+          "data": {
+            "id": "directory_group_01MA6TABZ7XPZPEDZ3C4FX58QE",
+            "name": "Role Probe i9xdbr",
+            "idp_id": "423187e2-de87-4248-96fd-fd54096e2503",
+            "object": "directory_group",
+            "created_at": "2026-12-19T09:32:22.881Z",
+            "updated_at": "2026-12-19T09:33:50.990Z",
+            "directory_id": "directory_01MA2G76CK7S7ZQ74W2TZJK98B",
+            "raw_attributes": {
+              "schemas": [
+                "urn:ietf:params:scim:schemas:core:2.0:Group"
+              ],
+              "externalId": "423187e2-de87-4248-96fd-fd54096e2503",
+              "displayName": "Role Probe i9xdbr"
+            },
+            "organization_id": "org_01MA2G6G9VH4B3KAVB04BNW2K2"
+          }
+        }
+      ]
+    }
+  ]
+}

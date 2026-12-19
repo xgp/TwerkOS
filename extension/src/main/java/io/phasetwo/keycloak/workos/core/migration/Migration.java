@@ -57,6 +57,20 @@ public final class Migration {
     return ctx.em.find(WosMigrationEntity.class, ctx.realm.getId());
   }
 
+  /**
+   * Whether TwerkOS may still ask WorkOS on a user's or an IdP's behalf: from the import until the
+   * cutover's fallback period ends (O-9). The password fallback (D-71) and the directory token check
+   * (D-4, D-119) share this window.
+   */
+  public static boolean fallbackOpen(WosMigrationEntity m, long now) {
+    if (m == null || m.getState() == null) return false;
+    return switch (m.getState()) {
+      case IMPORTING, SYNCING, PAUSED, FAILED -> true;
+      case CUTOVER, FINISHED -> m.getFallbackUntil() != null && now < m.getFallbackUntil();
+      default -> false;
+    };
+  }
+
   public WosMigrationEntity require() {
     WosMigrationEntity m = row();
     if (m == null) throw new Refused("no_migration", "Connect a WorkOS environment first.");
@@ -300,7 +314,11 @@ public final class Migration {
     new PasswordImport(ctx).clearStaged();
     new ConnectionFile(ctx).clearStaged();
     for (String t :
-        List.of("WosMigrationEventEntity", "WosMigrationConnectionEntity", "WosMigrationAppEntity"))
+        List.of(
+            "WosMigrationEventEntity",
+            "WosMigrationConnectionEntity",
+            "WosMigrationDirectoryEntity",
+            "WosMigrationAppEntity"))
       ctx.em
           .createQuery("delete from " + t + " x where x.realmId = :r")
           .setParameter("r", ctx.realm.getId())

@@ -1,0 +1,91 @@
+{
+  "_comment": "The Directory Sync video's script, by scene, for a developer or admin of an app on WorkOS or TwerkOS. Spoken by narrate.mjs (with the voice below) and shown as captions by record-dsync.mjs.",
+  "elevenlabs": {
+    "voice": "Sarah - Mature, Reassuring, Confident",
+    "voice_id": "EXAVITQu4vr4xnSDxMaL",
+    "words": { "IdP": "I-D-P", "SCIM": "skim", "dsync": "D-sync" }
+  },
+  "scenes": [
+    {
+      "id": "title",
+      "sentences": [
+        "TwerkOS now serves WorkOS's Directory Sync API, so your app's directory code runs unchanged on Keycloak.",
+        "Here's how to set up a directory, hand the setup to your customer's IT admin, and watch their identity provider's changes arrive."
+      ]
+    },
+    {
+      "id": "what",
+      "sentences": [
+        "Your customer's identity provider, whether that's Okta, Entra ID or any SCIM 2.0 client, pushes users and groups to a SCIM URL.",
+        "TwerkOS keeps them as directory users and groups, and as members of your customer's organization.",
+        "Your app reads them through the same Directory Sync API and dsync events, with the same IDs and fields as WorkOS."
+      ]
+    },
+    {
+      "id": "setup",
+      "sentences": [
+        "Setup starts in the admin UI, on the organization.",
+        "Choose the identity provider, and create the directory.",
+        "It gets a SCIM endpoint in WorkOS's own format, and a bearer token, which is shown once."
+      ]
+    },
+    {
+      "id": "wizard",
+      "sentences": [
+        "More often, your customer's IT admin does this part.",
+        "Invite them with a setup link for Directory Sync.",
+        "The link opens Phase Two's setup wizard, with step-by-step instructions for their identity provider.",
+        "It generates the credentials, and shows the URL and token to paste into Okta."
+      ]
+    },
+    {
+      "id": "provision",
+      "sentences": [
+        "Now Okta starts provisioning. In this demo, a script stands in for Okta and sends Okta's own SCIM requests.",
+        "Users and groups appear on the directory as they arrive.",
+        "Each user is also a member of Acme. People on Acme's verified domain are active right away.",
+        "A contractor from another domain is a pending member, with an invitation to accept first, as WorkOS's directory provisioning does."
+      ]
+    },
+    {
+      "id": "roles",
+      "sentences": [
+        "Groups can carry roles.",
+        "Map the Admins group to the Admin role, and its members' memberships change at once.",
+        "The role now comes from the directory, and follows the group from here on."
+      ]
+    },
+    {
+      "id": "changes",
+      "sentences": [
+        "Changes keep flowing.",
+        "Rename someone in Okta, and the directory user and the TwerkOS user both update.",
+        "Add someone to Admins, and they're an admin.",
+        "Deactivate someone, and their membership goes inactive. Their sessions end, and their role resets until they come back.",
+        "Every change is an event: dsync events for your app, and organization membership events, on the Events page and your webhooks."
+      ]
+    },
+    {
+      "id": "migrate",
+      "sentences": [
+        "Already using Directory Sync on WorkOS? The Migration section brings your directories across.",
+        "Each directory arrives with WorkOS's IDs, and with its users, groups and memberships.",
+        "WorkOS doesn't export which group grants which role, so TwerkOS infers it from the members' roles. You confirm it with one click."
+      ]
+    },
+    {
+      "id": "switch",
+      "sentences": [
+        "Then the IT admin changes one thing in their identity provider: the base URL.",
+        "The token stays the same. TwerkOS checks it with WorkOS once, then keeps it.",
+        "The first request marks the directory verified, and WorkOS's SCIM IDs are mapped, so the identity provider carries on where it left off."
+      ]
+    },
+    {
+      "id": "end",
+      "sentences": [
+        "Directory Sync is in TwerkOS today. The docs cover setup, the API, and moving your directories over."
+      ]
+    }
+  ]
+}

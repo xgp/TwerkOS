@@ -61,10 +61,10 @@ RUN set -eu; \
       --repo leroyguillaume/keycloak-bcrypt --source-ref "refs/tags/v${KEYCLOAK_BCRYPT_VERSION}"
 
 # ---------------------------------------------------------------------------------------- image
-# Phase Two's Keycloak 26.8.2 with the Phase Two extensions it ships (keycloak-orgs 0.200, keycloak-events
-# 0.70, keycloak-magic-link 0.95, keycloak-themes 0.97, phasetwo-idp-wizard 0.65, phasetwo-admin-portal
-# 0.66). Pinned by digest, the build of 2026-11-26: Phase Two moves the 26.8.2 tag as it releases.
-FROM quay.io/phasetwo/phasetwo-keycloak:26.8.2@sha256:ae0b8b4b180f3c3e9d7d444632e96071979111b1817cd5d7b61bb2698061f77a
+# Phase Two's Keycloak 26.8.3 with the Phase Two extensions it ships (keycloak-orgs 0.210,
+# keycloak-scim-server 1.10.0.2, keycloak-events 0.75, keycloak-magic-link 0.103, keycloak-themes 0.109,
+# phasetwo-idp-wizard 0.68, phasetwo-admin-portal 0.68). Pinned by digest: the build of 2026-12-18.
+FROM quay.io/phasetwo/phasetwo-keycloak:26.8.3.1797620458@sha256:2c789f0bc9fac1c5bb3f755a9db7020ebb2207925eb1cfdd82a3954c816e7c4e
 COPY --chmod=644 --from=build /src/extension/target/keycloak-workos-compat.jar /opt/keycloak/providers/
 COPY --chmod=644 --from=build /src/dashboard/target/twerkos-dashboard.jar /opt/keycloak/providers/
 COPY --chmod=644 --from=build /src/login-theme/dist_keycloak/twerkos-login-theme.jar /opt/keycloak/providers/

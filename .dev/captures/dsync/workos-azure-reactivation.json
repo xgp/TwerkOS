@@ -1,0 +1,1116 @@
+{
+  "source": "Azure SCIM v2.0 test directory on WorkOS, 2026-12-18, probe-dsync-azure-reactivation.mjs. Each step: the SCIM answer (trimmed; \"A\" is A's first SCIM id), the dsync events of this directory WorkOS published after it (Events API, read about 10 s later), the API's directory users and group users made by the probe, and the probe's directory users read by id.",
+  "steps": [
+    {
+      "step": "create A",
+      "status": 201,
+      "scim": {
+        "id": "A",
+        "active": true,
+        "userName": "azure-react-a-5gux1h@example.com",
+        "externalId": "first",
+        "givenName": "Azure",
+        "title": "First",
+        "emails": [
+          "azure-react-a-5gux1h@example.com"
+        ],
+        "meta": {
+          "created_eq_lastModified": true
+        }
+      },
+      "events": [
+        {
+          "event": "dsync.user.created",
+          "user": {
+            "id": "directory_user_<1>",
+            "email": "azure-react-a-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null
+          }
+        }
+      ],
+      "api": {
+        "directory_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 200,
+            "id": "directory_user_<1>",
+            "email": "azure-react-a-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null,
+            "emails": [],
+            "groups": []
+          }
+        }
+      }
+    },
+    {
+      "step": "create B",
+      "status": 201,
+      "scim": {
+        "id": "another scim id",
+        "active": true,
+        "userName": "azure-react-b-5gux1h@example.com",
+        "externalId": "54a29510-d3cb-41e8-aeae-4660ae908169",
+        "givenName": "Azure",
+        "title": "First",
+        "emails": [
+          "azure-react-b-5gux1h@example.com"
+        ],
+        "meta": {
+          "created_eq_lastModified": true
+        }
+      },
+      "events": [
+        {
+          "event": "dsync.user.created",
+          "user": {
+            "id": "directory_user_<2>",
+            "email": "azure-react-b-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null
+          }
+        }
+      ],
+      "api": {
+        "directory_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 200,
+            "id": "directory_user_<1>",
+            "email": "azure-react-a-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null,
+            "emails": [],
+            "groups": []
+          },
+          "directory_user_<2>": {
+            "status": 200,
+            "id": "directory_user_<2>",
+            "email": "azure-react-b-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null,
+            "emails": [],
+            "groups": []
+          }
+        }
+      }
+    },
+    {
+      "step": "create group with A and B",
+      "status": 201,
+      "scim": {
+        "id": "another scim id",
+        "externalId": "fd9e782d-1325-4a42-a212-7888c4331c2b",
+        "emails": [],
+        "meta": {
+          "created_eq_lastModified": true
+        }
+      },
+      "events": [
+        {
+          "event": "dsync.group.created"
+        },
+        {
+          "event": "dsync.group.user_added",
+          "user": {
+            "id": "directory_user_<1>",
+            "email": "azure-react-a-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null
+          },
+          "group": "Azure react 5gux1h"
+        },
+        {
+          "event": "dsync.group.user_added",
+          "user": {
+            "id": "directory_user_<2>",
+            "email": "azure-react-b-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null
+          },
+          "group": "Azure react 5gux1h"
+        }
+      ],
+      "api": {
+        "directory_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 200,
+            "id": "directory_user_<1>",
+            "email": "azure-react-a-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          },
+          "directory_user_<2>": {
+            "status": 200,
+            "id": "directory_user_<2>",
+            "email": "azure-react-b-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "read group (no write)",
+      "events": [],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 200,
+            "id": "directory_user_<1>",
+            "email": "azure-react-a-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          },
+          "directory_user_<2>": {
+            "status": 200,
+            "id": "directory_user_<2>",
+            "email": "azure-react-b-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "deactivate A (Entra PATCH)",
+      "status": 200,
+      "scim": {
+        "id": "A",
+        "active": false,
+        "userName": "azure-react-a-5gux1h@example.com",
+        "externalId": "first",
+        "givenName": "Azure",
+        "title": "First",
+        "emails": [
+          "azure-react-a-5gux1h@example.com"
+        ],
+        "meta": {
+          "created_eq_lastModified": false
+        }
+      },
+      "events": [
+        {
+          "event": "dsync.user.deleted",
+          "user": {
+            "id": "directory_user_<1>",
+            "email": "azure-react-a-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null
+          }
+        }
+      ],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404
+          },
+          "directory_user_<2>": {
+            "status": 200,
+            "id": "directory_user_<2>",
+            "email": "azure-react-b-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "GET A",
+      "status": 200,
+      "scim": {
+        "id": "A",
+        "active": false,
+        "userName": "azure-react-a-5gux1h@example.com",
+        "externalId": "first",
+        "givenName": "Azure",
+        "title": "First",
+        "emails": [
+          "azure-react-a-5gux1h@example.com"
+        ],
+        "meta": {
+          "created_eq_lastModified": false
+        }
+      },
+      "events": [],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404
+          },
+          "directory_user_<2>": {
+            "status": 200,
+            "id": "directory_user_<2>",
+            "email": "azure-react-b-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "create A again (new externalId, names, title, a second email)",
+      "status": 409,
+      "scim": {
+        "detail": "Another user already exists with this username 'azure-react-a-5gux1h@example.com'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      },
+      "events": [],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404
+          },
+          "directory_user_<2>": {
+            "status": 200,
+            "id": "directory_user_<2>",
+            "email": "azure-react-b-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "GET A after the create",
+      "status": 200,
+      "scim": {
+        "id": "A",
+        "active": false,
+        "userName": "azure-react-a-5gux1h@example.com",
+        "externalId": "first",
+        "givenName": "Azure",
+        "title": "First",
+        "emails": [
+          "azure-react-a-5gux1h@example.com"
+        ],
+        "meta": {
+          "created_eq_lastModified": false
+        }
+      },
+      "events": [],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404
+          },
+          "directory_user_<2>": {
+            "status": 200,
+            "id": "directory_user_<2>",
+            "email": "azure-react-b-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "externalId filter, first",
+      "status": 200,
+      "scim": {
+        "totalResults": 1
+      },
+      "events": [],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404
+          },
+          "directory_user_<2>": {
+            "status": 200,
+            "id": "directory_user_<2>",
+            "email": "azure-react-b-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "GET group",
+      "status": 200,
+      "scim": {
+        "members": [
+          "A",
+          "other"
+        ]
+      },
+      "events": [],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404
+          },
+          "directory_user_<2>": {
+            "status": 200,
+            "id": "directory_user_<2>",
+            "email": "azure-react-b-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "create A while active",
+      "status": 409,
+      "scim": {
+        "detail": "Another user already exists with this username 'azure-react-a-5gux1h@example.com'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      },
+      "events": [],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404
+          },
+          "directory_user_<2>": {
+            "status": 200,
+            "id": "directory_user_<2>",
+            "email": "azure-react-b-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "deactivate A again",
+      "status": 200,
+      "scim": {
+        "id": "A",
+        "active": false,
+        "userName": "azure-react-a-5gux1h@example.com",
+        "externalId": "first",
+        "givenName": "Azure",
+        "title": "First",
+        "emails": [
+          "azure-react-a-5gux1h@example.com"
+        ],
+        "meta": {
+          "created_eq_lastModified": false
+        }
+      },
+      "events": [],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404
+          },
+          "directory_user_<2>": {
+            "status": 200,
+            "id": "directory_user_<2>",
+            "email": "azure-react-b-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "create A in upper case",
+      "status": 201,
+      "scim": {
+        "id": "A",
+        "active": true,
+        "userName": "AZURE-REACT-A-5GUX1H@EXAMPLE.COM",
+        "externalId": "first",
+        "givenName": "Azure",
+        "title": "First",
+        "emails": [
+          "AZURE-REACT-A-5GUX1H@EXAMPLE.COM"
+        ],
+        "meta": {
+          "created_eq_lastModified": false
+        }
+      },
+      "events": [
+        {
+          "event": "dsync.user.created",
+          "user": {
+            "id": "directory_user_<3>",
+            "email": "azure-react-a-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null
+          }
+        },
+        {
+          "event": "dsync.group.user_added",
+          "user": {
+            "id": "directory_user_<3>",
+            "email": "azure-react-a-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null
+          },
+          "group": "Azure react 5gux1h"
+        }
+      ],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404
+          },
+          "directory_user_<2>": {
+            "status": 200,
+            "id": "directory_user_<2>",
+            "email": "azure-react-b-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          },
+          "directory_user_<3>": {
+            "status": 200,
+            "id": "directory_user_<3>",
+            "email": "azure-react-a-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "create C with A's externalId while A is active",
+      "status": 201,
+      "scim": {
+        "id": "A",
+        "active": true,
+        "userName": "azure-react-c-5gux1h@example.com",
+        "externalId": "first",
+        "givenName": "Azure",
+        "title": "First",
+        "emails": [
+          "azure-react-c-5gux1h@example.com"
+        ],
+        "meta": {
+          "created_eq_lastModified": false
+        }
+      },
+      "events": [
+        {
+          "event": "dsync.user.updated",
+          "user": {
+            "id": "directory_user_<3>",
+            "email": "azure-react-c-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null
+          },
+          "previous_attributes": {
+            "email": "azure-react-a-5gux1h@example.com"
+          }
+        }
+      ],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404
+          },
+          "directory_user_<2>": {
+            "status": 200,
+            "id": "directory_user_<2>",
+            "email": "azure-react-b-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          },
+          "directory_user_<3>": {
+            "status": 200,
+            "id": "directory_user_<3>",
+            "email": "azure-react-c-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "deactivate A a third time",
+      "status": 200,
+      "scim": {
+        "id": "A",
+        "active": false,
+        "userName": "azure-react-c-5gux1h@example.com",
+        "externalId": "first",
+        "givenName": "Azure",
+        "title": "First",
+        "emails": [
+          "azure-react-c-5gux1h@example.com"
+        ],
+        "meta": {
+          "created_eq_lastModified": false
+        }
+      },
+      "events": [
+        {
+          "event": "dsync.user.deleted",
+          "user": {
+            "id": "directory_user_<3>",
+            "email": "azure-react-c-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null
+          }
+        }
+      ],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404
+          },
+          "directory_user_<2>": {
+            "status": 200,
+            "id": "directory_user_<2>",
+            "email": "azure-react-b-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          },
+          "directory_user_<3>": {
+            "status": 404
+          }
+        }
+      }
+    },
+    {
+      "step": "create A (same userName and externalId; new names, title, a second email)",
+      "status": 201,
+      "scim": {
+        "id": "A",
+        "active": true,
+        "userName": "azure-react-a-5gux1h@example.com",
+        "externalId": "first",
+        "givenName": "Second",
+        "title": "Second",
+        "emails": [
+          "azure-react-a-5gux1h@example.com",
+          "home-5gux1h@example.com"
+        ],
+        "meta": {
+          "created_eq_lastModified": false
+        }
+      },
+      "events": [
+        {
+          "event": "dsync.user.created",
+          "user": {
+            "id": "directory_user_<4>",
+            "email": "azure-react-a-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Second",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null
+          }
+        },
+        {
+          "event": "dsync.group.user_added",
+          "user": {
+            "id": "directory_user_<4>",
+            "email": "azure-react-a-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Second",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null
+          },
+          "group": "Azure react 5gux1h"
+        }
+      ],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404
+          },
+          "directory_user_<2>": {
+            "status": 200,
+            "id": "directory_user_<2>",
+            "email": "azure-react-b-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          },
+          "directory_user_<3>": {
+            "status": 404
+          },
+          "directory_user_<4>": {
+            "status": 200,
+            "id": "directory_user_<4>",
+            "email": "azure-react-a-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Second",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "GET A after it",
+      "status": 200,
+      "scim": {
+        "id": "A",
+        "active": true,
+        "userName": "azure-react-a-5gux1h@example.com",
+        "externalId": "first",
+        "givenName": "Second",
+        "title": "Second",
+        "emails": [
+          "azure-react-a-5gux1h@example.com",
+          "home-5gux1h@example.com"
+        ],
+        "meta": {
+          "created_eq_lastModified": false
+        }
+      },
+      "events": [],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404
+          },
+          "directory_user_<2>": {
+            "status": 200,
+            "id": "directory_user_<2>",
+            "email": "azure-react-b-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          },
+          "directory_user_<3>": {
+            "status": 404
+          },
+          "directory_user_<4>": {
+            "status": 200,
+            "id": "directory_user_<4>",
+            "email": "azure-react-a-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Second",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "deactivate B",
+      "status": 200,
+      "scim": {
+        "id": "another scim id",
+        "active": false,
+        "userName": "azure-react-b-5gux1h@example.com",
+        "externalId": "54a29510-d3cb-41e8-aeae-4660ae908169",
+        "givenName": "Azure",
+        "title": "First",
+        "emails": [
+          "azure-react-b-5gux1h@example.com"
+        ],
+        "meta": {
+          "created_eq_lastModified": false
+        }
+      },
+      "events": [
+        {
+          "event": "dsync.user.deleted",
+          "user": {
+            "id": "directory_user_<2>",
+            "email": "azure-react-b-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null
+          }
+        }
+      ],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404
+          },
+          "directory_user_<2>": {
+            "status": 404
+          },
+          "directory_user_<3>": {
+            "status": 404
+          },
+          "directory_user_<4>": {
+            "status": 200,
+            "id": "directory_user_<4>",
+            "email": "azure-react-a-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Second",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "create D with B's externalId while B is deactivated",
+      "status": 201,
+      "scim": {
+        "id": "another scim id",
+        "active": true,
+        "userName": "azure-react-d-5gux1h@example.com",
+        "externalId": "54a29510-d3cb-41e8-aeae-4660ae908169",
+        "givenName": "Azure",
+        "title": "First",
+        "emails": [
+          "azure-react-d-5gux1h@example.com"
+        ],
+        "meta": {
+          "created_eq_lastModified": false
+        },
+        "same_as_b": true
+      },
+      "events": [
+        {
+          "event": "dsync.user.created",
+          "user": {
+            "id": "directory_user_<5>",
+            "email": "azure-react-d-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null
+          }
+        },
+        {
+          "event": "dsync.group.user_added",
+          "user": {
+            "id": "directory_user_<5>",
+            "email": "azure-react-d-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null
+          },
+          "group": "Azure react 5gux1h"
+        }
+      ],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404
+          },
+          "directory_user_<2>": {
+            "status": 404
+          },
+          "directory_user_<3>": {
+            "status": 404
+          },
+          "directory_user_<4>": {
+            "status": 200,
+            "id": "directory_user_<4>",
+            "email": "azure-react-a-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Second",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          },
+          "directory_user_<5>": {
+            "status": 200,
+            "id": "directory_user_<5>",
+            "email": "azure-react-d-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "create A with active false while deactivated",
+      "status": 201,
+      "scim": {
+        "id": "A",
+        "active": false,
+        "userName": "azure-react-a-5gux1h@example.com",
+        "externalId": "first",
+        "givenName": "Azure",
+        "title": "First",
+        "emails": [
+          "azure-react-a-5gux1h@example.com"
+        ],
+        "meta": {
+          "created_eq_lastModified": false
+        }
+      },
+      "events": [
+        {
+          "event": "dsync.user.deleted",
+          "user": {
+            "id": "directory_user_<4>",
+            "email": "azure-react-a-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Second",
+            "idp_id": "14a04239-bd8e-4be4-a867-e82b13129f7f",
+            "job_title": null
+          }
+        }
+      ],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404
+          },
+          "directory_user_<2>": {
+            "status": 404
+          },
+          "directory_user_<3>": {
+            "status": 404
+          },
+          "directory_user_<4>": {
+            "status": 404
+          },
+          "directory_user_<5>": {
+            "status": 200,
+            "id": "directory_user_<5>",
+            "email": "azure-react-d-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null,
+            "emails": [],
+            "groups": [
+              "Azure react 5gux1h"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "after cleanup",
+      "events": [
+        {
+          "event": "dsync.group.deleted"
+        },
+        {
+          "event": "dsync.user.deleted",
+          "user": {
+            "id": "directory_user_<5>",
+            "email": "azure-react-d-5gux1h@example.com",
+            "state": "active",
+            "first_name": "Azure",
+            "idp_id": "54a29510-d3cb-41e8-aeae-4660ae908169",
+            "job_title": null
+          }
+        }
+      ],
+      "api": {
+        "directory_users": [],
+        "group_users": [],
+        "by_id": {
+          "directory_user_<1>": {
+            "status": 404
+          },
+          "directory_user_<2>": {
+            "status": 404
+          },
+          "directory_user_<3>": {
+            "status": 404
+          },
+          "directory_user_<4>": {
+            "status": 404
+          },
+          "directory_user_<5>": {
+            "status": 404
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testcase name="DS1 a directory made in the dashboard API, provisioned through WorkOS's SCIM URL with its token: linked, its users and groups on the API" time="0.120480" classname="test" file="conformance/tests/directory-sync.test.mjs"/>
+	<testcase name="DS2 directories: listDirectories (organization, search, paging), getDirectory, the wire's field order and 404" time="0.004732" classname="test" file="conformance/tests/directory-sync.test.mjs" failure="Expected values to be strictly deep-equal:&#10;+ actual - expected&#10;&#10;  [&#10;    'directory_01MA3YQQK6M0TSG7AX26694CZG',&#10;-   'directory_01MA3YQQJF3XRKCHW08Y30TY04'&#10;  ]&#10;">
+		<failure type="testCodeFailure" message="Expected values to be strictly deep-equal:&#10;+ actual - expected&#10;&#10;  [&#10;    'directory_01MA3YQQK6M0TSG7AX26694CZG',&#10;-   'directory_01MA3YQQJF3XRKCHW08Y30TY04'&#10;  ]">
+[Error [ERR_TEST_FAILURE]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'directory_01MA3YQQK6M0TSG7AX26694CZG',
+-   'directory_01MA3YQQJF3XRKCHW08Y30TY04'
+  ]
+] {
+  code: 'ERR_TEST_FAILURE',
+  failureType: 'testCodeFailure',
+  cause: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'directory_01MA3YQQK6M0TSG7AX26694CZG',
+  -   'directory_01MA3YQQJF3XRKCHW08Y30TY04'
+    ]
+  
+      at TestContext.&lt;anonymous> (conformance/tests/directory-sync.test.mjs:169:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'directory_01MA3YQQK6M0TSG7AX26694CZG' ],
+    expected: [ 'directory_01MA3YQQK6M0TSG7AX26694CZG', 'directory_01MA3YQQJF3XRKCHW08Y30TY04' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+}
+		</failure>
+	</testcase>
+	<testcase name="DS3 directory users and groups: listDirectoryUsers/Groups and getDirectoryUser/Group with their filters, paging and 404s" time="0.001186" classname="test" file="conformance/tests/directory-sync.test.mjs" failure="Not Found">
+		<failure type="testCodeFailure" message="Not Found">
+[Error [ERR_TEST_FAILURE]: Not Found] {
+  code: 'ERR_TEST_FAILURE',
+  failureType: 'testCodeFailure',
+  cause: NotFoundException: Not Found
+      at WorkOSNode.handleHttpError (conformance/node_modules/@workos-inc/node/lib/factory-BurShrC1.cjs:10690:21)
+      at WorkOSNode.get (conformance/node_modules/@workos-inc/node/lib/factory-BurShrC1.cjs:10573:9)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async fetchAndDeserialize (conformance/node_modules/@workos-inc/node/lib/factory-BurShrC1.cjs:2687:19)
+      at async DirectorySync.listDirectoryUsers (conformance/node_modules/@workos-inc/node/lib/factory-BurShrC1.cjs:4004:30)
+      at async TestContext.&lt;anonymous> (conformance/tests/directory-sync.test.mjs:192:18)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    status: 404,
+    code: 'not_found',
+    requestID: 'req_cf844707-112a-460b-95a9-c747ce111f5a'
+  }
+}
+		</failure>
+	</testcase>
+	<testcase name="DS4 the deprecated methods the SDK still has: listUsers, getUser (with groups), listGroups, getGroup" time="0.004935" classname="test" file="conformance/tests/directory-sync.test.mjs" failure="Expected values to be strictly deep-equal:&#10;+ actual - expected&#10;&#10;  [&#10;    'object',&#10;-   'id',&#10;    'directory_id',&#10;    'organization_id',&#10;    'idp_id',&#10;-   'email',&#10;    'first_name',&#10;    'last_name',&#10;+   'email',&#10;-   'name',&#10;-   'job_title',&#10;    'username',&#10;-   'emails',&#10;    'state',&#10;+   'role',&#10;+   'custom_attributes',&#10;    'raw_attributes',&#10;+   'groups',&#10;+   'id',&#10;-   'custom_attributes',&#10;    'created_at',&#10;    'updated_at',&#10;-   'roles',&#10;-   'role',&#10;-   'groups'&#10;  ]&#10;">
+		<failure type="testCodeFailure" message="Expected values to be strictly deep-equal:&#10;+ actual - expected&#10;&#10;  [&#10;    'object',&#10;-   'id',&#10;    'directory_id',&#10;    'organization_id',&#10;    'idp_id',&#10;-   'email',&#10;    'first_name',&#10;    'last_name',&#10;+   'email',&#10;-   'name',&#10;-   'job_title',&#10;    'username',&#10;-   'emails',&#10;    'state',&#10;+   'role',&#10;+   'custom_attributes',&#10;    'raw_attributes',&#10;+   'groups',&#10;+   'id',&#10;-   'custom_attributes',&#10;    'created_at',&#10;    'updated_at',&#10;-   'roles',&#10;-   'role',&#10;-   'groups'&#10;  ]">
+[Error [ERR_TEST_FAILURE]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'object',
+-   'id',
+    'directory_id',
+    'organization_id',
+    'idp_id',
+-   'email',
+    'first_name',
+    'last_name',
++   'email',
+-   'name',
+-   'job_title',
+    'username',
+-   'emails',
+    'state',
++   'role',
++   'custom_attributes',
+    'raw_attributes',
++   'groups',
++   'id',
+-   'custom_attributes',
+    'created_at',
+    'updated_at',
+-   'roles',
+-   'role',
+-   'groups'
+  ]
+] {
+  code: 'ERR_TEST_FAILURE',
+  failureType: 'testCodeFailure',
+  cause: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'object',
+  -   'id',
+      'directory_id',
+      'organization_id',
+      'idp_id',
+  -   'email',
+      'first_name',
+      'last_name',
+  +   'email',
+  -   'name',
+  -   'job_title',
+      'username',
+  -   'emails',
+      'state',
+  +   'role',
+  +   'custom_attributes',
+      'raw_attributes',
+  +   'groups',
+  +   'id',
+  -   'custom_attributes',
+      'created_at',
+      'updated_at',
+  -   'roles',
+  -   'role',
+  -   'groups'
+    ]
+  
+      at TestContext.&lt;anonymous> (conformance/tests/directory-sync.test.mjs:266:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'object',            'directory_id',
+      'organization_id',   'idp_id',
+      'first_name',        'last_name',
+      'email',             'username',
+      'state',             'role',
+      'custom_attributes', 'raw_attributes',
+      'groups',            'id',
+      'created_at',        'updated_at'
+    ],
+    expected: [
+      'object',            'id',
+      'directory_id',      'organization_id',
+      'idp_id',            'email',
+      'first_name',        'last_name',
+      'name',              'job_title',
+      'username',          'emails',
+      'state',             'raw_attributes',
+      'custom_attributes', 'created_at',
+      'updated_at',        'roles',
+      'role',              'groups'
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+}
+		</failure>
+	</testcase>
+	<testcase name="DS5 the IdP's changes: an update, a deactivation (hidden from the API, D-3), a member removed, a group renamed and deleted" time="0.000104" classname="test" file="conformance/tests/directory-sync.test.mjs">
+		<skipped type="skipped" message="the emulator has no SCIM endpoint; its directories come only from its seed file"/>
+	</testcase>
+	<testcase name="DS6 dsync.* webhooks: each verified by the SDK, the ones the writes call for, data keys as in WorkOS's OpenAPI document; the same events on the Events API" time="0.201056" classname="test" file="conformance/tests/directory-sync.test.mjs" failure="dsync event data against @workos/openapi-spec 0.164.0&#10;+ actual - expected&#10;&#10;+ [&#10;+   'dsync.user.created: not in the schema groups; required but absent -',&#10;+   'dsync.user.created: not in the schema groups; required but absent -',&#10;+   'dsync.user.created: not in the schema groups; required but absent -',&#10;+   'dsync.user.created: not in the schema groups; required but absent -'&#10;+ ]&#10;- []&#10;">
+		<failure type="testCodeFailure" message="dsync event data against @workos/openapi-spec 0.164.0&#10;+ actual - expected&#10;&#10;+ [&#10;+   'dsync.user.created: not in the schema groups; required but absent -',&#10;+   'dsync.user.created: not in the schema groups; required but absent -',&#10;+   'dsync.user.created: not in the schema groups; required but absent -',&#10;+   'dsync.user.created: not in the schema groups; required but absent -'&#10;+ ]&#10;- []">
+[Error [ERR_TEST_FAILURE]: dsync event data against @workos/openapi-spec 0.164.0
++ actual - expected
+
++ [
++   'dsync.user.created: not in the schema groups; required but absent -',
++   'dsync.user.created: not in the schema groups; required but absent -',
++   'dsync.user.created: not in the schema groups; required but absent -',
++   'dsync.user.created: not in the schema groups; required but absent -'
++ ]
+- []
+] {
+  code: 'ERR_TEST_FAILURE',
+  failureType: 'testCodeFailure',
+  cause: AssertionError [ERR_ASSERTION]: dsync event data against @workos/openapi-spec 0.164.0
+  + actual - expected
+  
+  + [
+  +   'dsync.user.created: not in the schema groups; required but absent -',
+  +   'dsync.user.created: not in the schema groups; required but absent -',
+  +   'dsync.user.created: not in the schema groups; required but absent -',
+  +   'dsync.user.created: not in the schema groups; required but absent -'
+  + ]
+  - []
+  
+      at TestContext.&lt;anonymous> (conformance/tests/directory-sync.test.mjs:357:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'dsync.user.created: not in the schema groups; required but absent -', 'dsync.user.created: not in the schema groups; required but absent -', 'dsync.user.created: not in the schema groups; required but absent -', 'dsync.user.created: not in the schema groups; required but absent -' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+}
+		</failure>
+	</testcase>
+	<testcase name="DS7 deleteDirectory: dsync.deleted, the directory and its users gone from the API and from SCIM, the member kept" time="0.011382" classname="test" file="conformance/tests/directory-sync.test.mjs" failure="expected 404 entity_not_found, got 404 not_found &quot;Not Found&quot;">
+		<failure type="testCodeFailure" message="expected 404 entity_not_found, got 404 not_found &quot;Not Found&quot;">
+[Error [ERR_TEST_FAILURE]: expected 404 entity_not_found, got 404 not_found "Not Found"] {
+  code: 'ERR_TEST_FAILURE',
+  failureType: 'testCodeFailure',
+  cause: Error: expected 404 entity_not_found, got 404 not_found "Not Found"
+      at fails (conformance/lib/suite.mjs:44:60)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.&lt;anonymous> (conformance/tests/directory-sync.test.mjs:384:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+}
+		</failure>
+	</testcase>
+	<!-- tests 7 -->
+	<!-- suites 0 -->
+	<!-- pass 1 -->
+	<!-- fail 5 -->
+	<!-- cancelled 0 -->
+	<!-- skipped 1 -->
+	<!-- todo 0 -->
+	<!-- duration_ms 426.110667 -->
+</testsuites>

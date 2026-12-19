@@ -6,6 +6,8 @@ import { Can, usePermissions } from "../../permissions";
 import { METHOD_LABEL, check, displayName, formatDate, formatDateTime, useEnvApi, useWrite, type Schemas } from "../../api";
 import { useOrgRoles } from "../organizations/queries";
 import { RoleDialog } from "../organizations/RoleDialog";
+import { ManagedBadge } from "../directories/ManagedBadge";
+import { roleEditable } from "../directories/directory";
 
 type UserDetail = Schemas["UserDetail"];
 type Membership = Schemas["Membership"];
@@ -82,7 +84,7 @@ export function UserDetailsTab() {
   const meta = Object.entries(u.metadata ?? {});
 
   const membershipActions = (m: Membership): Array<RowAction<Membership>> => [
-    { label: "Edit membership role", hidden: !perms.manage_users || m.status === "pending", onSelect: () => setEditing(m) },
+    { label: "Edit membership role", hidden: !perms.manage_users || !roleEditable(m), onSelect: () => setEditing(m) },
     { label: "Go to organization", onSelect: () => navigate(`/${envId}/organizations/${m.organization_id}`) },
     m.status === "inactive"
       ? {
@@ -190,6 +192,7 @@ export function UserDetailsTab() {
                   </Link>
                   {m.status === "pending" && <StatusBadge tone="warning">Pending invitation</StatusBadge>}
                   {m.status === "inactive" && <StatusBadge>Inactive</StatusBadge>}
+                  <ManagedBadge m={m} />
                 </span>
               ),
             },

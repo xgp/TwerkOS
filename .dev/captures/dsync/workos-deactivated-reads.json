@@ -1,0 +1,960 @@
+{
+  "source": "Generic, Okta and Azure SCIM v2.0 test directories on WorkOS, probe-dsync-deactivated-reads.mjs: a user deactivated three ways (and on the Okta directory with and without Okta's User-Agent), then read by id, by filters, created again, and reactivated. Bodies trimmed.",
+  "captured_at": "2026-12-18",
+  "steps": [
+    {
+      "directory": "generic",
+      "step": "pathless PATCH: create",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "pathless PATCH: deactivate",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": false
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "pathless PATCH: GET by id",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": false
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "pathless PATCH: userName filter",
+      "status": 200,
+      "body": {
+        "totalResults": 1,
+        "active": [
+          false
+        ]
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "pathless PATCH: externalId filter",
+      "status": 200,
+      "body": {
+        "totalResults": 1,
+        "active": [
+          false
+        ]
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "pathless PATCH: create again while deactivated",
+      "status": 409,
+      "body": {
+        "detail": "Another user already exists with this username 'deact-1-3jss2i@example.com'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "pathless PATCH: reactivate (pathless PATCH)",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "pathless PATCH: GET by id after reactivation",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "PATCH path active: create",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "PATCH path active: deactivate",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": false
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "PATCH path active: GET by id",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": false
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "PATCH path active: userName filter",
+      "status": 200,
+      "body": {
+        "totalResults": 1,
+        "active": [
+          false
+        ]
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "PATCH path active: externalId filter",
+      "status": 200,
+      "body": {
+        "totalResults": 1,
+        "active": [
+          false
+        ]
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "PATCH path active: create again while deactivated",
+      "status": 409,
+      "body": {
+        "detail": "Another user already exists with this username 'deact-2-3jss2i@example.com'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "PATCH path active: reactivate (pathless PATCH)",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "PATCH path active: GET by id after reactivation",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "PUT: create",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "PUT: deactivate",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": false
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "PUT: GET by id",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": false
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "PUT: userName filter",
+      "status": 200,
+      "body": {
+        "totalResults": 1,
+        "active": [
+          false
+        ]
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "PUT: externalId filter",
+      "status": 200,
+      "body": {
+        "totalResults": 1,
+        "active": [
+          false
+        ]
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "PUT: create again while deactivated",
+      "status": 409,
+      "body": {
+        "detail": "Another user already exists with this username 'deact-3-3jss2i@example.com'",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "scimType": "uniqueness",
+        "status": "409"
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "PUT: reactivate (pathless PATCH)",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "generic",
+      "step": "PUT: GET by id after reactivation",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "pathless PATCH, Okta User-Agent: create",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "pathless PATCH, Okta User-Agent: deactivate",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": false
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "pathless PATCH, Okta User-Agent: GET by id",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4FTYBCZ6BFAD9YCS77CJ47' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "pathless PATCH, Okta User-Agent: userName filter",
+      "status": 200,
+      "body": {
+        "totalResults": 0,
+        "active": []
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "pathless PATCH, Okta User-Agent: externalId filter",
+      "status": 200,
+      "body": {
+        "totalResults": 0,
+        "active": []
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "pathless PATCH, Okta User-Agent: create again while deactivated",
+      "status": 201,
+      "body": {
+        "id": "a new scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "pathless PATCH, Okta User-Agent: reactivate (pathless PATCH)",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4FTYBCZ6BFAD9YCS77CJ47' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "pathless PATCH, Okta User-Agent: GET by id after reactivation",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4FTYBCZ6BFAD9YCS77CJ47' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "pathless PATCH: create",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "pathless PATCH: deactivate",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": false
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "pathless PATCH: GET by id",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4FTZN7T6PDF6PFSJY40VTN' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "pathless PATCH: userName filter",
+      "status": 200,
+      "body": {
+        "totalResults": 0,
+        "active": []
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "pathless PATCH: externalId filter",
+      "status": 200,
+      "body": {
+        "totalResults": 0,
+        "active": []
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "pathless PATCH: create again while deactivated",
+      "status": 201,
+      "body": {
+        "id": "a new scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "pathless PATCH: reactivate (pathless PATCH)",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4FTZN7T6PDF6PFSJY40VTN' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "pathless PATCH: GET by id after reactivation",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4FTZN7T6PDF6PFSJY40VTN' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PATCH path active, Okta User-Agent: create",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PATCH path active, Okta User-Agent: deactivate",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": false
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PATCH path active, Okta User-Agent: GET by id",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4FV128MJWA5MQPQ6R1V4Q2' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PATCH path active, Okta User-Agent: userName filter",
+      "status": 200,
+      "body": {
+        "totalResults": 0,
+        "active": []
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PATCH path active, Okta User-Agent: externalId filter",
+      "status": 200,
+      "body": {
+        "totalResults": 0,
+        "active": []
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PATCH path active, Okta User-Agent: create again while deactivated",
+      "status": 201,
+      "body": {
+        "id": "a new scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PATCH path active, Okta User-Agent: reactivate (pathless PATCH)",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4FV128MJWA5MQPQ6R1V4Q2' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PATCH path active, Okta User-Agent: GET by id after reactivation",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4FV128MJWA5MQPQ6R1V4Q2' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PATCH path active: create",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PATCH path active: deactivate",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": false
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PATCH path active: GET by id",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4FV28PMSGQP9563EJE8QXR' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PATCH path active: userName filter",
+      "status": 200,
+      "body": {
+        "totalResults": 0,
+        "active": []
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PATCH path active: externalId filter",
+      "status": 200,
+      "body": {
+        "totalResults": 0,
+        "active": []
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PATCH path active: create again while deactivated",
+      "status": 201,
+      "body": {
+        "id": "a new scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PATCH path active: reactivate (pathless PATCH)",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4FV28PMSGQP9563EJE8QXR' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PATCH path active: GET by id after reactivation",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4FV28PMSGQP9563EJE8QXR' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PUT, Okta User-Agent: create",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PUT, Okta User-Agent: deactivate",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": false
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PUT, Okta User-Agent: GET by id",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4FV3GV8TSTXE0W0RB5XNQQ' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PUT, Okta User-Agent: userName filter",
+      "status": 200,
+      "body": {
+        "totalResults": 0,
+        "active": []
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PUT, Okta User-Agent: externalId filter",
+      "status": 200,
+      "body": {
+        "totalResults": 0,
+        "active": []
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PUT, Okta User-Agent: create again while deactivated",
+      "status": 201,
+      "body": {
+        "id": "a new scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PUT, Okta User-Agent: reactivate (pathless PATCH)",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4FV3GV8TSTXE0W0RB5XNQQ' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PUT, Okta User-Agent: GET by id after reactivation",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4FV3GV8TSTXE0W0RB5XNQQ' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PUT: create",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PUT: deactivate",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": false
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PUT: GET by id",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4FV4XEPXBFAFDD2D155VTG' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PUT: userName filter",
+      "status": 200,
+      "body": {
+        "totalResults": 0,
+        "active": []
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PUT: externalId filter",
+      "status": 200,
+      "body": {
+        "totalResults": 0,
+        "active": []
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PUT: create again while deactivated",
+      "status": 201,
+      "body": {
+        "id": "a new scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PUT: reactivate (pathless PATCH)",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4FV4XEPXBFAFDD2D155VTG' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "directory": "okta",
+      "step": "PUT: GET by id after reactivation",
+      "status": 404,
+      "body": {
+        "detail": "User 'scim_user_01MA4FV4XEPXBFAFDD2D155VTG' not found",
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:Error"
+        ],
+        "status": "404"
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "pathless PATCH: create",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "pathless PATCH: deactivate",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": false
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "pathless PATCH: GET by id",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": false
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "pathless PATCH: userName filter",
+      "status": 200,
+      "body": {
+        "totalResults": 1,
+        "active": [
+          false
+        ]
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "pathless PATCH: externalId filter",
+      "status": 200,
+      "body": {
+        "totalResults": 1,
+        "active": [
+          false
+        ]
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "pathless PATCH: create again while deactivated",
+      "status": 201,
+      "body": {
+        "id": "the deactivated user's scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "pathless PATCH: reactivate (pathless PATCH)",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "pathless PATCH: GET by id after reactivation",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "PATCH path active: create",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "PATCH path active: deactivate",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": false
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "PATCH path active: GET by id",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": false
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "PATCH path active: userName filter",
+      "status": 200,
+      "body": {
+        "totalResults": 1,
+        "active": [
+          false
+        ]
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "PATCH path active: externalId filter",
+      "status": 200,
+      "body": {
+        "totalResults": 1,
+        "active": [
+          false
+        ]
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "PATCH path active: create again while deactivated",
+      "status": 201,
+      "body": {
+        "id": "the deactivated user's scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "PATCH path active: reactivate (pathless PATCH)",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "PATCH path active: GET by id after reactivation",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "PUT: create",
+      "status": 201,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "PUT: deactivate",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": false
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "PUT: GET by id",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": false
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "PUT: userName filter",
+      "status": 200,
+      "body": {
+        "totalResults": 1,
+        "active": [
+          false
+        ]
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "PUT: externalId filter",
+      "status": 200,
+      "body": {
+        "totalResults": 1,
+        "active": [
+          false
+        ]
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "PUT: create again while deactivated",
+      "status": 201,
+      "body": {
+        "id": "the deactivated user's scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "PUT: reactivate (pathless PATCH)",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    },
+    {
+      "directory": "azure",
+      "step": "PUT: GET by id after reactivation",
+      "status": 200,
+      "body": {
+        "id": "scim id",
+        "active": true
+      }
+    }
+  ]
+}

@@ -19,7 +19,9 @@ OpenID Connect app and WorkOS's AuthKit example, in about ten minutes. The docs 
 *A one-minute tour of the quickstart's demo, at 1.5× speed. [Full-quality video (MP4)](docs/images/demo.mp4).*
 
 **Narrated videos:** [a three-minute walkthrough of TwerkOS](https://youtu.be/geaFM2q8nUs) ·
-[migrating from WorkOS, in four and a half minutes](https://youtu.be/PWrVoE1HgZk)
+[migrating from WorkOS, in four and a half minutes](https://youtu.be/PWrVoE1HgZk) ·
+[Directory Sync, in three and a half minutes](https://youtu.be/KTgUUGqxK2Y) ·
+[all of them, as a playlist](https://www.youtube.com/playlist?list=PLXvUguLTXIFE)
 
 ## Deploy
 
@@ -51,6 +53,7 @@ top of that, it adds one extension, an admin UI and a sign-in theme:
 | Users, organizations, memberships, roles | Keycloak users, Phase Two organizations and their roles, with WorkOS IDs and fields stored as attributes ([data-model.md](docs/data-model.md)) |
 | AuthKit hosted sign-in | Keycloak authentication flows and a Keycloakify sign-in theme, bridged to WorkOS's `authorize` / `authenticate`. Codes use PKCE, and tokens are signed with the realm's keys |
 | SSO connections, Admin Portal | Keycloak identity providers (SAML and OIDC), set up through Phase Two's idp-wizard and Admin Portal |
+| Directory Sync (SCIM) | Phase Two's organization SCIM endpoint, on WorkOS's `/scim/v2.0/…` URL, with the extension's directory users, groups, group-to-role mappings, tokens and `dsync.*` events ([directory-sync.md](docs/directory-sync.md)) |
 | Applications, API keys | Keycloak clients with `client_…` IDs; hashed `sk_…` keys in the extension's tables |
 | Sessions, events, webhooks | The extension's own tables, fed by Keycloak's event listener; webhooks go through an outbox with retries |
 | Dashboard and team | A React admin UI served by Keycloak from the master realm. Team members are master-realm users; their team roles grant Keycloak admin permissions on each environment |
@@ -78,13 +81,14 @@ operations in [supported-operations.md](docs/supported-operations.md); the last 
 ## Migrating from WorkOS
 
 The admin UI's **Migration** section moves one WorkOS environment into a TwerkOS environment:
-organizations, users, memberships, roles, domains, invitations, SSO connections and webhook endpoints,
-**keeping every WorkOS ID**, then follows the WorkOS Events API until you move DNS. Users keep their
-passwords (imported bcrypt, argon2id or PBKDF2 hashes, and a check against WorkOS at first sign-in).
-SSO connections keep their SP entity ID and keep working on an ACS URL on a hostname you own; the
-others need one URL added by their IdP admin, with a prepared message. Apps keep their client ID,
-stored IDs and, optionally, their API key. Sessions, MFA factors, OIDC client secrets and Directory
-Sync do not move. The guide is [docs/migrating-from-workos.md](docs/migrating-from-workos.md).
+organizations, users, memberships, roles, domains, invitations, SSO connections, SCIM directories and
+webhook endpoints, **keeping every WorkOS ID**, then follows the WorkOS Events API until you move DNS.
+Users keep their passwords (imported bcrypt, argon2id or PBKDF2 hashes, and a check against WorkOS at
+first sign-in). SSO connections keep their SP entity ID and keep working on an ACS URL on a hostname
+you own; the others need one URL added by their IdP admin, with a prepared message. A SCIM
+directory's IdP changes only its base URL when TwerkOS learns its WorkOS token. Apps keep their client
+ID, stored IDs and, optionally, their API key. Sessions, MFA factors, OIDC client secrets and
+non-SCIM directories do not move. The guide is [docs/migrating-from-workos.md](docs/migrating-from-workos.md).
 
 **Try it before you decide.** A WorkOS API key is all it needs, and TwerkOS only reads with it: it
 lists objects and follows the Events API, and writes nothing to WorkOS. Imports send no email,
@@ -107,6 +111,7 @@ then delete the environment ([Try it first](docs/migrating-from-workos.md#try-it
 | [docs/templates.md](docs/templates.md) | Environment templates: environments, users and team members from a JSON file |
 | [docs/migrating-from-workos.md](docs/migrating-from-workos.md), [docs/migration-connection-file.md](docs/migration-connection-file.md) | Moving a WorkOS environment in, with its IDs; the SSO connection file and its JSON Schema |
 | [docs/supported-operations.md](docs/supported-operations.md), [docs/not-implemented.md](docs/not-implemented.md) | What the WorkOS API covers, and what it does not |
+| [docs/directory-sync.md](docs/directory-sync.md) | Directory Sync: setting up a SCIM directory, Okta and Entra ID, roles from groups, events |
 | [docs/admin-ui-differences.md](docs/admin-ui-differences.md) | Where the admin UI differs from WorkOS's dashboard |
 | [docs/data-model.md](docs/data-model.md) | What the extension stores, and what stays in Keycloak |
 | [extension/README.md](extension/README.md) | The extension: settings, operator API, configuration keys |
@@ -116,7 +121,7 @@ then delete the environment ([Try it first](docs/migrating-from-workos.md#try-it
 
 | Path | What |
 |---|---|
-| `extension/` | The Keycloak provider JAR (Java 21, Keycloak 26.8.2, keycloak-orgs 0.200). Built to the Phase Two extension standards (`extension/README.md`, `extension/CLAUDE.md`). Routing filter, `workos` realm resource and operator API, JPA store, token issuer, hosted bridge, headless grants; management writes, roles, invitations, portal links, event log, webhook outbox, Keycloak event listener, purge job |
+| `extension/` | The Keycloak provider JAR (Java 21, Keycloak 26.8.3, keycloak-orgs 0.210). Built to the Phase Two extension standards (`extension/README.md`, `extension/CLAUDE.md`). Routing filter, `workos` realm resource and operator API, JPA store, token issuer, hosted bridge, headless grants; management writes, roles, invitations, portal links, event log, webhook outbox, Keycloak event listener, purge job |
 | `stack/` | Docker Compose for development: Postgres, Keycloak (Phase Two's image), Caddy (TLS), Mailpit. `setup/` builds the environments |
 | `deploy/`, `render.yaml` | Cloud deployments: Fly.io, Coolify and Railway files, and Render's Blueprint at the root ([docs/deploy.md](docs/deploy.md)) |
 | `Dockerfile`, `docker/` | The image, built from source on `quay.io/phasetwo/phasetwo-keycloak`, and a production Compose file with Postgres ([docs/docker.md](docs/docker.md)) |
@@ -124,7 +129,7 @@ then delete the environment ([Try it first](docs/migrating-from-workos.md#try-it
 | `apps/` | Scripts to fetch the upstream example app and WorkOS's custom-UI example, each with only its SDK pins changed; the org-switch harness app; the outbound-request observer |
 | `conformance/` | Acceptance suites through the unchanged SDKs (`node:test`, Playwright driving Google Chrome; `sdk-latest/` for the latest Node set, `python/` for the Python SDK), evidence, report |
 | `site/` | The website for GitHub Pages ([twerk.dev](https://twerk.dev/)): the landing page and `docs/` in the same style ([site/README.md](site/README.md)) |
-| `tools/` | The webhook sample builder; the scripts behind the docs' screenshots, the demo video and the narrated walkthrough and migration videos (`tools/media/`) |
+| `tools/` | The webhook sample builder; the scripts behind the docs' screenshots, the demo video and the narrated walkthrough, migration and Directory Sync videos (`tools/media/`) |
 | `.dev/` | Contributor material: decisions, specifications, plans, the development stack's guide, captures |
 | `bin/poc` | One entry point |
 
@@ -142,7 +147,7 @@ bin/poc apps        # example app :3000 (env-a), :3001 (env-b), :3004 (env-c); s
 bin/poc test        # all suites on the regression pins; writes conformance/evidence/twerkos/
 SDK_SET=latest bin/poc apps && SDK_SET=latest bin/poc test   # the same on the latest SDK set; writes conformance/evidence/twerkos-latest/
 bin/poc python      # the Python SDK suite against env-c; writes conformance/evidence/python/
-bin/poc emulator    # the target-agnostic suites against @workos/emulate, for comparison
+bin/poc emulator    # headless and directory-sync against @workos/emulate, for comparison
 bin/poc down
 ```
 

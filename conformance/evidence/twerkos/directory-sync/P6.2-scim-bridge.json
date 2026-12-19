@@ -1,0 +1,919 @@
+{
+  "source": "scim-bridge 0.4.5 in DEMO_MODE, unchanged; its IdP simulator's requests forwarded to a generic SCIM directory on the stack's env-c (stack/scripts/scim-bridge-demo.mjs), 2026-12-18",
+  "target": "twerkos",
+  "steps": [
+    {
+      "step": "seed (5 users, 2 groups, 3 members)",
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/Users",
+          "request": {
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User"
+            ],
+            "userName": "alice.anderson@acme.test",
+            "externalId": "okta-aliceanderson",
+            "name": {
+              "givenName": "Alice",
+              "familyName": "Anderson"
+            },
+            "emails": [
+              {
+                "primary": true,
+                "value": "alice.anderson@acme.test",
+                "type": "work"
+              }
+            ],
+            "active": true
+          },
+          "status": 201,
+          "response": {
+            "id": "scim_user_01MA4NQT4PM33GCRP9DRBWHRWY",
+            "userName": "alice.anderson@acme.test",
+            "name": {
+              "givenName": "Bob",
+              "familyName": "Anderson"
+            },
+            "emails": [
+              {
+                "type": "work",
+                "value": "alice.anderson@acme.test",
+                "primary": true
+              }
+            ],
+            "active": true,
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User"
+            ],
+            "meta": {
+              "location": "http://localhost:8090/scim/v2.0/<redacted>/Users/scim_user_01MA4NQT4PM33GCRP9DRBWHRWY",
+              "resourceType": "User",
+              "created": "2026-12-18T13:33:51.638Z",
+              "lastModified": "2026-12-18T13:33:51.640Z"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/Users",
+          "request": {
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User"
+            ],
+            "userName": "bob.baker@acme.test",
+            "externalId": "okta-bobbaker",
+            "name": {
+              "givenName": "Bob",
+              "familyName": "Baker"
+            },
+            "emails": [
+              {
+                "primary": true,
+                "value": "bob.baker@acme.test",
+                "type": "work"
+              }
+            ],
+            "active": true
+          },
+          "status": 201,
+          "response": {
+            "id": "scim_user_01MA4NQT61NPAXHW3N94ZFMY4R",
+            "userName": "bob.baker@acme.test",
+            "name": {
+              "givenName": "Bob",
+              "familyName": "Baker"
+            },
+            "emails": [
+              {
+                "type": "work",
+                "value": "bob.baker@acme.test",
+                "primary": true
+              }
+            ],
+            "active": true,
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User"
+            ],
+            "meta": {
+              "location": "http://localhost:8090/scim/v2.0/<redacted>/Users/scim_user_01MA4NQT61NPAXHW3N94ZFMY4R",
+              "resourceType": "User",
+              "created": "2026-12-18T13:33:51.681Z",
+              "lastModified": "2026-12-18T13:33:51.682Z"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/Users",
+          "request": {
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User"
+            ],
+            "userName": "carol.clarke@acme.test",
+            "externalId": "okta-carolclarke",
+            "name": {
+              "givenName": "Carol",
+              "familyName": "Clarke"
+            },
+            "emails": [
+              {
+                "primary": true,
+                "value": "carol.clarke@acme.test",
+                "type": "work"
+              }
+            ],
+            "active": true
+          },
+          "status": 201,
+          "response": {
+            "id": "scim_user_01MA4NQT6R8Y7H4RZJAA180WTE",
+            "userName": "carol.clarke@acme.test",
+            "name": {
+              "givenName": "Carol",
+              "familyName": "Clarke"
+            },
+            "emails": [
+              {
+                "type": "work",
+                "value": "carol.clarke@acme.test",
+                "primary": true
+              }
+            ],
+            "active": true,
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User"
+            ],
+            "meta": {
+              "location": "http://localhost:8090/scim/v2.0/<redacted>/Users/scim_user_01MA4NQT6R8Y7H4RZJAA180WTE",
+              "resourceType": "User",
+              "created": "2026-12-18T13:33:51.704Z",
+              "lastModified": "2026-12-18T13:33:51.704Z"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/Users",
+          "request": {
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User"
+            ],
+            "userName": "dave.diaz@acme.test",
+            "externalId": "okta-davediaz",
+            "name": {
+              "givenName": "Dave",
+              "familyName": "Diaz"
+            },
+            "emails": [
+              {
+                "primary": true,
+                "value": "dave.diaz@acme.test",
+                "type": "work"
+              }
+            ],
+            "active": true
+          },
+          "status": 201,
+          "response": {
+            "id": "scim_user_01MA4NQT759TTT9RBTDS6VRJF5",
+            "userName": "dave.diaz@acme.test",
+            "name": {
+              "givenName": "Dave",
+              "familyName": "Diaz"
+            },
+            "emails": [
+              {
+                "type": "work",
+                "value": "dave.diaz@acme.test",
+                "primary": true
+              }
+            ],
+            "active": true,
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User"
+            ],
+            "meta": {
+              "location": "http://localhost:8090/scim/v2.0/<redacted>/Users/scim_user_01MA4NQT759TTT9RBTDS6VRJF5",
+              "resourceType": "User",
+              "created": "2026-12-18T13:33:51.717Z",
+              "lastModified": "2026-12-18T13:33:51.717Z"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/Users",
+          "request": {
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User"
+            ],
+            "userName": "eve.evans@acme.test",
+            "externalId": "okta-eveevans",
+            "name": {
+              "givenName": "Eve",
+              "familyName": "Evans"
+            },
+            "emails": [
+              {
+                "primary": true,
+                "value": "eve.evans@acme.test",
+                "type": "work"
+              }
+            ],
+            "active": true
+          },
+          "status": 201,
+          "response": {
+            "id": "scim_user_01MA4NQT7HTWN3QXWPRN606XGR",
+            "userName": "eve.evans@acme.test",
+            "name": {
+              "givenName": "Eve",
+              "familyName": "Evans"
+            },
+            "emails": [
+              {
+                "type": "work",
+                "value": "eve.evans@acme.test",
+                "primary": true
+              }
+            ],
+            "active": true,
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User"
+            ],
+            "meta": {
+              "location": "http://localhost:8090/scim/v2.0/<redacted>/Users/scim_user_01MA4NQT7HTWN3QXWPRN606XGR",
+              "resourceType": "User",
+              "created": "2026-12-18T13:33:51.729Z",
+              "lastModified": "2026-12-18T13:33:51.729Z"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/Groups",
+          "request": {
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:Group"
+            ],
+            "displayName": "Engineering",
+            "externalId": "okta-grp-engineering",
+            "members": []
+          },
+          "status": 201,
+          "response": {
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:Group"
+            ],
+            "externalId": "okta-grp-engineering",
+            "displayName": "Engineering",
+            "members": [],
+            "id": "scim_group_01MA4NQT7VP2H9GEPA2W53J398",
+            "meta": {
+              "resourceType": "Group",
+              "created": "2026-12-18T13:33:51.739Z",
+              "lastModified": "2026-12-18T13:33:51.739Z",
+              "location": "http://localhost:8090/scim/v2.0/<redacted>/Groups/scim_group_01MA4NQT7VP2H9GEPA2W53J398"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/Groups",
+          "request": {
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:Group"
+            ],
+            "displayName": "Sales",
+            "externalId": "okta-grp-sales",
+            "members": []
+          },
+          "status": 201,
+          "response": {
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:Group"
+            ],
+            "externalId": "okta-grp-sales",
+            "displayName": "Sales",
+            "members": [],
+            "id": "scim_group_01MA4NQT818H218ZYM9CH4BE0Z",
+            "meta": {
+              "resourceType": "Group",
+              "created": "2026-12-18T13:33:51.745Z",
+              "lastModified": "2026-12-18T13:33:51.745Z",
+              "location": "http://localhost:8090/scim/v2.0/<redacted>/Groups/scim_group_01MA4NQT818H218ZYM9CH4BE0Z"
+            }
+          }
+        },
+        {
+          "method": "PATCH",
+          "path": "/Groups/scim_group_01MA4NQT7VP2H9GEPA2W53J398",
+          "request": {
+            "schemas": [
+              "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+            ],
+            "Operations": [
+              {
+                "op": "add",
+                "path": "members",
+                "value": [
+                  {
+                    "value": "scim_user_01MA4NQT4PM33GCRP9DRBWHRWY"
+                  }
+                ]
+              }
+            ]
+          },
+          "status": 204
+        },
+        {
+          "method": "PATCH",
+          "path": "/Groups/scim_group_01MA4NQT7VP2H9GEPA2W53J398",
+          "request": {
+            "schemas": [
+              "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+            ],
+            "Operations": [
+              {
+                "op": "add",
+                "path": "members",
+                "value": [
+                  {
+                    "value": "scim_user_01MA4NQT61NPAXHW3N94ZFMY4R"
+                  }
+                ]
+              }
+            ]
+          },
+          "status": 204
+        },
+        {
+          "method": "PATCH",
+          "path": "/Groups/scim_group_01MA4NQT818H218ZYM9CH4BE0Z",
+          "request": {
+            "schemas": [
+              "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+            ],
+            "Operations": [
+              {
+                "op": "add",
+                "path": "members",
+                "value": [
+                  {
+                    "value": "scim_user_01MA4NQT6R8Y7H4RZJAA180WTE"
+                  }
+                ]
+              }
+            ]
+          },
+          "status": 204
+        }
+      ]
+    },
+    {
+      "step": "rename a user",
+      "requests": [
+        {
+          "method": "PATCH",
+          "path": "/Users/scim_user_01MA4NQT4PM33GCRP9DRBWHRWY",
+          "request": {
+            "schemas": [
+              "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+            ],
+            "Operations": [
+              {
+                "op": "replace",
+                "path": "name.givenName",
+                "value": "Alicia"
+              },
+              {
+                "op": "replace",
+                "path": "name.familyName",
+                "value": "Anderson"
+              }
+            ]
+          },
+          "status": 200,
+          "response": {
+            "id": "scim_user_01MA4NQT4PM33GCRP9DRBWHRWY",
+            "userName": "alice.anderson@acme.test",
+            "name": {
+              "givenName": "Alicia",
+              "familyName": "Anderson"
+            },
+            "emails": [
+              {
+                "type": "work",
+                "value": "alice.anderson@acme.test",
+                "primary": true
+              }
+            ],
+            "active": true,
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User"
+            ],
+            "meta": {
+              "location": "http://localhost:8090/scim/v2.0/<redacted>/Users/scim_user_01MA4NQT4PM33GCRP9DRBWHRWY",
+              "resourceType": "User",
+              "created": "2026-12-18T13:33:51.638Z",
+              "lastModified": "2026-12-18T13:33:51.780Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "step": "deactivate a user",
+      "requests": [
+        {
+          "method": "PATCH",
+          "path": "/Users/scim_user_01MA4NQT61NPAXHW3N94ZFMY4R",
+          "request": {
+            "schemas": [
+              "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+            ],
+            "Operations": [
+              {
+                "op": "replace",
+                "value": {
+                  "active": false
+                }
+              }
+            ]
+          },
+          "status": 200,
+          "response": {
+            "id": "scim_user_01MA4NQT61NPAXHW3N94ZFMY4R",
+            "userName": "bob.baker@acme.test",
+            "name": {
+              "givenName": "Bob",
+              "familyName": "Baker"
+            },
+            "emails": [
+              {
+                "type": "work",
+                "value": "bob.baker@acme.test",
+                "primary": true
+              }
+            ],
+            "active": false,
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User"
+            ],
+            "meta": {
+              "location": "http://localhost:8090/scim/v2.0/<redacted>/Users/scim_user_01MA4NQT61NPAXHW3N94ZFMY4R",
+              "resourceType": "User",
+              "created": "2026-12-18T13:33:51.681Z",
+              "lastModified": "2026-12-18T13:33:51.794Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "step": "reactivate the user",
+      "requests": [
+        {
+          "method": "PATCH",
+          "path": "/Users/scim_user_01MA4NQT61NPAXHW3N94ZFMY4R",
+          "request": {
+            "schemas": [
+              "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+            ],
+            "Operations": [
+              {
+                "op": "replace",
+                "value": {
+                  "active": true
+                }
+              }
+            ]
+          },
+          "status": 200,
+          "response": {
+            "id": "scim_user_01MA4NQT61NPAXHW3N94ZFMY4R",
+            "userName": "bob.baker@acme.test",
+            "name": {
+              "givenName": "Bob",
+              "familyName": "Baker"
+            },
+            "emails": [
+              {
+                "type": "work",
+                "value": "bob.baker@acme.test",
+                "primary": true
+              }
+            ],
+            "active": true,
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User"
+            ],
+            "meta": {
+              "location": "http://localhost:8090/scim/v2.0/<redacted>/Users/scim_user_01MA4NQT61NPAXHW3N94ZFMY4R",
+              "resourceType": "User",
+              "created": "2026-12-18T13:33:51.821Z",
+              "lastModified": "2026-12-18T13:33:51.821Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "step": "remove a member",
+      "requests": [
+        {
+          "method": "PATCH",
+          "path": "/Groups/scim_group_01MA4NQT7VP2H9GEPA2W53J398",
+          "request": {
+            "schemas": [
+              "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+            ],
+            "Operations": [
+              {
+                "op": "remove",
+                "path": "members[value eq \"scim_user_01MA4NQT4PM33GCRP9DRBWHRWY\"]"
+              }
+            ]
+          },
+          "status": 204
+        }
+      ]
+    },
+    {
+      "step": "rename a group",
+      "requests": [
+        {
+          "method": "PATCH",
+          "path": "/Groups/scim_group_01MA4NQT818H218ZYM9CH4BE0Z",
+          "request": {
+            "schemas": [
+              "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+            ],
+            "Operations": [
+              {
+                "op": "replace",
+                "path": "displayName",
+                "value": "Sales Team"
+              }
+            ]
+          },
+          "status": 204
+        }
+      ]
+    },
+    {
+      "step": "create a group with a renamed group's old name",
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/Groups",
+          "request": {
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:Group"
+            ],
+            "displayName": "Sales",
+            "externalId": "okta-grp-sales",
+            "members": []
+          },
+          "status": 409,
+          "response": {
+            "schemas": [
+              "urn:ietf:params:scim:api:messages:2.0:Error"
+            ],
+            "status": "409",
+            "scimType": "uniqueness",
+            "detail": "Another group already exists with this ID 'okta-grp-sales'"
+          }
+        }
+      ]
+    },
+    {
+      "step": "create a user",
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/Users",
+          "request": {
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User"
+            ],
+            "userName": "frank.foster.ape298@acme.test",
+            "externalId": "okta-frankfosterape298",
+            "name": {
+              "givenName": "Frank",
+              "familyName": "Foster"
+            },
+            "emails": [
+              {
+                "primary": true,
+                "value": "frank.foster.ape298@acme.test",
+                "type": "work"
+              }
+            ],
+            "active": true
+          },
+          "status": 201,
+          "response": {
+            "id": "scim_user_01MA4NQTBK2SED6EQC1YJX22Z0",
+            "userName": "frank.foster.ape298@acme.test",
+            "name": {
+              "givenName": "Frank",
+              "familyName": "Foster"
+            },
+            "emails": [
+              {
+                "type": "work",
+                "value": "frank.foster.ape298@acme.test",
+                "primary": true
+              }
+            ],
+            "active": true,
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User"
+            ],
+            "meta": {
+              "location": "http://localhost:8090/scim/v2.0/<redacted>/Users/scim_user_01MA4NQTBK2SED6EQC1YJX22Z0",
+              "resourceType": "User",
+              "created": "2026-12-18T13:33:51.859Z",
+              "lastModified": "2026-12-18T13:33:51.860Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "step": "add a member",
+      "requests": [
+        {
+          "method": "PATCH",
+          "path": "/Groups/scim_group_01MA4NQT818H218ZYM9CH4BE0Z",
+          "request": {
+            "schemas": [
+              "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+            ],
+            "Operations": [
+              {
+                "op": "add",
+                "path": "members",
+                "value": [
+                  {
+                    "value": "scim_user_01MA4NQTBK2SED6EQC1YJX22Z0"
+                  }
+                ]
+              }
+            ]
+          },
+          "status": 204
+        }
+      ]
+    },
+    {
+      "step": "delete a user (a group member)",
+      "requests": [
+        {
+          "method": "DELETE",
+          "path": "/Users/scim_user_01MA4NQT7HTWN3QXWPRN606XGR",
+          "status": 204
+        }
+      ]
+    },
+    {
+      "step": "delete a group",
+      "requests": [
+        {
+          "method": "DELETE",
+          "path": "/Groups/scim_group_01MA4NQT7VP2H9GEPA2W53J398",
+          "status": 204
+        }
+      ]
+    }
+  ],
+  "seeded_users_existing_before": 5,
+  "after_deactivate": {
+    "users": [
+      "alice.anderson@acme.test",
+      "carol.clarke@acme.test",
+      "dave.diaz@acme.test",
+      "eve.evans@acme.test"
+    ],
+    "inactive_users_listed": [],
+    "groups": [
+      "Engineering",
+      "Sales"
+    ],
+    "members": {
+      "Engineering": [
+        "alice.anderson@acme.test"
+      ],
+      "Sales": [
+        "carol.clarke@acme.test"
+      ]
+    }
+  },
+  "after_fixed_run": {
+    "users": [
+      "alice.anderson@acme.test",
+      "bob.baker@acme.test",
+      "carol.clarke@acme.test",
+      "dave.diaz@acme.test",
+      "frank.foster.ape298@acme.test"
+    ],
+    "inactive_users_listed": [],
+    "groups": [
+      "Sales Team"
+    ],
+    "members": {
+      "Sales Team": [
+        "carol.clarke@acme.test",
+        "frank.foster.ape298@acme.test"
+      ]
+    }
+  },
+  "events_fixed_run": {
+    "dsync.user.created": 7,
+    "dsync.group.created": 2,
+    "dsync.group.user_added": 5,
+    "dsync.user.updated": 1,
+    "dsync.user.deleted": 2,
+    "dsync.group.user_removed": 1,
+    "dsync.group.updated": 1,
+    "dsync.group.deleted": 1
+  },
+  "churn": [
+    {
+      "method": "POST",
+      "path": "/Groups",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/Users",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/Users",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/Users",
+      "status": 201
+    },
+    {
+      "method": "PATCH",
+      "path": "/Users/scim_user_01MA4NQT6R8Y7H4RZJAA180WTE",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/Users",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/Users",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/Users",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/Users",
+      "status": 201
+    },
+    {
+      "method": "PATCH",
+      "path": "/Users/scim_user_01MA4NQZAB6H8AMTC8M5HEHX3J",
+      "status": 200
+    },
+    {
+      "method": "DELETE",
+      "path": "/Users/scim_user_01MA4NR37Q6YKZXEDKXH6NQ8YA",
+      "status": 204
+    },
+    {
+      "method": "PATCH",
+      "path": "/Users/scim_user_01MA4NQZAB6H8AMTC8M5HEHX3J",
+      "status": 200
+    },
+    {
+      "method": "PATCH",
+      "path": "/Groups/scim_group_01MA4NQT818H218ZYM9CH4BE0Z",
+      "status": 204
+    },
+    {
+      "method": "PATCH",
+      "path": "/Users/scim_user_01MA4NQTBK2SED6EQC1YJX22Z0",
+      "status": 200
+    }
+  ],
+  "after_churn": {
+    "users": [
+      "alice.anderson@acme.test",
+      "alice.hughes710@acme.test",
+      "bob.baker@acme.test",
+      "carol.clarke@acme.test",
+      "dave.diaz@acme.test",
+      "heidi.evans888@acme.test",
+      "ivan.patel705@acme.test",
+      "niaj.klein929@acme.test",
+      "peggy.anderson562@acme.test",
+      "trent.patel506@acme.test"
+    ],
+    "inactive_users_listed": [],
+    "groups": [
+      "Legal",
+      "Sales Team"
+    ],
+    "members": {
+      "Sales Team": [
+        "alice.hughes710@acme.test",
+        "carol.clarke@acme.test"
+      ],
+      "Legal": []
+    }
+  },
+  "checks": [
+    {
+      "check": "after deactivating a member: the API's active users are the simulator's",
+      "ok": true
+    },
+    {
+      "check": "after deactivating a member: the API's groups are the simulator's",
+      "ok": true
+    },
+    {
+      "check": "after deactivating a member: Engineering's active members",
+      "ok": true
+    },
+    {
+      "check": "after deactivating a member: Sales's active members",
+      "ok": true
+    },
+    {
+      "check": "every request of the fixed run answered 2xx",
+      "ok": true
+    },
+    {
+      "check": "a group reusing a renamed group's externalId is refused with 409 uniqueness",
+      "ok": true
+    },
+    {
+      "check": "after the fixed run: the API's active users are the simulator's",
+      "ok": true
+    },
+    {
+      "check": "after the fixed run: the API's groups are the simulator's",
+      "ok": true
+    },
+    {
+      "check": "after the fixed run: Sales Team's active members",
+      "ok": true
+    },
+    {
+      "check": "each step of the fixed run answered as WorkOS answered it",
+      "ok": true
+    },
+    {
+      "check": "its error bodies are WorkOS's",
+      "ok": true
+    },
+    {
+      "check": "one event per change of the fixed run",
+      "ok": true
+    },
+    {
+      "check": "the churn made requests",
+      "ok": true
+    },
+    {
+      "check": "every churn request answered 2xx, or 409 for a reused group externalId",
+      "ok": true
+    },
+    {
+      "check": "after the churn: the API's active users are the simulator's",
+      "ok": true
+    },
+    {
+      "check": "after the churn: the API's groups are the simulator's",
+      "ok": true
+    },
+    {
+      "check": "after the churn: Sales Team's active members",
+      "ok": true
+    },
+    {
+      "check": "after the churn: Legal's active members",
+      "ok": true
+    },
+    {
+      "check": "the simulator logged no other failed request",
+      "ok": true
+    }
+  ]
+}

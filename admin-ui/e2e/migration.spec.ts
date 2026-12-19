@@ -64,6 +64,23 @@ test.describe("migration rehearsal in the admin UI", () => {
     await expect(page.getByTestId("connection-detail")).toContainText(ids.acs);
     await expect(page.getByTestId("it-message")).toContainText(ids.acs);
 
+    // Directories (Directory Sync plan §7.4, §7.5): the stand-in's SCIM directory on Acme, imported
+    // with its users and groups, its row on the real server's tracker before the IdP changes anything
+    const dirKey = "acmeRehearsalOkta01"; // fixture.mjs DIR_KEY
+    await page.goto(`${base}/migration/directories`);
+    await expect(page.getByTestId("directory-counts")).toBeVisible();
+    await page.getByText("Acme Rehearsal").first().click();
+    const directory = page.getByTestId("directory-detail");
+    await expect(directory.getByTestId("idp-change")).toHaveText("The base URL only");
+    await expect(directory).toContainText(`https://env-m.localhost:8443/scim/v2.0/${dirKey}`);
+    await expect(directory).toContainText(`:4100/scim/v2.0/${dirKey}`);
+    await expect(directory.getByTestId("token-status")).toContainText("checked on first use");
+    // four Acme members and the user WorkOS had no AuthKit user for; Admins and Engineering
+    await expect(directory).toContainText("0 of 5");
+    await expect(directory).toContainText("Groups 0 of 2");
+    await expect(directory.getByTestId("status-stepper")).toBeVisible();
+    await expect(directory.getByTestId("it-message")).toContainText(`https://env-m.localhost:8443/scim/v2.0/${dirKey}`);
+
     // Applications: the app, the webhook receiver, the Events API consumers
     await page.goto(`${base}/migration/apps`);
     await expect(page.getByText("Rehearsal app")).toBeVisible();

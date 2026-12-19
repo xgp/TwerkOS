@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -49,6 +50,26 @@ public final class WorkOSStub implements AutoCloseable {
     public final List<Map<String, Object>> connections = new CopyOnWriteArrayList<>();
     public final List<Map<String, Object>> webhookEndpoints = new CopyOnWriteArrayList<>();
     public final List<Map<String, Object>> directories = new CopyOnWriteArrayList<>();
+    public final List<Map<String, Object>> directoryUsers = new CopyOnWriteArrayList<>();
+    public final List<Map<String, Object>> directoryGroups = new CopyOnWriteArrayList<>();
+
+    /** directory group id -> its members' directory user ids, in the order they joined. */
+    public final Map<String, List<String>> groupMembers = new ConcurrentHashMap<>();
+
+    /** Directory Sync: each directory's bearer token on its SCIM URL, by {@code external_key}. */
+    public final Map<String, String> scimTokens = new ConcurrentHashMap<>();
+
+    /**
+     * Directory Sync: the {@code scim_user_…}/{@code scim_group_…} id the IdP holds for each
+     * directory user and group, by its REST id; only the SCIM endpoint shows it (plan §7.1).
+     */
+    public final Map<String, String> scimIds = new ConcurrentHashMap<>();
+
+    /** The SCIM id of a directory user or group (its REST map). */
+    public String scimId(Map<String, Object> o) {
+      return scimIds.get(String.valueOf(o.get("id")));
+    }
+
     public final List<Map<String, Object>> events = new CopyOnWriteArrayList<>();
     public final Map<String, List<Map<String, Object>>> orgRoles = new ConcurrentHashMap<>();
     public final Map<String, List<String>> itContacts = new ConcurrentHashMap<>();
@@ -235,6 +256,142 @@ public final class WorkOSStub implements AutoCloseable {
       return w;
     }
 
+    // Directory Sync, with the fields and order of captures/dsync/ (workos-directories.json,
+    // workos-directory-users.json)
+
+    /** A directory of the organization: {@code type} e.g. {@code okta scim v2.0}, state linked. */
+    public Map<String, Object> addDirectory(Map<String, Object> org, String type, String name) {
+      Map<String, Object> d = new LinkedHashMap<>();
+      d.put("object", "directory");
+      d.put("id", id("directory"));
+      d.put("organization_id", org.get("id"));
+      d.put("name", name);
+      d.put("external_key", "ext" + SEQ.incrementAndGet() + "ABCDEFGH");
+      d.put("type", type);
+      d.put("state", "linked");
+      d.put("created_at", now());
+      d.put("updated_at", now());
+      directories.add(d);
+      event("dsync.activated", d);
+      return d;
+    }
+
+    /**
+     * Gives the directory a bearer token for its SCIM URL ({@code se_} and 25 letters or digits,
+     * as WorkOS mints them) and returns it.
+     */
+    public String scimToken(Map<String, Object> directory) {
+      String t = "se_" + String.format("STUB%021d", SEQ.incrementAndGet());
+      scimTokens.put(String.valueOf(directory.get("external_key")), t);
+      return t;
+    }
+
+    /** A directory user, {@code state} active or inactive, with the organization's roles. */
+    public Map<String, Object> addDirectoryUser(
+        Map<String, Object> directory,
+        String email,
+        String first,
+        String last,
+        String idpId,
+        String state,
+        Map<String, Object> customAttributes) {
+      Map<String, Object> u = new LinkedHashMap<>();
+      u.put("object", "directory_user");
+      u.put("id", id("directory_user"));
+      u.put("directory_id", directory.get("id"));
+      u.put("organization_id", directory.get("organization_id"));
+      u.put("idp_id", idpId);
+      u.put("email", email);
+      u.put("first_name", first);
+      u.put("last_name", last);
+      u.put("name", null);
+      u.put("job_title", null);
+      u.put("username", null);
+      u.put("emails", List.of());
+      u.put("state", state);
+      u.put("raw_attributes", Map.of());
+      u.put("custom_attributes", customAttributes == null ? Map.of() : customAttributes);
+      u.put("created_at", now());
+      u.put("updated_at", now());
+      u.put("roles", List.of(Map.of("slug", "member")));
+      u.put("role", Map.of("slug", "member"));
+      scimIds.put(String.valueOf(u.get("id")), id("scim_user"));
+      directoryUsers.add(u);
+      event("dsync.user.created", u);
+      return u;
+    }
+
+    public Map<String, Object> addDirectoryGroup(
+        Map<String, Object> directory, String name, String idpId) {
+      Map<String, Object> g = new LinkedHashMap<>();
+      g.put("object", "directory_group");
+      g.put("id", id("directory_group"));
+      g.put("idp_id", idpId);
+      g.put("directory_id", directory.get("id"));
+      g.put("organization_id", directory.get("organization_id"));
+      g.put("name", name);
+      g.put("created_at", now());
+      g.put("updated_at", now());
+      g.put("raw_attributes", Map.of());
+      scimIds.put(String.valueOf(g.get("id")), id("scim_group"));
+      directoryGroups.add(g);
+      event("dsync.group.created", g);
+      return g;
+    }
+
+    public void addGroupMember(Map<String, Object> group, Map<String, Object> user) {
+      groupMembers
+          .computeIfAbsent(String.valueOf(group.get("id")), k -> new CopyOnWriteArrayList<>())
+          .add(String.valueOf(user.get("id")));
+      Map<String, Object> data = new LinkedHashMap<>();
+      data.put("directory_id", group.get("directory_id"));
+      data.put("user", user);
+      data.put("group", group);
+      event("dsync.group.user_added", data);
+    }
+
+    public void removeGroupMember(Map<String, Object> group, Map<String, Object> user) {
+      groupMembers.getOrDefault(String.valueOf(group.get("id")), List.of()).remove(user.get("id"));
+      Map<String, Object> data = new LinkedHashMap<>();
+      data.put("directory_id", group.get("directory_id"));
+      data.put("user", user);
+      data.put("group", group);
+      event("dsync.group.user_removed", data);
+    }
+
+    public void updateDirectoryUser(Map<String, Object> u, String key, Object value) {
+      u.put(key, value);
+      u.put("updated_at", now());
+      event("dsync.user.updated", u);
+    }
+
+    /** WorkOS forgets a deleted directory user and its group memberships, without removals (D-100). */
+    public void deleteDirectoryUser(Map<String, Object> u) {
+      directoryUsers.remove(u);
+      for (List<String> members : groupMembers.values()) members.remove(u.get("id"));
+      event("dsync.user.deleted", u);
+    }
+
+    public void deleteDirectoryGroup(Map<String, Object> g) {
+      directoryGroups.remove(g);
+      groupMembers.remove(String.valueOf(g.get("id")));
+      event("dsync.group.deleted", g);
+    }
+
+    /** The directory and its users and groups go, with {@code dsync.deleted} only (D-101). */
+    public void deleteDirectory(Map<String, Object> d) {
+      directories.remove(d);
+      directoryUsers.removeIf(u -> d.get("id").equals(u.get("directory_id")));
+      for (Map<String, Object> g : List.copyOf(directoryGroups))
+        if (d.get("id").equals(g.get("directory_id"))) {
+          directoryGroups.remove(g);
+          groupMembers.remove(String.valueOf(g.get("id")));
+        }
+      Map<String, Object> data = new LinkedHashMap<>(d);
+      data.put("state", "deleting");
+      event("dsync.deleted", data);
+    }
+
     /** Appends an event for an object, as WorkOS's Events API would list it. */
     public Map<String, Object> event(String name, Map<String, Object> data) {
       Map<String, Object> e = new LinkedHashMap<>();
@@ -315,6 +472,10 @@ public final class WorkOSStub implements AutoCloseable {
       Map<String, List<String>> q = query(rawQuery);
       if ("POST".equals(x.getRequestMethod()) && "/user_management/authenticate".equals(path)) {
         authenticate(x);
+        return;
+      }
+      if (path.startsWith("/scim/v2.0/")) {
+        scim(x, path, rawQuery);
         return;
       }
       String auth = x.getRequestHeaders().getFirst("Authorization");
@@ -436,10 +597,108 @@ public final class WorkOSStub implements AutoCloseable {
                   "This endpoint is part of the Connections API migration capabilities, which are not enabled for your environment. Contact support@workos.com to enable them."));
       }
       case "webhook_endpoints" -> list(x, env.webhookEndpoints, q, w -> true);
-      case "directories" -> list(x, env.directories, q, d -> true);
+      case "directories" -> directories(x, env, p, q);
+      case "directory_users" -> {
+        if (p.length == 2) {
+          one(x, env.directoryUsers, p[1], "Directory User");
+          return;
+        }
+        String dir = first(q, "directory"), group = first(q, "group");
+        if (dir == null && group == null) {
+          send(x, 422, Map.of("message", "Validation failed", "code", "invalid_request"));
+          return;
+        }
+        list(
+            x,
+            env.directoryUsers,
+            q,
+            u -> (dir == null || dir.equals(u.get("directory_id"))) && inGroup(env, group, u));
+      }
+      case "directory_groups" -> {
+        if (p.length == 2) {
+          for (Map<String, Object> g : env.directoryGroups)
+            if (p[1].equals(g.get("id"))) {
+              send(x, 200, g);
+              return;
+            }
+          send(x, 404, Map.of("message", "Not Found"));
+          return;
+        }
+        String dir = first(q, "directory"), user = first(q, "user");
+        if (dir == null && user == null) {
+          send(x, 422, Map.of("message", "Validation failed", "code", "invalid_request"));
+          return;
+        }
+        list(
+            x,
+            env.directoryGroups,
+            q,
+            g -> (dir == null || dir.equals(g.get("directory_id"))) && hasMember(env, user, g));
+      }
       case "events" -> events(x, env, q);
       default -> send(x, 404, Map.of("message", "Not Found"));
     }
+  }
+
+  /**
+   * {@code /directories[/{id}[/users|groups[/{id}]]]}. The stub's cursors are relative; WorkOS's
+   * are absolute (D-101, D-102), which agree for {@code order=asc}, the import's order.
+   */
+  private void directories(HttpExchange x, Env env, String[] p, Map<String, List<String>> q)
+      throws IOException {
+    if (p.length == 1) {
+      list(x, env.directories, q, d -> true);
+      return;
+    }
+    String dir = p[1];
+    if (env.directories.stream().noneMatch(d -> dir.equals(d.get("id")))) {
+      send(
+          x,
+          404,
+          Map.of("message", "Directory not found: '" + dir + "'.", "code", "entity_not_found"));
+      return;
+    }
+    if (p.length == 2) one(x, env.directories, dir, "Directory");
+    else if ("users".equals(p[2]) && p.length == 3) {
+      String group = first(q, "group"), idp = first(q, "idp_id"), email = first(q, "email");
+      list(
+          x,
+          env.directoryUsers,
+          q,
+          u ->
+              dir.equals(u.get("directory_id"))
+                  && inGroup(env, group, u)
+                  && (idp == null || idp.equals(u.get("idp_id")))
+                  && (email == null || email.equalsIgnoreCase(String.valueOf(u.get("email")))));
+    } else if ("users".equals(p[2]))
+      one(
+          x,
+          env.directoryUsers.stream().filter(u -> dir.equals(u.get("directory_id"))).toList(),
+          p[3],
+          "Directory User");
+    else if ("groups".equals(p[2]) && p.length == 3) {
+      String user = first(q, "user");
+      list(
+          x,
+          env.directoryGroups,
+          q,
+          g -> dir.equals(g.get("directory_id")) && hasMember(env, user, g));
+    } else if ("groups".equals(p[2]))
+      one(
+          x,
+          env.directoryGroups.stream().filter(g -> dir.equals(g.get("directory_id"))).toList(),
+          p[3],
+          "Directory Group");
+    else send(x, 404, Map.of("message", "Not Found"));
+  }
+
+  private static boolean inGroup(Env env, String group, Map<String, Object> u) {
+    return group == null || env.groupMembers.getOrDefault(group, List.of()).contains(u.get("id"));
+  }
+
+  private static boolean hasMember(Env env, String user, Map<String, Object> g) {
+    return user == null
+        || env.groupMembers.getOrDefault(String.valueOf(g.get("id")), List.of()).contains(user);
   }
 
   private void orgRoles(HttpExchange x, Env env, String orgId) throws IOException {
@@ -629,6 +888,136 @@ public final class WorkOSStub implements AutoCloseable {
         x,
         status,
         Map.of("code", outcome, "message", outcome, "pending_authentication_token", "p"));
+  }
+
+  /**
+   * A directory's SCIM endpoint, {@code /scim/v2.0/{external_key}/…} (Phase 0.1), with the bearer
+   * token of {@link Env#scimToken}: {@code GET /Users} answers 200 with a {@code ListResponse}, a
+   * wrong or missing token WorkOS's SCIM 401 ({@code workos-okta-scim-files.json}), an unknown key
+   * 404. Each request is recorded in the environment's {@code requests} without its token; {@code
+   * failWhen} answers 500 here too.
+   */
+  private void scim(HttpExchange x, String path, String rawQuery) throws IOException {
+    String[] p = path.substring("/scim/v2.0/".length()).split("/");
+    Env env = null;
+    for (Env e : envs.values())
+      if (e.directories.stream().anyMatch(d -> p[0].equals(d.get("external_key")))) env = e;
+    if (env == null) {
+      send(x, 404, Map.of("message", "Not Found"));
+      return;
+    }
+    String pq = x.getRequestMethod() + " " + path + (rawQuery == null ? "" : "?" + rawQuery);
+    env.requests.add(pq);
+    String fail = env.failWhen;
+    if (fail != null && pq.contains(fail)) {
+      send(x, 500, Map.of("message", "Internal Server Error"));
+      return;
+    }
+    String auth = x.getRequestHeaders().getFirst("Authorization");
+    String token = env.scimTokens.get(p[0]);
+    if (token == null || auth == null || !auth.equals("Bearer " + token)) {
+      Map<String, Object> err = new LinkedHashMap<>();
+      err.put("schemas", List.of("urn:ietf:params:scim:api:messages:2.0:Error"));
+      err.put("detail", "Unauthorized");
+      err.put("status", "401");
+      send(x, 401, err);
+      return;
+    }
+    if (!"GET".equals(x.getRequestMethod()) || p.length < 2 || p.length > 3) {
+      send(x, 404, Map.of("message", "Not Found"));
+      return;
+    }
+    Map<String, Object> directory =
+        env.directories.stream().filter(d -> p[0].equals(d.get("external_key"))).findFirst().get();
+    boolean users = "Users".equals(p[1]);
+    if (!users && !"Groups".equals(p[1])) {
+      send(x, 404, Map.of("message", "Not Found"));
+      return;
+    }
+    List<Map<String, Object>> all = new ArrayList<>();
+    for (Map<String, Object> o : users ? env.directoryUsers : env.directoryGroups)
+      if (directory.get("id").equals(o.get("directory_id")))
+        all.add(users ? scimUser(env, o) : scimGroup(env, o));
+    if (p.length == 3) {
+      Map<String, Object> one =
+          all.stream().filter(r -> p[2].equals(r.get("id"))).findFirst().orElse(null);
+      if (one != null) {
+        send(x, 200, one);
+        return;
+      }
+      Map<String, Object> err = new LinkedHashMap<>();
+      err.put("detail", (users ? "User '" : "Group '") + p[2] + "' not found");
+      err.put("schemas", List.of("urn:ietf:params:scim:api:messages:2.0:Error"));
+      err.put("status", "404");
+      send(x, 404, err);
+      return;
+    }
+    // WorkOS's paging (workos-scim-reads.json): 1-based startIndex, 0 read as 1; any count
+    Map<String, List<String>> q = query(rawQuery);
+    int start =
+        Math.max(1, Integer.parseInt(Objects.requireNonNullElse(first(q, "startIndex"), "1")));
+    int count = Integer.parseInt(Objects.requireNonNullElse(first(q, "count"), "100"));
+    List<Map<String, Object>> page =
+        all.subList(Math.min(all.size(), start - 1), Math.min(all.size(), start - 1 + count));
+    Map<String, Object> list = new LinkedHashMap<>();
+    list.put("schemas", List.of("urn:ietf:params:scim:api:messages:2.0:ListResponse"));
+    list.put("totalResults", all.size());
+    list.put("Resources", page);
+    list.put("startIndex", start);
+    list.put("itemsPerPage", page.size());
+    send(x, 200, list);
+  }
+
+  /**
+   * WorkOS's SCIM record of a directory user, as the IdP sent it (keys in WorkOS's order,
+   * workos-scim-reads.json): the IdP's {@code userName} is the email here.
+   */
+  private static Map<String, Object> scimUser(Env env, Map<String, Object> u) {
+    Map<String, Object> r = new LinkedHashMap<>();
+    Map<String, Object> name = new LinkedHashMap<>();
+    if (u.get("first_name") != null) name.put("givenName", u.get("first_name"));
+    if (u.get("last_name") != null) name.put("familyName", u.get("last_name"));
+    r.put("name", name);
+    if (u.get("job_title") != null) r.put("title", u.get("job_title"));
+    r.put("active", "active".equals(u.get("state")));
+    r.put("emails", List.of(Map.of("type", "work", "value", u.get("email"), "primary", true)));
+    r.put(
+        "schemas",
+        List.of(
+            "urn:ietf:params:scim:schemas:core:2.0:User",
+            "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"));
+    r.put("userName", u.get("username") != null ? u.get("username") : u.get("email"));
+    if (u.get("idp_id") != null) r.put("externalId", u.get("idp_id"));
+    r.put("id", env.scimId(u));
+    r.put("meta", meta("User", u));
+    return r;
+  }
+
+  /** WorkOS's SCIM record of a directory group: {@code externalId} unless it is the name. */
+  private static Map<String, Object> scimGroup(Env env, Map<String, Object> g) {
+    Map<String, Object> r = new LinkedHashMap<>();
+    r.put("schemas", List.of("urn:ietf:params:scim:schemas:core:2.0:Group"));
+    if (g.get("idp_id") != null && !g.get("idp_id").equals(g.get("name")))
+      r.put("externalId", g.get("idp_id"));
+    r.put("displayName", g.get("name"));
+    List<Object> members = new ArrayList<>();
+    for (String m : env.groupMembers.getOrDefault(String.valueOf(g.get("id")), List.of())) {
+      Map<String, Object> u =
+          env.directoryUsers.stream().filter(d -> m.equals(d.get("id"))).findFirst().orElse(null);
+      if (u != null) members.add(Map.of("value", env.scimIds.get(m), "display", u.get("email")));
+    }
+    r.put("members", members);
+    r.put("id", env.scimId(g));
+    r.put("meta", meta("Group", g));
+    return r;
+  }
+
+  private static Map<String, Object> meta(String type, Map<String, Object> o) {
+    Map<String, Object> m = new LinkedHashMap<>();
+    m.put("resourceType", type);
+    m.put("created", o.get("created_at"));
+    m.put("lastModified", o.get("updated_at"));
+    return m;
   }
 
   private static String first(Map<String, List<String>> q, String k) {

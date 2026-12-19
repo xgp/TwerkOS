@@ -39,6 +39,9 @@ import { EventPage, EventsPage } from "./pages/developer/EventsPages";
 import { WebhookPage, WebhooksPage } from "./pages/developer/WebhooksPages";
 import { AdminPortalPage, DomainsPage } from "./pages/developer/PortalDomainsPages";
 import { ConnectionPage } from "./pages/sso/ConnectionPage";
+import { DirectorySyncSettingsPage } from "./pages/directories/DirectorySyncSettingsPage";
+import { DirectoryGroupsTab, DirectoryPage, DirectoryUserPage, DirectoryUsersTab } from "./pages/directories/DirectoryPage";
+import { DirectoryAttributesTab, DirectoryDeleteTab, DirectoryEventsTab, DirectoryRolesTab, DirectorySettingsTab, DirectoryTokensTab } from "./pages/directories/DirectoryConfigTabs";
 import { AnalyticsPage } from "./pages/p2/AnalyticsPage";
 import { JwtTemplatePage } from "./pages/p2/JwtTemplatePage";
 import { EmailEventsPage } from "./pages/p2/EmailEventsPage";
@@ -92,6 +95,7 @@ export function App() {
             <Route path="authentication/methods" element={<MethodsPage />} />
             <Route path="authentication/oauth-providers" element={<ProvidersPage />} />
             <Route path="authentication/features" element={<FeaturesPage />} />
+            <Route path="authentication/directory-sync" element={<DirectorySyncSettingsPage />} />
             <Route path="authorization" element={<RolesPage />} />
             <Route path="authorization/permissions" element={<PermissionsPage />} />
             <Route path="authorization/configuration" element={<AuthorizationConfigurationPage />} />
@@ -115,6 +119,17 @@ export function App() {
             <Route path="migration/directories" element={<MigrationDirectoriesPage />} />
             <Route path="migration/cutover" element={<MigrationCutoverPage />} />
             <Route path="sso/connections/:connectionId" element={<ConnectionPage />} />
+            <Route path="directories/:directoryId" element={<DirectoryPage />}>
+              <Route index element={<DirectoryUsersTab />} />
+              <Route path="groups" element={<DirectoryGroupsTab />} />
+              <Route path="roles" element={<DirectoryRolesTab />} />
+              <Route path="attributes" element={<DirectoryAttributesTab />} />
+              <Route path="tokens" element={<DirectoryTokensTab />} />
+              <Route path="settings" element={<DirectorySettingsTab />} />
+              <Route path="events" element={<DirectoryEventsTab />} />
+              <Route path="delete" element={<DirectoryDeleteTab />} />
+            </Route>
+            <Route path="directories/:directoryId/users/:directoryUserId" element={<DirectoryUserPage />} />
             {NAV.filter((n) => !BUILT.includes(n.path)).map((n) => (
               <Route key={n.path} path={`${n.path}/*`} element={<Placeholder item={n} />} />
             ))}

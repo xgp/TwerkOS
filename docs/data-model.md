@@ -359,6 +359,7 @@ Two's API and portal carry it along.
 | User | `workos.id`, `workos.external_id`, `workos.metadata.<key>`, `workos.name`, `workos.updated_at`, `workos.last_sign_in_at` | `workos.name` is new: WorkOS's `name` is its own field |
 | Identity provider config | `workos.connection_type` | The WorkOS type. A value ending in `OAuth` marks a social provider set up as OIDC (Apple) |
 | Realm (environment) | `_providerConfig.workos.<key>`: `hostname`, `default-role`, `multiple-roles`, `domain-uniqueness`, `dns-resolver`, `invitation-url`, `default-client-id`, `webhooks.allow-http`, `webhooks.retry-seconds`, `access-token-seconds`, `session-max-seconds`, `password-reset-url` | Environment settings. `hostname` is set by `PUT /admin/realms/{realm}/workos/environment`, the rest through `PUT /admin/realms/{realm}/workos/config` (`extension/README.md`) |
+| Realm (environment) | `_providerConfig.orgs.config.scimEnabled=true`, realm role `scim-managed` | Directory Sync: keycloak-orgs' SCIM API is on, and the role marks the users SCIM provisions. Set when the environment is bound, and at start for environments bound before. `scim-managed` is not an environment role and cannot be used as a role slug |
 
 Organization-role *mappings* are Phase Two's own: a membership holds a WorkOS role by holding the
 same-named Phase Two organization role.
@@ -460,6 +461,7 @@ other place for an ID.
 | `WOS_MIGRATION_EVENT` | realm \| event ID | Each WorkOS event applied: dedupe and the recent events list; deleted at finish |
 | `WOS_MIGRATION_PASSWORD` | realm \| SHA-256 of the email | Hashes for users not imported yet, encrypted; removed when applied, at cancel and at finish |
 | `WOS_MIGRATION_CONNECTION` | realm \| connection ID | The SSO tracker: status, current URL, contact, note, sent and verified times; a connection file entry, encrypted, until its connection is imported |
+| `WOS_MIGRATION_DIRECTORY` | realm \| directory ID | The directory tracker: the operator's status, contact, note, sent time, and the time of the IdP's first authenticated SCIM request here (verified). Token, sources and mapped counts are read from the directory |
 | `WOS_MIGRATION_APP` | ID | Integrations added by hand, and the ticks on every entry's checklist |
 
 Users carry `workos.password_pending` (the time their WorkOS password may still be checked against
@@ -467,6 +469,43 @@ WorkOS, D-71) until they sign in through the fallback, TwerkOS sets their passwo
 ends. Organizations carry `workos.it_contacts` and, when WorkOS had one, `workos.stripe_customer_id`.
 Migrated identity providers carry `legacyAcsUrl` or `legacyRedirectUri`, `workosExternalKey` and,
 until details arrive, `workos.needs_idp_details`.
+
+## 6b. Directory Sync
+
+A directory is its organization's SCIM component; its users are rows of their own, because one user
+can be in the directories of several organizations (`jpa-changelog-workos-20261217.xml`), and so are
+its groups and their members (`jpa-changelog-workos-20261218.xml`). Rows are removed with their
+user, their organization and the realm, and a directory's with the directory (`DELETE
+/directories/{id}`, which removes the SCIM component and keeps the organization memberships).
+
+A SCIM create whose address already has a Keycloak user links the new directory user to that user
+when the user is a member of the directory's organization or their email is on one of its verified
+domains; anyone else is refused. Such a directory never writes the user's profile unless a
+directory of the same organization created the user: the membership attribute
+`workos.directory_adopted` and the user attribute `workos.directory_org` record which.
+
+| Table | Key | What it holds |
+|---|---|---|
+| `WOS_DIRECTORY_USER` | `directory_user_…` | A user as one directory provisions it: the SCIM id the IdP holds (`scim_user_…`, unique in the directory), the organization, directory and Keycloak user, the `externalId`, the state (`active` or `inactive`, and internally `deleted` and `removed` for a user the IdP deactivated or deleted), the SCIM user as the IdP last sent it, and the computed custom attributes |
+| `WOS_DIRECTORY_GROUP` | `directory_group_…` | A group as one directory provisions it: the SCIM id the IdP holds (`scim_group_…`, unique in the directory), the organization and directory, the `externalId`, the name, the SCIM group as the IdP last sent it (without members), and the role it maps to |
+| `WOS_DIRECTORY_GROUP_MEMBER` | group and directory user | A directory user in a directory group |
+
+The directory itself is attributes of the organization's SCIM component and of the records around
+it:
+
+| Where | Key | Meaning |
+|---|---|---|
+| SCIM component | `workos.directory.id`, `.name`, `.type`, `.state`, `.created_at`, `.updated_at` | The WorkOS directory: `directory_…` ID, name, type (`okta scim v2.0`, `azure scim v2.0`, `generic scim v2.0`), state (`unlinked`, `validating`, `linked`) and timestamps. Filled on the first read of a directory made elsewhere (idp-wizard, the orgs API) |
+| SCIM component | `workos.directory.external_key` | The segment of the WorkOS SCIM URL (`/scim/v2.0/{external_key}`) |
+| SCIM component | `workos.directory.token` (one value per token) | JSON: `directory_token_…` ID, Argon2id hash, last three characters, created time, source (`generated`, `entered`, `workos`). Two at most |
+| SCIM component | `workos.directory.last_request_at` | The IdP's last authenticated request, throttled; for a migrated directory, the sign that the IdP now writes here |
+| SCIM component | `workos.directory.custom_attributes` | The directory's custom attribute overrides, JSON by name |
+| SCIM component | `workos.directory.workos_scim_url` | A migrated directory's SCIM URL on WorkOS, for the token check |
+| `WOS_ID_MAP` | kinds `directory`, `directory_key` | The directory ID and the external key to the organization, checked against the component on lookup |
+| Phase Two member | `workos.directory_managed=true`, `workos.directory_id` | The membership is the directory's (WorkOS's `directory_managed`) |
+| Phase Two member, user | `workos.directory_adopted`, `workos.directory_org` | Whether the directory took an existing user or created it (above) |
+| Realm (environment) | `_providerConfig.workos.dsync-inactive-users`, `dsync-custom-attributes` | What a deactivation does (`delete` or `keep`) and the environment's custom attribute mappings |
+| `WOS_MIGRATION_DIRECTORY` | realm and directory ID | The migration's directory tracker (§6a) |
 
 ## 7. Known gaps
 

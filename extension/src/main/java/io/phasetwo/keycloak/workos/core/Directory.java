@@ -1,6 +1,7 @@
 package io.phasetwo.keycloak.workos.core;
 
 import io.phasetwo.keycloak.workos.WorkOS;
+import io.phasetwo.keycloak.workos.model.jpa.entity.WosDirectoryUserEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosIdMapEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosOrgDomainEntity;
 import io.phasetwo.keycloak.workos.model.jpa.entity.WosOrgEntity;
@@ -55,6 +56,45 @@ public final class Directory {
 
   /** Membership status (NS-11): a Phase Two member attribute; absent means active. */
   public static final String STATUS_ATTR = "workos.status";
+
+  /**
+   * Directory Sync (plan §5.3.3): {@code true} on a membership a directory provisioned; WorkOS's
+   * {@code directory_managed}. Absent means false.
+   */
+  public static final String DIRECTORY_MANAGED_ATTR = "workos.directory_managed";
+
+  /** The {@code directory_…} id of the directory that manages the membership. */
+  public static final String DIRECTORY_ID_ATTR = "workos.directory_id";
+
+  /**
+   * Directory Sync (D-112): {@code true} on a membership whose directory adopted a user it did not
+   * create (an existing member, or a user on one of the organization's verified domains). That
+   * directory's writes reach the directory user only, never the Keycloak user's profile.
+   */
+  public static final String DIRECTORY_ADOPTED_ATTR = "workos.directory_adopted";
+
+  /**
+   * Directory Sync (D-128): {@code true} on a membership a directory made for a user whose email is
+   * not on one of the organization's verified domains, until the user accepts the directory's
+   * invitation. Such a membership is {@code pending} ({@link #STATUS_ATTR}) while the directory user
+   * is active, and becomes pending again, with a new invitation, when the IdP reactivates it.
+   */
+  public static final String DIRECTORY_INVITED_ATTR = "workos.directory_invited";
+
+  /**
+   * Directory Sync (D-129): the {@link #STATUS_ATTR} of a pending membership the IdP deprovisioned,
+   * which WorkOS deletes. For WorkOS it is gone (the API, lists, events and sign-in do not see it,
+   * {@link #isMember} is false); the Phase Two membership stays only so that Phase Two's SCIM
+   * server, which serves the organization's members, still serves the directory user to the IdP.
+   * Provisioned again, it is a new membership with a new ID.
+   */
+  public static final String REMOVED = "removed";
+
+  /**
+   * Directory Sync (D-112): user attribute, the organization whose directory created the Keycloak
+   * user. Its directories own the user's profile, also after the directory is made again.
+   */
+  public static final String DIRECTORY_ORG_ATTR = "workos.directory_org";
 
   /** The technical user Phase Two needs as "creator" of organizations made through this API. Never listed. */
   public static final String INTERNAL_USER = "workos-api-internal";
@@ -396,10 +436,33 @@ public final class Directory {
 
   // ---------- memberships ----------
 
-  /** "active" or "inactive" for a member (NS-11). */
+  /**
+   * "active" or "inactive" for a member (NS-11); "pending" for a directory's member who has not yet
+   * accepted its invitation (D-128). An invited user with no membership is pending through the
+   * invitation instead (D-31).
+   */
   public String status(OrganizationModel o, UserModel u) {
     OrganizationMemberModel m = o.getMembershipDetails(u);
-    return m != null && "inactive".equals(m.getFirstAttribute(STATUS_ATTR)) ? "inactive" : "active";
+    String s = m == null ? null : m.getFirstAttribute(STATUS_ATTR);
+    return "inactive".equals(s) || "pending".equals(s) || REMOVED.equals(s) ? s : "active";
+  }
+
+  /** A membership deleted for WorkOS but kept for Phase Two's SCIM scope (D-129). */
+  public boolean removed(OrganizationModel o, UserModel u) {
+    return o != null && u != null && o.hasMembership(u) && REMOVED.equals(status(o, u));
+  }
+
+  /**
+   * A removed membership made again (D-129): its old public ID forgotten, a new one given ({@code
+   * id}, or a new one when null).
+   */
+  public void renewMembershipId(OrganizationModel o, UserModel u, String id) {
+    OrganizationMemberModel m = o.getMembershipDetails(u);
+    if (m == null) return;
+    forgetId("membership", o.getId() + ":" + u.getId());
+    m.removeAttribute(MEMBERSHIP_ID_ATTR);
+    if (id != null) assignMembershipId(o, u, id);
+    else membershipId(o, u);
   }
 
   /** Organizations the user is an active member of. An inactive member is not a member here. */
@@ -411,8 +474,27 @@ public final class Directory {
         .collect(Collectors.toList());
   }
 
+  /** Whether a directory manages the membership (WorkOS's {@code directory_managed}). */
+  public boolean directoryManaged(OrganizationModel o, UserModel u) {
+    OrganizationMemberModel m = o == null || u == null ? null : o.getMembershipDetails(u);
+    return m != null && "true".equals(m.getFirstAttribute(DIRECTORY_MANAGED_ATTR));
+  }
+
+  /**
+   * A directory-managed membership's {@code custom_attributes}: its directory user's (plan §5.3.3).
+   * Empty for any other membership.
+   */
+  private Map<String, Object> membershipCustomAttributes(OrganizationModel o, UserModel u) {
+    if (!directoryManaged(o, u)) return Map.of();
+    WosDirectoryUserEntity e = new DirectoryUsers(ctx).byUser(o.getId(), u.getId());
+    if (e == null || e.getCustomAttributes() == null) return Map.of();
+    Map<String, Object> m = Json.read(e.getCustomAttributes());
+    return m == null ? Map.of() : m;
+  }
+
+  /** A member for WorkOS: a Phase Two membership, unless removed (D-129). */
   public boolean isMember(OrganizationModel o, UserModel u) {
-    return o != null && u != null && o.hasMembership(u);
+    return o != null && u != null && o.hasMembership(u) && !REMOVED.equals(status(o, u));
   }
 
   public boolean isActiveMember(OrganizationModel o, UserModel u) {
@@ -501,10 +583,10 @@ public final class Directory {
         .with("organization_name", orgName(o))
         .with("user_id", userId(u))
         .with("status", status)
-        .with("directory_managed", false)
+        .with("directory_managed", directoryManaged(o, u))
         .with("role", Json.obj().with("slug", roles.get(0)))
         .with("roles", roles.stream().map(r -> (Object) Json.obj().with("slug", r)).toList())
-        .with("custom_attributes", Map.of())
+        .with("custom_attributes", membershipCustomAttributes(o, u))
         .with("created_at", created)
         .with("updated_at", updated)
         .with("user", user);
@@ -517,7 +599,7 @@ public final class Directory {
       String[] p = internal.split(":", 2);
       OrganizationModel o = orgs().getOrganizationById(ctx.realm, p[0]);
       UserModel u = o == null ? null : ctx.session.users().getUserById(ctx.realm, p[1]);
-      if (o != null && u != null && o.hasMembership(u)) return new Object[] {o, u};
+      if (isMember(o, u)) return new Object[] {o, u};
     }
     throw WorkOSException.notFound("UserOrganizationMembership", id);
   }
@@ -640,7 +722,25 @@ public final class Directory {
     };
   }
 
+  // ---------- directories (core/Directories) ----------
+
+  /** {@code WOS_ID_MAP} kind of a directory's {@code external_key} (the public id). */
+  public static final String DIRECTORY_KEY_KIND = "directory_key";
+
   // ---------- id map ----------
+
+  /** Makes {@code publicId} the only row of this kind for {@code internal}. */
+  void reindex(String kind, String internal, String publicId) {
+    ctx.em
+        .createQuery(
+            "delete from WosIdMapEntity e where e.realmId = :r and e.kind = :k and e.internalId = :i and e.publicId <> :p")
+        .setParameter("r", ctx.realm.getId())
+        .setParameter("k", kind)
+        .setParameter("i", internal)
+        .setParameter("p", publicId)
+        .executeUpdate();
+    indexId(kind, internal, publicId);
+  }
 
   String idFor(String kind, String internal, String prefix) {
     String existing = publicIdFor(kind, internal);

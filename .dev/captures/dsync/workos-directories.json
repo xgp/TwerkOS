@@ -1,0 +1,475 @@
+{
+  "captured_at": "2026-12-18",
+  "list": {
+    "request": "GET /directories?order=asc&limit=100",
+    "status": 200,
+    "keys": [
+      "object",
+      "data",
+      "list_metadata",
+      "listMetadata"
+    ],
+    "data": [
+      {
+        "object": "directory",
+        "id": "directory_<1>",
+        "organization_id": "org_<2>",
+        "name": "TwerkOS SCIM Test",
+        "external_key": "<key>",
+        "type": "generic scim v2.0",
+        "state": "linked",
+        "created_at": "2026-12-17T17:18:55.369Z",
+        "updated_at": "2026-12-17T17:19:38.739Z"
+      },
+      {
+        "object": "directory",
+        "id": "directory_<3>",
+        "organization_id": "org_<4>",
+        "name": "TwerkOS SCIM Okta",
+        "external_key": "<key>",
+        "type": "okta scim v2.0",
+        "state": "linked",
+        "created_at": "2026-12-17T17:25:31.152Z",
+        "updated_at": "2026-12-17T17:31:25.342Z"
+      },
+      {
+        "object": "directory",
+        "id": "directory_<5>",
+        "organization_id": "org_<6>",
+        "name": "TwerkOS SCIM Entra",
+        "external_key": "<key>",
+        "type": "azure scim v2.0",
+        "state": "linked",
+        "created_at": "2026-12-17T17:37:29.496Z",
+        "updated_at": "2026-12-17T17:51:09.988Z"
+      }
+    ],
+    "listMetadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "list_default": {
+    "request": "GET /directories",
+    "status": 200,
+    "ids": [
+      "directory_<5>",
+      "directory_<3>",
+      "directory_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "list_normal": {
+    "request": "GET /directories?order=normal",
+    "status": 200,
+    "ids": [
+      "directory_<5>",
+      "directory_<3>",
+      "directory_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "desc_limit_1": {
+    "request": "GET /directories?limit=1",
+    "status": 200,
+    "ids": [
+      "directory_<5>"
+    ],
+    "list_metadata": {
+      "before": "directory_<5>",
+      "after": null
+    }
+  },
+  "asc_limit_1": {
+    "request": "GET /directories?order=asc&limit=1",
+    "status": 200,
+    "ids": [
+      "directory_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": "directory_<1>"
+    }
+  },
+  "desc_limit_2": {
+    "request": "GET /directories?limit=2",
+    "status": 200,
+    "ids": [
+      "directory_<5>",
+      "directory_<3>"
+    ],
+    "list_metadata": {
+      "before": "directory_<3>",
+      "after": null
+    }
+  },
+  "desc_after_mid": {
+    "request": "GET /directories?limit=10&after=directory_<3>",
+    "status": 200,
+    "ids": [
+      "directory_<5>"
+    ],
+    "list_metadata": {
+      "before": "directory_<5>",
+      "after": null
+    }
+  },
+  "desc_before_mid": {
+    "request": "GET /directories?limit=10&before=directory_<3>",
+    "status": 200,
+    "ids": [
+      "directory_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": "directory_<1>"
+    }
+  },
+  "asc_after_mid": {
+    "request": "GET /directories?order=asc&limit=10&after=directory_<3>",
+    "status": 200,
+    "ids": [
+      "directory_<5>"
+    ],
+    "list_metadata": {
+      "before": "directory_<5>",
+      "after": null
+    }
+  },
+  "asc_before_mid": {
+    "request": "GET /directories?order=asc&limit=10&before=directory_<3>",
+    "status": 200,
+    "ids": [
+      "directory_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": "directory_<1>"
+    }
+  },
+  "desc_after_mid_limit_1": {
+    "request": "GET /directories?limit=1&after=directory_<3>",
+    "status": 200,
+    "ids": [
+      "directory_<5>"
+    ],
+    "list_metadata": {
+      "before": "directory_<5>",
+      "after": null
+    }
+  },
+  "desc_before_mid_limit_1": {
+    "request": "GET /directories?limit=1&before=directory_<3>",
+    "status": 200,
+    "ids": [
+      "directory_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": "directory_<1>"
+    }
+  },
+  "desc_after_oldest": {
+    "request": "GET /directories?limit=10&after=directory_<1>",
+    "status": 200,
+    "ids": [
+      "directory_<5>",
+      "directory_<3>"
+    ],
+    "list_metadata": {
+      "before": "directory_<3>",
+      "after": null
+    }
+  },
+  "desc_before_newest": {
+    "request": "GET /directories?limit=10&before=directory_<5>",
+    "status": 200,
+    "ids": [
+      "directory_<3>",
+      "directory_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": "directory_<3>"
+    }
+  },
+  "after_unknown": {
+    "request": "GET /directories?after=directory_<7>",
+    "status": 200,
+    "ids": [
+      "directory_<5>",
+      "directory_<3>",
+      "directory_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "before_unknown": {
+    "request": "GET /directories?before=directory_<7>",
+    "status": 200,
+    "ids": [],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "after_malformed": {
+    "request": "GET /directories?after=x",
+    "status": 200,
+    "ids": [],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "limit_0": {
+    "request": "GET /directories?limit=0",
+    "status": 422,
+    "body": {
+      "message": "Validation failed",
+      "errors": [
+        {
+          "field": "limit",
+          "code": "limit must not be less than 1"
+        }
+      ]
+    }
+  },
+  "limit_negative": {
+    "request": "GET /directories?limit=-1",
+    "status": 422,
+    "body": {
+      "message": "Validation failed",
+      "errors": [
+        {
+          "field": "limit",
+          "code": "limit must not be less than 1"
+        }
+      ]
+    }
+  },
+  "limit_text": {
+    "request": "GET /directories?limit=abc",
+    "status": 422,
+    "body": {
+      "message": "Validation failed",
+      "errors": [
+        {
+          "field": "limit",
+          "code": "limit must not be less than 1"
+        }
+      ]
+    }
+  },
+  "limit_101": {
+    "request": "GET /directories?limit=101",
+    "status": 200,
+    "ids": [
+      "directory_<5>",
+      "directory_<3>",
+      "directory_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "limit_1000": {
+    "request": "GET /directories?limit=1000",
+    "status": 200,
+    "ids": [
+      "directory_<5>",
+      "directory_<3>",
+      "directory_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "order_unknown": {
+    "request": "GET /directories?order=sideways",
+    "status": 422,
+    "body": {
+      "message": "Validation failed",
+      "errors": [
+        {
+          "field": "order",
+          "code": "order must be one of the following values: normal, desc, asc"
+        }
+      ]
+    }
+  },
+  "both_cursors": {
+    "request": "GET /directories?after=x&before=y",
+    "status": 422,
+    "body": {
+      "message": "Validation failed",
+      "errors": [
+        {
+          "field": "before",
+          "code": "Please provide either \"after\" or \"before\" parameters."
+        },
+        {
+          "field": "after",
+          "code": "Please provide either \"after\" or \"before\" parameters."
+        }
+      ]
+    }
+  },
+  "organization_id": {
+    "request": "GET /directories?organization_id=org_<6>",
+    "status": 200,
+    "ids": [
+      "directory_<5>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "organization_id_unknown": {
+    "request": "GET /directories?organization_id=org_<8>",
+    "status": 200,
+    "ids": [],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "organization_id_malformed": {
+    "request": "GET /directories?organization_id=nope",
+    "status": 200,
+    "ids": [],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "search_word_lower": {
+    "request": "GET /directories?search=entra",
+    "status": 200,
+    "ids": [
+      "directory_<5>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "search_infix": {
+    "request": "GET /directories?search=werk",
+    "status": 200,
+    "ids": [
+      "directory_<5>",
+      "directory_<3>",
+      "directory_<1>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "search_two_words": {
+    "request": "GET /directories?search=SCIM%20Entra",
+    "status": 200,
+    "ids": [
+      "directory_<5>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "search_type_word": {
+    "request": "GET /directories?search=azure",
+    "status": 200,
+    "ids": [
+      "directory_<5>"
+    ],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "search_none": {
+    "request": "GET /directories?search=zzzznomatch",
+    "status": 200,
+    "ids": [],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "search_org_id": {
+    "request": "GET /directories?search=org_<6>",
+    "status": 200,
+    "ids": [],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "domain_unmatched": {
+    "request": "GET /directories?domain=example.com",
+    "status": 200,
+    "ids": [],
+    "list_metadata": {
+      "before": null,
+      "after": null
+    }
+  },
+  "get": {
+    "request": "GET /directories/{id}",
+    "status": 200,
+    "keys": [
+      "object",
+      "id",
+      "organization_id",
+      "name",
+      "external_key",
+      "type",
+      "state",
+      "created_at",
+      "updated_at"
+    ],
+    "body": {
+      "object": "directory",
+      "id": "directory_<5>",
+      "organization_id": "org_<6>",
+      "name": "TwerkOS SCIM Entra",
+      "external_key": "<key>",
+      "type": "azure scim v2.0",
+      "state": "linked",
+      "created_at": "2026-12-17T17:37:29.496Z",
+      "updated_at": "2026-12-17T17:51:09.988Z"
+    }
+  },
+  "organization_domain_count": 0,
+  "get_unknown": {
+    "request": "GET /directories/directory_<7>",
+    "status": 404,
+    "body": {
+      "message": "Directory not found: 'directory_<7>'.",
+      "code": "entity_not_found",
+      "entity_id": "directory_<7>"
+    }
+  },
+  "get_malformed": {
+    "request": "GET /directories/nope",
+    "status": 404,
+    "body": {
+      "message": "Directory not found: 'nope'.",
+      "code": "entity_not_found",
+      "entity_id": "nope"
+    }
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "target": "workos",
+  "at": "2026-12-19T09:49:39.241Z",
+  "created": {
+    "A": {
+      "userName": "uf-a-67uxc9@example.com",
+      "status": 201,
+      "userName_back": "uf-a-67uxc9@example.com"
+    },
+    "B": {
+      "userName": "uf-b-67uxc9",
+      "status": 201,
+      "userName_back": "uf-b-67uxc9"
+    },
+    "C": {
+      "userName": "Uf-C-67uxc9@Example.com",
+      "status": 201,
+      "userName_back": "Uf-C-67uxc9@Example.com"
+    }
+  },
+  "filters": {
+    "workos": {
+      "A exact": {
+        "status": 200,
+        "totalResults": 1,
+        "userNames": [
+          "uf-a-67uxc9@example.com"
+        ]
+      },
+      "A upper case": {
+        "status": 200,
+        "totalResults": 1,
+        "userNames": [
+          "uf-a-67uxc9@example.com"
+        ]
+      },
+      "B (not an address)": {
+        "status": 200,
+        "totalResults": 1,
+        "userNames": [
+          "uf-b-67uxc9"
+        ]
+      },
+      "B's email": {
+        "status": 200,
+        "totalResults": 0,
+        "userNames": []
+      },
+      "C exact (mixed case)": {
+        "status": 200,
+        "totalResults": 1,
+        "userNames": [
+          "Uf-C-67uxc9@Example.com"
+        ]
+      },
+      "C lower case": {
+        "status": 200,
+        "totalResults": 1,
+        "userNames": [
+          "Uf-C-67uxc9@Example.com"
+        ]
+      },
+      "unknown": {
+        "status": 200,
+        "totalResults": 0,
+        "userNames": []
+      }
+    }
+  },
+  "phasetwo_lifecycle": null
+}
