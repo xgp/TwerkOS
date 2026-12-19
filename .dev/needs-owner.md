@@ -468,6 +468,12 @@ delete or fill roles such as `admin`.
   pending member with an invitation (task P9.1 in `directory-sync-tasks.md`, built as D-128); (2) an
   existing outsider stays refused with the 409. Deprovisioning matched to WorkOS's documentation
   (D-129, 19 Dec 2026).
+- **idp-wizard's SCIM wizards stop at step 1 for an organization admin** (D-130, 2026-12-19): open,
+  for Phase Two upstream. idp-wizard 0.68's first SCIM step reads `GET /realms/{realm}/orgs/config`,
+  which keycloak-orgs 0.210 answers only to a realm manager, so an IT admin signed in by a portal
+  link cannot continue. TwerkOS answers that read itself on environment hostnames (D-130). Report it
+  to keycloak-orgs or idp-wizard (an organization admin allowed to read `scimEnabled`, or the check
+  skipped in organization mode); remove TwerkOS's route once a release fixes it.
 - **Who writes a directory user's name to the user's profile** (D-129, 2026-12-19): open. WorkOS's
   Directory Provisioning page says directory-provided names reach the user's profile only when the
   organization has domain capture on for the user's email domain (a verified domain alone is not
