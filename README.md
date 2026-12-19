@@ -114,6 +114,7 @@ then delete the environment ([Try it first](docs/migrating-from-workos.md#try-it
 | [docs/authentication.md](docs/authentication.md) | Sign-in methods: passwords and their policy, Magic Auth, passkeys, social providers, MFA, sessions |
 | [docs/organizations.md](docs/organizations.md) | Organizations: members and roles, invitations, switching organizations, domains and their policies |
 | [docs/roles-and-permissions.md](docs/roles-and-permissions.md) | Roles and permissions: environment and organization roles, priority, the token's claims |
+| [docs/branding.md](docs/branding.md) | Branding: the hosted pages and emails, the editor, SMTP and the email switches |
 | [docs/events-and-webhooks.md](docs/events-and-webhooks.md) | Events and webhooks: the Events API, endpoints and signatures, deliveries and retries |
 | [docs/sso.md](docs/sso.md) | Single Sign-On: SAML and OIDC connections, the setup wizard, sign-in by domain, JIT, requiring SSO |
 | [docs/directory-sync.md](docs/directory-sync.md) | Directory Sync: setting up a SCIM directory, Okta and Entra ID, roles from groups, events |

@@ -18,7 +18,7 @@ implementation specification, which contributors find in
 | Roles | Role priority, the default role and role deletion now behave as WorkOS's; D-34's fixed priority is gone. Listed for the record: there is no remaining difference ([roles-and-permissions.md](roles-and-permissions.md)). | §5.6 | D-59. |
 | SSO connections | Guided setup is Phase Two's idp-wizard, not WorkOS's provider-specific screens; its provider list is idp-wizard's. The connection ID is the extension's `conn_…` mapping of the identity provider alias ([sso.md](sso.md)). | §5.7 UI-D8 | Configuration first: the wizard exists. |
 | SSO connections | A connection is Active only when the identity provider is enabled and configured (SAML: SSO URL and certificate; OIDC: issuer and client ID). The Sessions tab and attribute-mapping editing are P2. | §5.7 | D-64. |
-| Branding | Custom CSS targets the theme's `data-element` attributes; WorkOS's `data-hak-page` selectors do not exist. | §6 | The theme is not AuthKit. The editor's help names the `data-element` values. |
+| Branding ([branding.md](branding.md)) | Custom CSS targets the theme's `data-element` attributes; WorkOS's `data-hak-page` selectors do not exist. | §6 | The theme is not AuthKit. The editor's help names the `data-element` values. |
 | Branding | Colours and fonts apply to the Admin Portal; the SSO setup wizard shows the logo and the display name only and keeps Phase Two's palette. | §6 | idp-wizard 0.63 reads only those keys (validated in step 0). |
 | Emails | Emails → Events (the delivery log) is P2; when built it records `submitted` or `failed`, with no Delivered or Bounced status and no suppressions, because SMTP gives no delivery feedback. | §8 | SMTP only. |
 

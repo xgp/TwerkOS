@@ -22,7 +22,7 @@ const GROUPS = [
   ['Migrate from WorkOS', ['migrating-from-workos', 'migration-connection-file']],
   ['Tutorials', ['tutorial-nextjs', 'tutorial-node', 'tutorial-python', 'tutorial-go']],
   ['Run it', ['deploy', 'production', 'docker', 'templates']],
-  ['Features', ['sso', 'authentication', 'organizations', 'roles-and-permissions', 'directory-sync', 'events-and-webhooks']],
+  ['Features', ['sso', 'authentication', 'organizations', 'roles-and-permissions', 'directory-sync', 'events-and-webhooks', 'branding']],
   ['Reference', ['supported-operations', 'not-implemented', 'admin-ui-differences', 'data-model']],
 ];
 
@@ -55,6 +55,7 @@ const DOC_ABOUT = {
   'organizations': 'Organizations on TwerkOS: creating them, members and their roles, invitations by email, choosing and switching organizations, verified domains, domain and organization policies, and their events.',
   'roles-and-permissions': 'Roles and permissions on TwerkOS: permissions, environment and organization roles, assigning them, priority and the access token\'s role, roles and permissions claims, and their events.',
   'events-and-webhooks': 'Events and webhooks on TwerkOS: WorkOS\'s events, the Events API from a cursor, webhook endpoints and their signatures checked with the SDK, deliveries, retries, test events, and migration.',
+  branding: 'Branding on TwerkOS: the hosted sign-in pages and emails with your logo, colours, fonts and custom CSS, previewed in the admin UI, plus SMTP and the email switches.',
   'directory-sync': 'Directory Sync on TwerkOS: setting up a SCIM directory, its URLs and tokens, Okta and Entra ID, roles from groups, custom attributes, events, and what differs from WorkOS.',
   'supported-operations': 'The WorkOS API operations TwerkOS answers, the SDKs and versions it is tested with, and its stated limits.',
   'not-implemented': 'The WorkOS products, operations and dashboard features TwerkOS does not provide, and what a caller sees (501).',

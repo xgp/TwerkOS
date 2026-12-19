@@ -168,6 +168,24 @@ const SHOTS = {
     await page.getByRole('dialog').getByTestId('group-organization').click();
     await shot('create-endpoint');
   },
+  async branding() {
+    // after record-branding.mjs: the environment is branded as Kestrel
+    const base = await admin('Branding demo');
+    await page.goto(`${base}/branding/edit`);
+    await page.getByTestId('branding-editor').waitFor();
+    await page.waitForTimeout(800);
+    await shot('editor');
+    await page.getByTestId('preview-page-email').click();
+    await page.getByTestId('email-preview').waitFor();
+    await page.waitForTimeout(800);
+    await shot('email');
+    const w = await (await browser.newContext({ viewport: SIZE, colorScheme: 'light', ignoreHTTPSErrors: true })).newPage();
+    await w.goto(`${APP}/login`);
+    await w.waitForSelector('#username');
+    await w.waitForTimeout(700);
+    await w.screenshot({ path: new URL('branding-hosted.png', IMAGES).pathname });
+    console.log(new URL('branding-hosted.png', IMAGES).pathname);
+  },
 };
 
 await SHOTS[feature]();
