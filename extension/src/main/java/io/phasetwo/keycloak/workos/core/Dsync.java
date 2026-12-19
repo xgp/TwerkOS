@@ -12,7 +12,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import org.keycloak.component.ComponentModel;
-import org.keycloak.models.UserModel;
 
 /**
  * Directory Sync's events (plan §5.7): {@code dsync.activated}, {@code dsync.user.*}, {@code
@@ -55,6 +54,8 @@ public final class Dsync {
     Map<String, Object> d = new Directories(ctx).json(o, c);
     Map<String, Object> data = new LinkedHashMap<>();
     for (Map.Entry<String, Object> e : d.entrySet()) {
+      // the event lists every domain in domains, never the API's single domain (plan §6)
+      if (e.getKey().equals("domain")) continue;
       data.put(e.getKey(), e.getKey().equals("state") ? eventState(c) : e.getValue());
       if (e.getKey().equals("state")) data.put("domains", domains(o));
     }
@@ -112,11 +113,11 @@ public final class Dsync {
   public Map<String, Object> userJson(WosDirectoryUserEntity e) {
     Directory dir = new Directory(ctx);
     OrganizationModel o = dir.orgs().getOrganizationById(ctx.realm, e.getOrgId());
-    UserModel u = ctx.session.users().getUserById(ctx.realm, e.getUserId());
+    // the directory's roles for the user: its groups' mappings, the default role when none of them
+    // is mapped (D-125, from WorkOS's role assignment); a membership's role set through the API
+    // while the directory maps nothing is the membership's, not the directory user's
     List<String> roles =
-        o != null && u != null && o.hasMembership(u)
-            ? dir.roles(o, u)
-            : List.of(new Roles(ctx).defaultRole());
+        o != null ? new DirectoryRoles(ctx).rolesFor(o, e) : List.of(new Roles(ctx).defaultRole());
     Map<String, Object> fields = DirectoryUsers.fields(e);
     Map<String, Object> out = new LinkedHashMap<>();
     out.put("object", "directory_user");

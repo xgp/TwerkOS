@@ -17,7 +17,7 @@ import org.keycloak.component.ComponentModel;
 
 /**
  * Directory Sync's directories (plan §5.5). A directory is the organization's SCIM {@link
- * ComponentModel} (keycloak-orgs 0.211: one per organization, id equal to the organization ID,
+ * ComponentModel} (keycloak-orgs 0.210: one per organization, id equal to the organization ID,
  * provider {@code Organization SCIM}); TwerkOS keeps its own {@code workos.directory.*} keys on it,
  * which Phase Two's configuration updates leave alone.
  *
@@ -29,7 +29,7 @@ import org.keycloak.component.ComponentModel;
  */
 @JBossLog
 public final class Directories {
-  /** keycloak-orgs 0.211: {@code DefaultScimConfigurationProvider}'s component provider id. */
+  /** keycloak-orgs 0.210: {@code DefaultScimConfigurationProvider}'s component provider id. */
   public static final String PROVIDER_ID = "Organization SCIM";
 
   public static final String ID = "workos.directory.id";
@@ -75,7 +75,7 @@ public final class Directories {
   public static final String ENTERED = "entered";
   public static final String WORKOS = "workos";
 
-  /** keycloak-orgs 0.211: {@code ComponentScimConfig}'s keys. */
+  /** keycloak-orgs 0.210: {@code ComponentScimConfig}'s keys. */
   static final String P2_ENABLED = "ENABLED";
 
   static final String P2_AUTH_MODE = "SCIM_AUTHENTICATION_MODE";
@@ -88,7 +88,7 @@ public final class Directories {
   static final String P2_ADOPT_FEDERATED_USERS = "SCIM_ADOPT_FEDERATED_USERS";
   static final String P2_ORGANIZATION_ID = "ORGANIZATION_ID";
 
-  /** keycloak-orgs 0.211: {@code DefaultScimConfigurationProvider}'s component provider type. */
+  /** keycloak-orgs 0.210: {@code DefaultScimConfigurationProvider}'s component provider type. */
   static final String PROVIDER_TYPE = "org.keycloak.storage.UserStorageProvider";
 
   public static final String ID_KIND = "directory";
@@ -171,7 +171,7 @@ public final class Directories {
 
   /**
    * Makes the organization's directory in TwerkOS (plan §5.5): the SCIM component as keycloak-orgs
-   * 0.211's {@code DefaultScimConfigurationProvider} makes it, with Phase Two's settings for a
+   * 0.210's {@code DefaultScimConfigurationProvider} makes it, with Phase Two's settings for a
    * WorkOS directory and TwerkOS's keys, state {@code unlinked} and no token. Null when the
    * organization already has a SCIM configuration (the caller answers 409). {@code name} blank
    * means the organization's name; {@code type} is one of {@link #TYPES}.
@@ -260,7 +260,7 @@ public final class Directories {
   private ComponentModel component(OrganizationModel o, String name, String type) {
     String orgId = o.getId();
     ComponentModel c = new ComponentModel();
-    // keycloak-orgs 0.211: the component's id is the organization's, its parent the realm
+    // keycloak-orgs 0.210: the component's id is the organization's, its parent the realm
     c.setId(orgId);
     c.setParentId(ctx.realm.getId());
     c.setName(PROVIDER_ID);
@@ -299,16 +299,36 @@ public final class Directories {
 
   /** As {@link #json(OrganizationModel)}, from a component with its keys filled. */
   Map<String, Object> json(OrganizationModel o, ComponentModel c) {
-    return Json.obj()
-        .with("object", "directory")
-        .with("id", c.get(ID))
-        .with("organization_id", new Directory(ctx).orgId(o))
-        .with("name", c.get(NAME))
-        .with("external_key", c.get(EXTERNAL_KEY))
-        .with("type", c.get(TYPE))
-        .with("state", state(c))
-        .with("created_at", c.get(CREATED_AT))
-        .with("updated_at", c.get(UPDATED_AT));
+    Json.Obj j =
+        Json.obj()
+            .with("object", "directory")
+            .with("id", c.get(ID))
+            .with("organization_id", new Directory(ctx).orgId(o))
+            .with("name", c.get(NAME))
+            .with("external_key", c.get(EXTERNAL_KEY))
+            .with("type", c.get(TYPE))
+            .with("state", state(c))
+            .with("created_at", c.get(CREATED_AT))
+            .with("updated_at", c.get(UPDATED_AT));
+    // WorkOS adds the organization's domain last, pending or verified, and leaves the key out when
+    // it has none (captures/dsync/workos-directory-domain.json); the first by creation here
+    String domain = firstDomain(o);
+    return domain == null ? j : j.with("domain", domain);
+  }
+
+  /** The organization's first domain by creation (then by name), or null when it has none. */
+  private String firstDomain(OrganizationModel o) {
+    Directory dir = new Directory(ctx);
+    String first = null;
+    String firstAt = null;
+    for (String d : new java.util.TreeSet<>(o.getDomains())) {
+      String at = String.valueOf(dir.domainJson(o, d).get("created_at"));
+      if (first == null || at.compareTo(firstAt) < 0) {
+        first = d;
+        firstAt = at;
+      }
+    }
+    return first;
   }
 
   // the WorkOS API (plan §6)
@@ -654,7 +674,7 @@ public final class Directories {
     String t = Json.iso(now);
     Map<String, Object> token = new LinkedHashMap<>();
     token.put("id", Ids.id("directory_token"));
-    // keycloak-orgs 0.211: the encoder Phase Two hashes its own SCIM secrets with
+    // keycloak-orgs 0.210: the encoder Phase Two hashes its own SCIM secrets with
     token.put("hash", Argon2idEncoder.encode(value));
     token.put("suffix", value.substring(Math.max(0, value.length() - SUFFIX_LENGTH)));
     token.put("created_at", t);

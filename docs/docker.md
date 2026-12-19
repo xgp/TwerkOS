@@ -1,7 +1,7 @@
 # Running the TwerkOS image
 
-The image (`Dockerfile`) is Phase Two's Keycloak (`quay.io/phasetwo/phasetwo-keycloak:26.8.2`, with
-keycloak-orgs, idp-wizard and the Admin Portal) plus the TwerkOS extension, admin UI and sign-in
+The image (`Dockerfile`) is Phase Two's Keycloak (`quay.io/phasetwo/phasetwo-keycloak:26.8.3`, with
+keycloak-orgs, keycloak-scim-server, idp-wizard and the Admin Portal) plus the TwerkOS extension, admin UI and sign-in
 theme, and [keycloak-bcrypt](https://github.com/leroyguillaume/keycloak-bcrypt) 1.8.0 (Apache-2.0,
 pinned by digest and checked with `gh attestation verify` in the build) for bcrypt password hashes
 imported from WorkOS ([migrating-from-workos.md](migrating-from-workos.md)). It holds only what TwerkOS needs ([`docker/keycloak.conf`](../docker/keycloak.conf)):
@@ -13,8 +13,8 @@ imported from WorkOS ([migrating-from-workos.md](migrating-from-workos.md)). It 
   (`spi-organization-scim-server-provider--provider=twerkos`). Keycloak then loads only that
   provider of the SPI, so overriding the option with another provider turns Directory Sync off.
 
-Directory Sync needs keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2, newer than the base
-image ships, so the build swaps those two JARs in from Maven Central, pinned by SHA-256.
+Directory Sync needs keycloak-orgs 0.210 and keycloak-scim-server 1.10.0.2, which the base image
+(the build of 18 December 2026, pinned by digest) ships.
 
 There is no admin account, no environment, no HTTP-only mode and no demo data. Every deployment sets
 those itself. To try it on a laptop, follow the [quickstart](quickstart.md).

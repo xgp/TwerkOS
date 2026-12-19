@@ -146,7 +146,7 @@ class PortalDsyncTest extends AbstractDashboardTest {
     String key = location.replaceAll(".*[?&]key=([^&]+).*", "$1");
     String payload =
         new String(Base64.getUrlDecoder().decode(key.split("\\.")[1]), StandardCharsets.UTF_8);
-    // keycloak-orgs 0.211: PortalLinkActionToken keeps its redirect URI as "rdu"
+    // keycloak-orgs 0.210: PortalLinkActionToken keeps its redirect URI as "rdu"
     assertThat(payload, containsString("\"rdu\""));
     return payload.replaceAll(".*\"rdu\"\\s*:\\s*\"([^\"]+)\".*", "$1");
   }

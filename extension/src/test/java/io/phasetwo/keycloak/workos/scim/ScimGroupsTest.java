@@ -449,6 +449,10 @@ class ScimGroupsTest extends AbstractDashboardTest {
     String ops = createGroup(d, group("Ops", "ops", alice, bob), 201).path("id");
     assertThat(roleSlugs(d, carolEmail), contains("admin"));
     assertThat(roleSlugs(d, aliceEmail), contains("member"));
+    // the directory users show the default role while nothing is mapped, carol's API role
+    // included, as WorkOS's role assignment does (D-125)
+    assertThat(directoryUserRoles(d, carolEmail), contains("member"));
+    assertThat(directoryUserRoles(d, aliceEmail), contains("member"));
     List<Map<String, Object>> groups =
         dashboard(admin, realm, "directories/" + d.id() + "/groups")
             .queryParam("order", "asc")
@@ -479,6 +483,12 @@ class ScimGroupsTest extends AbstractDashboardTest {
       if (bobMembership.equals(e.get("id"))) bobRoles.add(((Map<?, ?>) e.get("role")).get("slug"));
     }
     assertThat(bobRoles, hasItem("admin"));
+    // and on the directory users the mapping changed, with the earlier role (D-125); carol, in no
+    // mapped group, had the default role on the directory user already
+    assertThat(directoryUserRoles(d, bobEmail), contains("admin"));
+    assertThat(roleUpdates(d, bobEmail), contains(List.of("member", "admin")));
+    assertThat(roleUpdates(d, aliceEmail), contains(List.of("member", "admin")));
+    assertThat(roleUpdates(d, carolEmail), is(List.of()));
 
     // a higher-priority mapping wins for the members of both groups; only they change
     assertThat(mapRole(admin, d, engId, "owner", 200).get("memberships_updated"), is(1));
@@ -519,11 +529,16 @@ class ScimGroupsTest extends AbstractDashboardTest {
         .put()
         .then()
         .statusCode(422);
-    // clearing the last mapping leaves the roles as they are, and the API decides again
-    assertThat(mapRole(admin, d, opsId, null, 200).get("memberships_updated"), is(0));
-    assertThat(roleSlugs(d, aliceEmail), contains("admin"));
+    // clearing the last mapping puts the group's members back on the default role, as WorkOS
+    // does (D-125), and the API decides again
+    assertThat(mapRole(admin, d, opsId, null, 200).get("memberships_updated"), is(1));
+    assertThat(roleSlugs(d, aliceEmail), contains("member"));
+    assertThat(directoryUserRoles(d, aliceEmail), contains("member"));
+    assertThat(
+        roleUpdates(d, aliceEmail).get(roleUpdates(d, aliceEmail).size() - 1),
+        is(List.of("admin", "member")));
     patchGroup(d, ops, 204, op("remove", "members[value eq \"" + alice + "\"]", null));
-    assertThat(roleSlugs(d, aliceEmail), contains("admin"));
+    assertThat(roleSlugs(d, aliceEmail), contains("member"));
     // another environment's group is not found
     Dir other = directory("generic scim v2.0");
     mapRole(getAdminAccessToken(), other, opsId, "member", 404);
@@ -573,6 +588,56 @@ class ScimGroupsTest extends AbstractDashboardTest {
             .stream().map(r -> (String) r.get("slug")).toList();
     assertThat(((Map<String, Object>) m.get("role")).get("slug"), is(slugs.get(0)));
     return slugs;
+  }
+
+  /** The directory user's {@code roles} through the WorkOS API's {@code /directory_users}. */
+  @SuppressWarnings("unchecked")
+  private List<String> directoryUserRoles(Dir d, String email) {
+    List<Map<String, Object>> users =
+        workos(d.env(), "directory_users")
+            .queryParam("directory", d.id())
+            .queryParam("limit", 100)
+            .get()
+            .then()
+            .statusCode(200)
+            .extract()
+            .path("data");
+    Map<String, Object> u =
+        users.stream().filter(x -> email.equals(x.get("email"))).findFirst().orElseThrow();
+    List<String> slugs =
+        ((List<Map<String, Object>>) u.get("roles"))
+            .stream().map(r -> (String) r.get("slug")).toList();
+    assertThat(((Map<String, Object>) u.get("role")).get("slug"), is(slugs.get(0)));
+    return slugs;
+  }
+
+  /**
+   * The {@code dsync.user.updated} events of the directory user that changed its role, oldest
+   * first, each as [earlier role, role].
+   */
+  @SuppressWarnings("unchecked")
+  private List<List<Object>> roleUpdates(Dir d, String email) {
+    List<Map<String, Object>> data =
+        workos(d.env(), "events")
+            .queryParam("events", "dsync.user.updated")
+            .queryParam("organization_id", d.orgId())
+            .queryParam("limit", 100)
+            .get()
+            .then()
+            .statusCode(200)
+            .extract()
+            .path("data.data");
+    List<List<Object>> out = new ArrayList<>();
+    for (Map<String, Object> e : data) {
+      if (!email.equals(e.get("email"))) continue;
+      Map<String, Object> previous = (Map<String, Object>) e.get("previous_attributes");
+      if (previous == null || !previous.containsKey("role")) continue;
+      out.add(
+          List.of(
+              ((Map<String, Object>) previous.get("role")).get("slug"),
+              ((Map<String, Object>) e.get("role")).get("slug")));
+    }
+    return out;
   }
 
   /** The organization's {@code organization_membership.updated} events' data, oldest first. */

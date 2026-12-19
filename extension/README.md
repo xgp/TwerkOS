@@ -20,8 +20,8 @@ The stack mounts `target/keycloak-workos-compat.jar` into the server's `provider
 
 | | Version |
 |---|---|
-| Keycloak | 26.8.2 |
-| keycloak-orgs (required at runtime, `provided` here) | 0.211 |
+| Keycloak | 26.8.3 |
+| keycloak-orgs (required at runtime, `provided` here) | 0.210 |
 | keycloak-scim-server (keycloak-orgs' SCIM server, `provided` here) | 1.10.0.2 |
 | Java | 21 |
 
@@ -47,7 +47,7 @@ most, stored as Argon2id hashes), and, beside them, a secret set through Phase T
 configuration. A directory with neither answers 401.
 
 SCIM groups are the directory's own groups, not Phase Two's organization roles (the groups-as-roles
-of keycloak-orgs 0.211 are not used): `scim_group_…` ids, members by their `scim_user_…` ids, and
+of keycloak-orgs 0.210 are not used): `scim_group_…` ids, members by their `scim_user_…` ids, and
 WorkOS's rules (a repeated name is accepted, a repeated `externalId` is a 409, an unknown member is
 dropped). On Phase Two's URL a group's `externalId` is not read, because keycloak-scim-server's group
 model drops it; IdPs should use WorkOS's URL.
@@ -203,7 +203,7 @@ conditional OTP step, the policy check `ext-workos-policy-check`) and `workos re
 sign-up gate `ext-workos-signup-gate` first), and puts `ext-workos-sso-domain-gate` first in the
 realm's `first broker login` flow: an organization's connection cannot create or link an account
 outside the organization's verified domains, and the application gets `access_denied` /
-`profile_not_allowed_outside_organization` (keycloak-orgs 0.211 refuses the same further down the
+`profile_not_allowed_outside_organization` (keycloak-orgs 0.210 refuses the same further down the
 flow with an error page; D-67). Required action `ext-workos-passkey-prompt` offers a
 passkey. Password policies `workos-zxcvbn(n)` and `workos-pwned` are available to every realm; the
 latter calls Have I Been Pwned with a five-character hash prefix and fails open.

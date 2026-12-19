@@ -1,6 +1,6 @@
 # Directory Sync: task list for the implementing loop
 
-Status: done
+Status: in progress
 
 The state of the work, shared between runs of the implementing agent
 ([`directory-sync-agent-prompt.md`](directory-sync-agent-prompt.md), run by `bin/dsync-loop`). The
@@ -1009,6 +1009,19 @@ Short facts a later run needs and the code does not say (newest first). Move any
   container started; 10/0 rerun after `FirstRunTest`; `AbstractTestBase` now waits for the token);
   on the restarted stack `bin/poc test` (defaults, pins) all green, `RESULTS.md` 142/0/2;
   `bin/poc python` 9/0; `progress.md` Phase 8 and summary; plan §11 Phase 8 done.
+
+## Phase 9: the owner's follow-ups (19 Dec 2026)
+
+- [ ] **P9.1** D-112 (1), the owner's decision: a new directory user whose email is not on one of
+  the organization's verified domains becomes a **pending** member with an invitation email, as
+  WorkOS's Directory Provisioning does, instead of an active member. The directory user, the IdP's
+  201 and `dsync.user.created` are unchanged; the membership is `pending` until the invitation is
+  accepted (`organization_membership.created` pending, `invitation.created`). Define and test:
+  deactivation and `DELETE` of a pending user (the invitation revoked), reactivation, a verified
+  domain added later, a directory made again, the migration's import (D-117), and the users
+  already provisioned (left active). D-112 (2) stays: an existing outsider is refused with the 409.
+  Check: `ScimProvisioningTest`, `DirectoryMembershipsTest`, `DsyncPayloadsTest`, the stack's
+  `directory-sync`, `okta-scim` and scim-bridge runs with their expectations moved.
 
 ## Log
 

@@ -95,6 +95,12 @@ none of their groups is mapped. Roles are recomputed when the IdP changes a user
 members, and when a mapping changes; each change emits `organization_membership.updated`. While the
 directory maps groups, the admin UI does not offer to edit those memberships' roles.
 
+A directory user's `role` and `roles` in the WorkOS API are the directory's: its groups' mapped
+roles, or the default role when none applies, also before the first mapping, as on WorkOS. A mapping
+change alone moves them at once and emits `dsync.user.updated` with the earlier role in
+`previous_attributes`. Clearing the directory's last mapping puts its members back on the default
+role.
+
 Removing a directory-managed membership is refused with 422
 `organization_membership_directory_managed`, as on WorkOS: the IdP owns it.
 
@@ -148,8 +154,8 @@ enter the token yourself. Migration → Directories tracks each directory. The s
 - Directory users are always environment users (above), even for applications that use Directory
   Sync without AuthKit.
 - The IT admin's setup screens are idp-wizard's, not WorkOS's Admin Portal.
-- Group-to-role mapping and its recomputation follow WorkOS's documented rules; where WorkOS is
-  silent (when a directory starts deciding roles, what a priority change does), the choices are
-  TwerkOS's.
+- Group-to-role mapping and its recomputation follow WorkOS's documented rules and what its dashboard
+  does to directory users; where neither says (when a directory starts deciding a membership's
+  roles, what a priority change does), the choices are TwerkOS's.
 - The admin UI's directory pages differ from WorkOS's dashboard as listed in
   [admin-ui-differences.md](admin-ui-differences.md).

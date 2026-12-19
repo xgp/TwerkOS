@@ -49,13 +49,7 @@ class ScimProviderOrderTest extends AbstractTestBase {
         configure(new KeycloakContainer(KEYCLOAK_IMAGE)).withEnv(OPTION_ENV, "phasetwo");
     try {
       other.start();
-      try (Keycloak admin =
-          Keycloak.getInstance(
-              other.getAuthServerUrl(),
-              REALM,
-              other.getAdminUsername(),
-              other.getAdminPassword(),
-              ADMIN_CLI)) {
+      try (Keycloak admin = adminClient(other)) {
         assertThat(
             admin.serverInfo().getInfo().getProviders().get(SPI).getProviders().keySet(),
             is(Set.of("phasetwo")));

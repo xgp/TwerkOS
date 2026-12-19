@@ -204,7 +204,7 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `SAMLEndpoint.Binding.handleSamlResponse` (`broker/WorkOSSamlEndpoint`, D-72) and its reliance on
   `UserCredentialManager.isValid` asking every password validator and on `SAMLDecryptionKeysLocator`
   trying passive encryption keys (D-77, D-78). Each
-  has a `// KC 26.8:` or `// keycloak-orgs 0.211:` comment saying why; re-read them on a version bump.
+  has a `// KC 26.8:` or `// keycloak-orgs 0.210:` comment saying why; re-read them on a version bump.
 
 ## Configuration
 
@@ -264,8 +264,9 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   own ids, `Env.scimId`) and `support/SamlIdp`
   (signed SAML responses).
   `AbstractTestBase` starts the stub before the container and passes it as the server's
-  `migration-base-url`, and waits for the first admin token before any test (the health check
-  can pass a moment before the token endpoint answers); it also loads the jars of `target/test-providers` (keycloak-bcrypt, fetched by
+  `migration-base-url`; `adminClient(...)`, used by every class that starts a server, waits for the
+  first admin token and logs any wait (the health check can pass a moment before the token endpoint
+  answers); it also loads the jars of `target/test-providers` (keycloak-bcrypt, fetched by
   the build with its digest pinned). Live checks against a real WorkOS account are scripts, not
   tests: `../stack/scripts/workos-live/` (they read `.env` and skip without a key);
   `check-dsync-migration-reads.mjs` asks WorkOS's test directories for every route and field the
@@ -316,7 +317,9 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   members dropped, filters, paging, attribute selection, 204, PUT, DELETE, deactivated and deleted
   members; isolation; Phase Two's URL; group-to-role mappings of D-99 through the dashboard's
   group routes: priority, multiple roles, default role, first and last mapping, membership events
-  and the access token's `role`/`roles`), `PortalDsyncTest` (the Admin Portal's `dsync`
+  and the access token's `role`/`roles`; the directory users' `role`/`roles` from the mappings, the
+  default before the first, `dsync.user.updated` on a mapping change, the default again when the last
+  mapping is cleared, D-125), `PortalDsyncTest` (the Admin Portal's `dsync`
   intent: each directory type's idp-wizard SCIM wizard, the provider list before a directory, setup
   links with Directory Sync, the other intents still 501; D-107), `ScimAuthTest` (tokens then Phase Two's
   secret on both URLs: wrong, missing, revoked, disabled, other organization, other environment;
@@ -331,7 +334,7 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   answers them: `userName` and a usable email required, JSON types, the PUT's 404, a PATCH's null
   value, a `userName` that is not an address, the directory user's email choice; D-108;
   `userName` unique case-insensitively on create, PUT and PATCH, deactivated users included and
-  deleted ones not; an active user's chosen email unique, free once deactivated, refused on a
+  deleted ones not; `userName eq` on the IdP's `userName`, D-126; an active user's chosen email unique, free once deactivated, refused on a
   reactivation; the email lowercased; D-109; an existing user taken by their organization or its
   verified domain, refused otherwise, the profile left to its owner, a directory made again taking
   its members back; D-112; an Okta directory's `externalId` an Okta user ID and an Azure one's a

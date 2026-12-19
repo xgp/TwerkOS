@@ -64,12 +64,8 @@ abstract class AbstractDbCompatibilityTest {
             .withEnv("KC_DB_PASSWORD", db.getPassword());
     keycloakContainer.start();
     adminClient =
-        Keycloak.getInstance(
-            url(),
-            "master",
-            keycloakContainer.getAdminUsername(),
-            keycloakContainer.getAdminPassword(),
-            "admin-cli");
+        AbstractTestBase.adminClient(
+            url(), keycloakContainer.getAdminUsername(), keycloakContainer.getAdminPassword());
     RealmRepresentation realm = new RealmRepresentation();
     realm.setRealm(REALM);
     realm.setEnabled(true);

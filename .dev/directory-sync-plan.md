@@ -561,9 +561,8 @@ from the OpenAPI spec's order, and the live answer wins. The Python SDK raises o
 required key, so every required key is always present, `null` when empty:
 
 - Directory: `object, id, organization_id, name, external_key, type, state, created_at,
-  updated_at`. No `domain` and no `metadata` on a directory whose organization has no domain.
-  None of the three test directories' organizations has a domain, so one that has is still
-  unchecked (P4.1's probe; adding a domain to a test organization was left to the owner).
+  updated_at`, then `domain` (the organization's domain, pending or verified) when the
+  organization has one (D-127); no `metadata`.
 - Directory user: `object, id, directory_id, organization_id, idp_id, email, first_name,
   last_name, name, job_title, username, emails, state, raw_attributes, custom_attributes,
   created_at, updated_at, roles, role`, plus `groups` on the deprecated routes.

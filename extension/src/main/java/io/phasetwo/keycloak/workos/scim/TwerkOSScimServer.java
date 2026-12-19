@@ -42,7 +42,7 @@ import org.keycloak.models.RealmModel;
  * {@code DELETE} act on the directory user and its membership, never on the Keycloak user ({@link
  * ScimUsers}, D-3, D-93, D-94); the group methods are served from TwerkOS's directory groups
  * ({@link ScimGroups}, D-1, D-98); the metadata endpoints are still Phase Two's (keycloak-orgs
- * 0.211).
+ * 0.210).
  */
 public class TwerkOSScimServer extends OrganizationScimServer {
 
@@ -76,7 +76,7 @@ public class TwerkOSScimServer extends OrganizationScimServer {
             session, new NotAuthorizedException("This directory has no token yet", "Bearer"));
       else throw e;
     }
-    // keycloak-orgs 0.211: Phase Two's server returns its own context, whose base URI is the
+    // keycloak-orgs 0.210: Phase Two's server returns its own context, whose base URI is the
     // organization ID path; the same context on another base URI
     if (!(session.getAttribute(WorkOSScimResource.BASE_ATTRIBUTE) instanceof String base)
         || !(ctx instanceof PhasetwoOrganizationScimContext p2)) return ctx;
@@ -90,7 +90,7 @@ public class TwerkOSScimServer extends OrganizationScimServer {
   }
 
   /**
-   * keycloak-orgs 0.211: Phase Two's context as its private {@code createScimContext} makes it, for
+   * keycloak-orgs 0.210: Phase Two's context as its private {@code createScimContext} makes it, for
    * a directory whose configuration Phase Two's validation refuses (no secret of its own) and which
    * TwerkOS's tokens authenticate. Phase Two's call has already checked the organization, the
    * configuration and {@code ENABLED}, and set its session attribute.
@@ -273,7 +273,7 @@ public class TwerkOSScimServer extends OrganizationScimServer {
   }
 
   // groups: TwerkOS's directory groups, not Phase Two's organization roles (D-1, ScimGroups).
-  // keycloak-orgs 0.211: Phase Two's server would answer them from the roles (PR 544)
+  // keycloak-orgs 0.210: Phase Two's server would answer them from the roles (PR 544)
 
   @Override
   public Response createGroup(OrganizationScimContext ctx, Group request) {

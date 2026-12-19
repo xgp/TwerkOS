@@ -34,7 +34,7 @@ import org.testcontainers.utility.MountableFile;
  * {@code Host} header naming it.
  */
 public abstract class AbstractTestBase {
-  public static final String KEYCLOAK_VERSION = System.getProperty("keycloak-version", "26.8.2");
+  public static final String KEYCLOAK_VERSION = System.getProperty("keycloak-version", "26.8.3");
   public static final String KEYCLOAK_IMAGE =
       String.format("quay.io/phasetwo/keycloak-crdb:%s", KEYCLOAK_VERSION);
   public static final String REALM = "master";
@@ -175,25 +175,41 @@ public abstract class AbstractTestBase {
   public static void beforeAll() {
     org.testcontainers.Testcontainers.exposeHostPorts(workosStub.port());
     container.start();
-    keycloak =
-        Keycloak.getInstance(
-            getAuthUrl(),
-            REALM,
-            container.getAdminUsername(),
-            container.getAdminPassword(),
-            ADMIN_CLI);
-    // The health check can pass a moment before the token endpoint answers: two full-suite runs
-    // (P2.8, P8.2) lost a whole class to a 404 on the first admin token. Wait for one first.
+    keycloak = adminClient(container);
+  }
+
+  /** The master realm's admin client for a started container, once it can get a token. */
+  public static Keycloak adminClient(KeycloakContainer c) {
+    return adminClient(c.getAuthServerUrl(), c.getAdminUsername(), c.getAdminPassword());
+  }
+
+  /**
+   * A master realm admin-cli client that has got its first token. The container's readiness check
+   * can pass a moment before the master realm's token endpoint answers: two full-suite runs (P2.8,
+   * P8.2) lost every test of a class to a 404 on the first admin token, each test failing within
+   * milliseconds of the start. So the first token is awaited here, and any wait is logged.
+   */
+  public static Keycloak adminClient(String url, String username, String password) {
+    String base = url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    Keycloak k = Keycloak.getInstance(base, REALM, username, password, ADMIN_CLI);
+    long start = System.nanoTime();
+    String[] first = {null};
     await(
-        "the admin token endpoint",
-        Duration.ofSeconds(30),
+        "the admin token endpoint at " + base,
+        Duration.ofSeconds(60),
         () -> {
           try {
-            return keycloak.tokenManager().getAccessTokenString();
+            return k.tokenManager().getAccessTokenString();
           } catch (RuntimeException e) {
+            if (first[0] == null) first[0] = String.valueOf(e);
             return null;
           }
         });
+    if (first[0] != null)
+      System.out.printf(
+          "[test] admin token at %s after %d ms; first failure: %s%n",
+          base, (System.nanoTime() - start) / 1_000_000, first[0]);
+    return k;
   }
 
   @AfterAll

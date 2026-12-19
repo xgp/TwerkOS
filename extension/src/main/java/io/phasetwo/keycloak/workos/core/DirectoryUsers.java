@@ -103,6 +103,24 @@ public final class DirectoryUsers {
         .getResultList();
   }
 
+  /**
+   * The directory's users whose {@code userName} is this one, case-insensitively, oldest first
+   * (the {@code userName eq} filter, D-126). Deleted rows are the caller's to leave out.
+   */
+  public List<WosDirectoryUserEntity> byUserName(String orgId, String userName) {
+    String v = lower(userName);
+    if (orgId == null || v == null) return List.of();
+    return ctx.em
+        .createQuery(
+            "select e from WosDirectoryUserEntity e where e.realmId = :r and e.orgId = :o"
+                + " and e.userName = :v order by e.createdAt, e.id",
+            WosDirectoryUserEntity.class)
+        .setParameter("r", ctx.realm.getId())
+        .setParameter("o", orgId)
+        .setParameter("v", v)
+        .getResultList();
+  }
+
   /** Whether this environment keeps a deactivated directory user ({@code keep}, D-3). */
   public boolean keepsInactive() {
     return "keep".equals(ctx.realm.getAttribute(WorkOS.CONFIG_DSYNC_INACTIVE_USERS));

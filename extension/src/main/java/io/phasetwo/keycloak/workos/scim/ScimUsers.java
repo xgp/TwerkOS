@@ -530,16 +530,25 @@ final class ScimUsers {
   /**
    * {@code externalId eq "…"}, answered from {@code IDP_ID} (plan §5.3.3): keycloak-scim-server
    * 1.10.0.2 stores {@code externalId} only with a user-profile attribute, and otherwise answers
-   * 500. Returns null for any other filter, which goes to Phase Two's server.
+   * 500. {@code userName eq "…"}, answered from the directory user's {@code userName},
+   * case-insensitively (D-126): Metatavu would answer from the Keycloak username, which is the
+   * user's email when the IdP's {@code userName} is not an address (D-108), so it found such a user
+   * by email and not by its {@code userName}, the reverse of WorkOS. Returns null for any other
+   * filter, which goes to Phase Two's server.
    */
   Response listByExternalId(
       OrganizationScimContext ctx, ScimFilter filter, Integer first, Integer max) {
-    if (!(filter instanceof ComparisonFilter cmp)
-        || cmp.operator() != ScimFilter.Operator.EQ
-        || !"externalId".equalsIgnoreCase(cmp.attribute())
-        || attributes.findByScimPath("externalId") != null) return null;
+    if (!(filter instanceof ComparisonFilter cmp) || cmp.operator() != ScimFilter.Operator.EQ)
+      return null;
+    List<WosDirectoryUserEntity> rows;
+    if ("externalId".equalsIgnoreCase(cmp.attribute())
+        && attributes.findByScimPath("externalId") == null)
+      rows = users(ctx).byIdpId(ctx.getOrganizationId(), cmp.value());
+    else if ("userName".equalsIgnoreCase(cmp.attribute()))
+      rows = users(ctx).byUserName(ctx.getOrganizationId(), cmp.value());
+    else return null;
     List<User> found = new ArrayList<>();
-    for (WosDirectoryUserEntity e : users(ctx).byIdpId(ctx.getOrganizationId(), cmp.value())) {
+    for (WosDirectoryUserEntity e : rows) {
       if (ScimIds.removed(e)) continue;
       Response r = phasetwo.findUser(ctx, e.getUserId());
       if (r.getStatus() == 200 && r.getEntity() instanceof User u) found.add(u);

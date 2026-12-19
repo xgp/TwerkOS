@@ -772,6 +772,26 @@ class ScimProvisioningTest extends AbstractDashboardTest {
             .put();
     assertThat(own.asString(), own.statusCode(), is(200));
 
+    // userName eq finds the IdP's userName in any case, never the email Metatavu stores for a
+    // userName that is not an address, as WorkOS answers (workos-username-filter.json, D-126)
+    String u5 =
+        read(
+                scim(d, "Users")
+                    .body(with(user("u5@example.com", "ext-u5"), "userName", "JDoe.Filter"))
+                    .post(),
+                201)
+            .get("id")
+            .toString();
+    for (String v : List.of("JDoe.Filter", "jdoe.filter")) {
+      Response byName = byUserName(d, v);
+      assertThat(byName.asString(), byName.statusCode(), is(200));
+      assertThat(byName.path("totalResults"), is(1));
+      assertThat(byName.path("Resources[0].id"), is(u5));
+      assertThat(byName.path("Resources[0].userName"), is("JDoe.Filter"));
+    }
+    assertThat(byUserName(d, "u5@example.com").path("totalResults"), is(0));
+    assertThat(byUserName(d, "nobody.filter").path("totalResults"), is(0));
+
     // a deactivated user keeps its userName
     scim(d, "Users/" + u1)
         .body(patch(op("replace", "active", false)))
@@ -785,6 +805,16 @@ class ScimProvisioningTest extends AbstractDashboardTest {
         409,
         "uniqueness",
         "Another user already exists with this username 'acme\\jdoe'");
+    // a deactivated user is still found by its userName, inactive, as WorkOS's generic directory
+    // answers (workos-deactivated-reads.json); a deleted one is not
+    scim(d, "Users/" + u5)
+        .body(patch(op("replace", "active", false)))
+        .patch()
+        .then()
+        .statusCode(200);
+    assertThat(byUserName(d, "jdoe.filter").path("Resources[0].active"), is(false));
+    scim(d, "Users/" + u5).delete().then().statusCode(204);
+    assertThat(byUserName(d, "jdoe.filter").path("totalResults"), is(0));
     // a deleted one frees it
     scim(d, "Users/" + u1).delete().then().statusCode(204);
     Response again =
@@ -1115,6 +1145,10 @@ class ScimProvisioningTest extends AbstractDashboardTest {
 
   private Response byExternalId(Dir d, String externalId) {
     return scim(d, "Users").queryParam("filter", "externalId eq \"" + externalId + "\"").get();
+  }
+
+  private Response byUserName(Dir d, String userName) {
+    return scim(d, "Users").queryParam("filter", "userName eq \"" + userName + "\"").get();
   }
 
   /** The organization membership's WorkOS status, through the WorkOS API. */

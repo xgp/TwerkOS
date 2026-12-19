@@ -1438,6 +1438,8 @@ browser goes to the new URL and never to WorkOS's, and the connection is verifie
 
 ## D-81 keycloak-orgs 0.211 is swapped into the pinned base image; the old JARs are emptied, not removed
 
+Superseded by D-124 (19 Dec 2026): the base image now ships both, and the swap is gone.
+
 Directory Sync needs keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2 (Directory Sync plan
 Phase 0.9). No `phasetwo-keycloak` build ships them: on 17 Dec 2026 the newest 26.8.2 build has
 keycloak-orgs 0.205 and 26.8.3 has 0.207, both with keycloak-scim-server 1.7.0.1. Moving the base
@@ -2880,3 +2882,81 @@ import time, when nothing is mapped yet; this is the form built (`DirectoryRoles
   Role assignment tab (D-99).
 - **Not automatic.** The import does not map groups on its own: a wrong inference would rewrite
   roles on the IdP's next write, and the operator is the one who knows WorkOS's table.
+
+## D-124 The base image moves to phasetwo-keycloak 26.8.3.1797620458; the JAR swap of D-81 goes
+
+The owner's decision (19 Dec 2026). `quay.io/phasetwo/phasetwo-keycloak:26.8.3.1797620458` (built
+18 Dec 2026, pinned by digest `sha256:2c789f0b…7c4e`) ships keycloak-scim-server 1.10.0.2 and
+keycloak-orgs **0.210**, not 0.211. The two releases differ in one method only,
+`IdentityProvidersResource.idpDefaults` (with `_providerConfig.orgs.config.sharedIdps` on, 0.211 no
+longer also writes the single-organization `home.idp.discovery.org` key); TwerkOS never turns
+`sharedIdps` on, and every other class of the two JARs is identical. So `Dockerfile` and
+`stack/Dockerfile` take the image as it is, the pom moves to Keycloak 26.8.3, keycloak-orgs 0.210,
+keycloak-events 0.75 and keycloak-themes 0.109 (the image's versions; the container tests run
+`keycloak-crdb:26.8.3` with them), the `// keycloak-orgs 0.211:` markers read 0.210, and the stack's
+image is `twerkos/keycloak:26.8.3`. The move also brings the image's keycloak-magic-link 0.103,
+phasetwo-idp-wizard 0.68, phasetwo-admin-portal 0.68 and keycloak-atomic-auth-flows 0.7.
+
+## D-125 WorkOS's role assignment, checked: directory users show the default role, a mapping change emits `dsync.user.updated`, clearing the last mapping resets to the default
+
+The owner's check of D-99's three questions (19 Dec 2026), run on WorkOS's generic test directory
+with the dashboard's Role assignment dialog (`probe-dsync-role-assignment.mjs`,
+`captures/dsync/workos-role-assignment.json`). The Demo environment does not have Directory
+Provisioning (no User Management user or membership is made for a directory user), so what WorkOS
+does to *memberships* could not be seen; what it does to directory users and their events could:
+
+- **No mapping**: the directory user's `role`/`roles` are the default role (`member`). The dialog
+  says users without an explicit role "receive the default Member role".
+- **A mapping change alone** (no IdP request) changes the group's members at once: `role`/`roles`
+  move, `updated_at` moves, and WorkOS sends **`dsync.user.updated`** with `previous_attributes`
+  `{role, roles}`.
+- **Clearing the last mapping** sends the members back to the default role, with the same event.
+- Question (2) (a role set through the API on a directory-managed membership) needs Directory
+  Provisioning and stays as D-99 took it.
+
+Built: `Dsync.userJson` takes a directory user's roles from `DirectoryRoles.rolesFor` (the
+directory's mappings, the default role when none apply), no longer from the membership, so a role
+set through the API while nothing is mapped shows on the membership only. `DirectoryRoles.map`
+snapshots the group's members first and reports `dsync.user.updated` for each whose roles changed
+(with a new `updated_at`), beside `organization_membership.updated` for each changed membership.
+Clearing the last mapping resets the group's directory-managed memberships to the default role
+(`resetAndReport`), where D-99 left them. `ScimGroupsTest.groupRoleMappingsDecideTheMembersRoles`
+checks all three.
+
+D-115's question (does "keep inactive users" change an Okta directory's deactivation) cannot be
+checked in the dashboard: WorkOS's documentation (Directory Sync → Handle inactive users) says the
+"custom management flow" is turned on per environment by WorkOS support. D-115's default stands.
+
+
+## D-126 `userName eq` is answered from the directory user's `userName`, not Metatavu's Keycloak username
+
+Checked on 19 Dec 2026 (`probe-dsync-username-filter.mjs`, the same cases against WorkOS's generic
+test directory, `captures/dsync/workos-username-filter.json`, and a directory on the stack,
+`conformance/evidence/twerkos/directory-sync/username-filter.json`). WorkOS answers
+`userName eq "…"` case-insensitively on the IdP's `userName` only: a user whose `userName` is not an
+address is found by it and not by its email, and the answer carries the `userName` as sent. On
+the stack the filter went to Metatavu, which matches the Keycloak username; for a `userName` that is
+not an address that username is the email (D-108), so the user was found by its email and not by
+its `userName`, the reverse of WorkOS. Addresses in any case already matched.
+
+`ScimUsers.listByExternalId` now answers `userName eq` as it answers `externalId eq`: the
+directory's users whose lowercased `USER_NAME` (D-109) is the value, deleted ones left out,
+deactivated ones shown inactive, which is what WorkOS's generic directory answered for both
+filters (`workos-deactivated-reads.json`). Both of WorkOS's SCIM URLs and Phase Two's take this
+path. A backslash in a filter value (`ACME\\jdoe`) is read as Metatavu's parser reads it; WorkOS's
+reading of an escaped value was not probed. `ScimProvisioningTest.userNameIsUniqueCaseInsensitively`
+checks it.
+
+The same probe ran a user through Phase Two's own SCIM URL on the stack (create, read on both URLs,
+PATCH, DELETE, the WorkOS API and the three `dsync.user.*` events): all as on WorkOS's URL, which
+until now only the container tests had checked.
+
+## D-127 A directory whose organization has a domain carries `domain`, last
+
+Checked on 19 Dec 2026 (`probe-dsync-directory-domain.mjs`, `captures/dsync/workos-directory-domain.json`):
+with a pending domain added to the generic test directory's organization, WorkOS's single read,
+its list and its `domain` filter all answer the directory with a `domain` key after `updated_at`,
+the domain's name; no `metadata`. Without a domain the key is absent (plan §6). `Directories.json`
+now adds it the same way, the organization's first domain by creation (WorkOS's choice among
+several was not probed); `dsync.activated` keeps listing every domain in `domains` and never
+carries `domain`. `DirectoryApiTest.listsAndGetsTheEnvironmentsDirectories` checks it.

@@ -78,7 +78,12 @@ class DirectoryApiTest extends AbstractDashboardTest {
 
     // get, and WorkOS's 404
     Map<String, Object> one = read(workos(env, "directories/" + id1).get(), 200);
-    assertThat(List.copyOf(one.keySet()), is(DIRECTORY_KEYS));
+    // an organization with a domain adds it last, as WorkOS does (workos-directory-domain.json)
+    List<String> withDomain = new java.util.ArrayList<>(DIRECTORY_KEYS);
+    withDomain.add("domain");
+    assertThat(List.copyOf(one.keySet()), is(withDomain));
+    assertThat(one.get("domain"), is(domain));
+    assertThat(data.get(1).get("domain"), is(domain));
     assertThat(one.get("organization_id"), is(org1));
     assertThat(one.get("external_key"), is(d1.get("external_key")));
     for (Object missing : List.of(UNKNOWN, "nope", elsewhere)) {

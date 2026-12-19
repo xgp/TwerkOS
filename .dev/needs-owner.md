@@ -406,11 +406,17 @@ delete or fill roles such as `admin`.
   (the local stack), so the agent runs these in Chrome after Phase 2, with the owner signed in. The
   same URL serves the Microsoft Entra SCIM Validator. [Without
   these runs, SCIM conformance rests on recorded request sequences and the scim-bridge rules.]
-- **A base image with keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2** (Phase 0.9). The current
+- **A base image with keycloak-orgs 0.211 and keycloak-scim-server 1.10.0.2** (Phase 0.9): **decided
+  (2026-12-19)**: the owner moved both images to `phasetwo-keycloak:26.8.3.1797620458`, which ships
+  keycloak-orgs 0.210 (0.211's one change does not touch TwerkOS) and keycloak-scim-server 1.10.0.2;
+  the swap is gone (D-124). The current
   `phasetwo-keycloak:26.8.2` has 0.200 and 1.7.0.1; the newest builds (17 Dec 2026) have 0.205
   (26.8.2) and 0.207 (26.8.3), still with 1.7.0.1. [Default taken in P1.1: both Dockerfiles swap the
   two jars, pinned by SHA-256. When a release ships them, move the base digest and drop the swap.]
-- **How WorkOS applies group-to-role mappings** (P3.3, D-99). WorkOS's role assignment has no API,
+- **How WorkOS applies group-to-role mappings** (P3.3, D-99): **checked (2026-12-19)** in the owner's
+  dashboard: (1) and (3) answered and built (D-125: directory users show the default role, a
+  mapping change emits `dsync.user.updated`, clearing the last mapping resets to the default); (2)
+  needs an environment with Directory Provisioning, which the Demo environment lacks. WorkOS's role assignment has no API,
   so it was not probed, and the documentation could not be read from the unattended run. Three
   questions for a WorkOS dashboard check on a test directory: (1) does a directory that maps no
   group still set its users' roles (to the default role), or leave them to the API; (2) is a role
@@ -453,7 +459,10 @@ delete or fill roles such as `admin`.
   Then set P6.1–P6.3 back to `[ ]` in `directory-sync-tasks.md`. [Default taken: the three tasks
   are `[owner]`; the loop goes on with P6.5's gate (full suite, `progress.md` saying what Phase 6
   still lacks) and Phase 7.]
-- **Directory users outside the organization's verified domains** (P6.2b, D-112, 2026-12-18).
+- **Directory users outside the organization's verified domains** (P6.2b, D-112, 2026-12-18):
+  **decided (2026-12-19)**: (1) match WorkOS: a new directory user off the verified domains becomes a
+  pending member with an invitation (task P9.1 in `directory-sync-tasks.md`); (2) an existing
+  outsider stays refused with the 409.
   WorkOS's Directory Provisioning (AuthKit's documentation, read in P6.2b) adds a directory user
   whose email is not on one of the organization's verified domains as a **pending** member and
   emails them an invitation; they become a member only by accepting it. TwerkOS makes every new
@@ -467,7 +476,9 @@ delete or fill roles such as `admin`.
   does. [Default taken in D-112: neither; new users stay active members, existing outsiders stay
   refused.]
 - **An Okta directory's deactivation under `dsync-inactive-users = keep`** (P6.3b, D-115,
-  2026-12-18). On WorkOS's Okta test directory (an environment on the default, delete inactive
+  2026-12-18). **Not checkable by the agent (2026-12-19)**: WorkOS's "keep" (custom
+  management flow) is turned on by WorkOS support, not in the dashboard (D-125). The default stands
+  unless the owner asks support to turn it on in the Demo environment. On WorkOS's Okta test directory (an environment on the default, delete inactive
   users), `active: false` removes the SCIM user as a `DELETE` does: the directory user is gone from
   the API, `dsync.user.deleted`, and Okta's reassignment creates a new user. Whether WorkOS's
   "keep inactive users" setting changes that for Okta directories can be checked only by switching

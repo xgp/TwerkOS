@@ -172,7 +172,7 @@ public final class Environment {
    */
   public boolean ensureScim() {
     boolean changed = false;
-    // keycloak-orgs 0.211: Orgs.ORG_CONFIG_SCIM_ENABLED_KEY, read as a boolean attribute
+    // keycloak-orgs 0.210: Orgs.ORG_CONFIG_SCIM_ENABLED_KEY, read as a boolean attribute
     if (!"true".equals(ctx.realm.getAttribute(SCIM_ENABLED))) {
       ctx.realm.setAttribute(SCIM_ENABLED, "true");
       changed = true;

@@ -95,7 +95,7 @@ class DirectoriesTest extends AbstractTestBase {
     assertThat(d.get("id"), is(id));
     assertThat(d.get("external_key"), is(key));
 
-    // Phase Two's own update keeps TwerkOS's keys (keycloak-orgs 0.211, plan §4.2); a disabled
+    // Phase Two's own update keeps TwerkOS's keys (keycloak-orgs 0.210, plan §4.2); a disabled
     // directory is unlinked, and linked again once enabled
     orgs(env.realm(), orgId + "/scim").body(scimConfig(false)).put().then().statusCode(200);
     d = directory(env, name);

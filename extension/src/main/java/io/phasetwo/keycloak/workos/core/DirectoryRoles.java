@@ -20,7 +20,8 @@ import org.keycloak.models.UserModel;
  * ({@code ROLE_SLUG}). Once a directory maps any group, it decides the roles of the memberships it
  * manages: the mapped roles of the user's groups, the highest by the organization's priority list, or
  * all of them when the environment allows multiple roles; the default role when none of the user's
- * groups is mapped. A directory that maps no group leaves roles to the API and the admin UI.
+ * groups is mapped. A directory that maps no group leaves memberships' roles to the API and the
+ * admin UI, while its directory users show the default role (D-125).
  *
  * <p>The roles are granted as every role is ({@link Roles#setRoles}), as the Phase Two organization
  * roles of the same name, so tokens, {@code organization_membership.role} and the directory user's
@@ -180,7 +181,12 @@ public final class DirectoryRoles {
    * Maps the group to a role, or clears its mapping ({@code slug} null), and recomputes the
    * memberships it changes: the group's members, or every directory user when the directory starts
    * mapping groups with this one (the users in no mapped group go to the default role). Clearing the
-   * last mapping leaves the roles as they are.
+   * last mapping puts the group's members back on the default role, as WorkOS does (D-125).
+   *
+   * <p>Each of the group's members whose directory user's {@code role}/{@code roles} change gets
+   * {@code dsync.user.updated} with them in {@code previous_attributes} and a new {@code
+   * updated_at}, as WorkOS sends on a mapping change alone (D-125); each changed membership gets
+   * {@code organization_membership.updated}.
    *
    * @return how many memberships changed
    */
@@ -189,12 +195,53 @@ public final class DirectoryRoles {
       throw new InvalidRole(slug);
     if (Objects.equals(slug, g.getRoleSlug())) return 0;
     boolean wasInUse = inUse(o.getId());
+    Dsync dsync = new Dsync(ctx);
+    List<WosDirectoryUserEntity> members = new DirectoryGroups(ctx).members(g);
+    Map<String, Dsync.Before> before = new LinkedHashMap<>();
+    for (WosDirectoryUserEntity e : members) {
+      Dsync.Before b = dsync.before(e);
+      if (b != null) before.put(e.getId(), b);
+    }
     // the mapping is TwerkOS's, not the IdP's: the group's updated_at follows RAW only (D-98)
     g.setRoleSlug(slug);
     ctx.em.flush();
-    List<WosDirectoryUserEntity> affected =
-        wasInUse ? new DirectoryGroups(ctx).members(g) : directoryUsers(o.getId());
-    return recomputeAndReport(o, affected);
+    int changed;
+    if (wasInUse && !inUse(o.getId())) changed = resetAndReport(o, members);
+    else changed = recomputeAndReport(o, wasInUse ? members : directoryUsers(o.getId()));
+    for (WosDirectoryUserEntity e : members) {
+      Dsync.Before b = before.get(e.getId());
+      if (b == null) continue;
+      Map<String, Object> now = dsync.userJson(e);
+      if (Objects.equals(b.json().get("roles"), now.get("roles"))) continue;
+      e.setUpdatedAt(Math.max(ctx.now(), e.getUpdatedAt() == null ? 0 : e.getUpdatedAt()));
+      ctx.em.flush();
+      dsync.reportUser(o.getId(), b, e);
+    }
+    return changed;
+  }
+
+  /**
+   * After the directory's last mapping is cleared: the directory-managed memberships of these
+   * directory users go back to the default role, each change reported with {@code
+   * organization_membership.updated} (D-125).
+   *
+   * @return how many memberships changed
+   */
+  int resetAndReport(OrganizationModel o, Collection<WosDirectoryUserEntity> users) {
+    Members members = new Members(ctx);
+    List<String> wanted = List.of(roles.defaultRole());
+    int n = 0;
+    for (WosDirectoryUserEntity e : users) {
+      if (DirectoryUsers.REMOVED.equals(e.getState())) continue;
+      UserModel u = ctx.session.users().getUserById(ctx.realm, e.getUserId());
+      if (u == null || !o.hasMembership(u) || !dir.directoryManaged(o, u)) continue;
+      if (new HashSet<>(roles.rolesOf(o, u)).equals(new HashSet<>(wanted))) continue;
+      roles.setRoles(o, u, wanted, 422);
+      dir.touchMembership(o, u);
+      members.emitUpdated(o, u);
+      n++;
+    }
+    return n;
   }
 
   // ------------------------------------------------------------------ inferred mappings (§7.1)

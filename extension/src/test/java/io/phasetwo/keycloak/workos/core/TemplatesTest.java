@@ -41,13 +41,7 @@ class TemplatesTest {
   @BeforeAll
   static void start() {
     container.start();
-    keycloak =
-        Keycloak.getInstance(
-            container.getAuthServerUrl(),
-            "master",
-            container.getAdminUsername(),
-            container.getAdminPassword(),
-            "admin-cli");
+    keycloak = AbstractTestBase.adminClient(container);
   }
 
   @AfterAll
