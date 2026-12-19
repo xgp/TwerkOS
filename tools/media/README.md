@@ -120,3 +120,29 @@ node tools/media/assemble-narrated.mjs local/media/dsync dsync    # dsync.mp4
 `NODE_EXTRA_CA_CERTS` lets the Okta stand-in reach the stack's HTTPS hostnames.
 
 The website's clips (`site/assets/clips/`) are cut from these videos by `site/clips.sh`.
+
+## The feature videos
+
+Narrated tours of one feature each, about three and a half minutes, in the Directory Sync video's
+voice, for the YouTube playlist. They run on the development stack in one environment,
+**env-demo** (`https://env-demo.localhost:8443`, in `stack/Caddyfile`), made again before every take
+by the feature's setup script through `setup-feature.mjs`, and sign in to **Kestrel**
+(`demo-app.mjs`, `http://localhost:3010`), a small app on the unchanged `@workos-inc/node` that shows
+the user, the organization, the access token's role and permissions and the sign-in method. The
+recorders share `rec.mjs` (scenes timed by the voice, the overlay, pointing and typing) and
+`feature-cards.mjs`. After a take, `feature-shots.mjs <feature>` takes the docs' screenshots
+(`docs/images/<feature>-*.png`) from the state it left, and `site/clips.sh` cuts the landing page's
+clip.
+
+```
+NODE_EXTRA_CA_CERTS=local/caddy-root.crt node tools/media/demo-app.mjs &     # Kestrel, for every feature
+node tools/media/narrate.mjs local/media/<feature> tools/media/<feature>-narration.json
+node tools/media/setup-<feature>.mjs                                          # before every take
+NODE_EXTRA_CA_CERTS=local/caddy-root.crt node tools/media/record-<feature>.mjs local/media/<feature>
+node tools/media/assemble-narrated.mjs local/media/<feature> <feature>       # <feature>.mp4
+NODE_EXTRA_CA_CERTS=local/caddy-root.crt node tools/media/feature-shots.mjs <feature>
+```
+
+| Feature | Shows | Stand-ins |
+|---|---|---|
+| `sso` | An SSO connection set up through the IT admin's setup link and idp-wizard's Keycloak SAML wizard, the connection's page, a first sign-in by email domain with just-in-time provisioning, the organization policy, the events, connections migrated from WorkOS | The customer's IdP is the stack's corporate IdP realm `corp` (`https://idp.localhost:8443`), which Keycloak reads as `http://idp.localhost:8080` inside the stack (a network alias in `stack/docker-compose.yml`); `setup-sso.mjs` adds the IdP's SAML app once the wizard shows its ACS URL. The video says so |

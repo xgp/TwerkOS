@@ -3074,3 +3074,30 @@ Granting the portal user `manage-realm` was rejected: it would give an outside I
 environment. The fix belongs upstream (keycloak-orgs letting an organization admin read
 `scimEnabled`, or the wizard skipping the check in organization mode); this stands in until then.
 Test: `PortalDsyncTest.theWizardReadsWhetherScimIsEnabledAsTheOrganizationsAdmin`.
+
+## D-131 A connection idp-wizard makes joins members through TwerkOS's JIT, and verifies their emails
+
+Found recording the SSO video. A connection made in idp-wizard 0.68 (the Admin Portal's `sso`
+intent, or *Configure manually*) uses keycloak-orgs' `post org broker login` as its post-broker-login
+flow, and does not trust the IdP's emails. The connections the stack's setup makes have neither, so
+the acceptance suite had not met either difference.
+
+1. **Membership.** That flow's `ext-auth-org-add-user` makes the user a member of the connection's
+   organization during the IdP round trip, with no admin event and before `core/Hosted` completes the
+   sign-in. Hosted then found an active member, so the organization's JIT setting (P7) and the
+   domain rule were skipped, and no `organization_membership.created` was sent. `Flows.ensureNoOrgAddUser`
+   now switches that execution off, when an environment is bound and at start for the ones bound
+   before; members come only from Hosted's JIT, with its checks, the default role and the event.
+   keycloak-orgs makes the flow once, when the realm is made, and keeps an execution it finds.
+   A plain OpenID Connect sign-in to Keycloak through such a connection no longer adds the member,
+   as it never did through the connections TwerkOS makes.
+2. **Email.** Keycloak marks a brokered user's email unverified unless the connection trusts the
+   IdP's emails. The listener now marks it verified on the `REGISTER` of a first sign-in through an
+   organization's connection when the email is on a verified domain of that organization (the only
+   case the domain gate lets through for a new user), before `user.created` is sent. P3's
+   expectation, `email_verified: true` after a first SSO sign-in, now holds for both kinds of
+   connection.
+
+Test: `providers.test.mjs` P8 (a stack connection switched to `post org broker login` and untrusted
+emails: JIT off refuses with no membership; on, one `organization_membership.created` and a verified
+email).

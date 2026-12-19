@@ -159,6 +159,27 @@ public final class Flows {
     add(fbl, WorkOS.SSO_DOMAIN_GATE_ID, Requirement.REQUIRED, first - 1, false);
   }
 
+  /**
+   * Switches off keycloak-orgs' {@code ext-auth-org-add-user} in its {@code post org broker login}
+   * flow, the post-broker-login flow of every connection idp-wizard makes (D-131). That step makes
+   * the user a member of the connection's organization with no event and before TwerkOS's
+   * just-in-time rules run, so the JIT setting and the domain check never applied and no {@code
+   * organization_membership.created} was sent. With it off, an organization's connection makes
+   * members only through {@code core/Hosted}, as the connections TwerkOS itself makes do.
+   * keycloak-orgs makes the flow once, when the realm is made, and keeps an execution it finds.
+   * Idempotent.
+   */
+  public void ensureNoOrgAddUser() {
+    AuthenticationFlowModel post = realm.getFlowByAlias("post org broker login");
+    if (post == null) return;
+    for (AuthenticationExecutionModel e : executions(post))
+      if ("ext-auth-org-add-user".equals(e.getAuthenticator())
+          && e.getRequirement() != Requirement.DISABLED) {
+        e.setRequirement(Requirement.DISABLED);
+        realm.updateAuthenticatorExecution(e);
+      }
+  }
+
   private static String flowAlias(AuthenticationFlowModel f) {
     return f == null ? null : f.getAlias();
   }

@@ -94,7 +94,7 @@ announced those changes, and your receivers would otherwise get each one twice.
    the one it has: `https://<SSO host>/sso/saml/acs/<key>` (or `/sso/oidc/callback/<key>` for OIDC).
    The SP entity ID and certificate stay the same. Copy or send the prepared message to the
    organization's IT contact, and track each connection. A sign-in that arrives on the new URL marks
-   it verified.
+   it verified. How connections work once they are here: [sso.md](sso.md).
 7. **Directories.** Each imported SCIM directory shows its SCIM URL on WorkOS and here (the same
    `/scim/v2.0/<key>` path on this environment), and what its IdP admin changes:
    - nothing, when WorkOS's URL is on your custom API domain and that domain moves here with DNS;

@@ -48,6 +48,11 @@ services:
       KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_MIGRATION_BASE_URL: ${TWERKOS_MIGRATION_BASE_URL:-https://api.workos.com}
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    # The corporate IdP stand-in's name inside the stack, so an environment can read the corp realm's
+    # SAML metadata at http://idp.localhost:8080/realms/corp/protocol/saml/descriptor (the SSO video)
+    networks:
+      default:
+        aliases: [idp.localhost]
     volumes:
       - ../extension/target/keycloak-workos-compat.jar:/opt/keycloak/providers/keycloak-workos-compat.jar:ro
       - ../dashboard/target/twerkos-dashboard.jar:/opt/keycloak/providers/twerkos-dashboard.jar:ro

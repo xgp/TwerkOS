@@ -28,7 +28,8 @@ assignments, `check`, groups), Vault, Radar, feature flags, and Admin Portal int
 the directory's `external_key` (the URL WorkOS gives an IdP) or the organization ID, is the
 organization's SCIM endpoint for its directory (the same server as Phase Two's
 `/realms/{realm}/scim/v2/organizations/{organization ID}/`). Other `/scim` paths answer 404. Setting
-up a directory and what its IdP sends are in [directory-sync.md](directory-sync.md).
+up a directory and what its IdP sends are in [directory-sync.md](directory-sync.md); setting up an SSO
+connection and how sign-in finds it, in [sso.md](sso.md).
 
 Auth column: **key** = environment API key as `Authorization: Bearer`; **public** = no key;
 **key or public** = `client_id` plus PKCE without a key, or with the key as `client_secret`.

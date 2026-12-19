@@ -1,0 +1,82 @@
+// The feature docs' screenshots (docs/images/<feature>-*.png), taken from env-demo as a feature
+// video's recording leaves it (record-sso.mjs and the others): no caption, no cursor.
+//   NODE_EXTRA_CA_CERTS=local/caddy-root.crt node tools/media/feature-shots.mjs sso
+// The demo app (demo-app.mjs) must be running for the shots that show it.
+import { readFileSync } from 'node:fs';
+import { launch, SIZE } from './lib.mjs';
+import { stack } from './rec.mjs';
+import { kc } from '../../stack/setup/kc.mjs';
+import { APP, D } from './setup-feature.mjs';
+
+const feature = process.argv[2];
+const IMAGES = new URL('../../docs/images/', import.meta.url);
+const browser = await launch();
+const ctx = await browser.newContext({ viewport: SIZE, colorScheme: 'light', ignoreHTTPSErrors: true });
+const page = await ctx.newPage();
+const shot = async (name, locator) => {
+  await page.waitForTimeout(700);
+  const path = new URL(`${feature}-${name}.png`, IMAGES).pathname;
+  if (locator) await locator.screenshot({ path });
+  else await page.screenshot({ path });
+  console.log(path);
+};
+const setup = (f) => JSON.parse(readFileSync(new URL(`../../local/media/${f}/setup.json`, import.meta.url)));
+
+async function admin(envName) {
+  const s = stack();
+  await page.goto(s.team.url);
+  await page.waitForSelector('#username', { timeout: 30_000 });
+  await page.fill('#username', s.team.members['dashboard-admin']);
+  if (!(await page.locator('#password').count())) await page.click('#kc-login');
+  await page.fill('#password', s.team.password);
+  await page.click('#kc-login');
+  await page.getByTestId('environment-switcher').click();
+  await page.getByTestId('environment-option').filter({ hasText: envName }).click();
+  await page.waitForURL(/environment_[^/]+/);
+  return page.url().match(/^(.*\/environment_[^/]+)/)[1];
+}
+/** Signs in to the demo app in a fresh context; `login(page)` does the sign-in pages. */
+async function app(login) {
+  const c = await browser.newContext({ viewport: SIZE, colorScheme: 'light', ignoreHTTPSErrors: true });
+  const p = await c.newPage();
+  await p.goto(`${APP}/login`);
+  await login(p);
+  await p.waitForURL(`${APP}/`);
+  return p;
+}
+
+const SHOTS = {
+  async sso() {
+    const { PASSWORD } = await import('./setup-sso.mjs');
+    const { org } = setup('sso');
+    const base = await admin('SSO demo');
+    const conn = (await kc('GET', `${D}/organizations/${org}`)).connections[0];
+    await page.goto(`${base}/sso/connections/${conn.id}`);
+    await page.getByTestId('attribute-mapping').waitFor();
+    await shot('connection');
+    // the wizard's first step, from a new setup link
+    await kc('DELETE', `${D}/organizations/${org}/setup-link`, undefined, { ok: [200, 204, 404] });
+    const { link } = await kc('POST', `${D}/organizations/${org}/setup-link`, { intents: ['sso'] });
+    const w = await (await browser.newContext({ viewport: SIZE, ignoreHTTPSErrors: true })).newPage();
+    await w.goto(link);
+    await w.getByPlaceholder('Search providers...').fill('Keycloak');
+    await w.getByText('Keycloak', { exact: true }).first().click();
+    await w.getByText(/\/broker\/.*\/endpoint/).first().waitFor();
+    await w.waitForTimeout(700);
+    await w.screenshot({ path: new URL('sso-wizard.png', IMAGES).pathname });
+    await kc('DELETE', `${D}/organizations/${org}/setup-link`, undefined, { ok: [200, 204, 404] });
+    const p = await app(async (p) => {
+      await p.fill('#username', 'maya@acme-demo.com');
+      await p.click('#kc-login');
+      await p.waitForURL('https://idp.localhost:8443/**');
+      await p.fill('#username', 'maya@acme-demo.com');
+      await p.fill('#password', PASSWORD);
+      await p.click('#kc-login');
+    });
+    await p.waitForTimeout(500);
+    await p.screenshot({ path: new URL('sso-signed-in.png', IMAGES).pathname });
+  },
+};
+
+await SHOTS[feature]();
+await browser.close();

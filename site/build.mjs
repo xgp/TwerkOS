@@ -22,7 +22,7 @@ const GROUPS = [
   ['Migrate from WorkOS', ['migrating-from-workos', 'migration-connection-file']],
   ['Tutorials', ['tutorial-nextjs', 'tutorial-node', 'tutorial-python', 'tutorial-go']],
   ['Run it', ['deploy', 'production', 'docker', 'templates']],
-  ['Features', ['directory-sync']],
+  ['Features', ['sso', 'directory-sync']],
   ['Reference', ['supported-operations', 'not-implemented', 'admin-ui-differences', 'data-model']],
 ];
 
@@ -50,6 +50,7 @@ const DOC_ABOUT = {
   'production': 'Host TwerkOS in production: stateless Keycloak nodes behind a load balancer, one Postgres database, health checks, upgrades and sizing.',
   'docker': 'The TwerkOS container image, its settings and the first start.',
   'templates': 'Environment templates: environments, users and team members from a JSON file.',
+  'sso': 'Single Sign-On on TwerkOS: SAML and OIDC connections set up in the admin UI or by the customer\'s IT admin through the Admin Portal, sign-in by email domain, just-in-time provisioning, requiring SSO, events, and connections migrated from WorkOS.',
   'directory-sync': 'Directory Sync on TwerkOS: setting up a SCIM directory, its URLs and tokens, Okta and Entra ID, roles from groups, custom attributes, events, and what differs from WorkOS.',
   'supported-operations': 'The WorkOS API operations TwerkOS answers, the SDKs and versions it is tested with, and its stated limits.',
   'not-implemented': 'The WorkOS products, operations and dashboard features TwerkOS does not provide, and what a caller sees (501).',

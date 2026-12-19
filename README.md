@@ -52,7 +52,7 @@ top of that, it adds one extension, an admin UI and a sign-in theme:
 | WorkOS API | The extension's REST resources, answering WorkOS's wire format (IDs, field order, errors, pagination), checked by acceptance suites through the unchanged SDKs. What it does not cover answers 501 ([not-implemented.md](docs/not-implemented.md)) |
 | Users, organizations, memberships, roles | Keycloak users, Phase Two organizations and their roles, with WorkOS IDs and fields stored as attributes ([data-model.md](docs/data-model.md)) |
 | AuthKit hosted sign-in | Keycloak authentication flows and a Keycloakify sign-in theme, bridged to WorkOS's `authorize` / `authenticate`. Codes use PKCE, and tokens are signed with the realm's keys |
-| SSO connections, Admin Portal | Keycloak identity providers (SAML and OIDC), set up through Phase Two's idp-wizard and Admin Portal |
+| SSO connections, Admin Portal | Keycloak identity providers (SAML and OIDC), set up through Phase Two's idp-wizard and Admin Portal ([sso.md](docs/sso.md)) |
 | Directory Sync (SCIM) | Phase Two's organization SCIM endpoint, on WorkOS's `/scim/v2.0/…` URL, with the extension's directory users, groups, group-to-role mappings, tokens and `dsync.*` events ([directory-sync.md](docs/directory-sync.md)) |
 | Applications, API keys | Keycloak clients with `client_…` IDs; hashed `sk_…` keys in the extension's tables |
 | Sessions, events, webhooks | The extension's own tables, fed by Keycloak's event listener; webhooks go through an outbox with retries |
@@ -111,6 +111,7 @@ then delete the environment ([Try it first](docs/migrating-from-workos.md#try-it
 | [docs/templates.md](docs/templates.md) | Environment templates: environments, users and team members from a JSON file |
 | [docs/migrating-from-workos.md](docs/migrating-from-workos.md), [docs/migration-connection-file.md](docs/migration-connection-file.md) | Moving a WorkOS environment in, with its IDs; the SSO connection file and its JSON Schema |
 | [docs/supported-operations.md](docs/supported-operations.md), [docs/not-implemented.md](docs/not-implemented.md) | What the WorkOS API covers, and what it does not |
+| [docs/sso.md](docs/sso.md) | Single Sign-On: SAML and OIDC connections, the setup wizard, sign-in by domain, JIT, requiring SSO |
 | [docs/directory-sync.md](docs/directory-sync.md) | Directory Sync: setting up a SCIM directory, Okta and Entra ID, roles from groups, events |
 | [docs/admin-ui-differences.md](docs/admin-ui-differences.md) | Where the admin UI differs from WorkOS's dashboard |
 | [docs/data-model.md](docs/data-model.md) | What the extension stores, and what stays in Keycloak |
@@ -129,7 +130,7 @@ then delete the environment ([Try it first](docs/migrating-from-workos.md#try-it
 | `apps/` | Scripts to fetch the upstream example app and WorkOS's custom-UI example, each with only its SDK pins changed; the org-switch harness app; the outbound-request observer |
 | `conformance/` | Acceptance suites through the unchanged SDKs (`node:test`, Playwright driving Google Chrome; `sdk-latest/` for the latest Node set, `python/` for the Python SDK), evidence, report |
 | `site/` | The website for GitHub Pages ([twerk.dev](https://twerk.dev/)): the landing page and `docs/` in the same style ([site/README.md](site/README.md)) |
-| `tools/` | The webhook sample builder; the scripts behind the docs' screenshots, the demo video and the narrated walkthrough, migration and Directory Sync videos (`tools/media/`) |
+| `tools/` | The webhook sample builder; the scripts behind the docs' screenshots, the demo video and the narrated walkthrough, migration and Directory Sync videos, and the feature videos with their example app, Kestrel (`tools/media/`) |
 | `.dev/` | Contributor material: decisions, specifications, plans, the development stack's guide, captures |
 | `bin/poc` | One entry point |
 

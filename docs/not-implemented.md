@@ -66,7 +66,7 @@ Also outside what is covered:
 | MFA | Standalone factor enrolment | `POST /auth/factors/enroll` | Enrol through `POST /user_management/users/{id}/auth_factors`. Reading, deleting, challenging and verifying a factor under `/auth/*` are implemented |
 | MFA | SMS factors | `type: "sms"` | TOTP only |
 | SSO | SSO logout (RP-initiated logout at the identity provider) | `POST /sso/logout/authorize`, `GET /sso/logout` | Sign-out ends the local and Keycloak sessions, not the session at the customer's identity provider |
-| SSO | Creating or changing a connection through the API | (WorkOS has no route; it is done in the dashboard or the Admin Portal) | Connections are made in idp-wizard (through `adminPortal.generateLink`, intent `sso`) or in Keycloak. Get, list and delete are implemented |
+| SSO | Creating or changing a connection through the API | (WorkOS has no route; it is done in the dashboard or the Admin Portal) | Connections are made in idp-wizard (through `adminPortal.generateLink`, intent `sso`) or in Keycloak ([sso.md](sso.md)). Get, list and delete are implemented |
 | Organizations | Listing all domains | `GET /organization_domains` | 501. Domains are read through the organization or by ID |
 | Roles | Deleting an environment role through the API | `DELETE /authorization/roles/{slug}` | 501. WorkOS has no such route either (404). The admin UI deletes roles (D-59) |
 | Admin Portal | Intents `audit_logs`, `log_streams`, `certificate_renewal` | `POST /portal/generate_link` | 501. Only `sso`, `dsync` and `domain_verification` |

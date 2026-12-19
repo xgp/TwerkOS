@@ -125,7 +125,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `ext-workos-policy-gate`, `ext-workos-policy-check`, required action `ext-workos-passkey-prompt`;
   and `ext-workos-sso-domain-gate`, first in the first broker login flow (an organization's
   connection refused outside its domains with WorkOS's error, ahead of keycloak-orgs's own check).
-  `core/Flows` builds and repairs the flows that use them (on `PUT …/environment`).
+  `core/Flows` builds and repairs the flows that use them (on `PUT …/environment`), and switches off
+  keycloak-orgs' `ext-auth-org-add-user` in `post org broker login`, so idp-wizard's connections
+  join members through `core/Hosted`'s JIT only (D-131).
 - `policy/` — password policies `workos-zxcvbn(n)` (zxcvbn4j, shaded) and `workos-pwned`.
 - `email/` — copied from Auth.it: `EmailAttribute` (`ext-email-attribute`, the branding in every
   template) and `EmailAttachment` (`ext-email-attachment`, the inline logo); plus
@@ -174,7 +176,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   event per write through `core/Dsync`, D-96)
   and `ScimPatch` (RFC 7644 PATCH on a resource's JSON, `RAW`, with Okta's and Entra ID's formats,
   D-90; `ScimPatch.read` reads a path for custom attribute mappings).
-- `events/` — `WorkOSEventListenerFactory` (id `ext-event-workos`) and `WorkOSEventListener`.
+- `events/` — `WorkOSEventListenerFactory` (id `ext-event-workos`) and `WorkOSEventListener` (also
+  marks a first SSO sign-in's email verified when it is on a verified domain of the connection's
+  organization, D-131).
 - `model/jpa/` — `WorkOSEntityProviderFactory` (id `workos-entity-provider`), `WorkOSEntityProvider`;
   `model/jpa/entity/` — the `Wos*Entity` classes.
 - `util/` — `Ids`, `Json`, `Crypto`, `Params`, `WorkOSException`, `DomainNames` (the admin UI's

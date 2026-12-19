@@ -69,14 +69,19 @@
 <section class="feature">
   <div class="wrap feature-grid">
     <div class="copy">
-      <p class="eyebrow">Your customers</p>
-      <h2>SSO connections keep working.</h2>
-      <p>A connection whose URL is on a domain you own moves with DNS, and needs nothing. Any other needs one URL added by the customer's IdP admin, next to the one they have. The entity ID and certificate don't change. TwerkOS writes the message for their IT contact, and marks the connection verified when a sign-in arrives on the new URL.</p>
-      <a class="more" href="docs/migrating-from-workos.html#the-steps">The steps →</a>
+      <p class="eyebrow">Single Sign-On</p>
+      <h2>Your customers' identity providers, connected.</h2>
+      <p>Each organization connects its own identity provider over SAML or OpenID Connect. Send its IT admin a setup link to Phase Two's wizard, or configure the connection yourself. On the hosted sign-in page, an email on the organization's verified domain goes straight to its identity provider, and your app gets the user, the organization and <code>authentication_method: SSO</code> from the same SDK calls.</p>
+      <ul class="ticks">
+        <li>First sign-ins join the organization just in time, with the default role</li>
+        <li>Require SSO of everyone on the organization's domain</li>
+        <li>Connections from WorkOS keep their IDs; a URL on a domain you own moves with DNS, any other needs one URL added</li>
+      </ul>
+      <a class="more" href="docs/sso.html">Single Sign-On →</a>
     </div>
     <figure class="shot">
-      <div class="chrome"><i></i><i></i><i></i><span>Migration · SSO connections</span></div>
-      <video data-src="assets/clips/sso.mp4" poster="assets/clips/sso.jpg" muted loop playsinline preload="none" aria-label="SSO connections: one needs no change, another needs one URL, with a prepared message for the IT admin"></video>
+      <div class="chrome"><i></i><i></i><i></i><span>Single Sign-On · setup and sign-in</span></div>
+      <video data-src="assets/clips/sso.mp4" poster="assets/clips/sso.jpg" muted loop playsinline preload="none" aria-label="The IT admin's setup wizard showing the ACS URL and entity ID, then a user signing in through the identity provider and landing in the app with single sign-on"></video>
     </figure>
   </div>
 </section>
