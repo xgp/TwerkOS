@@ -49,6 +49,7 @@ What a deployment sets:
 | TLS | Either a proxy in front of port 8080, with `KC_HTTP_ENABLED=true` and `KC_PROXY_HEADERS=xforwarded`; or Keycloak's own TLS on 8443, with `KC_HTTPS_CERTIFICATE_FILE` and `KC_HTTPS_CERTIFICATE_KEY_FILE` |
 | `KC_BOOTSTRAP_ADMIN_USERNAME`, `KC_BOOTSTRAP_ADMIN_PASSWORD` | A temporary first admin, created at the first start only. Replace it with a permanent admin |
 | `KC_SPI_REALM_RESTAPI_EXTENSION_WORKOS_MIGRATION_BASE_URL` | Only to test a migration against a WorkOS stand-in; the default is `https://api.workos.com` |
+| `PHASETWO_ANALYTICS_DISABLED` | `true` stops the anonymous usage statistics of Phase Two's base image (the version, and counts of realms, users, organizations, clients and identity providers, sent to `stats.authit.dev`). See [self-hosted-and-air-gapped.md](self-hosted-and-air-gapped.md#outbound-connections) |
 
 Every environment has its own hostname (`auth.example.com`, `auth-staging.example.com`, …). Point
 each hostname at the proxy as well, and send its requests to the same container. The proxy should

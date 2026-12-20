@@ -206,6 +206,9 @@ Stop the two apps with Ctrl-C, and delete the `twerkos-demo` folder.
   [Python](tutorial-python.md) and [Go](tutorial-go.md).
 - [docker.md](docker.md): run the same image in production, with Postgres and your own hostnames.
 - [templates.md](templates.md): write your own environment template.
+- [ci-testing.md](ci-testing.md): the same container in your CI, seeded for your app's tests.
+- [self-hosted-and-air-gapped.md](self-hosted-and-air-gapped.md): run it where a hosted service is
+  not allowed, or in a network with no route out.
 - [supported-operations.md](supported-operations.md): the WorkOS API operations TwerkOS answers.
 - Feature guides: [sign-in methods](authentication.md), [single sign-on](sso.md),
   [organizations](organizations.md), [roles and permissions](roles-and-permissions.md),

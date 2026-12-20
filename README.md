@@ -26,6 +26,17 @@ feature tours of [SSO](https://youtu.be/rpNpQNXBV4g), [sign-in methods](https://
 [events and webhooks](https://youtu.be/MtiZo2_FdKc) and [branding](https://youtu.be/Yr8iJRtjUwE) ·
 [all of them, as a playlist](https://www.youtube.com/playlist?list=PLXvUguLTXIFE)
 
+## Two more uses
+
+- **A WorkOS stand-in for CI.** Start TwerkOS in the job with a template of the organizations,
+  users, roles and keys your tests expect, and run your app's tests against it on the unchanged SDK:
+  a fresh server per run, no shared staging environment, no API key in your CI secrets
+  ([docs/ci-testing.md](docs/ci-testing.md), the example in [`demo/ci`](demo/ci)).
+- **Self-hosted and air-gapped.** For customers who cannot use a hosted identity service, TwerkOS
+  runs the WorkOS API inside their own network with no connection out
+  ([docs/self-hosted-and-air-gapped.md](docs/self-hosted-and-air-gapped.md), checked by
+  [`demo/air-gapped`](demo/air-gapped)).
+
 ## Deploy
 
 Run it on a cloud platform with its own Postgres ([docs/deploy.md](docs/deploy.md)):
@@ -112,6 +123,8 @@ then delete the environment ([Try it first](docs/migrating-from-workos.md#try-it
 | [docs/production.md](docs/production.md) | Host it in production: stateless Keycloak nodes, one database, scaling |
 | [docs/docker.md](docs/docker.md) | The image, its settings and the first start (`quay.io/garth/twerkos`) |
 | [docs/templates.md](docs/templates.md) | Environment templates: environments, users and team members from a JSON file |
+| [docs/ci-testing.md](docs/ci-testing.md) | Testing in CI: a fresh TwerkOS per run, seeded from a template, on GitHub Actions, GitLab CI and others |
+| [docs/self-hosted-and-air-gapped.md](docs/self-hosted-and-air-gapped.md) | Self-hosted and air-gapped: every outbound connection, moving the image in, internal CAs |
 | [docs/migrating-from-workos.md](docs/migrating-from-workos.md), [docs/migration-connection-file.md](docs/migration-connection-file.md) | Moving a WorkOS environment in, with its IDs; the SSO connection file and its JSON Schema |
 | [docs/supported-operations.md](docs/supported-operations.md), [docs/not-implemented.md](docs/not-implemented.md) | What the WorkOS API covers, and what it does not |
 | [docs/authentication.md](docs/authentication.md) | Sign-in methods: passwords and their policy, Magic Auth, passkeys, social providers, MFA, sessions |
@@ -134,7 +147,7 @@ then delete the environment ([Try it first](docs/migrating-from-workos.md#try-it
 | `stack/` | Docker Compose for development: Postgres, Keycloak (Phase Two's image), Caddy (TLS), Mailpit. `setup/` builds the environments |
 | `deploy/`, `render.yaml` | Cloud deployments: Fly.io, Coolify and Railway files, and Render's Blueprint at the root ([docs/deploy.md](docs/deploy.md)) |
 | `Dockerfile`, `docker/` | The image, built from source on `quay.io/phasetwo/phasetwo-keycloak`, and a production Compose file with Postgres ([docs/docker.md](docs/docker.md)) |
-| `demo/` | The quickstart's demo template and its OpenID Connect app ([docs/quickstart.md](docs/quickstart.md)) |
+| `demo/` | The quickstart's demo template and its OpenID Connect app ([docs/quickstart.md](docs/quickstart.md)); `demo/ci`, the CI example ([docs/ci-testing.md](docs/ci-testing.md)); `demo/air-gapped`, the check with no route out ([docs/self-hosted-and-air-gapped.md](docs/self-hosted-and-air-gapped.md)) |
 | `apps/` | Scripts to fetch the upstream example app and WorkOS's custom-UI example, each with only its SDK pins changed; the org-switch harness app; the outbound-request observer |
 | `conformance/` | Acceptance suites through the unchanged SDKs (`node:test`, Playwright driving Google Chrome; `sdk-latest/` for the latest Node set, `python/` for the Python SDK), evidence, report |
 | `site/` | The website for GitHub Pages ([twerk.dev](https://twerk.dev/)): the landing page and `docs/` in the same style ([site/README.md](site/README.md)) |

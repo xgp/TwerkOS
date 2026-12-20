@@ -1,0 +1,60 @@
+# TwerkOS with no route to the internet: the check of docs/self-hosted-and-air-gapped.md.
+# Postgres, TwerkOS in production mode and a test runner share a Docker network marked internal,
+# so nothing in it can reach anything outside it. The runner runs demo/ci's tests (the WorkOS SDK,
+# and AuthKit's hosted sign-in in Chromium) against TwerkOS by its service name.
+#
+#   docker compose -f demo/air-gapped/docker-compose.yml up --abort-on-container-exit --exit-code-from tests
+#
+# The images must be on the machine already (pulled, or loaded with `docker load`): on an internal
+# network nothing can be pulled. Run `npm ci` in demo/ci first; the runner uses its node_modules.
+name: twerkos-air-gapped
+
+networks:
+  airgap:
+    internal: true
+
+services:
+  postgres:
+    image: postgres:17
+    networks: [airgap]
+    environment:
+      POSTGRES_DB: twerkos
+      POSTGRES_USER: twerkos
+      POSTGRES_PASSWORD: twerkos-air-gapped-check
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U twerkos"]
+      interval: 2s
+      retries: 30
+
+  twerkos:
+    image: quay.io/garth/twerkos:${TWERKOS_TAG:-latest}
+    command: start --optimized
+    networks: [airgap]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      KC_DB_URL: jdbc:postgresql://postgres/twerkos
+      KC_DB_USERNAME: twerkos
+      KC_DB_PASSWORD: twerkos-air-gapped-check
+      KC_HOSTNAME: http://twerkos:8080
+      KC_HTTP_ENABLED: "true"
+      # the CI template's environment answers on this service's name
+      TWERKOS_HOSTNAME: twerkos
+      # Phase Two's base image reports anonymous usage statistics unless this is set
+      PHASETWO_ANALYTICS_DISABLED: "true"
+    volumes:
+      - ../ci/templates:/opt/keycloak/data/twerkos-import:ro
+
+  tests:
+    image: mcr.microsoft.com/playwright:v1.56.1-noble
+    networks: [airgap]
+    depends_on:
+      twerkos:
+        condition: service_healthy
+    working_dir: /work
+    environment:
+      TWERKOS_URL: http://twerkos:8080
+    volumes:
+      - ../ci:/work:ro
+    command: ["sh", "-c", "node wait-for-twerkos.mjs && node --test --test-reporter=spec 'test/*.test.mjs' 'e2e/*.test.mjs'"]

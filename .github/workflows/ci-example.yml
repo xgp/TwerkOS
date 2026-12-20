@@ -1,0 +1,45 @@
+# The CI example of docs/ci-testing.md, run for real: a fresh TwerkOS started with
+# demo/ci/templates/ci.json, then demo/ci's tests on the unchanged WorkOS SDK. It runs after each
+# image build on main, against the image just published, and by hand.
+name: CI example
+
+on:
+  workflow_run:
+    workflows: [Image]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: demo/ci
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start TwerkOS with the CI template
+        run: |
+          docker run -d --name twerkos -p 8080:8080 -e PHASETWO_ANALYTICS_DISABLED=true \
+            -v "$PWD/templates:/opt/keycloak/data/twerkos-import:ro" \
+            quay.io/garth/twerkos:latest start-dev
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci
+      # until the WorkOS API answers the template's key: the server is up and the template applied
+      - run: npm run wait
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+      - name: The server's log
+        if: failure()
+        run: docker logs twerkos
