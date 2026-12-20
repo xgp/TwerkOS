@@ -45,9 +45,14 @@ const placed = cues.map((c, k) => {
   if (at === undefined) throw new Error(`no frame for sentence ${k + 1} (${c.scene} ${c.i})`);
   return { ...c, video: at, file: join(DIR, `${c.scene}-${c.i}.${timing._ext ?? 'aiff'}`), len: timing[c.scene][c.i] };
 });
+// Where the video lost time while the page was busy, a sentence would run into the next: start the
+// next one a little later instead, so that the voices never overlap.
 for (let k = 0; k + 1 < placed.length; k++) {
-  const over = placed[k].video + placed[k].len - placed[k + 1].video;
-  if (over > 0) console.warn(`sentence ${k + 1} runs ${over.toFixed(2)} s into the next`);
+  const over = placed[k].video + placed[k].len + 0.15 - placed[k + 1].video;
+  if (over > 0) {
+    if (over > 1) console.warn(`sentence ${k + 2} starts ${over.toFixed(2)} s after its frame: record again`);
+    placed[k + 1].video += over;
+  }
 }
 const drift = placed.at(-1).video - placed.at(-1).at;
 console.log(`${placed.length} sentences placed; the video runs ${drift.toFixed(2)} s behind wall-clock time by the end`);
