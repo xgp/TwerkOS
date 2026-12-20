@@ -6,6 +6,10 @@ a display name, a logo, colours, a font, a corner radius, light and dark mode, a
 set per environment, previewed as you change it, and live as soon as it is saved, with no theme to
 build or deploy.
 
+[![Branding: the hosted sign-in branded as Kestrel](images/branding-video.png)](https://youtu.be/Yr8iJRtjUwE)
+
+*A narrated tour: the branding editor, dark mode, custom CSS, the branded sign-in page and emailed code, and SMTP, two minutes. [Watch on YouTube](https://youtu.be/Yr8iJRtjUwE).*
+
 ![The hosted sign-in, branded as Kestrel](images/branding-hosted.png)
 
 ## The branding editor

@@ -7,6 +7,10 @@ calls your app already makes. The event names TwerkOS sends are listed in
 [supported-operations.md](supported-operations.md#events-and-webhooks); the ones it accepts and
 never sends are in [not-implemented.md](not-implemented.md).
 
+[![Events and webhooks: a webhook endpoint and its deliveries in the admin UI](images/events-and-webhooks-video.png)](https://youtu.be/MtiZo2_FdKc)
+
+*A narrated tour: the Events page, a webhook endpoint verified with the SDK, failed deliveries retried until delivered, a test event, and the Events API, two and a half minutes. [Watch on YouTube](https://youtu.be/MtiZo2_FdKc).*
+
 ![The Events page in the admin UI: the environment's events, and one opened to its JSON](images/events-and-webhooks-events.png)
 
 ## Events

@@ -7,6 +7,10 @@ standalone SSO API (`sso.getAuthorizationUrl`, `sso.getProfileAndToken`). The op
 in [supported-operations.md](supported-operations.md#sign-in); what is not covered is in
 [not-implemented.md](not-implemented.md).
 
+[![Single Sign-On: an organization's SAML connection in the admin UI](images/sso-video.png)](https://youtu.be/rpNpQNXBV4g)
+
+*A narrated tour: a connection set up through the IT admin's setup link, a first sign-in by email domain with just-in-time provisioning, the organization policy, the events, and connections migrated from WorkOS, three and a half minutes. [Watch on YouTube](https://youtu.be/rpNpQNXBV4g).*
+
 ![An organization's connection in the admin UI: the service provider's details, the identity provider's settings and the attribute mapping](images/sso-connection.png)
 
 A connection is a Keycloak identity provider that belongs to one organization. TwerkOS gives it

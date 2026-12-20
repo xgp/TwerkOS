@@ -7,6 +7,10 @@ carries the member's `role`, `roles` and `permissions` for the session's organiz
 the WorkOS SDK as it does today. The operations are listed in
 [supported-operations.md](supported-operations.md#roles-and-permissions).
 
+[![Roles and permissions: the Roles page in the admin UI](images/roles-and-permissions-video.png)](https://youtu.be/k8I9XWm9atw)
+
+*A narrated tour: a permission given to the Admin role and reaching the app's token, an organization's own role, role priority and the multiple roles setting, two and a half minutes. [Watch on YouTube](https://youtu.be/k8I9XWm9atw).*
+
 ![The Roles page in the admin UI: Admin and Member with their permissions and priority](images/roles-and-permissions-roles.png)
 
 ## Permissions
