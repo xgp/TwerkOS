@@ -47,7 +47,7 @@ services:
       - ../ci/templates:/opt/keycloak/data/twerkos-import:ro
 
   tests:
-    image: mcr.microsoft.com/playwright:v1.56.1-noble
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
     networks: [airgap]
     depends_on:
       twerkos:

@@ -124,7 +124,7 @@ any host but TwerkOS. Afterwards, `docker compose -f demo/air-gapped/docker-comp
 shows no attempt to reach another host.
 
 ```
-docker pull postgres:17 && docker pull mcr.microsoft.com/playwright:v1.56.1-noble
+docker pull postgres:17 && docker pull mcr.microsoft.com/playwright:v1.66.1-noble
 docker pull quay.io/garth/twerkos:latest
 (cd demo/ci && npm ci)
 docker compose -f demo/air-gapped/docker-compose.yml up --abort-on-container-exit --exit-code-from tests
