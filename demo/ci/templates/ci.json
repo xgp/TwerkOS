@@ -1,0 +1,43 @@
+{
+  "environments": [
+    {
+      "name": "CI",
+      "realm": "ci",
+      "type": "staging",
+      "hostname": "${TWERKOS_HOSTNAME:-localhost}",
+      "origin": "http://${TWERKOS_HOSTNAME:-localhost}:${TWERKOS_PORT:-8080}",
+      "permissions": [
+        { "slug": "billing:manage", "name": "Manage billing" },
+        { "slug": "members:invite", "name": "Invite members" }
+      ],
+      "roles": [
+        { "slug": "admin", "name": "Admin", "description": "Manages the organization", "permissions": ["billing:manage", "members:invite"] }
+      ],
+      "applications": [
+        {
+          "client_id": "client_01C1TEST000000000000000000",
+          "name": "App under test",
+          "redirect_uris": ["http://localhost:3000/callback"],
+          "logout_uris": ["http://localhost:3000/"]
+        }
+      ],
+      "api_keys": [
+        { "name": "CI key (public: only for a throwaway CI server)", "value": "sk_test_TwerkOSCiKeyNotASecret00000000000" }
+      ],
+      "organizations": [
+        { "name": "Acme", "domains": ["acme.test"] },
+        { "name": "Globex", "domains": ["globex.test"] }
+      ],
+      "users": [
+        {
+          "email": "alice@acme.test", "password": "ci-password-alice", "first_name": "Alice", "last_name": "Admin",
+          "memberships": [ { "organization": "Acme", "role": "admin" } ]
+        },
+        {
+          "email": "bob@acme.test", "password": "ci-password-bob", "first_name": "Bob", "last_name": "Member",
+          "memberships": [ { "organization": "Acme" } ]
+        }
+      ]
+    }
+  ]
+}

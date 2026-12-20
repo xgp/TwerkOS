@@ -1,0 +1,17 @@
+{
+  "name": "twerkos-ci-example",
+  "private": true,
+  "type": "module",
+  "description": "An app's auth tests against TwerkOS, started fresh with a template in CI",
+  "scripts": {
+    "wait": "node wait-for-twerkos.mjs",
+    "test": "node --test 'test/*.test.mjs'",
+    "test:e2e": "node --test 'e2e/*.test.mjs'"
+  },
+  "dependencies": {
+    "@workos-inc/node": "12.4.0"
+  },
+  "devDependencies": {
+    "playwright": "1.56.1"
+  }
+}

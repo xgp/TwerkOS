@@ -34,6 +34,9 @@ class TemplatesTest {
           .withCopyFileToContainer(
               MountableFile.forHostPath(Path.of("../demo/templates/demo.json"), 0644),
               "/opt/keycloak/data/twerkos-import/demo.json")
+          .withCopyFileToContainer(
+              MountableFile.forHostPath(Path.of("../demo/ci/templates/ci.json"), 0644),
+              "/opt/keycloak/data/twerkos-import/ci.json")
           .withEnv("TWERKOS_PORT", "18080");
 
   static Keycloak keycloak;
@@ -128,6 +131,40 @@ class TemplatesTest {
     RealmRepresentation master = keycloak.realm("master").toRepresentation();
     assertEquals("TwerkOS demo", master.getDisplayName());
     assertNotNull(master.getAttributes().get(Templates.APPLIED + "demo.json"));
+  }
+
+  /** The CI example's template (docs/ci-testing.md): permissions, a role with them, fixed keys. */
+  @Test
+  void theCiTemplateCreatesPermissionsBeforeTheRolesThatNameThem() throws Exception {
+    awaitRealm("ci");
+    String key = "sk_test_TwerkOSCiKeyNotASecret00000000000";
+    given()
+        .baseUri(container.getAuthServerUrl())
+        .header("Host", "localhost")
+        .auth()
+        .oauth2(key)
+        .get("/authorization/permissions")
+        .then()
+        .statusCode(200)
+        .body("data.slug", hasItems("billing:manage", "members:invite"))
+        .body("data.find { it.slug == 'billing:manage' }.name", equalTo("Manage billing"));
+    given()
+        .baseUri(container.getAuthServerUrl())
+        .header("Host", "localhost")
+        .auth()
+        .oauth2(key)
+        .get("/authorization/roles")
+        .then()
+        .statusCode(200)
+        .body(
+            "data.find { it.slug == 'admin' }.permissions",
+            hasItems("billing:manage", "members:invite"));
+    assertNotNull(
+        keycloak
+            .realm("master")
+            .toRepresentation()
+            .getAttributes()
+            .get(Templates.APPLIED + "ci.json"));
   }
 
   @Test

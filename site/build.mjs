@@ -21,6 +21,7 @@ const GROUPS = [
   ['Start', ['quickstart']],
   ['Migrate from WorkOS', ['migrating-from-workos', 'migration-connection-file']],
   ['Tutorials', ['tutorial-nextjs', 'tutorial-node', 'tutorial-python', 'tutorial-go']],
+  ['Use cases', ['ci-testing', 'self-hosted-and-air-gapped']],
   ['Run it', ['deploy', 'production', 'docker', 'templates']],
   ['Features', ['sso', 'authentication', 'organizations', 'roles-and-permissions', 'directory-sync', 'events-and-webhooks', 'branding']],
   ['Reference', ['supported-operations', 'not-implemented', 'admin-ui-differences', 'data-model']],
@@ -35,7 +36,7 @@ const NAV_TITLE = {
 };
 
 /** The pages in site/pages/, in the order of the footer, the "Compare" links and llms.txt. A page not listed is still built, last. */
-const PAGE_ORDER = ['workos-alternative', 'twerkos-vs-workos', 'keycloak-vs-workos'];
+const PAGE_ORDER = ['workos-alternative', 'twerkos-vs-workos', 'keycloak-vs-workos', 'workos-in-ci', 'self-hosted-workos'];
 
 /** llms.txt's one-line description of each doc. A doc not listed gets the first sentence of its first paragraph. */
 const DOC_ABOUT = {
@@ -46,6 +47,8 @@ const DOC_ABOUT = {
   'tutorial-node': 'An Express app on @workos-inc/node against TwerkOS: AuthKit sign-in and lists of organizations and users, with the SDK\'s apiHostname option.',
   'tutorial-python': 'A Flask app on the workos Python SDK against TwerkOS, with WORKOS_BASE_URL as the only change.',
   'tutorial-go': 'A net/http app on workos-go v11 against TwerkOS, with workos.WithBaseURL; checked by hand, not certified.',
+  'ci-testing': 'TwerkOS as a WorkOS stand-in in CI: a fresh container per run seeded from a template, GitHub Actions and GitLab CI, the SDK tests that need no browser, and AuthKit\'s hosted sign-in in Playwright.',
+  'self-hosted-and-air-gapped': 'Running TwerkOS where a hosted service is not allowed: every outbound connection and how to turn it off, moving the image into a closed network, internal CAs, and a check with no route to the internet.',
   'deploy': 'Deploy TwerkOS to Render, Railway, Fly.io or Coolify with the platform\'s Postgres: the files, the costs, the hostname for each environment and the first sign-in.',
   'production': 'Host TwerkOS in production: stateless Keycloak nodes behind a load balancer, one Postgres database, health checks, upgrades and sizing.',
   'docker': 'The TwerkOS container image, its settings and the first start.',
@@ -174,13 +177,18 @@ const pages = readdirSync(join(SITE, 'pages'))
   })
   .sort((a, b) => (PAGE_ORDER.indexOf(a.name) + 1 || 99) - (PAGE_ORDER.indexOf(b.name) + 1 || 99));
 
+// A page's `group` (default Compare) gathers it with others in the "related" links under each page.
+const pageGroups = [...new Set(pages.map((p) => p.group ?? 'Compare'))];
 for (const p of pages) {
-  const related = pages.filter((o) => o !== p)
-    .map((o) => `<li><a href="${o.name}.html">${escape(o.link ?? o.title)}</a></li>`).join('');
+  const related = pageGroups.map((g) => {
+    const items = pages.filter((o) => o !== p && (o.group ?? 'Compare') === g)
+      .map((o) => `<li><a href="${o.name}.html">${escape(o.link ?? o.title)}</a></li>`).join('');
+    return items && `<div class="group-label">${escape(g)}</div><ul>${items}</ul>`;
+  }).join('');
   const content = p.markdown ? `<article class="prose">${pageMd.parse(p.src)}</article>` : p.src;
   const body = `<div class="page wrap">
 ${content}
-  <nav class="related" aria-label="Compare"><div class="group-label">Compare</div><ul>${related}</ul></nav>
+  <nav class="related" aria-label="Related pages">${related}</nav>
 </div>`;
   writeFileSync(join(OUT, `${p.name}.html`), page({ title: p.title, description: p.description, body, root: '', path: `${p.name}.html`, bodyClass: 'page-' + p.name }));
   if (p.markdown) writeFileSync(join(OUT, `${p.name}.md`), p.src); // for llms.txt readers
@@ -218,7 +226,7 @@ writeFileSync(join(OUT, 'llms.txt'), [
   `The docs below are Markdown, the same files as the HTML pages at ${SITE_URL}docs/. The source is at ${REPO}. llms-full.txt has every doc in one file.\n`,
   ...[...new Set(docsInOrder.map((d) => groupOf(d.name)))].map((g) => llmsLinks(`Docs: ${g}`,
     docsInOrder.filter((d) => groupOf(d.name) === g).map((d) => [d.title, `${SITE_URL}docs/${d.name}.md`, DOC_ABOUT[d.name] ?? firstSentence(d.description)]))),
-  llmsLinks('Comparisons and tools', pages.map((p) => [p.title.replace(/ · TwerkOS$/, ''), `${SITE_URL}${p.name}.${p.markdown ? 'md' : 'html'}`, p.description])),
+  llmsLinks('Comparisons, use cases and tools', pages.map((p) => [p.title.replace(/ · TwerkOS$/, ''), `${SITE_URL}${p.name}.${p.markdown ? 'md' : 'html'}`, p.description])),
   llmsLinks('Optional', [
     ['Source code', REPO, 'The extension, the admin UI, the acceptance suites and these docs, under the Apache License 2.0.'],
     ['Migration video', 'https://youtu.be/PWrVoE1HgZk', 'The Migration section run against WorkOS\'s emulator, narrated, four and a half minutes.'],

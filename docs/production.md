@@ -3,7 +3,8 @@
 TwerkOS is Keycloak with extensions, so you run it the way you run Keycloak. The nodes are
 interchangeable: everything that has to survive is in the database, and any node can serve any
 request. This page sets out how to run it that way. [docker.md](docker.md) covers the image, its
-settings and the first start. Keycloak's own guides, linked throughout, cover every option in depth.
+settings and the first start, and [self-hosted-and-air-gapped.md](self-hosted-and-air-gapped.md)
+running it in a closed network. Keycloak's own guides, linked throughout, cover every option in depth.
 
 ## Principles
 

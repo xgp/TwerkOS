@@ -154,3 +154,25 @@ narrate again without it, then record again, since the scenes follow the voice's
 | `rbac` (screenshots: `feature-shots.mjs roles-and-permissions`) | A permission created, the Admin role given it, a member made Admin and Kestrel's token and billing page following it at refresh, an organization's own Finance role added to another member next to Member, the token's role by priority, the priority lists, the multiple roles setting | Kestrel's billing page needs `billing:manage` |
 | `events` (screenshots: `feature-shots.mjs events-and-webhooks`) | The Events page and an event's JSON, a webhook endpoint made for Kestrel, a delivery verified with the SDK's `constructEvent`, Kestrel failing on purpose and the retries until delivered, a test event, the Events API | Kestrel's endpoint is `kestrel-webhooks.mjs` (`http://localhost:3011`, reached by Keycloak as `host.docker.internal`); the recorder gives it the signing secret through the admin API, never on screen; the environment allows plain HTTP and retries after 2, 4 and 8 seconds |
 | `branding` (screenshots: `feature-shots.mjs branding`, after a take) | Kestrel's hosted sign-in with the default look, the branding editor (display name, logo, colours, radius), its page, dark mode and email previews, custom CSS, the saved branding on the hosted page and in Dana's emailed code, SMTP and the email switches | The logo is `assets/kestrel-logo.png`, rendered from `kestrel-logo.svg` (email clients don't show SVG); `mailpit.mjs` inlines an email's `cid:` images |
+
+## The use-case videos
+
+Two videos of about two and a half minutes, made of cards and a terminal that runs real commands
+(`term-cards.mjs`): TwerkOS in CI (`record-ci.mjs`) and self-hosted and air-gapped
+(`record-airgap.mjs`). Neither needs the development stack; both need `npm ci` in `demo/ci`.
+
+```
+node tools/media/narrate.mjs local/media/ci tools/media/ci-narration.json
+node tools/media/record-ci.mjs local/media/ci          # starts TwerkOS on port 8080, which must be free
+node tools/media/assemble-narrated.mjs local/media/ci ci
+
+node tools/media/narrate.mjs local/media/airgap tools/media/airgap-narration.json
+node tools/media/record-airgap.mjs local/media/airgap  # runs demo/air-gapped's Compose project
+node tools/media/assemble-narrated.mjs local/media/airgap airgap
+```
+
+The CI video signs Alice in on the hosted page in the recorded browser and answers the app's
+callback in the browser itself, so nothing needs to listen on port 3000. `EXTRA_MOUNT` (CI) and
+`COMPOSE_OVERRIDE` (air-gapped) add a mount or a Compose file that the video does not show, to try an
+extension jar the published image does not have yet. The terminal shows the commands without them.
+

@@ -63,6 +63,7 @@ img, video { max-width: 100%; }
 .page .prose { margin: 0 auto; }
 .related { max-width: 800px; margin: 24px auto 0; padding-top: 20px; border-top: 1px solid var(--line); font-size: 15px; }
 .related ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.related ul + .group-label { margin-top: 14px; }
 .prose .lede { font-size: 19px; }
 .prose .cta { margin: 20px 0 8px; }
 
@@ -212,3 +213,4 @@ img, video { max-width: 100%; }
   .panel { padding: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .btn, .shot { transition: none; } }
+.copy .more + .more { margin-left: 22px; }

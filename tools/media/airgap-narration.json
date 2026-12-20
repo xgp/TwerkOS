@@ -1,0 +1,76 @@
+{
+  "_comment": "The self-hosted and air-gapped video's script, by scene, for a team whose customers cannot use a hosted identity service. Spoken by narrate.mjs (with the voice below) and shown as captions by record-airgap.mjs.",
+  "elevenlabs": {
+    "voice": "Sarah - Mature, Reassuring, Confident",
+    "voice_id": "EXAVITQu4vr4xnSDxMaL",
+    "words": { "SDK": "S D K", "SCIM": "skim", "SMTP": "S M T P" }
+  },
+  "scenes": [
+    {
+      "id": "title",
+      "sentences": [
+        "Some of your customers can't use a hosted identity service.",
+        "TwerkOS brings the WorkOS API inside their network."
+      ]
+    },
+    {
+      "id": "who",
+      "sentences": [
+        "Governments, healthcare and pharma, payments: regulation or their own audits often require users' identities and credentials to stay on servers they control.",
+        "Some run networks with no route to the internet at all.",
+        "WorkOS only runs as a hosted service, so an app built on it loses these customers, or keeps a second sign-in system just for them."
+      ]
+    },
+    {
+      "id": "inside",
+      "sentences": [
+        "TwerkOS serves everything itself: the admin UI, the hosted sign-in pages, the Admin Portal and the emails.",
+        "Users, password hashes, sessions and signing keys live in a Postgres database the customer runs.",
+        "And the app's WorkOS SDK calls stay the same. Only the API's address and keys change."
+      ]
+    },
+    {
+      "id": "outbound",
+      "sentences": [
+        "Every outbound connection is listed in the docs, with how to turn it off.",
+        "The base image's anonymous usage statistics stop with one setting. The breached-password check is off unless you choose it.",
+        "SSO, Directory Sync, webhooks and email go only to hosts the customer names: their own identity provider, SCIM client, endpoints and SMTP relay."
+      ]
+    },
+    {
+      "id": "compose",
+      "sentences": [
+        "You can check this yourself. This Compose file puts TwerkOS, Postgres and a test container on a Docker network marked internal.",
+        "Nothing on it can reach the internet. TwerkOS runs in production mode, with the CI template for its users."
+      ]
+    },
+    {
+      "id": "run",
+      "sentences": [
+        "The tests use the WorkOS SDK and a real browser.",
+        "Users sign in through the API and on the hosted page. Tokens carry their roles and permissions, and events are listed.",
+        "Eight tests pass, with no route out."
+      ]
+    },
+    {
+      "id": "proof",
+      "sentences": [
+        "From inside the TwerkOS container, the internet is unreachable.",
+        "And the server's log shows the usage statistics switched off, and no attempt to reach another host."
+      ]
+    },
+    {
+      "id": "image",
+      "sentences": [
+        "Getting TwerkOS in is the same as any image: save it on a connected machine, carry it in, load it or push it to the internal registry, and check the digest.",
+        "Moving from WorkOS? Run the migration on a connected server, then move its database inside. Every WorkOS ID and password comes with it."
+      ]
+    },
+    {
+      "id": "end",
+      "sentences": [
+        "The self-hosted and air-gapped guide is in the TwerkOS repository."
+      ]
+    }
+  ]
+}

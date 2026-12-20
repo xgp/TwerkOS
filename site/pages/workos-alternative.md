@@ -19,6 +19,8 @@ It covers part of WorkOS, not all of it. Read [what is not implemented](#what-is
 - Teams that want their users, credentials and signing keys in their own database, in a region they choose.
 - Teams that already run Keycloak, or are ready to run it: TwerkOS is Keycloak with extensions, hosted the way Keycloak is hosted.
 - Teams that want to extend sign-in themselves. Every part of Keycloak can be extended through its service-provider interfaces (SPIs).
+- Teams that sell to customers who cannot use a hosted identity service: governments, healthcare, payments, closed and air-gapped networks ([self-hosted and air-gapped](self-hosted-workos.md)).
+- Teams that want a WorkOS API in CI, started fresh for each test run ([WorkOS in CI](workos-in-ci.md)).
 
 ## Who it does not suit
 

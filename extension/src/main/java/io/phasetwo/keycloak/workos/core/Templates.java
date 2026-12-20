@@ -109,6 +109,16 @@ public final class Templates {
     session.getContext().setRealm(realm);
     try {
       Ctx ctx = new Ctx(session, realm);
+      // the environment's permissions, before the roles that name them (D-134)
+      for (Map<String, Object> p : list(e.get("permissions"))) {
+        Roles roles = new Roles(ctx);
+        if (roles.permission(str(p, "slug")) == null)
+          roles.createPermission(
+              Json.obj()
+                  .with("slug", str(p, "slug"))
+                  .with("name", str(p, "name") != null ? str(p, "name") : str(p, "slug"))
+                  .with("description", str(p, "description")));
+      }
       for (Map<String, Object> r : list(e.get("roles"))) {
         Roles roles = new Roles(ctx);
         String slug = str(r, "slug");

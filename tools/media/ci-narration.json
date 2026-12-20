@@ -1,0 +1,72 @@
+{
+  "_comment": "The CI video's script, by scene, for a developer whose app signs users in with WorkOS. Spoken by narrate.mjs (with the voice below) and shown as captions by record-ci.mjs.",
+  "elevenlabs": {
+    "voice": "Sarah - Mature, Reassuring, Confident",
+    "voice_id": "EXAVITQu4vr4xnSDxMaL",
+    "words": { "npm": "N P M", "CI": "C I", "JSON": "jay-son" }
+  },
+  "scenes": [
+    {
+      "id": "title",
+      "sentences": [
+        "Your app's sign-in deserves tests that run on every commit.",
+        "With WorkOS, those tests need a hosted service. With TwerkOS, they need one container."
+      ]
+    },
+    {
+      "id": "why",
+      "sentences": [
+        "WorkOS is only hosted, so CI usually shares one staging environment, or creates environments through the API for every run and cleans them up afterwards.",
+        "Either way, each job needs a real API key and a network, and leftovers from earlier runs pile up.",
+        "TwerkOS answers the same API from a container in the job: started empty, seeded from a template, and thrown away at the end."
+      ]
+    },
+    {
+      "id": "template",
+      "sentences": [
+        "The template lives in your repository and describes the state your tests expect.",
+        "An environment with its permissions and an admin role, an application with a fixed client ID, and a fixed API key.",
+        "Two organizations, an admin and a member, with passwords for the tests.",
+        "The key and the client ID only work on a server the job throws away, so they can sit in the workflow file instead of a secret store."
+      ]
+    },
+    {
+      "id": "start",
+      "sentences": [
+        "Start TwerkOS with the template mounted, then wait until the WorkOS API answers with the template's key.",
+        "That means the server is up and the template was applied: about ten seconds."
+      ]
+    },
+    {
+      "id": "tests",
+      "sentences": [
+        "Now the app's tests run against it, with the unchanged WorkOS SDK. The only change is the API hostname.",
+        "They sign users in with passwords, check the role and permissions in the access token, and make sure a member can't manage billing.",
+        "Magic Auth needs no inbox: the API returns the code. And every change shows up in the Events API, just as on WorkOS."
+      ]
+    },
+    {
+      "id": "browser",
+      "sentences": [
+        "The hosted sign-in page is there too, so a browser test can sign in the way a user does.",
+        "Alice enters her email, then her password.",
+        "The browser lands on the app's callback with a code, and the app trades it for Alice's session with the SDK.",
+        "The test also fails if the page loads anything from any host but TwerkOS."
+      ]
+    },
+    {
+      "id": "workflow",
+      "sentences": [
+        "In GitHub Actions, that's one step to start the container and one to wait, before your usual test steps.",
+        "GitLab CI and other runners can bake the template into an image and run it as a service.",
+        "Each job gets its own server, so parallel jobs never see each other's users."
+      ]
+    },
+    {
+      "id": "end",
+      "sentences": [
+        "The full guide, with the example app and its tests, is in the TwerkOS repository."
+      ]
+    }
+  ]
+}
