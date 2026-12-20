@@ -10,7 +10,7 @@ Some of your customers cannot use a hosted identity service. A government agency
 
 TwerkOS answers the WorkOS API from inside their network. The app's WorkOS SDK calls stay the same: AuthKit sign-in, organizations, roles and permissions, SSO, Directory Sync, events and webhooks. Only the API's address and keys differ between the customers on WorkOS and the ones on TwerkOS.
 
-<div class="cta"><a class="btn primary" href="docs/self-hosted-and-air-gapped.html">Self-hosted and air-gapped guide</a><a class="btn" href="docs/production.html">Production</a></div>
+<div class="cta"><a class="btn primary" href="docs/self-hosted-and-air-gapped.html">Self-hosted and air-gapped guide</a><a class="btn" href="docs/production.html">Production</a><a class="btn" href="https://youtu.be/iJ5EbTn5GVI" rel="noopener">Watch the video</a></div>
 
 ## Who it is for
 

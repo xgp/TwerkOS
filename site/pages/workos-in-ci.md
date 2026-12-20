@@ -10,14 +10,14 @@ WorkOS is hosted, so every test run that touches sign-in reaches out to it. Team
 
 TwerkOS answers the WorkOS API from a container in the CI job. It starts empty, takes its environment, organizations, users, roles, permissions, client ID and API key from a JSON template in your repository, and is ready about ten seconds after `docker run`. Your app and its tests use the same WorkOS SDK calls. When the job ends, the container and everything the tests did go with it.
 
-<div class="cta"><a class="btn primary" href="docs/ci-testing.html">Testing in CI</a><a class="btn" href="https://github.com/xgp/TwerkOS/tree/main/demo/ci">The example on GitHub</a></div>
+<div class="cta"><a class="btn primary" href="docs/ci-testing.html">Testing in CI</a><a class="btn" href="https://github.com/xgp/TwerkOS/tree/main/demo/ci">The example on GitHub</a><a class="btn" href="https://youtu.be/i9wPS-htLfY" rel="noopener">Watch the video</a></div>
 
 ## What your tests get
 
 - **The same state on every run.** A template describes it: two organizations, an admin and a member, the permissions your app checks. Nothing carries over from the last run.
 - **Fixed IDs and keys in the workflow file.** The template sets the client ID and the API key. They work only on a server the job throws away, so they need no secret store.
 - **The unchanged SDK.** `@workos-inc/node`, the Python and Go SDKs and AuthKit for Next.js take an API hostname. That is the only setting that changes.
-- **No network.** Nothing in the container calls WorkOS or anything else. The same tests pass on a Docker network with no route to the internet.
+- **No network.** Nothing in the container calls WorkOS. With the base image's usage statistics switched off, as the examples do, it calls nothing else either, and the same tests pass on a Docker network with no route to the internet.
 - **Isolation for parallel jobs.** Each job starts its own container.
 
 ## Three steps

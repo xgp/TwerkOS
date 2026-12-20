@@ -10,6 +10,10 @@ environments, organizations, users, roles and API keys your tests expect already
 uses the same WorkOS SDK calls; only the API's address changes. When the job ends the container goes,
 and with it everything the tests did.
 
+[![TwerkOS in CI: a template, a container and the example's tests passing](images/ci-testing-video.png)](https://youtu.be/i9wPS-htLfY)
+
+*A narrated tour: the template, starting the container, the SDK tests, a browser test of the hosted sign-in, and the GitHub Actions and GitLab CI files, two and a half minutes. [Watch on YouTube](https://youtu.be/i9wPS-htLfY).*
+
 - **Fresh every run.** `start-dev` keeps its data in the container, so a new container starts empty
   and the [template](templates.md) gives it the same state each time.
 - **Fixed IDs and keys.** A template sets the client ID and the API key, so they can sit in the

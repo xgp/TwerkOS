@@ -24,6 +24,8 @@ OpenID Connect app and WorkOS's AuthKit example, in about ten minutes. The docs 
 feature tours of [SSO](https://youtu.be/rpNpQNXBV4g), [sign-in methods](https://youtu.be/Y0e48zBADeI),
 [organizations](https://youtu.be/SAeA5oU0xcs), [roles and permissions](https://youtu.be/k8I9XWm9atw),
 [events and webhooks](https://youtu.be/MtiZo2_FdKc) and [branding](https://youtu.be/Yr8iJRtjUwE) ·
+use cases: [TwerkOS in CI](https://youtu.be/i9wPS-htLfY) and
+[self-hosted and air-gapped](https://youtu.be/iJ5EbTn5GVI) ·
 [all of them, as a playlist](https://www.youtube.com/playlist?list=PLXvUguLTXIFE)
 
 ## Two more uses

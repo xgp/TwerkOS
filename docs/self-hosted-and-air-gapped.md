@@ -8,7 +8,12 @@ system for them.
 
 TwerkOS answers the WorkOS API from your own servers. The app's WorkOS SDK calls do not change: AuthKit
 sign-in, organizations, roles and permissions, SSO, Directory Sync, events and webhooks. It runs
-inside the customer's network, or yours, with nothing to call home to.
+inside the customer's network, or yours, and once its usage statistics are switched off
+([below](#outbound-connections)) nothing in it calls out.
+
+[![Self-hosted and air-gapped: TwerkOS and its tests on a Docker network with no route out](images/self-hosted-and-air-gapped-video.png)](https://youtu.be/iJ5EbTn5GVI)
+
+*A narrated tour: who needs it, what stays inside, every outbound connection and how to switch it off, the example run on a closed Docker network, and moving the image in, two and a half minutes. [Watch on YouTube](https://youtu.be/iJ5EbTn5GVI).*
 
 - **No hosted dependency.** No account, license server or update check. The admin UI, the hosted
   sign-in pages, the Admin Portal and the emails are served by TwerkOS itself. The one report it
