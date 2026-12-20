@@ -219,7 +219,9 @@
         <li>Apache 2.0, like Keycloak. No per-user pricing, no closed core</li>
         <li>Runs where you choose, with your database and your signing keys</li>
         <li>Extend any part of it with Keycloak's SPIs</li>
+        <li>Inside closed and air-gapped networks, for customers who cannot use a hosted service</li>
       </ul>
+      <a class="more" href="self-hosted-workos.html">Self-hosted and air-gapped →</a>
       <a class="more" href="docs/quickstart.html">Run it in ten minutes →</a>
     </div>
     <pre class="term" aria-label="Starting TwerkOS with Docker"><span class="dim">$</span> docker run --name twerkos -p 8080:8080 \
@@ -230,6 +232,32 @@
 <span class="dim">…</span>
 <span class="ok">Applied the template demo.json</span>
 <span class="dim">Admin UI</span>  http://localhost:8080/realms/master/twerkos/</pre>
+  </div>
+</section>
+
+<section class="feature">
+  <div class="wrap feature-grid">
+    <div class="copy">
+      <p class="eyebrow">In CI</p>
+      <h2>A fresh WorkOS API for every test run.</h2>
+      <p>Start TwerkOS in the CI job with a template of the organizations, users, roles and keys your tests expect. Your app's tests use the same WorkOS SDK calls against it, with nothing shared between runs and no API key in your CI secrets.</p>
+      <ul class="ticks">
+        <li>Ready about ten seconds after <code>docker run</code></li>
+        <li>Fixed client ID and API key, set in the template</li>
+        <li>Password, Magic Auth and hosted sign-in, without an inbox or the internet</li>
+      </ul>
+      <a class="more" href="workos-in-ci.html">WorkOS in CI →</a>
+    </div>
+    <pre class="term" aria-label="An app's auth tests running against TwerkOS in CI"><span class="dim">$</span> docker run -d -p 8080:8080 \
+    -v "$PWD/test/twerkos:/opt/keycloak/data/twerkos-import:ro" \
+    quay.io/garth/twerkos start-dev
+<span class="dim">$</span> npm run wait &amp;&amp; npm test
+TwerkOS answers at http://localhost:8080
+<span class="ok">✔</span> the template seeded the organizations
+<span class="ok">✔</span> a member does not get billing:manage
+<span class="ok">✔</span> a wrong password is refused
+<span class="ok">✔</span> Magic Auth works without an inbox: the API returns the code
+<span class="ok">ℹ pass 7  fail 0</span></pre>
   </div>
 </section>
 
