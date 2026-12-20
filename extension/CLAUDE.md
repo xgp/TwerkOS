@@ -366,7 +366,7 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   live probe showed: one per real change, field order, `raw_attributes` only on created and
   deleted, no removals for a member deactivated or deleted or a group deleted, `user_added` again
   after a reactivation, `idp_id` kept through an Okta rename, activation first; D-100; an Okta
-  deactivation's one `dsync.user.deleted`, D-115). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
+  deactivation's one `dsync.user.deleted`, D-115). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`, and the CI template, `../demo/ci/templates/ci.json`, whose permissions come before the roles that name them, D-134) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
   the login theme (`../login-theme/dist_keycloak`), and selects the stack's email providers. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.

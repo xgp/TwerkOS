@@ -12,7 +12,8 @@ fails, the whole file is rolled back, the server logs the error, and it tries ag
 start.
 
 [`demo/templates/demo.json`](../demo/templates/demo.json) is the template of the
-[quickstart](quickstart.md).
+[quickstart](quickstart.md), and [`demo/ci/templates/ci.json`](../demo/ci/templates/ci.json) the
+one of [testing in CI](ci-testing.md).
 
 ## Using one
 
@@ -46,8 +47,11 @@ the team members' password.
       "type": "staging",                         // staging or production
       "hostname": "staging.localhost",           // where its WorkOS API answers (no port)
       "origin": "http://staging.localhost:8080", // its public URL: issuer, sign-in pages, emailed links
+      "permissions": [                           // created first, so that roles can name them
+        { "slug": "billing:manage", "name": "Manage billing", "description": "…" }  // name: default the slug
+      ],
       "roles": [                                 // environment roles besides `member`
-        { "slug": "admin", "name": "Admin", "description": "…", "permissions": ["…"] }
+        { "slug": "admin", "name": "Admin", "description": "…", "permissions": ["billing:manage"] }
       ],
       "applications": [                          // WorkOS applications (client IDs)
         { "client_id": "client_…",               // optional; default: a new ID

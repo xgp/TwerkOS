@@ -3135,3 +3135,16 @@ The check now marks the user (`workos.mfa_enrollment`) when it adds the required
 later sign-in that no longer needs MFA it removes the required action and the mark. A
 `CONFIGURE_TOTP` an admin set in Keycloak's admin console has no mark and stays. Test:
 `admin-ui/e2e/authentication.spec.ts` (MFA Required, then off: the same user signs in).
+
+## D-134 A template creates the permissions its roles name
+
+Found writing the CI example (`docs/ci-testing.md`). A template's role could list `permissions`,
+but nothing in a template created a permission, and `setEnvRolePermissions` refuses a slug that does
+not exist (`Permission not found`), so the whole file was rolled back. A CI template that seeds an
+Admin role with `billing:manage` could not be written; the test had to create the permission through
+the API first.
+
+An environment in a template now takes `permissions` (`slug`, `name`, `description`; the name
+defaults to the slug), created before its roles, and each one only if the environment does not have
+it. They emit `permission.created` like any other. Test: `TemplatesTest` (the CI template,
+`demo/ci/templates/ci.json`).
