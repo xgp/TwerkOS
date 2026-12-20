@@ -45,20 +45,36 @@ const placed = cues.map((c, k) => {
   if (at === undefined) throw new Error(`no frame for sentence ${k + 1} (${c.scene} ${c.i})`);
   return { ...c, video: at, file: join(DIR, `${c.scene}-${c.i}.${timing._ext ?? 'aiff'}`), len: timing[c.scene][c.i] };
 });
+// Where the video lost time while the page was busy, a sentence would run into the next: start the
+// next one a little later instead, so that the voices never overlap.
 for (let k = 0; k + 1 < placed.length; k++) {
-  const over = placed[k].video + placed[k].len - placed[k + 1].video;
-  if (over > 0) console.warn(`sentence ${k + 1} runs ${over.toFixed(2)} s into the next`);
+  const over = placed[k].video + placed[k].len + 0.15 - placed[k + 1].video;
+  if (over > 0) {
+    if (over > 1) console.warn(`sentence ${k + 2} starts ${over.toFixed(2)} s after its frame: record again`);
+    placed[k + 1].video += over;
+  }
 }
 const drift = placed.at(-1).video - placed.at(-1).at;
 console.log(`${placed.length} sentences placed; the video runs ${drift.toFixed(2)} s behind wall-clock time by the end`);
 
-const start = Math.max(0, placed[0].video - 0.3);
+// Start at the first frame that already looks like the first scene, settled (half a second after its
+// marker): the frames before it are the admin sign-in and the page the first card replaced, which the
+// video squeezes into a few frames, so a fixed lead before the marker shows them as a flash.
+const TW = 32, TH = 20;
+const thumbs = execFileSync('ffmpeg', ['-v', 'error', '-t', String(placed[0].video + 1), '-i', VIDEO, '-vf', `scale=${TW}:${TH},format=gray`, '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 28 });
+const thumb = (f) => thumbs.subarray(f * TW * TH, (f + 1) * TW * TH);
+const ref = probe.findIndex((t) => t >= placed[0].video + 0.5);
+const diff = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length;
+const first = probe.findIndex((_, f) => f <= ref && diff(thumb(f), thumb(ref)) < 6);
+const start = probe[first];
+// and hold that frame a moment before the first sentence
+const LEAD = Math.max(0, 0.3 - (placed[0].video - start));
 const inputs = placed.flatMap((p) => ['-i', p.file]);
-const mix = placed.map((p, k) => `[${k + 1}:a]adelay=${Math.round((p.video - start) * 1000)}:all=1[a${k}]`).join(';')
+const mix = placed.map((p, k) => `[${k + 1}:a]adelay=${Math.max(0, Math.round((p.video - start + LEAD) * 1000))}:all=1[a${k}]`).join(';')
   + ';' + placed.map((_, k) => `[a${k}]`).join('') + `amix=inputs=${placed.length}:normalize=0,aresample=48000[aout]`;
 const out = join(DIR, `${NAME}.mp4`);
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(start), '-i', VIDEO, ...inputs,
-  '-filter_complex', `[0:v]crop=${W}:${H - 2 * MH}:0:0,fps=25,format=yuv420p[vout];${mix}`,
+  '-filter_complex', `[0:v]crop=${W}:${H - 2 * MH}:0:0,tpad=start_duration=${LEAD}:start_mode=clone,fps=25,format=yuv420p[vout];${mix}`,
   '-map', '[vout]', '-map', '[aout]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '22',
   '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-shortest', out], { stdio: 'inherit' });
 console.log(out);

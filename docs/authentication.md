@@ -9,6 +9,10 @@ provider ([sso.md](sso.md)). Each environment chooses its methods in the admin U
 [supported-operations.md](supported-operations.md#sign-in); what is not covered is in
 [not-implemented.md](not-implemented.md).
 
+[![Sign-in methods: the Methods page in the admin UI](images/authentication-video.png)](https://youtu.be/Y0e48zBADeI)
+
+*A narrated tour: the password policy, Magic Auth with the emailed code, a passkey, a social provider, MFA with an authenticator app, and a session revoked, three and a quarter minutes. [Watch on YouTube](https://youtu.be/Y0e48zBADeI).*
+
 ![The Methods page in the admin UI: single sign-on, email and password with its policy, passkeys and Magic Auth](images/authentication-methods.png)
 
 ## Choose the methods

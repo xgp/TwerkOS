@@ -8,6 +8,10 @@ carries the session's organization and role. The operations are listed in
 [supported-operations.md](supported-operations.md#organizations-and-domains); what is not covered is
 in [not-implemented.md](not-implemented.md).
 
+[![Organizations: an organization's members in the admin UI](images/organizations-video.png)](https://youtu.be/SAeA5oU0xcs)
+
+*A narrated tour: an invitation sent and accepted, a role change reaching the access token, a user of two organizations switching, automatic membership by domain, and a membership deactivated, under three minutes. [Watch on YouTube](https://youtu.be/SAeA5oU0xcs).*
+
 ![An organization's Users tab in the admin UI: members with their role, membership state and sign-ins](images/organizations-members.png)
 
 ## Organizations
