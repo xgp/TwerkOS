@@ -159,6 +159,15 @@ class TemplatesTest {
         .body(
             "data.find { it.slug == 'admin' }.permissions",
             hasItems("billing:manage", "members:invite"));
+    // the application's CORS origins, for a browser SDK (D-136)
+    assertEquals(
+        List.of("http://localhost:3000"),
+        keycloak
+            .realm("ci")
+            .clients()
+            .findByClientId("client_01C1TEST000000000000000000")
+            .get(0)
+            .getWebOrigins());
     assertNotNull(
         keycloak
             .realm("master")

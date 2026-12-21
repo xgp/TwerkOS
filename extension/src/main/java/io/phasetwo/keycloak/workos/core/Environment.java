@@ -7,6 +7,8 @@ import io.phasetwo.keycloak.workos.representation.EnvironmentRepresentation;
 import io.phasetwo.keycloak.workos.routing.HostRealmResolver;
 import io.phasetwo.keycloak.workos.util.Ids;
 import io.phasetwo.keycloak.workos.util.Json;
+import io.phasetwo.keycloak.workos.util.RedirectRules;
+import jakarta.ws.rs.BadRequestException;
 import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -256,6 +258,21 @@ public final class Environment {
         rep.getClientId() != null && !rep.getClientId().isBlank()
             ? rep.getClientId()
             : Ids.id("client");
+    LinkedHashSet<String> origins = null;
+    if (rep.getCorsOrigins() != null) {
+      boolean production = new Clients(ctx).production();
+      origins = new LinkedHashSet<>();
+      for (int i = 0; i < rep.getCorsOrigins().size(); i++) {
+        String origin = RedirectRules.corsOrigin(rep.getCorsOrigins().get(i), production);
+        if (origin == null)
+          throw new BadRequestException(
+              "cors_origins["
+                  + i
+                  + "]: enter an origin such as https://app.example.com"
+                  + (production ? " (https in a production environment)" : ""));
+        origins.add(origin);
+      }
+    }
     ClientModel c = ctx.session.clients().getClientByClientId(ctx.realm, clientId);
     if (c == null) c = ctx.session.clients().addClient(ctx.realm, clientId);
     c.setName(rep.getName() != null ? rep.getName() : clientId);
@@ -266,7 +283,8 @@ public final class Environment {
     c.setDirectAccessGrantsEnabled(false);
     c.setImplicitFlowEnabled(false);
     c.setRedirectUris(Set.of(ctx.bridgeCallback()));
-    c.setWebOrigins(Set.of());
+    // CORS origins: kept unless the request names them (D-136); never Keycloak's "+"
+    if (origins != null) c.setWebOrigins(origins);
     c.setAttribute("pkce.code.challenge.method", "S256");
     c.setAttribute(Clients.APP_ATTR, "true");
     List<String> redirects = rep.getRedirectUris() == null ? List.of() : rep.getRedirectUris();
@@ -282,6 +300,7 @@ public final class Environment {
         .redirectUris(redirects)
         .logoutRedirectUris(logouts)
         .initiateLoginUri(c.getAttribute(Clients.INITIATE_LOGIN_ATTR))
+        .corsOrigins(List.copyOf(c.getWebOrigins()))
         .issuer(ctx.issuer(clientId))
         .bridgeCallback(ctx.bridgeCallback())
         .build();

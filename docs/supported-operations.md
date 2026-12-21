@@ -12,6 +12,7 @@ SDKs.** It is not general WorkOS compatibility.
 | `workos` (Ruby) | 11.1.0 | Latest, tested for the server API and the standalone SSO API |
 | `workos` (Ruby) | 5.26.0 | Older major version (module methods), tested for the calls it has. IdP-initiated SAML sign-in is not supported yet |
 | `@workos-inc/node` | 12.3.0 | Regression pin (NS-05): every suite keeps passing on it |
+| `@workos-inc/authkit-react` on `@workos-inc/authkit-js` | 0.16.3 on 0.20.5 | Latest, tested in devMode only (suite `authkit-js`, D-136): sign-in, refresh, reload, sign-out. devMode off, the cookie-based refresh, is not implemented ([not-implemented.md](not-implemented.md)) |
 
 The latest acceptance results are in
 [conformance/evidence/RESULTS.md](../conformance/evidence/RESULTS.md). What is not implemented, product by product and
@@ -47,7 +48,8 @@ first response (D-29).
 | Hosted page | Keycloak's browser flow | | Email, then password, passkey or a code sent by email; TOTP if enrolled; sign-up; organization picker |
 | Invitation link | `GET /user_management/invite?invitation_token&client_id` | public | Where invitation emails point; restarts sign-in in the application with the token (D-39) |
 | `authenticateWithCode` | `POST /user_management/authenticate` `authorization_code` | key or public | PKCE-bound codes need the verifier; codes without PKCE need the key. 5-minute, single-use. `invitation_token` accepted |
-| `authenticateWithRefreshToken` (incl. `switchToOrganization`) | `… refresh_token` | key or public | Rotation, 30 s replay grace (WorkOS's is longer, D-27), `organization_id` switch; 400 `sso_required` with `authkit_redirect_url` for SSO-only organizations |
+| `authenticateWithRefreshToken` (incl. `switchToOrganization`) | `… refresh_token` | key or public | Rotation, 30 s replay grace (WorkOS's is longer, D-27), `organization_id` switch; 400 `sso_required` with `authkit_redirect_url` for SSO-only organizations. The refresh token comes from the body only (authkit-js's devMode); a refresh token in a cookie (devMode off) is not read |
+| Browser calls (authkit-js) | `OPTIONS` and `POST /user_management/authenticate` | public | CORS (D-136): an origin in the named application's `cors_origins` gets `Access-Control-Allow-Origin` (the exact origin), `Access-Control-Allow-Credentials: true` and `Vary: Origin`, on success and on errors. The preflight carries no client ID, so it allows an origin that any application of the environment lists. Any other origin gets the same response without the headers, which the browser refuses. No other route sends CORS headers: authkit-js reaches the others by navigation |
 | `authenticateWithPassword` | `… password` | key | Keycloak brute-force protection applies. `invitation_token` accepted |
 | `authenticateWithMagicAuth` | `… urn:workos:oauth:grant-type:magic-auth:code` | key | `invitation_token` accepted |
 | `authenticateWithEmailVerification` | `… urn:workos:oauth:grant-type:email-verification:code` | key | |

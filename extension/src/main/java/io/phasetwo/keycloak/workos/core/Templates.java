@@ -140,6 +140,8 @@ public final class Templates {
                     .redirectUris(strings(a.get("redirect_uris")))
                     .logoutRedirectUris(strings(a.get("logout_uris")))
                     .initiateLoginUri(str(a, "initiate_login_uri"))
+                    .corsOrigins(
+                        a.containsKey("cors_origins") ? strings(a.get("cors_origins")) : null)
                     .build());
       }
       for (Map<String, Object> k : list(e.get("api_keys")))

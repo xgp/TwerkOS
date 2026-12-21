@@ -325,6 +325,7 @@ Suites:
 | `directory-sync` | Directory Sync: a directory provisioned through WorkOS's SCIM URL, every `directorySync` method (current and deprecated), the `dsync.*` webhooks, delete |
 | `directory-ui` | Playwright smoke of the admin UI's Directory Sync pages on env-c (`admin-ui/e2e/directory-sync.spec.ts`; no SDK, so the same on both sets; needs `bin/poc ui` after a UI change) |
 | `okta-scim` | Okta's SCIM 2.0 test files ported (`conformance/scim/okta-scim.test.mjs`, plain `fetch`, no SDK): the SPEC file on a generic directory, the CRUD file on an Okta directory (D-114, D-115) |
+| `authkit-js` | `@workos-inc/authkit-react` 0.16.3 on `@workos-inc/authkit-js` 0.20.5 in a single-page app (`apps/authkit-spa`, :5177) on env-c, in devMode: sign-in, refresh, reload, a dead refresh token, sign-out, all through CORS on `POST /user_management/authenticate` (D-136; [apps/authkit-spa/README.md](../apps/authkit-spa/README.md)) |
 | `extras` | Standalone SSO API, passkeys, hosted emailed code, social provider routing |
 | `matrix` | Which SDK versions the suites and the apps actually loaded |
 

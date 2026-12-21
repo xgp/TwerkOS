@@ -3208,3 +3208,50 @@ Not confirmed against WorkOS: what an AuthKit application gets (this issues a st
 codes above, and whether WorkOS offers a per-connection switch (a search result mentioned one in
 beta; the docs do not). Tests: `IdpInitiatedSsoTest`, and `SamlLegacyAcsTest` (an unsolicited
 response that passes the checks is now a sign-in).
+
+## D-136 CORS on authenticate for browser SDKs, from the applications' CORS origins
+
+Found evaluating `@workos-inc/authkit-react` 0.16.3 on `@workos-inc/authkit-js` 0.20.5. The server
+side of its flow already worked (authorize with PKCE, the public-client code exchange, refresh,
+organization switch, sign-out), but no route sent CORS headers, so the browser blocked the code
+exchange and every sign-in ended signed out. authkit-js reaches every other route by navigation;
+`POST /user_management/authenticate` is the one it calls with `fetch`, with `Content-Type:
+application/json`, so the browser sends a preflight first. The admin UI's CORS origins were stored as
+the Keycloak client's web origins and read by nothing, and the operator API had no field for them and
+cleared them on every create or update of an application.
+
+`WorkOSRoot` now answers `OPTIONS /user_management/authenticate` and adds CORS headers to the POST
+(`resource/BrowserCors`, on Keycloak's `Cors` builder):
+
+- The preflight has no body and so no client ID: it allows an origin that any application of the
+  environment lists.
+- The POST checks the origin against the application its body names, or, when the body names none
+  of the environment's applications (`invalid_client`), against all of them, so the error is
+  readable.
+- The exact origin is echoed with `Access-Control-Allow-Credentials: true`, never `*`: outside
+  devMode authkit-js sends `credentials: "include"`. Every answer says `Vary: Origin`.
+- Error responses carry the headers too. Without them the browser reports a 400 as a network
+  error, which authkit-js treats as transient, so a dead refresh token would be retried every
+  second instead of ending the session.
+- A disallowed origin gets the same response without the headers. Keycloak's builder would answer
+  it 403 itself, and its preflight allows any origin, so the origin is checked before the builder
+  is called.
+- The origins are the client's web origins passed as a list, not through
+  `checkAllowedOrigins(session, client)`: that one expands `+` from the Keycloak client's redirect
+  URIs, which here are only the bridge callback.
+
+The operator API's application takes `cors_origins`, validated as the admin UI validates them
+(`RedirectRules.corsOrigin`: scheme, host and port, no path, no wildcard, `https` in production
+except loopback). Without the field, a create or update keeps the origins the application has; an
+empty list clears them. Templates take the same field (`docs/templates.md`, the CI template).
+
+Out of scope, and not implemented: authkit-js with devMode off, the default for any app not on
+`localhost`. It keeps the refresh token in an `HttpOnly` cookie the server sets and reads, plus a
+`workos-has-session` cookie on a domain the app and the API share. That needs a decision on the
+parent domain and same-site setups, and is listed in `docs/not-implemented.md`.
+
+Tests: `BrowserCorsTest` (preflight allowed and refused, another environment's origin refused, the
+POST's success and errors with the headers, an origin the named application does not list without
+them, the operator API's set, keep, refuse and clear), `RedirectRulesTest.corsOrigins`, `TemplatesTest` (the CI template's origin),
+and the acceptance suite `authkit-js` (`apps/authkit-spa`: the unchanged SDK in devMode, sign-in,
+refresh, reload, a dead refresh token, sign-out).

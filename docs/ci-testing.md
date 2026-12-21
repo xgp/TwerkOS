@@ -53,7 +53,8 @@ that has them, an application, an API key, two organizations and two users:
       ],
       "applications": [
         { "client_id": "client_01C1TEST000000000000000000", "name": "App under test",
-          "redirect_uris": ["http://localhost:3000/callback"], "logout_uris": ["http://localhost:3000/"] }
+          "redirect_uris": ["http://localhost:3000/callback"], "logout_uris": ["http://localhost:3000/"],
+          "cors_origins": ["http://localhost:3000"] }
       ],
       "api_keys": [
         { "name": "CI key (public: only for a throwaway CI server)",
@@ -77,6 +78,9 @@ that has them, an application, an API key, two organizations and two users:
 - The `client_id` and the API key `value` are yours to choose. A key is `sk_test_` and 32 or more
   letters or digits. Every value in the file is public to anyone who can read your repository, so use
   the template only for a server that the job throws away.
+- `cors_origins` lets a single-page app on `http://localhost:3000` call the WorkOS API from the
+  browser, as `@workos-inc/authkit-react` and `@workos-inc/authkit-js` do for the code exchange and
+  the refresh. Leave it out if your app signs in on its server.
 - The environment answers on `hostname`. `localhost` needs no DNS or `/etc/hosts` entry in CI. For
   more environments, use names under `.localhost` (`tenant-a.localhost`), which Linux runners resolve
   to the runner itself.

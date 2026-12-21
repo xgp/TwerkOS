@@ -80,6 +80,20 @@ public final class RedirectRules {
     return null;
   }
 
+  /**
+   * A CORS origin as it is stored (the scheme, host and port, no trailing slash, no path, no
+   * wildcard), or null when {@code raw} is not one. Used by the admin UI's application settings
+   * and the operator API's {@code cors_origins}.
+   */
+  public static String corsOrigin(String raw, boolean production) {
+    if (raw == null) return null;
+    String origin = raw.trim().replaceAll("/+$", "");
+    if (problem(origin, production, false) != null
+        || origin.contains("*")
+        || origin.replaceFirst("^[a-z]+://", "").contains("/")) return null;
+    return origin;
+  }
+
   private static String authorityOf(String s) {
     int start = s.indexOf("://") + 3;
     int end = s.length();

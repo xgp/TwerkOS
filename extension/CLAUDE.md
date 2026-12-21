@@ -37,6 +37,10 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
     `DirectoriesResource` (Directory Sync's `/directories`: list, get, delete, D-101; the
     directory's `users` and `groups`, D-102), `DeprecatedDsyncResource` (`/directory_users` and
     `/directory_groups`, mounted twice)): the WorkOS API. `Api` holds the host check, API-key check, Idempotency-Key handling and rollback.
+    `BrowserCors`: CORS on `POST /user_management/authenticate` and its preflight (`WorkOSRoot`'s one
+    `@OPTIONS` method), the one route a browser SDK (authkit-js) calls with `fetch`, from the
+    applications' web origins (`cors_origins`), on errors too; no other route sends CORS headers
+    (D-136).
   - `WorkOSAdminResourceProvider` (id `workos`, admin realm resource) and `WorkOSAdminResource`: the
     operator API, plus `environments` (master only) for the admin UI.
   - `resource/dashboard/`: the admin UI's API (`DashboardResource` at `…/workos/dashboard`,
@@ -297,7 +301,9 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   libraries in `deps[]`; no context path, because `/auth` is a WorkOS root). `createEnvironment()`
   gives a realm bound to its own hostname with an API key; `workos(env, path)` sends the `Host`
   header. Use `await(...)` for anything asynchronous; never sleep then assert.
-  `WorkOSAdminResourceTest`, `WorkOSApiTest`, `WebhookDeliveryTest`, `IdpInitiatedSsoTest`
+  `WorkOSAdminResourceTest`, `WorkOSApiTest`, `BrowserCorsTest` (CORS on authenticate: preflight,
+  success, errors, refused origins; the operator API's `cors_origins` kept when absent, D-136),
+  `WebhookDeliveryTest`, `IdpInitiatedSsoTest`
   (unsolicited SAML responses to a `saml` connection: code to the default redirect URI, `/sso/token`
   once, replay, Keycloak's checks, RelayState, the switch; D-135); the dashboard tests extend
   `AbstractDashboardTest` (team-member tokens built from `<realm>-realm` composites):
@@ -373,13 +379,14 @@ settings, `unlinked`, 401 before a token, 409, 422, `link_idp`, D-5 permissions,
   live probe showed: one per real change, field order, `raw_attributes` only on created and
   deleted, no removals for a member deactivated or deleted or a group deleted, `user_added` again
   after a reactivation, `idp_id` kept through an Okta rename, activation first; D-100; an Okta
-  deactivation's one `dsync.user.deleted`, D-115). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`, and the CI template, `../demo/ci/templates/ci.json`, whose permissions come before the roles that name them, D-134) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
+  deactivation's one `dsync.user.deleted`, D-115). `core/TemplatesTest` (the demo template, `../demo/templates/demo.json`, and the CI template, `../demo/ci/templates/ci.json`, whose permissions come before the roles that name them, D-134, and whose application has a CORS origin, D-136) and `FirstRunTest` (an empty server's first environment) each start a server of their own. The container also loads keycloak-themes, zxcvbn and, when it is built,
   the login theme (`../login-theme/dist_keycloak`), and selects the stack's email providers. The test image has no Phase Two
   authenticators, so sign-in behaviour is tested in the browser (`../admin-ui/e2e`).
 - Database matrix (`-Pintegration-tests`): `AbstractDbCompatibilityTest` and one subclass per vendor.
 - Acceptance: `../conformance` (node:test and Playwright through the unchanged WorkOS SDKs and
   example apps, pytest for the Python SDK; `scim/okta-scim.test.mjs`, Okta's SCIM 2.0 test files
-  ported, D-114). It needs the stack; it is the test of the wire contract.
+  ported, D-114; `tests/authkit-js.test.mjs`, the unchanged authkit-react in `../apps/authkit-spa`
+  in devMode, D-136). It needs the stack; it is the test of the wire contract.
 
 ## Conventions
 

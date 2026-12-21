@@ -45,10 +45,18 @@ on an environment's hostname.
 
 Also outside what is covered:
 
-- **Browser SDKs.** `authkit-js` and `authkit-react` are not tested and their public-client session
-  routes are not built. The tested SDKs are `@workos-inc/node`, `@workos-inc/authkit-nextjs`, the
-  Python `workos` and the Ruby `workos`. The Go, PHP, Java, .NET and other SDKs call the same API but
-  have not been run against this server.
+- **Browser SDKs outside devMode.** `@workos-inc/authkit-react` 0.16.3 and `@workos-inc/authkit-js`
+  0.20.5 are tested in devMode only, where the refresh token is kept in the browser's
+  `localStorage`; devMode is their default for an app on `localhost` or `127.0.0.1` (D-136). With
+  devMode off, the default for any other app, authkit-js sends the refresh without a token in the
+  body and expects the server to keep the refresh token in an `HttpOnly` cookie on the API's host,
+  with a `workos-has-session` cookie the app can read on a domain both share. TwerkOS sets neither
+  cookie and reads no token from a cookie, so the refresh answers 400 `Missing refresh_token.` and
+  the session ends at the first refresh or reload. Until this is built, set `devMode: true` in the
+  provider, or sign in on the app's server. The tested SDKs are `@workos-inc/node`,
+  `@workos-inc/authkit-nextjs`, the Python `workos`, the Ruby `workos`, and the two browser SDKs in
+  devMode. The Go, PHP, Java, .NET and other SDKs call the same API but have not been run against
+  this server.
 - **MCP authorization** (AuthKit as the authorization server for MCP servers, dynamic client
   registration, the `/oauth2/*` authorization-server routes).
 
@@ -126,7 +134,7 @@ dashboard is in [admin-ui-differences.md](admin-ui-differences.md).
 | Log streams (events to Datadog, Splunk, S3) | None |
 | Custom email providers and custom emails by event (send your own) | Keycloak's SMTP settings and the three templates of this extension |
 | Session settings in the dashboard (lifetimes, inactivity) | The settings `access-token-seconds` and `session-max-seconds` |
-| Configurable redirect URIs, sign-out redirects and CORS origins in the dashboard | The application call of the operator API |
+| Configurable redirect URIs, sign-out redirects and CORS origins in the dashboard | The admin UI's application settings, and the application call of the operator API (`redirect_uris`, `logout_redirect_uris`, `cors_origins`). CORS origins apply to `POST /user_management/authenticate`, the one route a browser SDK calls with `fetch` (D-136); every other route answers without CORS headers |
 | Domain policies set in the dashboard (who may join by domain, which sign-in methods a domain allows) | The admin UI's domain and organization policies ([organizations.md](organizations.md)); automatic membership is off until turned on (D-57) |
 | WorkOS's hosted Admin Portal screens | Phase Two's idp-wizard and admin portal, opened by the portal link |
 
