@@ -1,0 +1,40 @@
+{
+  "sdk": "workos (Ruby) 11.1.0",
+  "suite": "latest",
+  "errors": [
+    [
+      "WorkOS::NotFoundError",
+      404,
+      "entity_not_found"
+    ],
+    [
+      "WorkOS::NotFoundError",
+      404,
+      "entity_not_found"
+    ],
+    [
+      "WorkOS::NotFoundError",
+      404,
+      "entity_not_found"
+    ]
+  ],
+  "wire_memberships": [
+    {
+      "status": "pending",
+      "directory_managed": false
+    },
+    {
+      "status": "pending",
+      "directory_managed": false
+    }
+  ],
+  "deleted": "directory_01MAD2YZQ46PNHPFHA3DP5YTE8",
+  "member_statuses": [
+    "pending",
+    "pending"
+  ],
+  "statuses_query_sent_by_gem": "statuses=active&statuses=inactive&statuses=pending",
+  "test": "K3 Directory Sync through workos 11.x deactivation hides the user; delete removes the directory, its users and its SCIM URL",
+  "result": "passed",
+  "error": null
+}

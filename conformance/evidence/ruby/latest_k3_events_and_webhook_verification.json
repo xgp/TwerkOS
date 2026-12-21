@@ -1,0 +1,27 @@
+{
+  "sdk": "workos (Ruby) 11.1.0",
+  "suite": "latest",
+  "errors": [
+    [
+      "WorkOS::InvalidRequestError",
+      400,
+      "invalid_events_request"
+    ]
+  ],
+  "auto_paging_with_range_start": [
+    400,
+    "Only one of range_start and after may be provided."
+  ],
+  "events": [
+    "event_01MAD2Z3KZ2A03N88TT5Z9FQW9",
+    "event_01MAD2Z3MC8BQHRPSKACWMAKSC"
+  ],
+  "verified": [
+    "user.created",
+    "organization.created"
+  ],
+  "signature_header": "t=<13 digits>, v1=<64 hex>",
+  "test": "K3 through workos 11.x events and webhook verification",
+  "result": "passed",
+  "error": null
+}

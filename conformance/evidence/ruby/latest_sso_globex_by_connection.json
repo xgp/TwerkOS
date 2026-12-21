@@ -1,0 +1,39 @@
+{
+  "sdk": "workos (Ruby) 11.1.0",
+  "suite": "latest",
+  "replay": [
+    400,
+    null,
+    "invalid_grant"
+  ],
+  "navigations": [
+    "GET https://api.workos.com/sso/authorize?redirect_uri=http%3A%2F%2Flocalhost%3A3999%2Fcallback&state=state-1a29a2f925016a0&connection=conn_01MA6W8VGSZRYTDG5W0SJF90W",
+    "GET https://api.workos.com/realms/env-d/workos/fresh?r=3eklSQa0tf_HDAicvih-msAQt94IZT35&next=https%3A%2F%2Fapi.workos.com%2Frealms%2Fenv-d%2Fprotocol%2Fopenid-conne",
+    "GET https://api.workos.com/realms/env-d/protocol/openid-connect/auth?client_id=client_01TWERK0SENVD0000000000DDD&redirect_uri=https://api.workos.com/realms/env-d/wo",
+    "GET https://api.workos.com/realms/env-d/broker/globex-oidc/login?session_code=6k5WcxLGxtTMunWMmY_Y0YRAsyvp5k0pB2HVLCSRLmw&client_id=client_01TWERK0SENVD0000000000DD",
+    "GET https://idp.localhost:8443/realms/corp/protocol/openid-connect/auth?scope=openid+email+profile&state=s4P77XbRhYcjLiaAdJcWbTmMDiNzsVYN19VFjldoY-Y.GKu_7ZiGBQ0.ZgX",
+    "POST https://idp.localhost:8443/realms/corp/login-actions/authenticate?session_code=3Uze__PKF51ofthgu9q9i2iMxvUD_TxzGGEjYdNKEhU&execution=2c4ac2bb-3ac4-4dd5-87b8-899",
+    "GET https://api.workos.com/realms/env-d/broker/globex-oidc/endpoint?state=s4P77XbRhYcjLiaAdJcWbTmMDiNzsVYN19VFjldoY-Y.GKu_7ZiGBQ0.ZgXskpX-Spyxq5fOv7v6xA.eyJydSI6Imh",
+    "GET https://api.workos.com/realms/env-d/workos/callback?state=3eklSQa0tf_HDAicvih-msAQt94IZT35&session_state=11nb1ZuGuT39J94-fwBr0aHV&iss=https%3A%2F%2Fapi.workos.c"
+  ],
+  "profile": {
+    "object": "profile",
+    "id": "prof_01MACQD5N5FFCXR34PT0ZCQQZD",
+    "organization_id": "org_01MA6VPZMJZZ1HSQ1ENQ5PSVY9",
+    "connection_id": "conn_01MA6W8VGSZRYTDG5W0SJF90WM",
+    "connection_type": "GenericOIDC",
+    "idp_id": "da4f8ad6-1b36-4624-b761-e0f71f1c024c",
+    "email": "sam@globex.test",
+    "first_name": "Sam",
+    "last_name": "Globex",
+    "name": "Sam Globex",
+    "role": null,
+    "roles": [],
+    "groups": [],
+    "custom_attributes": {}
+  },
+  "status": 200,
+  "test": "SSO (workos 11.x) signs in through Globex SSO by connection and exchanges the code (sam@globex.test)",
+  "result": "passed",
+  "error": null
+}

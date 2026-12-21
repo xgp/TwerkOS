@@ -38,7 +38,7 @@ TwerkOS runs [Phase Two's Keycloak](https://github.com/p2-inc/phasetwo-container
 So you get both at once:
 
 - **From Keycloak:** your own servers and database, Apache 2.0, sign-in, credentials, sessions and token handling, SAML and OIDC brokering, MFA and passkeys, and SPIs to extend it. Plain OpenID Connect and SAML apps can use the same environment.
-- **From WorkOS:** the API your app already calls, tested with the unchanged `@workos-inc/node`, `@workos-inc/authkit-nextjs` and Python `workos` SDKs, and the concepts your team already knows.
+- **From WorkOS:** the API your app already calls, tested with the unchanged `@workos-inc/node`, `@workos-inc/authkit-nextjs`, Python `workos` and Ruby `workos` SDKs, and the concepts your team already knows.
 
 TwerkOS does not cover all of WorkOS. Google Workspace and HRIS directories, Audit Logs, Fine-Grained Authorization, Radar, Vault and other products answer 501. See [what is not implemented](docs/not-implemented.md) and [where WorkOS is still the better choice](twerkos-vs-workos.md#where-workos-is-better).
 

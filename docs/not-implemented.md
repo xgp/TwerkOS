@@ -46,9 +46,9 @@ on an environment's hostname.
 Also outside what is covered:
 
 - **Browser SDKs.** `authkit-js` and `authkit-react` are not tested and their public-client session
-  routes are not built. The certified SDKs are `@workos-inc/node`, `@workos-inc/authkit-nextjs` and
-  the Python `workos`. The Go, Ruby, PHP, Java, .NET and other SDKs call the same API but have not
-  been run against this server.
+  routes are not built. The tested SDKs are `@workos-inc/node`, `@workos-inc/authkit-nextjs`, the
+  Python `workos` and the Ruby `workos`. The Go, PHP, Java, .NET and other SDKs call the same API but
+  have not been run against this server.
 - **MCP authorization** (AuthKit as the authorization server for MCP servers, dynamic client
   registration, the `/oauth2/*` authorization-server routes).
 

@@ -182,6 +182,8 @@ The same settings as in development ([the tutorials](tutorial-node.md)):
 | `@workos-inc/authkit-nextjs` | `WORKOS_API_HOSTNAME=localhost`, `WORKOS_API_PORT=8080`, `WORKOS_API_HTTPS=false` |
 | `workos` (Python) | `WORKOS_BASE_URL=http://localhost:8080` |
 | `workos-go` | `workos.WithBaseURL("http://localhost:8080")` |
+| `workos` (Ruby) 11.x | `WorkOS::Client.new(api_key: key, base_url: "http://localhost:8080")` |
+| `workos` (Ruby) 5.x | `WORKOS_API_HOSTNAME`; always HTTPS on port 443, so TwerkOS needs that hostname behind TLS |
 
 Use the template's API key and client ID. Your app's code does not change.
 

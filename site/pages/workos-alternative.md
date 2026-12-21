@@ -38,8 +38,9 @@ TwerkOS covers AuthKit sign-in and the Organizations, User Management, roles, in
 | `@workos-inc/node` | 12.4.0, and 12.3.0 as a regression pin |
 | `@workos-inc/authkit-nextjs` | 4.6.3 |
 | `workos` (Python) | 10.9.0 |
+| `workos` (Ruby) | 11.1.0, and 5.26.0 |
 
-The API answers in WorkOS's wire format: IDs, field order, errors and pagination. Events and webhooks are signed the way WorkOS signs them. The Go, Ruby, PHP, Java, .NET and other SDKs call the same API but have not been run against TwerkOS. The browser SDKs `authkit-js` and `authkit-react` are not tested.
+The API answers in WorkOS's wire format: IDs, field order, errors and pagination. Events and webhooks are signed the way WorkOS signs them. The Go, PHP, Java, .NET and other SDKs call the same API but have not been run against TwerkOS. The browser SDKs `authkit-js` and `authkit-react` are not tested.
 
 Because it is Keycloak underneath, apps that speak plain OpenID Connect, OAuth 2.0 or SAML can use the same environment. SAML and OIDC brokering, MFA (TOTP) and passkeys come from Keycloak.
 

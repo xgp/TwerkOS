@@ -1,0 +1,47 @@
+{
+  "sdk": "workos (Ruby) 5.26.0",
+  "suite": "v5",
+  "errors": [
+    [
+      "WorkOS::InvalidRequestError",
+      400,
+      "invalid_credentials"
+    ],
+    [
+      "WorkOS::ForbiddenRequestError",
+      403,
+      "organization_selection_required"
+    ],
+    [
+      "WorkOS::InvalidRequestError",
+      400,
+      "invalid_grant"
+    ]
+  ],
+  "claims": {
+    "iss": "https://api.workos.com/user_management/client_01TWERK0SENVD0000000000DDD",
+    "sub": "user_01MAD2ZARZ5YRDY7M8J1GRWCE0",
+    "sid": "session_01MAD2ZB0HWCKQR8YEA8C85KME",
+    "jti": "01MAD2ZB0N0C8ZJ1VPQ18MR767",
+    "org_id": "org_01MAD2ZAM61B1JFCM5NF843HEM",
+    "role": "admin",
+    "roles": [
+      "admin"
+    ],
+    "permissions": [
+      "organization:read",
+      "organization:manage",
+      "members:read",
+      "members:manage",
+      "billing:manage"
+    ],
+    "client_id": "client_01TWERK0SENVD0000000000DDD",
+    "aud": "client_01TWERK0SENVD0000000000DDD",
+    "auth_time": 1797883145,
+    "iat": 1797883145,
+    "exp": 1797883205
+  },
+  "test": "K3 through workos 5.26.0 headless sign-in: password, refresh with rotation, organization selection and switch, revoke",
+  "result": "passed",
+  "error": null
+}

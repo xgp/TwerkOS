@@ -77,7 +77,8 @@ top of that, it adds one extension, an admin UI and a sign-in theme:
 ![The admin UI: an organization's page, with its domain, policies and Admin Portal setup](docs/images/admin-organization.png)
 
 It is checked with unchanged SDKs: `@workos-inc/node` 12.4.0 and `@workos-inc/authkit-nextjs` 4.6.3,
-`workos` (Python) 10.9.0, and `@workos-inc/node` 12.3.0 as a regression pin. The claim covers the
+`workos` (Python) 10.9.0, `workos` (Ruby) 11.1.0 and 5.26.0, and `@workos-inc/node` 12.3.0 as a
+regression pin. The claim covers the
 operations in [supported-operations.md](docs/supported-operations.md); the last runs are in
 [conformance/evidence/RESULTS.md](conformance/evidence/RESULTS.md).
 
@@ -151,7 +152,7 @@ then delete the environment ([Try it first](docs/migrating-from-workos.md#try-it
 | `Dockerfile`, `docker/` | The image, built from source on `quay.io/phasetwo/phasetwo-keycloak`, and a production Compose file with Postgres ([docs/docker.md](docs/docker.md)) |
 | `demo/` | The quickstart's demo template and its OpenID Connect app ([docs/quickstart.md](docs/quickstart.md)); `demo/ci`, the CI example ([docs/ci-testing.md](docs/ci-testing.md)); `demo/air-gapped`, the check with no route out ([docs/self-hosted-and-air-gapped.md](docs/self-hosted-and-air-gapped.md)) |
 | `apps/` | Scripts to fetch the upstream example app and WorkOS's custom-UI example, each with only its SDK pins changed; the org-switch harness app; the outbound-request observer |
-| `conformance/` | Acceptance suites through the unchanged SDKs (`node:test`, Playwright driving Google Chrome; `sdk-latest/` for the latest Node set, `python/` for the Python SDK), evidence, report |
+| `conformance/` | Acceptance suites through the unchanged SDKs (`node:test`, Playwright driving Google Chrome; `sdk-latest/` for the latest Node set, `python/` for the Python SDK, `ruby/` for the Ruby SDK), evidence, report |
 | `site/` | The website for GitHub Pages ([twerk.dev](https://twerk.dev/)): the landing page and `docs/` in the same style ([site/README.md](site/README.md)) |
 | `tools/` | The webhook sample builder; the scripts behind the docs' screenshots, the demo video and the narrated walkthrough, migration and Directory Sync videos, and the feature videos with their example app, Kestrel (`tools/media/`) |
 | `.dev/` | Contributor material: decisions, specifications, plans, the development stack's guide, captures |
@@ -171,6 +172,7 @@ bin/poc apps        # example app :3000 (env-a), :3001 (env-b), :3004 (env-c); s
 bin/poc test        # all suites on the regression pins; writes conformance/evidence/twerkos/
 SDK_SET=latest bin/poc apps && SDK_SET=latest bin/poc test   # the same on the latest SDK set; writes conformance/evidence/twerkos-latest/
 bin/poc python      # the Python SDK suite against env-c; writes conformance/evidence/python/
+bin/poc ruby        # the Ruby SDK suites (11.1.0 and 5.26.0) against env-d, in a container; writes conformance/evidence/ruby/
 bin/poc emulator    # headless and directory-sync against @workos/emulate, for comparison
 bin/poc down
 ```
