@@ -30,7 +30,7 @@ let md = `# Acceptance results\n\nGenerated ${new Date().toISOString()} by \`con
 for (const [t, label] of sets) md += `| ${label} (\`evidence/${t}/\`) | ${count(runs[t], 'passed')} | ${count(runs[t], 'FAILED')} | ${count(runs[t], 'skipped')} |\n`;
 md += `| Python: workos 10.9.0 (\`evidence/python/\`) | ${count(py, 'passed')} | ${count(py, 'FAILED')} | ${count(py, 'skipped')} |\n`;
 for (const [label, l] of rb) md += `| Ruby: ${label} (\`evidence/ruby/\`) | ${count(l, 'passed')} | ${count(l, 'FAILED')} | ${count(l, 'skipped')} |\n`;
-md += `\nSkipped checks are the Okta and Entra sign-ins that need the owner at the browser (\`OWNER_SIGNIN=1\`); their recorded runs are in \`evidence/twerkos/providers/\`. The Ruby suite's skipped check is IdP-initiated SAML, which TwerkOS does not support yet.\n`;
+md += `\nSkipped checks are the Okta and Entra sign-ins that need the owner at the browser (\`OWNER_SIGNIN=1\`); their recorded runs are in \`evidence/twerkos/providers/\`.\n`;
 const names = (s) => [...new Set(sets.flatMap(([t]) => runs[t].filter((c) => c.suite === s).map((c) => c.name)))];
 for (const suite of [...new Set(sets.flatMap(([t]) => runs[t].map((c) => c.suite)))]) {
   const withEm = emSuites.has(suite);

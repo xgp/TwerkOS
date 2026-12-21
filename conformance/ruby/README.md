@@ -63,7 +63,10 @@ Users: `sam@globex.test` / `gina@globex.test` (Globex, OIDC) and `ian@initech.te
 **IdP-initiated** (`spec/v5/keygen_sso_spec.rb`): the `corp` realm has no IdP-initiated URL for
 env-d's SAML client, so the test sets `saml_idp_initiated_sso_url_name` on that client
 (`https://api.workos.com/realms/env-d` in realm `corp`) for the duration of the test and removes it
-afterwards.
+afterwards. It also sets the client's default RelayState to `client_id=…&redirect_uri=…` (env-d's
+application and the test callback), which TwerkOS reads as WorkOS does (D-135). Without it the
+sign-in goes to the environment's default application, the custom-UI example. The sign-in lands on
+the callback with a `code` and no `state`, and `WorkOS::SSO.profile_and_token` redeems it.
 
 ## Differences from the Python suite
 
