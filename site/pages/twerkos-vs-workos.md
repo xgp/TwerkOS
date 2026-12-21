@@ -13,7 +13,7 @@ WorkOS is a managed service that covers more products and comes with support pla
 | Hosting | Run by WorkOS. Nothing to operate | Run by you: a container image and a Postgres database, on any infrastructure ([production guide](docs/production.md)) |
 | Pricing model | Usage-based: first 1 million monthly active users free, then per million; SSO and Directory Sync per connection; add-ons such as a custom domain and Audit Logs | No license fee (Apache 2.0). You pay for servers, the database and the time to run them |
 | Data location | WorkOS's infrastructure | Your database, in the region you choose, with your own signing keys |
-| SDKs | All WorkOS SDKs | Tested unchanged: `@workos-inc/node` 12.4.0 (and 12.3.0), `@workos-inc/authkit-nextjs` 4.6.3, `workos` for Python 10.9.0. Other SDKs call the same API but are not tested |
+| SDKs | All WorkOS SDKs | Tested unchanged: `@workos-inc/node` 12.4.0 (and 12.3.0), `@workos-inc/authkit-nextjs` 4.6.3, `workos` for Python 10.9.0, `workos` for Ruby 11.1.0 and 5.26.0. Other SDKs call the same API but are not tested |
 | Products covered | AuthKit, SSO, Directory Sync, Audit Logs, Radar, Fine-Grained Authorization, Vault, feature flags and more | AuthKit sign-in, User Management, Organizations, roles and permissions, invitations, SSO, Directory Sync for SCIM directories (Okta, Entra ID, generic SCIM), Admin Portal links for SSO, Directory Sync and domain verification, Events and webhooks ([supported operations](docs/supported-operations.md)) |
 | Not covered | Not applicable | Google Workspace and HRIS directories, Audit Logs, Fine-Grained Authorization, Radar, Vault, feature flags, Connect and others answer 501 ([full list](docs/not-implemented.md)) |
 | Admin | WorkOS's dashboard | An admin UI in WorkOS's terms, plus Keycloak's admin console ([differences](docs/admin-ui-differences.md)) |
@@ -29,7 +29,7 @@ WorkOS details are from [workos.com/pricing](https://workos.com/pricing), checke
 - **It is a managed service.** WorkOS operates the service. With TwerkOS that work is yours: a database to back up, nodes to upgrade, and someone to answer when sign-in fails at night.
 - **It covers more products.** Google Workspace and HRIS directories, Audit Logs, Fine-Grained Authorization, Radar, Vault, feature flags, Widgets, Pipes and Connect are WorkOS products that TwerkOS does not implement.
 - **It has an SLA and support plans.** TwerkOS has neither.
-- **Every SDK is supported.** TwerkOS has been tested with the Node, Next.js and Python SDKs only.
+- **Every SDK is supported.** TwerkOS has been tested with the Node, Next.js, Python and Ruby SDKs only.
 - **Dashboard features.** JWT templates, Actions, log streams and SMS MFA factors have no counterpart in TwerkOS.
 
 ## Where TwerkOS is better

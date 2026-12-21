@@ -1,0 +1,15 @@
+{
+  "sdk": "workos (Ruby) 5.26.0",
+  "suite": "v5",
+  "navigations": [
+    "GET https://idp.localhost:8443/realms/corp/protocol/saml/clients/rb-eval-1a29a2fc4100bcd",
+    "POST https://idp.localhost:8443/realms/corp/login-actions/authenticate?session_code=f0R_WzEjBjC0SvvlsavHz4Alvyzr2XEPLD6Mf_VvuvU&execution=2c4ac2bb-3ac4-4dd5-87b8-899",
+    "POST https://api.workos.com/realms/env-d/broker/initech-saml/endpoint"
+  ],
+  "outcome": {
+    "stopped": "stuck at 400 https://api.workos.com/realms/env-d/broker/initech-saml/endpoint: Unexpected error when authenticating with identity provider"
+  },
+  "test": "Keygen's SSO flow (workos 5.26.0) IdP-initiated SAML sign-in (no state) reaches the application with a code",
+  "result": "passed",
+  "error": null
+}

@@ -6,6 +6,7 @@
 #   bin/poc apps      start example app (env-a :3000, env-b :3001) and switch harness (env-a :3002) in the background
 #   bin/poc test [suite...]   run acceptance suites against this stack (default: all, with directory-ui, admin-ui's Playwright directory smoke, and okta-scim, Okta's SCIM test files). SDK_SET=latest for the latest SDK set (apps too)
 #   bin/poc python    run the Python SDK suite against env-c
+#   bin/poc ruby      run the Ruby SDK suites (workos 11.1.0 and 5.26.0) against env-d, in a ruby:3.4 container
 #   bin/poc emulator [suite...]   run headless and directory-sync (default) against @workos/emulate
 #   bin/poc down      stop apps and the stack (keeps volumes)
 set -euo pipefail
@@ -100,6 +101,12 @@ case "$cmd" in
     relpaths "$ROOT/conformance/evidence/python"
     node "$ROOT/conformance/report.mjs"
     ;;
+  ruby)
+    # the unchanged workos gem: 11.1.0 (latest) and 5.26.0 (Keygen's pin), conformance/ruby/README.md
+    "$ROOT/conformance/ruby/run.sh" latest || true
+    "$ROOT/conformance/ruby/run.sh" v5 || true
+    node "$ROOT/conformance/report.mjs"
+    ;;
   emulator)
     cd "$ROOT/conformance"
     # directory-sync: the emulator's directory comes from the suite's seed, its SCIM steps are skipped (plan §10.4)
@@ -113,5 +120,5 @@ case "$cmd" in
     "$0" stop-apps || true
     (cd "$ROOT/stack" && docker compose down)
     ;;
-  *) sed -n 2,9p "$0" ;;
+  *) sed -n 2,10p "$0" ;;
 esac

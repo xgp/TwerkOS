@@ -1,0 +1,42 @@
+{
+  "sdk": "workos (Ruby) 5.26.0",
+  "suite": "v5",
+  "errors": [
+    [
+      "WorkOS::InvalidRequestError",
+      400,
+      "invalid_grant"
+    ]
+  ],
+  "authorization_url_params": [
+    "client_id",
+    "redirect_uri",
+    "response_type",
+    "state",
+    "domain_hint",
+    "login_hint",
+    "organization"
+  ],
+  "navigations": [
+    "GET https://api.workos.com/sso/authorize?client_id=client_01TWERK0SENVD0000000000DDD&redirect_uri=http%3A%2F%2Flocalhost%3A3999%2Fcallback&response_type=code&state=",
+    "GET https://api.workos.com/realms/env-d/workos/fresh?r=HoBq40Jwkl2Ve3lkzlt2KGMvSQGWt7QO&next=https%3A%2F%2Fapi.workos.com%2Frealms%2Fenv-d%2Fprotocol%2Fopenid-conne",
+    "GET https://api.workos.com/realms/env-d/protocol/openid-connect/auth?client_id=client_01TWERK0SENVD0000000000DDD&redirect_uri=https://api.workos.com/realms/env-d/wo",
+    "GET https://api.workos.com/realms/env-d/broker/initech-saml/login?session_code=qb0zI5_fFPR0AQQmyOXk6wn6p1kNdfMw-uXVPKd-a5Q&client_id=client_01TWERK0SENVD0000000000D",
+    "POST https://idp.localhost:8443/realms/corp/protocol/saml",
+    "GET https://idp.localhost:8443/realms/corp/login-actions/authenticate?client_id=https%3A%2F%2Fapi.workos.com%2Frealms%2Fenv-d&tab_id=Didn3EFQyMU&client_data=eyJydSI",
+    "POST https://idp.localhost:8443/realms/corp/login-actions/authenticate?session_code=v6mxEqoqkq_7zO8KWigzRZkUY6Wax_R-T1ePrgAvN-E&execution=2c4ac2bb-3ac4-4dd5-87b8-899",
+    "POST https://api.workos.com/realms/env-d/broker/initech-saml/endpoint",
+    "GET https://api.workos.com/realms/env-d/workos/callback?state=HoBq40Jwkl2Ve3lkzlt2KGMvSQGWt7QO&session_state=Uh7HiZTfKehg_Azht2hEHEDY&iss=https%3A%2F%2Fapi.workos.c"
+  ],
+  "profile": {
+    "id": "prof_01MACQE3NCW2HFATMM41S5ZFSJ",
+    "email": "ian@initech.test",
+    "organization_id": "org_01MA6VPZN43HEQSJT518MMM8VQ",
+    "connection_id": "conn_01MA6W8VGV77FDRHD6B930GT0X",
+    "connection_type": "GenericSAML",
+    "idp_id": "ian@initech.test"
+  },
+  "test": "Keygen's SSO flow (workos 5.26.0) SP-initiated through Initech SSO by organization, as Keygen calls it (ian@initech.test)",
+  "result": "passed",
+  "error": null
+}

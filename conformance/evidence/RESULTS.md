@@ -1,14 +1,16 @@
 # Acceptance results
 
-Generated 2026-12-19T13:36:56.925Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
+Generated 2026-12-21T19:59:26.430Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
 
 | Run | Passed | Failed | Skipped |
 |---|---|---|---|
 | Regression pins: @workos-inc/node 12.3.0, authkit-nextjs 4.6.3 (`evidence/twerkos/`) | 142 | 0 | 2 |
 | Latest: @workos-inc/node 12.4.0, authkit-nextjs 4.6.3 (`evidence/twerkos-latest/`) | 142 | 0 | 2 |
 | Python: workos 10.9.0 (`evidence/python/`) | 9 | 0 | 0 |
+| Ruby: workos 11.1.0 (`evidence/ruby/`) | 12 | 0 | 0 |
+| Ruby: workos 5.26.0 (`evidence/ruby/`) | 10 | 0 | 1 |
 
-Skipped checks are the Okta and Entra sign-ins that need the owner at the browser (`OWNER_SIGNIN=1`); their recorded runs are in `evidence/twerkos/providers/`.
+Skipped checks are the Okta and Entra sign-ins that need the owner at the browser (`OWNER_SIGNIN=1`); their recorded runs are in `evidence/twerkos/providers/`. The Ruby suite's skipped check is IdP-initiated SAML, which TwerkOS does not support yet.
 
 ## custom-ui
 
@@ -253,3 +255,36 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 | test_python_sdk | passed |
 | test_python_sdk | passed |
 | test_python_sdk | passed |
+
+## ruby (workos 11.1.0)
+
+| Check | Result |
+|---|---|
+| spec.latest.directory_sync_spec | passed |
+| spec.latest.directory_sync_spec | passed |
+| spec.latest.directory_sync_spec | passed |
+| spec.latest.k3_spec | passed |
+| spec.latest.k3_spec | passed |
+| spec.latest.k3_spec | passed |
+| spec.latest.k3_spec | passed |
+| spec.latest.k3_spec | passed |
+| spec.latest.k3_spec | passed |
+| spec.latest.sso_spec | passed |
+| spec.latest.sso_spec | passed |
+| spec.latest.sso_spec | passed |
+
+## ruby (workos 5.26.0)
+
+| Check | Result |
+|---|---|
+| spec.v5.k3_spec | passed |
+| spec.v5.k3_spec | passed |
+| spec.v5.k3_spec | passed |
+| spec.v5.k3_spec | passed |
+| spec.v5.k3_spec | passed |
+| spec.v5.k3_spec | passed |
+| spec.v5.k3_spec | passed |
+| spec.v5.keygen_sso_spec | passed |
+| spec.v5.keygen_sso_spec | passed |
+| spec.v5.keygen_sso_spec | passed |
+| spec.v5.keygen_sso_spec | skipped |

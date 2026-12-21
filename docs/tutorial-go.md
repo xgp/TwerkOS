@@ -8,7 +8,8 @@ the WorkOS API. This tutorial builds a small `net/http` app with `github.com/wor
 (v11.0.0): AuthKit sign-in, then a list of organizations and users. It takes about ten minutes.
 
 **Is Go supported?** Go is not in TwerkOS's certified set. Those are `@workos-inc/node`,
-`@workos-inc/authkit-nextjs` and the Python `workos`, which run TwerkOS's test suites. The Go SDK
+`@workos-inc/authkit-nextjs`, the Python `workos` and the Ruby `workos`, which run TwerkOS's test
+suites. The Go SDK
 calls the same API, and every call in this tutorial was checked by hand on December 16, 2026, with
 workos-go v11.0.0. Other calls, and other SDK versions, have not been run.
 

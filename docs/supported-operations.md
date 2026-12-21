@@ -9,6 +9,8 @@ SDKs.** It is not general WorkOS compatibility.
 | `@workos-inc/node` | 12.4.0 | Latest, certified (NS-04) |
 | `@workos-inc/authkit-nextjs` | 4.6.3 | Latest, certified. No newer release exists, so it is also the pin |
 | `workos` (Python) | 10.9.0 | Certified for the server API (NS-04) |
+| `workos` (Ruby) | 11.1.0 | Latest, tested for the server API and the standalone SSO API |
+| `workos` (Ruby) | 5.26.0 | Older major version (module methods), tested for the calls it has. IdP-initiated SAML sign-in is not supported yet |
 | `@workos-inc/node` | 12.3.0 | Regression pin (NS-05): every suite keeps passing on it |
 
 The latest acceptance results are in

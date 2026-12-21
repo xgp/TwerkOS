@@ -1,0 +1,40 @@
+{
+  "sdk": "workos (Ruby) 11.1.0",
+  "suite": "latest",
+  "replay": [
+    400,
+    null,
+    "invalid_grant"
+  ],
+  "navigations": [
+    "GET https://api.workos.com/sso/authorize?redirect_uri=http%3A%2F%2Flocalhost%3A3999%2Fcallback&state=state-1a29a2f9578f4b6&connection=conn_01MA6W8VGV77FDRHD6B930GT0",
+    "GET https://api.workos.com/realms/env-d/workos/fresh?r=6nyd3uG28_y4QiTUNoyvPgGjYvjx2zGL&next=https%3A%2F%2Fapi.workos.com%2Frealms%2Fenv-d%2Fprotocol%2Fopenid-conne",
+    "GET https://api.workos.com/realms/env-d/protocol/openid-connect/auth?client_id=client_01TWERK0SENVD0000000000DDD&redirect_uri=https://api.workos.com/realms/env-d/wo",
+    "GET https://api.workos.com/realms/env-d/broker/initech-saml/login?session_code=QMw9UwiQAuVbMsurwQk4gm_yJ_VAkkRjK5oK6Gnq7CE&client_id=client_01TWERK0SENVD0000000000D",
+    "POST https://idp.localhost:8443/realms/corp/protocol/saml",
+    "GET https://idp.localhost:8443/realms/corp/login-actions/authenticate?client_id=https%3A%2F%2Fapi.workos.com%2Frealms%2Fenv-d&tab_id=-63ZXRh1z60&client_data=eyJydSI",
+    "POST https://idp.localhost:8443/realms/corp/login-actions/authenticate?session_code=nfIwGgaZSvZUgcqjNMofFFSWKTP7F49cerJBexGCiZE&execution=2c4ac2bb-3ac4-4dd5-87b8-899",
+    "POST https://api.workos.com/realms/env-d/broker/initech-saml/endpoint",
+    "GET https://api.workos.com/realms/env-d/workos/callback?state=6nyd3uG28_y4QiTUNoyvPgGjYvjx2zGL&session_state=asb1BmSChgYef6JRRABPgRhH&iss=https%3A%2F%2Fapi.workos.c"
+  ],
+  "profile": {
+    "object": "profile",
+    "id": "prof_01MACQE3NCW2HFATMM41S5ZFSJ",
+    "organization_id": "org_01MA6VPZN43HEQSJT518MMM8VQ",
+    "connection_id": "conn_01MA6W8VGV77FDRHD6B930GT0X",
+    "connection_type": "GenericSAML",
+    "idp_id": "ian@initech.test",
+    "email": "ian@initech.test",
+    "first_name": "Ian",
+    "last_name": "Initech",
+    "name": "Ian Initech",
+    "role": null,
+    "roles": [],
+    "groups": [],
+    "custom_attributes": {}
+  },
+  "status": 200,
+  "test": "SSO (workos 11.x) signs in through Initech SSO by connection and exchanges the code (ian@initech.test)",
+  "result": "passed",
+  "error": null
+}
