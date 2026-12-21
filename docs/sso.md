@@ -80,6 +80,31 @@ already a member. A deactivated member is refused with `organization_membership_
 then `sso.getProfileAndToken` with the code, returns the profile the identity provider sent, as
 WorkOS's does. It makes no membership.
 
+## Sign-in started at the identity provider
+
+A user can also start at their identity provider, by clicking your app's tile in Okta, Entra ID or
+the like. The identity provider then posts a SAML response nobody asked for to the connection's ACS
+URL, and TwerkOS routes it as WorkOS does:
+
+- **Which application.** The environment's default application, or the one named by `client_id` in
+  the RelayState the identity provider sends (set as URL parameters, for example
+  `client_id=client_123&redirect_uri=https://app.example.com/callback`; other parameters are
+  ignored).
+- **If the application has a sign-in endpoint** (its initiate login URI), the browser goes there with
+  `?connection_id=conn_…`, and your app starts an ordinary sign-in with that connection
+  (`sso.getAuthorizationUrl` with `connection`). The identity provider signs the user in again
+  without asking, since they are already signed in there.
+- **Otherwise** the browser lands on the application's **default redirect URI** (or the RelayState's
+  `redirect_uri`, if it is registered) with a `code` and **no `state`**. Your callback redeems it with
+  `sso.getProfileAndToken` (`POST /sso/token`, with the API key) as for any standalone SSO sign-in.
+  The code is valid for 10 minutes, once.
+
+The response is checked as any other (signature, destination, audience, validity), and the same
+assertion is accepted only once. Your callback must accept a code without a `state` for this to
+work. To refuse IdP-initiated sign-in for a connection, set its identity provider's config key
+`workos.idp_initiated_sso` to `false` in Keycloak's admin console; there is no switch in the admin
+UI yet. OIDC connections are always started by your app.
+
 ## Requiring SSO
 
 The organization's policies (Features tab) decide who must use the connection:
@@ -119,6 +144,8 @@ checks signed requests keeps the certificate it has. The steps are in
 
 - The setup screens are idp-wizard's, not WorkOS's Admin Portal, and its provider list is
   idp-wizard's. The connection type follows the provider and protocol chosen there.
+- A sign-in started at the identity provider gives a standalone SSO API code, for
+  `sso.getProfileAndToken`; an app that uses AuthKit's `authenticateWithCode` cannot redeem it.
 - SSO logout at the identity provider (`/sso/logout`) and the SSO failure events
   (`authentication.sso_failed`) are not implemented
   ([not-implemented.md](not-implemented.md)).

@@ -3148,3 +3148,63 @@ An environment in a template now takes `permissions` (`slug`, `name`, `descripti
 defaults to the slug), created before its roles, and each one only if the environment does not have
 it. They emit `permission.created` like any other. Test: `TemplatesTest` (the CI template,
 `demo/ci/templates/ci.json`).
+
+## D-135 A sign-in started at the identity provider lands on the application with an SSO code
+
+Found porting the conformance suite to the Ruby SDK (Keygen's): an IdP app tile posts an unsolicited
+SAML response (no `InResponseTo`, no RelayState) to the connection's ACS URL, and Keycloak's broker
+answered 400 ("SAML RelayState parameter was null"). Keycloak takes unsolicited responses only at
+`/endpoint/clients/{name}`, for a SAML client of the realm; a WorkOS application is an OIDC client.
+
+What WorkOS documents ([login flows](https://workos.com/docs/sso/login-flows),
+[redirect URIs](https://workos.com/docs/sso/redirect-uris), and its
+[sign-in endpoint post](https://workos.com/blog/idp-initiated-sso-sign-in-endpoint)): the response
+goes to the default application; if that application has a sign-in endpoint, the browser goes there
+with `connection_id` and the application starts an SP-initiated sign-in; otherwise the code goes to
+the application's default redirect URI, with no `state`, and the application redeems it for the
+profile. A RelayState of URL parameters overrides this: `client_id` picks the application,
+`redirect_uri` one of its registered redirect URIs; other parameters are ignored. TwerkOS does the
+same:
+
+- **Which response is unsolicited.** No `InResponseTo`, no `/clients/{name}` path, and a RelayState
+  that is empty or URL parameters (Keycloak's broker state has no `=`). Anything else is Keycloak's
+  SP-initiated path, unchanged.
+- **Application and redirect URI.** The RelayState's `client_id`, else the environment's default
+  application (the one pinned, else the lowest client ID, as for invitations). Its sign-in endpoint
+  (`initiate_login_uri`) with `connection_id` when it has one and the RelayState names no
+  `redirect_uri` (after Keycloak's destination and signature checks only: nothing is issued, the
+  application starts an SP-initiated sign-in). Otherwise the RelayState's `redirect_uri` if registered (400 `redirect_uri_invalid`
+  if not), else the default redirect URI (the one marked, else the first; 400 `redirect_uri_missing`
+  if there is none or it has a wildcard). An unknown `client_id`: 400 `client_id_invalid`.
+- **Finished from the assertion, as WorkOS does,** not by bouncing into `/sso/authorize`: a bounce
+  would need the application to start the sign-in, which is the sign-in endpoint case. The broker
+  endpoint (`WorkOSSamlEndpoint`) makes an authentication session that is the OIDC authorization
+  `/sso/authorize` would start (the application, the bridge callback, a new `WOS_AUTH_REQUEST` of
+  flow `sso` as its state, its PKCE challenge), and hands it to Keycloak's own
+  `handleLoginResponse` through a wrapped broker callback. Every check of the response stays
+  Keycloak's: destination (with D-72's WorkOS ACS URL), signature, issuer, conditions, audience,
+  recipient, then the connection's first broker login flow. The bridge then issues the code as for
+  any SSO sign-in: 10 minutes, once, only for `POST /sso/token` (an AuthKit exchange refuses it).
+  Without PKCE, it is redeemed with the API key.
+- **Replay.** No AuthnRequest ID binds the assertion to the browser, so an accepted unsolicited
+  assertion's ID is kept in Keycloak's single-use store until its `NotOnOrAfter` (at least a minute,
+  at most a day); the same assertion again is refused (400). Login CSRF (an attacker's own valid
+  assertion posted into a victim's browser) is inherent in IdP-initiated SAML and is accepted as
+  WorkOS accepts it; the sign-in endpoint and the switch below are the mitigations. As with a
+  connection selector in authorize (D-25), an accepted sign-in ends the browser's earlier Keycloak
+  session.
+- **Per-connection switch.** WorkOS's docs say nothing about turning IdP-initiated sign-in off for a
+  connection, so it is on by default. The identity provider's config key `workos.idp_initiated_sso`
+  set to `false` refuses unsolicited responses (400 `idp_initiated_sso_disabled`); it is set in
+  Keycloak's admin console or admin API. No admin UI.
+- **All SAML connections.** Connections made in TwerkOS (idp-wizard, Keycloak's console) are
+  Keycloak's `saml` provider, which this endpoint did not serve. The extension now registers a `saml`
+  provider factory (`broker/SamlIdentityProviderFactory`) that is `workos-saml`'s; an extension's
+  factory wins over Keycloak's with the same id, and without a WorkOS ACS URL or an imported key it
+  behaves as Keycloak's.
+
+Not confirmed against WorkOS: what an AuthKit application gets (this issues a standalone SSO code;
+`authenticateWithCode` refuses it), whether WorkOS refuses a replayed assertion, the error pages and
+codes above, and whether WorkOS offers a per-connection switch (a search result mentioned one in
+beta; the docs do not). Tests: `IdpInitiatedSsoTest`, and `SamlLegacyAcsTest` (an unsolicited
+response that passes the checks is now a sign-in).

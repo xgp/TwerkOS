@@ -170,8 +170,8 @@ class SamlLegacyAcsTest extends AbstractMigrationTest {
     assertThat(idp.getConfig().get("entityId"), is(s.spEntityId()));
     assertThat(idp.getConfig().get("legacyAcsUrl"), is(s.acs()));
 
-    // Keycloak's error pages say which check refused a response (an unsolicited response stops
-    // after both checks, with its generic broker error)
+    // Keycloak's error pages say which check refused a response; an unsolicited response that
+    // passes them is an IdP-initiated sign-in (D-135), on its way to the first broker login
     String accepted =
         brokerAnswer(
             s,
@@ -183,8 +183,7 @@ class SamlLegacyAcsTest extends AbstractMigrationTest {
                     null,
                     s.idp().key,
                     s.idp().cert));
-    assertThat(
-        accepted, containsString("Unexpected error when authenticating with identity provider"));
+    assertThat(accepted, startsWith("302"));
     String refused =
         brokerAnswer(
             s,
@@ -220,7 +219,7 @@ class SamlLegacyAcsTest extends AbstractMigrationTest {
             s.idp()
                 .response(
                     broker, s.spEntityId(), "a@acme-sso.example", null, s.idp().key, s.idp().cert)),
-        containsString("Unexpected error when authenticating with identity provider"));
+        startsWith("302"));
 
     // an unknown key: WorkOS's not-found envelope
     workos(s.env().host(), null, "sso/saml/acs/nosuchkey")
@@ -396,7 +395,7 @@ class SamlLegacyAcsTest extends AbstractMigrationTest {
             s.idp()
                 .response(
                     newUrl, s.spEntityId(), "a@acme-sso.example", null, s.idp().key, s.idp().cert)),
-        containsString("Unexpected error when authenticating with identity provider"));
+        startsWith("302"));
     // SP metadata names the new URL
     String md =
         workos(s.env().host(), null, "sso/saml/metadata/" + key)
