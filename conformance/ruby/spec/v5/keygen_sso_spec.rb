@@ -58,25 +58,24 @@ RSpec.describe "Keygen's SSO flow (workos 5.26.0)" do
 
   # IdP-initiated: the stand-in IdP (realm corp) has no IdP-initiated URL for env-d's SAML client. To try one, this
   # sets it on that client for the duration of the test (and removes it after), starts the sign-in at the IdP,
-  # and records where the browser ends up. No `state` exists in this flow.
+  # and records where the browser ends up. No `state` exists in this flow. The IdP's default RelayState names the
+  # application and redirect URI (`client_id=…&redirect_uri=…`, as WorkOS reads it, D-135): env-d's default
+  # application is the custom-UI example, so without it the sign-in would go there.
   it "IdP-initiated SAML sign-in (no state) reaches the application with a code", id_name: "keygen_sso_idp_initiated" do
-    # TwerkOS does not accept an unsolicited SAML response yet: the broker answers 400 ("SAML RelayState parameter was
-    # null"). RSpec reports this example as pending while it fails, and as a failure once it passes, so remove this
-    # line when the server supports IdP-initiated sign-in.
-    pending "IdP-initiated SAML is not implemented in TwerkOS yet"
     status, clients = kc_admin(:get, "/corp/clients?clientId=#{URI.encode_www_form_component("#{ENVD["origin"]}/realms/#{ENVD["realm"]}")}")
     raise "corp client #{status}" unless status == 200 && clients.length == 1
     client = clients[0]
     name = "rb-eval-#{tag}"
     original = client["attributes"].dup
+    relay = URI.encode_www_form(client_id: ENVD["clientId"], redirect_uri: CALLBACK)
     begin
-      kc_admin(:put, "/corp/clients/#{client["id"]}", client.merge("attributes" => original.merge("saml_idp_initiated_sso_url_name" => name)))
+      kc_admin(:put, "/corp/clients/#{client["id"]}", client.merge("attributes" => original.merge("saml_idp_initiated_sso_url_name" => name, "saml_idp_initiated_sso_relay_state" => relay)))
       b = MiniBrowser.new
       landed = nil
       outcome = begin
         landed = b.sign_in("https://idp.localhost:8443/realms/corp/protocol/saml/clients/#{name}", email: "ian@initech.test")
         {"landed" => landed.to_s.sub(/code=[^&]+/, "code=<code>")}
-      rescue RuntimeError => e
+      rescue StandardError => e
         {"stopped" => e.message[0, 300]}
       end
       evidence.update("navigations" => b.navigations, "outcome" => outcome)
@@ -87,7 +86,7 @@ RSpec.describe "Keygen's SSO flow (workos 5.26.0)" do
       expect(p.email).to eq("ian@initech.test")
     ensure
       # Keycloak keeps attributes left out of an update; an empty value is its "none"
-      kc_admin(:put, "/corp/clients/#{client["id"]}", client.merge("attributes" => original.merge("saml_idp_initiated_sso_url_name" => original["saml_idp_initiated_sso_url_name"].to_s)))
+      kc_admin(:put, "/corp/clients/#{client["id"]}", client.merge("attributes" => original.merge("saml_idp_initiated_sso_url_name" => original["saml_idp_initiated_sso_url_name"].to_s, "saml_idp_initiated_sso_relay_state" => original["saml_idp_initiated_sso_relay_state"].to_s)))
     end
   end
 end

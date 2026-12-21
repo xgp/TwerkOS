@@ -10,7 +10,7 @@ SDKs.** It is not general WorkOS compatibility.
 | `@workos-inc/authkit-nextjs` | 4.6.3 | Latest, certified. No newer release exists, so it is also the pin |
 | `workos` (Python) | 10.9.0 | Certified for the server API (NS-04) |
 | `workos` (Ruby) | 11.1.0 | Latest, tested for the server API and the standalone SSO API |
-| `workos` (Ruby) | 5.26.0 | Older major version (module methods), tested for the calls it has. IdP-initiated SAML sign-in is not supported yet |
+| `workos` (Ruby) | 5.26.0 | Older major version (module methods), tested for the calls it has, Keygen's SSO flow included (SP- and IdP-initiated) |
 | `@workos-inc/node` | 12.3.0 | Regression pin (NS-05): every suite keeps passing on it |
 | `@workos-inc/authkit-react` on `@workos-inc/authkit-js` | 0.16.3 on 0.20.5 | Latest, tested in devMode only (suite `authkit-js`, D-136): sign-in, refresh, reload, sign-out. devMode off, the cookie-based refresh, is not implemented ([not-implemented.md](not-implemented.md)) |
 

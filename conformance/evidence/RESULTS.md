@@ -1,16 +1,26 @@
 # Acceptance results
 
-Generated 2026-12-21T19:59:26.430Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
+Generated 2026-12-21T21:06:35.796Z by `conformance/report.mjs` from the JUnit output of the last run of each set.
 
 | Run | Passed | Failed | Skipped |
 |---|---|---|---|
-| Regression pins: @workos-inc/node 12.3.0, authkit-nextjs 4.6.3 (`evidence/twerkos/`) | 142 | 0 | 2 |
+| Regression pins: @workos-inc/node 12.3.0, authkit-nextjs 4.6.3 (`evidence/twerkos/`) | 147 | 0 | 2 |
 | Latest: @workos-inc/node 12.4.0, authkit-nextjs 4.6.3 (`evidence/twerkos-latest/`) | 142 | 0 | 2 |
 | Python: workos 10.9.0 (`evidence/python/`) | 9 | 0 | 0 |
 | Ruby: workos 11.1.0 (`evidence/ruby/`) | 12 | 0 | 0 |
-| Ruby: workos 5.26.0 (`evidence/ruby/`) | 10 | 0 | 1 |
+| Ruby: workos 5.26.0 (`evidence/ruby/`) | 11 | 0 | 0 |
 
-Skipped checks are the Okta and Entra sign-ins that need the owner at the browser (`OWNER_SIGNIN=1`); their recorded runs are in `evidence/twerkos/providers/`. The Ruby suite's skipped check is IdP-initiated SAML, which TwerkOS does not support yet.
+Skipped checks are the Okta and Entra sign-ins that need the owner at the browser (`OWNER_SIGNIN=1`); their recorded runs are in `evidence/twerkos/providers/`.
+
+## authkit-js
+
+| Check | Pins (12.3.0) | Latest (12.4.0) |
+|---|---|---|
+| AJ1 sign-in: the hosted page, then the code exchange as a browser fetch, allowed by CORS | passed | not run |
+| AJ2 getAccessToken: the application's issuer and a session; forceRefresh rotates the refresh token | passed | not run |
+| AJ3 reload: the session comes back from the stored refresh token | passed | not run |
+| AJ4 a dead refresh token: the 400 is readable, so the session ends once instead of retrying | passed | not run |
+| AJ5 sign-out: back to the app signed out, and the hosted page asks again | passed | not run |
 
 ## custom-ui
 
@@ -287,4 +297,4 @@ Skipped checks are the Okta and Entra sign-ins that need the owner at the browse
 | spec.v5.keygen_sso_spec | passed |
 | spec.v5.keygen_sso_spec | passed |
 | spec.v5.keygen_sso_spec | passed |
-| spec.v5.keygen_sso_spec | skipped |
+| spec.v5.keygen_sso_spec | passed |
