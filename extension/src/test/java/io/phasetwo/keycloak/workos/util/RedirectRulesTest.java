@@ -75,4 +75,19 @@ class RedirectRulesTest {
     assertThat(matches(p, "https://app.example.com/callbackx", true), is(false));
     assertThat(matches(p, "https://app.example.com/callback", false), is(false)); // wildcards off
   }
+
+  @Test
+  void corsOrigins() {
+    assertThat(
+        RedirectRules.corsOrigin(" http://localhost:5173/ ", false), is("http://localhost:5173"));
+    assertThat(
+        RedirectRules.corsOrigin("https://app.example.com", true), is("https://app.example.com"));
+    assertThat(
+        RedirectRules.corsOrigin("http://127.0.0.1:5173", true), is("http://127.0.0.1:5173"));
+    assertThat(RedirectRules.corsOrigin("http://app.example.com", true), nullValue());
+    assertThat(RedirectRules.corsOrigin("https://app.example.com/path", false), nullValue());
+    assertThat(RedirectRules.corsOrigin("https://*.example.com", false), nullValue());
+    assertThat(RedirectRules.corsOrigin("app.example.com", false), nullValue());
+    assertThat(RedirectRules.corsOrigin(null, false), nullValue());
+  }
 }

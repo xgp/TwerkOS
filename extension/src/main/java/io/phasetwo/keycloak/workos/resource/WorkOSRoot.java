@@ -28,6 +28,7 @@ import jakarta.ws.rs.CookieParam;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.OPTIONS;
 import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
@@ -335,16 +336,32 @@ public class WorkOSRoot {
           "urn:workos:oauth:grant-type:radar-email:code",
           "urn:workos:oauth:grant-type:email-completion");
 
+  /** The browser's preflight for authkit-js's fetch of authenticate (D-136). */
+  @OPTIONS
+  @Path("user_management/authenticate")
+  public Response authenticatePreflight() {
+    return BrowserCors.preflight(session, ctx);
+  }
+
   @POST
   @Path("user_management/authenticate")
   @Consumes(MediaType.WILDCARD)
   public Response authenticate(String raw) {
+    String[] named = {null};
+    Response r = authenticate(raw, named);
+    // CORS on success and error alike: without it a browser reads a 400 as a network error (D-136)
+    BrowserCors.response(session, ctx, named[0]);
+    return r;
+  }
+
+  private Response authenticate(String raw, String[] named) {
     return Respond.ok(
         () -> {
           requireHost();
           Map<String, Object> b = body(raw);
           String grant = str(b, "grant_type");
           String clientId = str(b, "client_id");
+          named[0] = clientId;
           ClientModel client = new Clients(ctx).find(clientId);
           if (client == null)
             throw WorkOSException.oauth(400, "invalid_client", "Invalid client ID.");

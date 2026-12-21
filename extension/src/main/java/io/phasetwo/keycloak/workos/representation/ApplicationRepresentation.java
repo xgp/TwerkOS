@@ -32,6 +32,14 @@ public class ApplicationRepresentation {
   @Builder.Default
   private List<String> logoutRedirectUris = new ArrayList<>();
 
+  /**
+   * Origins a browser app may call {@code POST /user_management/authenticate} from (CORS, D-136):
+   * scheme, host and port, such as {@code http://localhost:5173}. Stored as the Keycloak client's
+   * web origins. Absent (null) on a create or update keeps the ones the application has.
+   */
+  @JsonProperty("cors_origins")
+  private List<String> corsOrigins;
+
   /** The application's own sign-in endpoint, used when a flow must start at the application. */
   @JsonProperty("initiate_login_uri")
   private String initiateLoginUri;

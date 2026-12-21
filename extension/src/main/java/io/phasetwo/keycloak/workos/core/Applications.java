@@ -260,11 +260,8 @@ public final class Applications {
     if (b.get("cors_origins") instanceof List<?> l) {
       int i = 0;
       for (Object o : l) {
-        String origin = String.valueOf(o).trim().replaceAll("/+$", "");
-        String p = RedirectRules.problem(origin, clients.production(), false);
-        if (p != null
-            || origin.contains("*")
-            || origin.replaceFirst("^[a-z]+://", "").contains("/"))
+        String origin = RedirectRules.corsOrigin(String.valueOf(o), clients.production());
+        if (origin == null)
           errs.add(
               new String[] {
                 "cors_origins." + i, "Enter an origin such as https://app.example.com"

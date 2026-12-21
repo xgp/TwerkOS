@@ -58,7 +58,8 @@ the team members' password.
           "name": "AuthKit example",
           "redirect_uris": ["http://localhost:3000/callback"],
           "logout_uris": ["http://localhost:3000/"],
-          "initiate_login_uri": "http://localhost:3000/login" }
+          "initiate_login_uri": "http://localhost:3000/login",
+          "cors_origins": ["http://localhost:3000"] }  // origins a browser SDK (authkit-js) calls from; absent keeps the current ones
       ],
       "api_keys": [                              // optional fixed values: sk_test_ and 32+ letters or digits
         { "name": "Demo key", "value": "sk_test_…" }
