@@ -54,6 +54,12 @@ public final class Directory {
   public static final String CONNECTION_TYPE_KEY = "workos.connection_type";
   public static final String ORG_OWNER_CONFIG_KEY = "home.idp.discovery.org";
 
+  /**
+   * A SAML connection's IdP-initiated sign-in switch (D-135): {@code "false"} refuses unsolicited
+   * responses; unset or anything else accepts them, as WorkOS does by default.
+   */
+  public static final String IDP_INITIATED_KEY = "workos.idp_initiated_sso";
+
   /** Membership status (NS-11): a Phase Two member attribute; absent means active. */
   public static final String STATUS_ATTR = "workos.status";
 

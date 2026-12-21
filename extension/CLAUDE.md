@@ -118,7 +118,10 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   writes nothing while the session carries `workos.import`. `core/Hostnames`: hostname aliases and the
   issuer host.
 - `broker/` — `workos-saml` and `workos-oidc` identity providers (Keycloak's, answering on WorkOS's
-  SSO URLs too) and `LegacySso`, the `/sso/saml/acs|metadata/{key}` and `/sso/oidc/callback/{key}`
+  SSO URLs too), `SamlIdentityProviderFactory` (Keycloak's `saml` id, replaced by `workos-saml`'s so
+  every SAML connection gets `WorkOSSamlEndpoint`), IdP-initiated sign-in in `WorkOSSamlEndpoint`
+  (an unsolicited response gets an SSO-flow authentication session from `core/Hosted.unsolicited`,
+  then Keycloak's own checks; its assertion is single-use; D-135) and `LegacySso`, the `/sso/saml/acs|metadata/{key}` and `/sso/oidc/callback/{key}`
   routes, which hand the browser on to the broker endpoint (D-75); `SpSigningKey`, the session wrapper
   that makes an imported SP signing key the one Keycloak's SAML broker signs with (D-79).
 - `auth/` — the sign-in extensions of the admin UI: `ext-workos-signup-gate` (+ form action),
@@ -213,7 +216,9 @@ keycloak-orgs at runtime. Base package `io.phasetwo.keycloak.workos`.
   `ScimResources`, whose organization endpoints `scim/WorkOSScimResource` mirrors, its
   `ExternalSharedSecretVerifier` (`core/Directories`) and its `ScimUserAdoption` (`scim/ScimUsers`,
   D-112) (`// keycloak-scim-server 1.10.0.2:`), plus the migration's copy of
-  `SAMLEndpoint.Binding.handleSamlResponse` (`broker/WorkOSSamlEndpoint`, D-72) and its reliance on
+  `SAMLEndpoint.Binding.handleSamlResponse` (`broker/WorkOSSamlEndpoint`, D-72), the override of
+  `handleLoginResponse` there, which relies on it taking the authentication session from the
+  callback's `getAndVerifyAuthenticationSession(relayState)` (D-135), and its reliance on
   `UserCredentialManager.isValid` asking every password validator and on `SAMLDecryptionKeysLocator`
   trying passive encryption keys (D-77, D-78). Each
   has a `// KC 26.8:` or `// keycloak-orgs 0.210:` comment saying why; re-read them on a version bump.
@@ -292,7 +297,9 @@ removed on realm, user and organization removal (`WorkOSEventListenerFactory`, `
   libraries in `deps[]`; no context path, because `/auth` is a WorkOS root). `createEnvironment()`
   gives a realm bound to its own hostname with an API key; `workos(env, path)` sends the `Host`
   header. Use `await(...)` for anything asynchronous; never sleep then assert.
-  `WorkOSAdminResourceTest`, `WorkOSApiTest`, `WebhookDeliveryTest`; the dashboard tests extend
+  `WorkOSAdminResourceTest`, `WorkOSApiTest`, `WebhookDeliveryTest`, `IdpInitiatedSsoTest`
+  (unsolicited SAML responses to a `saml` connection: code to the default redirect URI, `/sso/token`
+  once, replay, Keycloak's checks, RelayState, the switch; D-135); the dashboard tests extend
   `AbstractDashboardTest` (team-member tokens built from `<realm>-realm` composites):
   `DashboardResourceTest`, `DashboardOrganizationsTest`, `DashboardUsersTest`,
   `DashboardAuthorizationTest`, `DashboardAuthenticationTest`, `DashboardApplicationsTest`,

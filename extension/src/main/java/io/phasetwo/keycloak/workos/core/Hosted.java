@@ -291,6 +291,123 @@ public final class Hosted {
     return clearInvitation(rb.build(), invitationCookie);
   }
 
+  // ------------------------------------------------------------------ IdP-initiated SAML (D-135)
+
+  /**
+   * The answer to an unsolicited SAML response: a page or redirect to send ({@code response}), or
+   * the SSO request the sign-in finishes ({@code request}), whose id is the state of the Keycloak
+   * authorization the broker then runs and whose verifier is its PKCE verifier.
+   */
+  public record Unsolicited(Response response, WosAuthRequestEntity request) {}
+
+  /**
+   * Where a sign-in started at the identity provider goes (D-135), as WorkOS routes it: the
+   * application named by the RelayState's {@code client_id}, else the environment's default
+   * application; its sign-in endpoint (initiate login URI) with {@code connection_id} when it has
+   * one and the RelayState names no {@code redirect_uri}; otherwise a standalone SSO code to the
+   * RelayState's {@code redirect_uri} if it is registered, else to the application's default
+   * redirect URI, with no {@code state}. Called after Keycloak's destination and signature checks;
+   * the broker's own checks of the assertion follow.
+   */
+  public Unsolicited unsolicited(IdentityProviderModel idp, String relayState) {
+    if (!idpInitiatedAllowed(idp))
+      return new Unsolicited(
+          Pages.error(
+              400,
+              "idp_initiated_sso_disabled",
+              "This connection does not accept sign-in started at the identity provider. Start from the application."),
+          null);
+    Map<String, String> rs = relayParams(relayState);
+    String clientId = rs.get("client_id");
+    ClientModel client =
+        clientId != null ? clients.find(clientId) : new Invitations(ctx).defaultApplication();
+    if (client == null)
+      return new Unsolicited(
+          Pages.error(
+              400,
+              "client_id_invalid",
+              clientId != null
+                  ? "The RelayState's client_id is not a registered application in this environment."
+                  : "This environment has no application to sign in to."),
+          null);
+    String redirectUri = rs.get("redirect_uri");
+    String start = clients.initiateLoginUri(client);
+    if (redirectUri == null && start != null && !start.isBlank())
+      return new Unsolicited(
+          Response.status(302)
+              .location(
+                  UriBuilder.fromUri(start)
+                      .queryParam("connection_id", dir.connectionId(idp))
+                      .build())
+              .header("Cache-Control", "no-store")
+              .build(),
+          null);
+    if (redirectUri != null && !clients.redirectAllowed(client, redirectUri))
+      return new Unsolicited(
+          Pages.error(
+              400,
+              "redirect_uri_invalid",
+              "The RelayState's redirect_uri is not registered for this application."),
+          null);
+    if (redirectUri == null) redirectUri = clients.defaultRedirect(client);
+    if (redirectUri == null || redirectUri.contains("*"))
+      return new Unsolicited(
+          Pages.error(
+              400,
+              "redirect_uri_missing",
+              "The application has no default redirect URI for a sign-in started at the identity provider."),
+          null);
+    WosAuthRequestEntity r = new WosAuthRequestEntity();
+    r.setId(Ids.secret(24));
+    r.setRealmId(ctx.realm.getId());
+    r.setClientId(client.getClientId());
+    r.setRedirectUri(redirectUri);
+    r.setConnectionAlias(idp.getAlias());
+    r.setKcVerifier(Ids.secret(48));
+    r.setCreatedAt(ctx.now());
+    r.setExpiresAt(ctx.now() + REQUEST_LIFETIME_MS);
+    r.setStatus("pending");
+    r.setCsrf(Ids.secret(24));
+    r.setFlow(FLOW_SSO);
+    ctx.em.persist(r);
+    ctx.em.flush();
+    return new Unsolicited(null, r);
+  }
+
+  /** Whether a connection accepts IdP-initiated sign-in: yes unless its switch is "false". */
+  public static boolean idpInitiatedAllowed(IdentityProviderModel idp) {
+    return !"false".equalsIgnoreCase(idp.getConfig().get(Directory.IDP_INITIATED_KEY));
+  }
+
+  /**
+   * Whether a RelayState is WorkOS's for an IdP-initiated sign-in rather than Keycloak's broker
+   * state: empty, or URL parameters ({@code client_id=…&redirect_uri=…}). Keycloak's state has no
+   * {@code =}.
+   */
+  public static boolean isWorkOSRelayState(String relayState) {
+    return relayState == null || relayState.isBlank() || relayState.contains("=");
+  }
+
+  /** The RelayState's URL parameters; WorkOS reads {@code client_id} and {@code redirect_uri}. */
+  static Map<String, String> relayParams(String relayState) {
+    Map<String, String> out = new java.util.HashMap<>();
+    if (relayState == null || relayState.isBlank()) return out;
+    String s = relayState.trim();
+    if (s.startsWith("?")) s = s.substring(1);
+    for (String pair : s.split("&")) {
+      int i = pair.indexOf('=');
+      if (i <= 0) continue;
+      String k =
+          java.net.URLDecoder.decode(pair.substring(0, i), java.nio.charset.StandardCharsets.UTF_8);
+      String v =
+          java.net.URLDecoder.decode(
+              pair.substring(i + 1), java.nio.charset.StandardCharsets.UTF_8);
+      if ((k.equals("client_id") || k.equals("redirect_uri")) && !v.isBlank())
+        out.putIfAbsent(k, v);
+    }
+    return out;
+  }
+
   private static Response clearInvitation(Response r, String cookie) {
     if (cookie == null) return r;
     return Response.fromResponse(r)
@@ -380,6 +497,14 @@ public final class Hosted {
           "This sign-in link is not valid. Start again from the application.");
     endBrowserSession();
     return Response.status(302).location(u).build();
+  }
+
+  /**
+   * An accepted IdP-initiated sign-in replaces the browser's previous one, as an SSO selector does
+   * in authorize (D-25, D-135).
+   */
+  public void replaceBrowserSession() {
+    endBrowserSession();
   }
 
   private void endBrowserSession() {
